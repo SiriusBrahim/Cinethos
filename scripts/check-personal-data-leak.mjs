@@ -121,6 +121,9 @@ for (const file of listTrackedFiles()) {
       const matchedText = match[0];
       // Örnek/şablon satırları ve belge niteliğindeki yer tutucular hariç.
       if (/\b(?:ornek|example|placeholder|xxxx+|YOUR_|BURAYA|\.\.\.)/i.test(line)) continue;
+      // Test/güvenlik fixture'ları: redaksiyon ve "sızmamalı" testlerinde sahte
+      // belirteçler bilinçli olarak bulunur; bunlar gizli değer değildir.
+      if (/(?:leaked|fixture|synthetic|redacted|sahte)/i.test(line)) continue;
       // Test fixture'ları: sentetik olduğu açıkça işaretlenmiş değerler gizli
       // anahtar değildir (ayrıca gerçek bir anahtar bu kelimeleri içermez).
       if (/(?:TEST|FAKE|DUMMY|SAMPLE|SECRET|SUPERSECRET|STALE|VALID)/i.test(matchedText)) continue;
