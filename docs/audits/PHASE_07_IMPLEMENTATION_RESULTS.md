@@ -422,3 +422,58 @@ Mevcut testler korunarak güncellendi: sır izolasyonu garantisi artık "hiç `V
 | İki cihaz arasında gerçek senkronizasyon testi | Canlı bulut gerekir; masaüstü + APK ile prosedür `docs/CLOUD_SETUP.md` §6 |
 | GitHub veri bağlantısının kaldırılması | Kural gereği bulut canlı doğrulanmadan kaldırılmaz; 5 adımlı plan hazır |
 | Android emülatör/cihaz testleri | Emülatör imajı ve `/dev/kvm` yok |
+
+---
+
+## 16. Son senkronizasyon kontrolleri (7.2)
+
+Kod incelemesinde bildirilen iki senkronizasyon sorunu düzeltildi ve senaryolar
+regresyon testleriyle sabitlendi. **Canlı Supabase, gerçek RLS, iki gerçek cihaz ve
+Android çalışma zamanı testi hâlâ yapılmadı**; aşağıdaki "tamamlandı" işaretleri yalnızca
+kod + otomatik test + yerel kapı çıktısına dayanır.
+
+### 16.1 İlk girişte senkronizasyonun başlamaması (düzeltildi)
+
+| Alan | Ayrıntı |
+|---|---|
+| Kök neden | Kancadaki `bootstrappedRef` ilk render'da `true` oluyordu; oturum yokken açılışta kapı tüketiliyor, sonradan giriş yapan kullanıcı için ilk tur hiç başlamıyordu. |
+| Düzeltme | Karar saf fonksiyona taşındı: `decideSessionStart({configured, sessionUserId, lastStartedUserId})`. Bayrak kullanıcı kimliğine bağlıdır; oturum **yoksa sıfırlanır**, böylece sonradan giriş/kayıt ve çıkıştan sonra yeniden giriş ilk turu kesin başlatır. |
+| Dosyalar | `src/cloud/sync-schedule.ts` (yeni), `src/hooks/useCloudAccount.ts` |
+| Regresyon testi | `tests/f7-cloud-sync-lifecycle.test.mjs` → "oturum olmadan açılış ilk senkronizasyon kapısını tüketmez", "yapılandırma yokken oturum ilk turu başlatmaz…" |
+
+### 16.2 Yerel veri değişikliğinde otomatik senkronizasyon (eklendi)
+
+- `fingerprintLocalData(profiles, activeProfileId)`: yerel verinin deterministik parmak izi.
+  Aynı içerik yeniden üretildiğinde (yeni dizi kimliği) tur açılmaz; gerçek düzenleme açılır.
+- `shouldAutoSync(...)`: yalnızca yapılandırma + oturum + çevrimiçi + tur sürmüyor + bekleyen
+  hata yok + çakışma yok + iz farklı koşullarında `true`.
+- `createAutoSyncDebouncer`: 2 sn'lik kontrollü debounce; hızlı ardışık değişiklikler tek tura iner.
+- Oturum sorgusu ve `syncNow` artık `stored` kapanışına bağlı değil (`storedRef` + `inFlightRef`),
+  böylece hem eski durumla yazma hem de üst üste tur riski kalktı.
+- Durum uygulama köküne taşındı: `CloudAccountProvider` (`src/hooks/cloud-account-context.tsx`),
+  `App.tsx` kökünde sarılır. Profil penceresi **kapalıyken de** veri değişikliği izlenir;
+  panel aynı durumu `useCloudAccountContext()` ile okur.
+
+### 16.3 Senaryo testleri
+
+| Senaryo | Test |
+|---|---|
+| İki cihaz aynı kaydı değiştirir | Çakışma üretilir, sunucudaki sürüm sessizce ezilmez; "bu cihazdaki sürümü koru" sürümü artırıp gönderir, diğer cihaz bir sonraki turda alır |
+| Bir cihazda silme | Tombstone diğer cihaza uygulanır, ikinci turda kayıt geri gelmez |
+| Diğer cihazda silinen + burada düzenlenen | `deleted-remotely-but-edited-locally` çakışması; yerel kayıt korunur, canlı sürüm gönderilir |
+| Çevrimdışı değişiklik | Tur `ok:false` + `retryable:true`, base ilerlemez, yerel veri korunur; bağlantı gelince aynı tur gönderilir |
+| Başarısız gönderim | Alınan kayıt base'e yazılır, gönderilemeyen yazılmaz; yerel veri kaybolmaz; sonraki tur gönderir (`on_conflict=id`, satır çoğalmaz) |
+
+### 16.4 Excel aktarım kapsamı (arayüz + belge)
+
+Excel içe aktarma yalnızca **üç durum sayfasını** okur: `İzlenen`, `İzlenecek`, `İzleniyor`.
+`Özet`, `İlgilenmiyorum` ve `tasteDna` sayfaları, posterler ve biçimlendirme aktarılmaz.
+Bu sınır artık seçili biçim Excel iken yedekleme panelinde ayrı bir uyarı satırında
+(`role="note"`) ve `BACKUP_FORMATS` içindeki `importCoverage` metninde açıkça yazıyor;
+tam taşıma için JSON yedeği öneriliyor.
+
+### 16.5 Bu turda yapılmayanlar (değişmedi)
+
+Canlı Supabase bağlantısı, gerçek RLS kanıtı, iki **gerçek** cihaz arası senkronizasyon,
+e-posta doğrulama/şifre sıfırlama e-postası, Android emülatör/cihaz testi ve GitHub veri
+bağlantısının kaldırılması bu turda da yapılmadı; nedenleri §15.5 ile aynı.

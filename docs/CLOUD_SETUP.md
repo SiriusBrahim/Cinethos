@@ -69,7 +69,16 @@ CINETRACK_CLOUD_ORIGIN=https://<proje>.supabase.co
 | Tur yürütücüsü ve çakışma kararı | `src/cloud/sync-runner.ts` |
 | Durum metinleri | `src/cloud/sync-status.ts` |
 | React bağlantısı | `src/hooks/useCloudAccount.ts` |
+| Kök sağlayıcı (pencere kapalıyken de senkron) | `src/hooks/cloud-account-context.tsx` |
+| Zamanlama kararları (ilk tur, debounce, parmak izi) | `src/cloud/sync-schedule.ts` |
 | Arayüz (hesap, eşitleme, çakışma, hesap silme, sunucu adresi) | `src/components/CloudAccountPanel.tsx` → Profil → **Bulut Hesabı** |
+
+**Ne zaman senkronize eder:** oturum belirdiğinde (ilk açılışta kayıtlı oturum varsa veya
+giriş/kayıt sonrası) bir tur hemen başlar; uygulama kökünde çalıştığı için profil penceresi
+kapalıyken de yerel veri değişiklikleri 2 sn'lik debounce ile tek tura dönüşür. Aynı içerik
+(yeniden render) tur açmaz. Çevrimdışı veya sunucu hatasında tur `pendingSince` ile
+işaretlenir ve bağlantı gelince yeniden denenir; base görüntüsü yalnızca başarılı
+yazma/okumalarla ilerler.
 
 ---
 
