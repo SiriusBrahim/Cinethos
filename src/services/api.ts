@@ -28,7 +28,15 @@ export interface ServerBackupMetadata {
 }
 
 export interface ServerConflictDetail {
-  code: 'revision_conflict' | 'precondition_required' | 'sudden_item_drop' | 'profile_conflict';
+  code:
+    | 'revision_conflict'
+    | 'precondition_required'
+    | 'sudden_item_drop'
+    | 'item_drop'
+    | 'profile_drop'
+    | 'profile_metadata_drop'
+    | 'tombstone_drop'
+    | 'profile_conflict';
   message: string;
   currentRevision?: number;
   expectedRevision?: number;
@@ -464,6 +472,10 @@ export async function pushServerDataDetailed(
         bodyJson?.code === 'profile_conflict' ||
         bodyJson?.code === 'precondition_required' ||
         bodyJson?.code === 'sudden_item_drop' ||
+        bodyJson?.code === 'item_drop' ||
+        bodyJson?.code === 'profile_drop' ||
+        bodyJson?.code === 'profile_metadata_drop' ||
+        bodyJson?.code === 'tombstone_drop' ||
         response.status === 412 ||
         response.status === 428)
     ) {
@@ -1035,6 +1047,15 @@ export interface ProfileBackupExportReportClient {
     sourceDiagnostics?: Record<string, any>;
     packageInspection?: Record<string, any>;
   };
+  /** B-37: dışa aktarma dosyaları saklama politikası sonucu. */
+  retention?: {
+    examined: number;
+    kept: Array<{ name: string; sizeBytes: number; protectedReason: 'latest' | 'policy' }>;
+    removed: Array<{ name: string; sizeBytes: number; reason: 'age' | 'count' | 'size' }>;
+    totalBytesBefore: number;
+    totalBytesAfter: number;
+    errors?: Array<{ name: string; message: string }>;
+  };
   githubUpload: {
     attempted: boolean;
     ok: boolean;
@@ -1199,6 +1220,58 @@ export async function computeSha256HexBrowser(buffer: ArrayBuffer): Promise<stri
   } catch {
     return null;
   }
+}
+
+export interface ExcelImportSheetSummary {
+  sheet: string;
+  status: 'watching' | 'watchlist' | 'completed';
+  rowsRead: number;
+  imported: number;
+  skipped: number;
+}
+
+export interface ExcelImportPreviewResponse {
+  items: any[];
+  sheets: ExcelImportSheetSummary[];
+  skippedRows: number;
+  warnings: string[];
+}
+
+/** ArrayBuffer'ı parça parça base64'e çevirir (büyük dosyada yığın taşması olmaz). */
+export function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunkSize));
+  }
+  return btoa(binary);
+}
+
+/**
+ * Aşama 7 — Excel yedeğini sunucuda ayrıştırtıp **önizleme** kayıtlarını alır.
+ * Hiçbir veri yazılmaz; uygulama kullanıcı onayından sonra yapılır.
+ */
+export async function previewExcelBackupImport(file: File): Promise<ExcelImportPreviewResponse> {
+  const buffer = new Uint8Array(await file.arrayBuffer());
+  const response = await apiFetch('/api/backup/import/excel', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fileName: file.name, contentBase64: bytesToBase64(buffer) }),
+  });
+  if (!response.ok) {
+    const { message, code } = await readApiErrorMessage(response, 'Excel dosyası okunamadı.');
+    throw new ApiError(message, response.status, code);
+  }
+  const body = (await response.json()) as Partial<ExcelImportPreviewResponse> & { ok?: boolean };
+  if (!body?.ok || !Array.isArray(body.items)) {
+    throw new ApiError('Excel dosyası ayrıştırılamadı.', response.status, 'invalid_excel_preview');
+  }
+  return {
+    items: body.items,
+    sheets: Array.isArray(body.sheets) ? body.sheets : [],
+    skippedRows: Number(body.skippedRows) || 0,
+    warnings: Array.isArray(body.warnings) ? body.warnings : [],
+  };
 }
 
 export interface VerifiedBackupBlobDownload {

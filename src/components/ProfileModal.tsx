@@ -17,16 +17,24 @@ import {
 import { recordManualBackupSuccess } from '../services/auto-backup-service.ts';
 import { resetDerivedCachesPreserveProfileAndStock } from '../services/idb-schema-version.ts';
 import { PROVIDER_OPTIONS } from '../utils/helpers.ts';
-import { useDialogAccessibility } from '../utils/useDialogAccessibility.ts';
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility.ts';
 import { ProfileStatsTab } from './ProfileStatsTab.tsx';
+import { CloudAccountPanel } from './CloudAccountPanel.tsx';
 import { ProfileBackupTab } from './ProfileBackupTab.tsx';
-import {
-  ProfileGitHubSyncSection,
-  type RemoteSyncStatusPayload,
-} from './ProfileGitHubSyncSection.tsx';
-import { DuplicateMergePanel } from './DuplicateMergePanel.tsx';
+import type { RemoteSyncStatusPayload } from '../core/sync-display.ts';
 
-export type ProfileModalTabKey = 'stats' | 'profile' | 'backup' | 'sync';
+// F5.3-05: GitHub geliştirme paneli statik modül grafiğinin parçası değildir.
+// Yalnızca senkron sekmesi açıldığında (ve geliştirme modunda) yüklenir; böylece
+// entegrasyon kaldırıldığında bu tek satır ve bileşen dosyası silinir.
+const LazyProfileGitHubSyncSection = React.lazy(() =>
+  import('./ProfileGitHubSyncSection.tsx').then((mod) => ({
+    default: mod.ProfileGitHubSyncSection,
+  }))
+);
+import { DuplicateMergePanel } from './DuplicateMergePanel.tsx';
+import { DerivedCacheResetControl } from './ui-states.tsx';
+
+export type ProfileModalTabKey = 'stats' | 'profile' | 'backup' | 'cloud' | 'sync';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -49,7 +57,7 @@ interface ProfileModalProps {
   onSavePreferences: (providers: string[], mood: string) => void;
   onToggleReminders: () => void;
   onExportBackup: () => void;
-  onImportBackupFile: (file: File) => void;
+  onImportBackupFileWithMode: (file: File, mode: 'merge' | 'overwrite') => Promise<void>;
   onImportCsvItems?: (items: SavedItem[], cinemaKunye?: CinemaKunyeDocument) => void;
   onBeforeSyncFlush?: () => Promise<void>;
   onMergeSyncedDocument?: (doc: DataDocument) => void;
@@ -91,7 +99,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onSavePreferences,
   onToggleReminders,
   onExportBackup,
-  onImportBackupFile,
+  onImportBackupFileWithMode,
   onImportCsvItems,
   onBeforeSyncFlush,
   onMergeSyncedDocument,
@@ -299,6 +307,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               onClick={() => setActiveTab('backup')}
             >
               Yedekleme & Aktarım
+            </button>
+            <button
+              type="button"
+              className={`profile-nav-tab whitespace-nowrap ${activeTab === 'cloud' ? 'active' : ''}`}
+              role="tab"
+              aria-selected={activeTab === 'cloud'}
+              onClick={() => setActiveTab('cloud')}
+            >
+              Bulut Hesabı
             </button>
             <button
               type="button"
@@ -524,12 +541,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 dislikedItems={dislikedItems}
                 genresMap={genresMap}
                 cinemaKunye={cinemaKunye}
-                remoteSyncInfo={remoteSyncInfo}
                 serverBackups={serverBackups}
                 loadingBackups={loadingBackups}
                 backupMessage={backupMessage}
                 onExportBackup={onExportBackup}
-                onImportBackupFile={onImportBackupFile}
+                onImportBackupFileWithMode={onImportBackupFileWithMode}
                 onImportCsvItems={onImportCsvItems}
                 onCreateInstantBackup={handleCreateInstantBackup}
                 onLoadServerBackups={handleLoadServerBackups}
@@ -540,41 +556,46 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </div>
           )}
 
+          {activeTab === 'cloud' && (
+            <div className="profile-tab-panel">
+              <CloudAccountPanel />
+            </div>
+          )}
+
           {activeTab === 'sync' && (
             <div className="profile-tab-panel">
-              {/* GitHub Çift Yönlü Senkronizasyon Paneli */}
-              <ProfileGitHubSyncSection
-                remoteSyncInfo={remoteSyncInfo}
-                onRemoteSyncInfoChange={setRemoteSyncInfo}
-                profiles={profiles}
-                savedItems={savedItems}
-                onBeforeSyncFlush={onBeforeSyncFlush}
-                onMergeSyncedDocument={onMergeSyncedDocument}
-                onApplyRestoredDocument={onApplyRestoredDocument}
-                onCinemaKunyeSynced={onCinemaKunyeSynced}
-              />
+              {remoteSyncInfo?.githubSyncEnabled === false ? (
+                <div className="profile-tools-section">
+                  <strong className="profile-tools-heading">GitHub senkronizasyonu kapalı</strong>
+                  <p className="cache-reset-note">
+                    Yayın sürümünde veriler bu cihazda yerel olarak saklanır. GitHub üzerinden
+                    veri yükleme ve indirme yalnızca geliştirme ortamında kullanılabilir.
+                  </p>
+                </div>
+              ) : (
+                <React.Suspense fallback={null}>
+                  <LazyProfileGitHubSyncSection
+                    remoteSyncInfo={remoteSyncInfo}
+                    onRemoteSyncInfoChange={setRemoteSyncInfo}
+                    profiles={profiles}
+                    savedItems={savedItems}
+                    onBeforeSyncFlush={onBeforeSyncFlush}
+                    onMergeSyncedDocument={onMergeSyncedDocument}
+                    onApplyRestoredDocument={onApplyRestoredDocument}
+                    onCinemaKunyeSynced={onCinemaKunyeSynced}
+                  />
+                </React.Suspense>
+              )}
 
               {/* IMP-15: Çift Kayıt Temizliği */}
               <DuplicateMergePanel items={savedItems} onMergePair={onMergeDuplicates} />
 
-              {/* REG-03: Türetilmiş Önbellekleri Sıfırla */}
-              <div className="profile-tools-section">
-                <strong className="profile-tools-heading">Önbellek Bakımı (Vektör & Harita)</strong>
-                <p className="cache-reset-note">
-                  Zevk vektörü (<code>ct:encodings</code>) ve ilişki haritası önbelleğini temizler. İzleme listenize, profil ayarlarınıza ve yerel stok havuzunuza (<code>ct:stock</code>) dokunulmaz.
-                </p>
-                <div className="csv-actions-row">
-                  <button
-                    type="button"
-                    className="btn whitespace-nowrap"
-                    disabled={isResettingCaches}
-                    onClick={() => void handleResetDerivedCaches()}
-                  >
-                    {isResettingCaches ? 'Önbellekler sıfırlanıyor…' : 'Önbellekleri Sıfırla'}
-                  </button>
-                </div>
-                {cacheResetMessage && <p className="provider-message">{cacheResetMessage}</p>}
-              </div>
+              {/* REG-03: Türetilmiş Önbellekleri Sıfırla (F5.2-01: ortak durum bileşeni) */}
+              <DerivedCacheResetControl
+                resetting={isResettingCaches}
+                message={cacheResetMessage}
+                onReset={() => void handleResetDerivedCaches()}
+              />
             </div>
           )}
         </div>

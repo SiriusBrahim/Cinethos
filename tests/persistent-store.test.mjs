@@ -758,7 +758,20 @@ test('Sır İzolasyonu: İstemci kodu ve .env.example içinde hiçbir GitHub tok
 
   assert.equal(envExample.includes('ghp_'), false);
   assert.equal(envExample.includes('github_pat_'), false);
-  assert.equal(envExample.includes('VITE_'), false);
+  assert.equal(envExample.includes('VITE_CINETRACK_TOKEN'), false);
+  // Aşama 7.1: istemci paketine gömülen değişkenler yalnızca **public**
+  // olanlardır (bulut adresi, public anon anahtar, API origin). Bunlar
+  // belgelenebilir ama .env.example içinde hiçbir değer taşıyamaz ve liste
+  // dışında VITE_ değişkeni eklenemez.
+  const viteNames = [...envExample.matchAll(/^\s*(VITE_[A-Z0-9_]+)\s*=/gm)].map((m) => m[1]);
+  const allowedViteNames = ['VITE_CLOUD_URL', 'VITE_CLOUD_ANON_KEY', 'VITE_API_ORIGIN'];
+  for (const name of viteNames) {
+    assert.ok(allowedViteNames.includes(name), `.env.example içinde izin verilmeyen istemci değişkeni: ${name}`);
+  }
+  const filledViteLines = envExample
+    .split(/\r?\n/)
+    .filter((line) => /^\s*VITE_[A-Z0-9_]+\s*=\s*\S+/.test(line));
+  assert.deepEqual(filledViteLines, [], '.env.example içinde hiçbir VITE_ değişkenine değer yazılmamalı');
 
   const clientFiles = [
     'src/services/api.ts',
