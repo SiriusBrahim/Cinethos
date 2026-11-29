@@ -29,6 +29,9 @@ jobs:
       - name: Security Audit (Production Dependencies)
         run: npm audit --omit=dev --audit-level=high
 
+      - name: Privacy & secret leak gate (B-32)
+        run: npm run check:privacy
+
       - name: Snapshot real data dir (test isolation gate)
         run: node scripts/check-data-integrity.mjs snapshot /tmp/cinetrack-data-manifest-before.json ./data
 

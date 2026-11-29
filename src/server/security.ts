@@ -59,26 +59,88 @@ export function timingSafeTokenMatches(provided: string, expected: string): bool
 }
 
 /**
- * Katı CSP üretir. Geliştirme modunda Vite'ın HMR/refresh preamble'ı satır içi
- * script enjekte ettiği için yalnızca o ortamda 'unsafe-inline' eklenir; üretimde
- * script kaynağı yalnızca aynı origin'den yüklenir.
+ * B-33 — Katı CSP üretir (geliştirme/üretim ayrı).
+ *
+ * Kurallar:
+ * - `script-src` yalnızca aynı origin; `'unsafe-inline'` **yalnızca** geliştirme
+ *   modunda (Vite HMR preamble'ı satır içi script enjekte eder).
+ * - `connect-src` yalnızca gerçekten çağrılan origin'leri içerir. Wildcard
+ *   (`https://*.google.com`, `https://*.run.app`) ve şema çapında `ws:` izni
+ *   kaldırıldı; WebSocket yalnızca geliştirmede (HMR) açılır.
+ * - `frame-ancestors` varsayılan olarak `'self'`; AI Studio konteynerinde
+ *   gömülü önizleme için gerekli origin'ler açıkça eklenir.
+ * - Bulut/API origin'leri çağıran tarafından verilir (env), böylece CSP
+ *   yapılandırmaya göre genişlemez.
  */
-export function createContentSecurityPolicy(options: { allowInlineScripts?: boolean } = {}): string {
+export interface ContentSecurityPolicyOptions {
+  allowInlineScripts?: boolean;
+  /** Vite HMR WebSocket'i (yalnızca geliştirme). */
+  allowDevWebSockets?: boolean;
+  /** Ek `connect-src` origin'leri (bulut/API). Tam origin olmalıdır. */
+  extraConnectSrc?: readonly string[];
+  /** AI Studio önizleme çerçevesi için gerekli `frame-ancestors` origin'leri. */
+  allowAiStudioEmbedding?: boolean;
+}
+
+const DEFAULT_CONNECT_SRC = ['https://api.themoviedb.org', 'https://api4.thetvdb.com'] as const;
+const DEFAULT_IMG_SRC = [
+  'https://image.tmdb.org',
+  'https://img.tmdb.org',
+  'https://artworks.thetvdb.com',
+] as const;
+const AI_STUDIO_FRAME_ANCESTORS = [
+  'https://aistudio.google.com',
+  'https://*.google.com',
+  'https://*.googleusercontent.com',
+  'https://*.run.app',
+] as const;
+
+/** Yalnızca https (veya yerel geliştirme http) origin'lerini geçirir. */
+export function sanitizeConnectOrigins(origins: readonly string[] | undefined): string[] {
+  if (!origins) return [];
+  const result = new Set<string>();
+  for (const raw of origins) {
+    const value = String(raw || '').trim();
+    if (!value) continue;
+    try {
+      const parsed = new URL(value);
+      const loopback = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+      if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && loopback)) continue;
+      result.add(parsed.origin);
+    } catch {
+      // Geçersiz değer sessizce atlanır: CSP'ye çöp origin yazılmaz.
+    }
+  }
+  return [...result];
+}
+
+export function createContentSecurityPolicy(options: ContentSecurityPolicyOptions = {}): string {
   const scriptSrc = options.allowInlineScripts
     ? "script-src 'self' 'unsafe-inline'"
     : "script-src 'self'";
+  const connectSrc = new Set<string>(["'self'", ...DEFAULT_CONNECT_SRC]);
+  for (const origin of sanitizeConnectOrigins(options.extraConnectSrc)) connectSrc.add(origin);
+  if (options.allowDevWebSockets) {
+    connectSrc.add('ws:');
+    connectSrc.add('wss:');
+  }
+  const frameAncestors = ["'self'"];
+  const aiStudioEmbedding = options.allowAiStudioEmbedding ?? isAiStudioContainerEnv(process.env);
+  if (aiStudioEmbedding) frameAncestors.push(...AI_STUDIO_FRAME_ANCESTORS);
+  if (options.allowDevWebSockets) frameAncestors.push('http://localhost:*', 'http://127.0.0.1:*');
   return [
     "default-src 'self'",
     scriptSrc,
     "script-src-attr 'none'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
-    "img-src 'self' data: blob: https://image.tmdb.org https://img.tmdb.org https://*.tmdb.org https://*.themoviedb.org https://artworks.thetvdb.com https://*.thetvdb.com",
-    "connect-src 'self' https://api.themoviedb.org https://api4.thetvdb.com https://*.run.app https://*.google.com ws: wss:",
+    `img-src 'self' data: blob: ${DEFAULT_IMG_SRC.join(' ')}`,
+    `connect-src ${[...connectSrc].join(' ')}`,
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "object-src 'none'",
-    "frame-ancestors 'self' https://*.google.com https://aistudio.google.com https://*.run.app https://*.googleusercontent.com http://localhost:* http://127.0.0.1:*",
+    "frame-src 'none'",
+    `frame-ancestors ${frameAncestors.join(' ')}`,
     "base-uri 'self'",
     "form-action 'self'",
   ].join('; ');
