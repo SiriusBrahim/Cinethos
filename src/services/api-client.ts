@@ -14,6 +14,7 @@ import {
   type HttpRetryOptions,
 } from './http-retry.ts';
 import { registerApiFetchPort } from '../core/ports/api-port.ts';
+import { readStoredApiOrigin, resolveApiOriginFrom } from '../app/api-origin.ts';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -97,26 +98,23 @@ export function notifyAuthRequired(status: number): void {
  * yerel geliştirme) kabul eder; geçersiz değer sessizce yok sayılır.
  */
 export function resolveApiOrigin(): string {
-  let raw = '';
+  let envValue: unknown = '';
   try {
     const env = (import.meta as unknown as { env?: Record<string, unknown> }).env;
-    if (env && typeof env.VITE_API_ORIGIN === 'string') raw = env.VITE_API_ORIGIN;
+    if (env) envValue = env.VITE_API_ORIGIN;
   } catch {
     /* import.meta.env yoksa yok sayılır */
   }
   const runtime = (globalThis as unknown as { __CINETHOS_API_ORIGIN__?: unknown })
     .__CINETHOS_API_ORIGIN__;
-  if (!raw && typeof runtime === 'string') raw = runtime;
-  const trimmed = String(raw || '').trim().replace(/\/+$/, '');
-  if (!trimmed) return '';
+  let stored = '';
   try {
-    const parsed = new URL(trimmed);
-    const isLoopback = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
-    if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLoopback)) return '';
-    return parsed.origin;
+    stored = readStoredApiOrigin(typeof localStorage === 'undefined' ? null : localStorage);
   } catch {
-    return '';
+    stored = '';
   }
+  // Öncelik: dağıtım değişkeni → cihazda saklanan ayar → derleme zamanı değeri.
+  return resolveApiOriginFrom({ runtime, stored, env: envValue });
 }
 
 /** `/api/...` yolunu yapılandırılmış origin ile birleştirir (yoksa aynen döner). */

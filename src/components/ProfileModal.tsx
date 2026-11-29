@@ -19,6 +19,7 @@ import { resetDerivedCachesPreserveProfileAndStock } from '../services/idb-schem
 import { PROVIDER_OPTIONS } from '../utils/helpers.ts';
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility.ts';
 import { ProfileStatsTab } from './ProfileStatsTab.tsx';
+import { CloudAccountPanel } from './CloudAccountPanel.tsx';
 import { ProfileBackupTab } from './ProfileBackupTab.tsx';
 import type { RemoteSyncStatusPayload } from '../core/sync-display.ts';
 
@@ -33,7 +34,7 @@ const LazyProfileGitHubSyncSection = React.lazy(() =>
 import { DuplicateMergePanel } from './DuplicateMergePanel.tsx';
 import { DerivedCacheResetControl } from './ui-states.tsx';
 
-export type ProfileModalTabKey = 'stats' | 'profile' | 'backup' | 'sync';
+export type ProfileModalTabKey = 'stats' | 'profile' | 'backup' | 'cloud' | 'sync';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -309,6 +310,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </button>
             <button
               type="button"
+              className={`profile-nav-tab whitespace-nowrap ${activeTab === 'cloud' ? 'active' : ''}`}
+              role="tab"
+              aria-selected={activeTab === 'cloud'}
+              onClick={() => setActiveTab('cloud')}
+            >
+              Bulut Hesabı
+            </button>
+            <button
+              type="button"
               className={`profile-nav-tab whitespace-nowrap ${activeTab === 'sync' ? 'active' : ''}`}
               role="tab"
               aria-selected={activeTab === 'sync'}
@@ -542,6 +552,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 onRestoreSnapshot={handleRestoreSnapshot}
                 onCreateSqliteArchive={onCreateSqliteArchive}
                 onRestoreSqliteArchive={onRestoreSqliteArchive}
+              />
+            </div>
+          )}
+
+          {activeTab === 'cloud' && (
+            <div className="profile-tab-panel">
+              <CloudAccountPanel
+                profiles={profiles}
+                activeProfileId={activeProfileId}
+                onMergeSyncedDocument={onMergeSyncedDocument}
               />
             </div>
           )}

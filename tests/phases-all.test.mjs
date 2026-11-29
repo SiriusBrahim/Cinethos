@@ -877,7 +877,20 @@ test('Yerel mimari güvenceleri: bun.lock yoktur, VITE_ sırrı yoktur, CINETRAC
 
   // 2. .env.example içinde VITE_ sırrı veya CINETRACK_MAX_DATA_BYTES olmamalı; CINETRACK_TOKEN= ve CINETRACK_TMDB_RATE_LIMIT= boş varsayılanla belgelenmeli (BUG-13)
   const envExample = fs.readFileSync(path.join(repoRoot, '.env.example'), 'utf8');
-  assert.equal(envExample.includes('VITE_'), false, '.env.example içinde VITE_ değişkeni bulunmamalı');
+  // Aşama 7.1: yalnızca public istemci değişkenleri belgelenebilir ve hiçbiri
+  // değer taşıyamaz (sır istemci paketine gömülmez).
+  const viteNames = [...envExample.matchAll(/^\s*(VITE_[A-Z0-9_]+)\s*=/gm)].map((m) => m[1]);
+  for (const name of viteNames) {
+    assert.ok(
+      ['VITE_CLOUD_URL', 'VITE_CLOUD_ANON_KEY', 'VITE_API_ORIGIN'].includes(name),
+      `.env.example içinde izin verilmeyen istemci değişkeni: ${name}`
+    );
+  }
+  assert.equal(
+    envExample.split(/\r?\n/).some((line) => /^\s*VITE_[A-Z0-9_]+\s*=\s*\S+/.test(line)),
+    false,
+    '.env.example içinde hiçbir VITE_ değişkenine değer yazılmamalı'
+  );
   assert.equal(envExample.includes('CINETRACK_TOKEN='), true);
   assert.equal(envExample.includes('CINETRACK_TMDB_RATE_LIMIT='), true);
   assert.equal(envExample.includes('CINETRACK_MAX_DATA_BYTE'), false);
