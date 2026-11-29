@@ -17,9 +17,15 @@
     "test:taste": "node scripts/run-tests.mjs taste",
     "cycles": "node scripts/check-cycles.mjs",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "security:audit": "npm audit --omit=dev --audit-level=high",
+    "check:privacy": "node scripts/check-personal-data-leak.mjs",
+    "android:sync": "npm run build && npx cap sync android",
+    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug --no-daemon"
   },
   "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
     "cmdk": "^1.1.1",
     "exceljs": "^4.4.0",
     "express": "^5.3.0",
@@ -31,10 +37,12 @@
     "react-force-graph-2d": "^1.29.2"
   },
   "overrides": {
-    "zod": "^4.6.6"
+    "zod": "^4.6.6",
+    "uuid": "^11.1.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
+    "@capacitor/cli": "^7.6.11",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.0",
     "@tailwindcss/vite": "^4.3.3",
