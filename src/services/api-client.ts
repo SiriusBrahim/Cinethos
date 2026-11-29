@@ -88,6 +88,54 @@ export function notifyAuthRequired(status: number): void {
 }
 
 /**
+ * Aşama 7 — Paketlenmiş (Android/WebView) istemcinin API origin'i.
+ *
+ * Tarayıcıda `/api/...` aynı origin'e gider. APK içinde ise varlıklar
+ * `https://localhost` üzerinden yüklendiği için göreli istekler sunucuya
+ * ulaşmaz; bu durumda `VITE_API_ORIGIN` (derleme zamanı) veya çalışma zamanı
+ * `__CINETHOS_API_ORIGIN__` değeri kullanılır. Değer yalnızca https (veya
+ * yerel geliştirme) kabul eder; geçersiz değer sessizce yok sayılır.
+ */
+export function resolveApiOrigin(): string {
+  let raw = '';
+  try {
+    const env = (import.meta as unknown as { env?: Record<string, unknown> }).env;
+    if (env && typeof env.VITE_API_ORIGIN === 'string') raw = env.VITE_API_ORIGIN;
+  } catch {
+    /* import.meta.env yoksa yok sayılır */
+  }
+  const runtime = (globalThis as unknown as { __CINETHOS_API_ORIGIN__?: unknown })
+    .__CINETHOS_API_ORIGIN__;
+  if (!raw && typeof runtime === 'string') raw = runtime;
+  const trimmed = String(raw || '').trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    const isLoopback = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+    if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLoopback)) return '';
+    return parsed.origin;
+  } catch {
+    return '';
+  }
+}
+
+/** `/api/...` yolunu yapılandırılmış origin ile birleştirir (yoksa aynen döner). */
+export function resolveApiUrl(input: RequestInfo | URL): RequestInfo | URL {
+  const origin = resolveApiOrigin();
+  if (!origin) return input;
+  if (typeof input === 'string') {
+    return input.startsWith('/api/') ? `${origin}${input}` : input;
+  }
+  if (input instanceof URL) {
+    if (typeof window !== 'undefined' && input.origin === window.location.origin && input.pathname.startsWith('/api/')) {
+      return new URL(`${origin}${input.pathname}${input.search}`);
+    }
+    return input;
+  }
+  return input;
+}
+
+/**
  * `fetch` sarmalayıcısı: token ekler ve kimlik hatasını tek yerden bildirir.
  * Çağıranlar `response.ok` kontrolünü korur; ağ hatası `ApiError(0)` olarak döner.
  */
@@ -101,7 +149,7 @@ export async function apiFetch(
     // B-30: yalnızca güvenle tekrarlanabilir istekler (varsayılan GET) 429/5xx
     // ve ağ hatasında sınırlı backoff ile yeniden denenir.
     response = await fetchWithHttpRetry(
-      input,
+      resolveApiUrl(input),
       { ...init, headers: withClientAuth(init.headers) },
       { signal: init.signal ?? undefined, ...retryOptions }
     );
