@@ -249,3 +249,17 @@ Ardından N-01 uygulanır. N-02 tamamlanmadan mevcut kullanıcı verisini native
 - [ ] APK gerçek Android cihazda kurulup açılacak.
 
 **Not:** Bu teslimat yalnızca native uygulama iskeletidir. Katalog, kullanıcı verisi, Room şeması ve gerçek cihaz davranışı henüz uygulanmış/doğrulanmış değildir. Bu aşamada kullanıcı verisine dokunulmamıştır.
+
+
+### N-02 — Veri envanteri ve Room v1 taslağı (başlatıldı)
+
+- [x] Kanonik `DataDocument`, `Profile`, `SavedItem`, `Preferences`, favori oyuncu ve tombstone tipleri incelendi.
+- [x] JSON yedek v4 ile geriye dönük aktif profil alanları incelendi.
+- [x] CinemaKunye belge seviyesinde ayrı veri olarak envantere alındı.
+- [x] İlk Room entity, DAO ve database sınıfları eklendi.
+- [x] Room eşleme ve güvenli import sözleşmesi belgelendi.
+- [ ] JSON parser/serializer, ID normalizasyonu ve round-trip fixture testleri.
+- [ ] Room schema export ve migration testleri.
+- [ ] IndexedDB yan depolarının taşıma/yeniden üretim kararı.
+
+**N-02 notu:** İlk şema yalnızca temel alanları sütunlaştırır; henüz modellenmeyen `SavedItem` ve oyuncu alanlarını JSON payload içinde korumayı hedefler. Import/export henüz etkin değildir. Destructive migration yoktur.
