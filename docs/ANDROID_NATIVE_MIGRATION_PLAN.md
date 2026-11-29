@@ -244,7 +244,7 @@ Ardından N-01 uygulanır. N-02 tamamlanmadan mevcut kullanıcı verisini native
 - [x] Uygulama kimliği `app.cinethos.mobile` korundu.
 - [x] Capacitor BridgeActivity ve Capacitor Gradle bağlantıları native Android derlemesinden çıkarıldı.
 - [x] Android APK komutları doğrudan Gradle native derlemesine yönlendirildi.
-- [x] Native debug APK için ayrı GitHub Actions workflow eklendi.
+- [x] Native debug APK için mevcut Android APK workflow'u native Gradle derlemesine dönüştürüldü; eski Capacitor sync adımı kaldırıldı.
 - [ ] Temiz CI ortamında Gradle derlemesi ve APK üretimi doğrulanacak.
 - [ ] APK gerçek Android cihazda kurulup açılacak.
 
