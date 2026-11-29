@@ -50,17 +50,30 @@ test('F5.3-06 profil yedekleme ekranında GitHub yükleme seçeneği yok, yerel 
   for (const token of ['uploadExcelToGithub', 'uploadToGithub', 'githubUpload', 'remoteSyncInfo']) {
     assert.equal(source.includes(token), false, `ProfileBackupTab içinde '${token}' kalmamalı`);
   }
+  // Aşama 7: JSON/Excel/CSV işlemleri tek "Yedekleme ve Geri Yükleme"
+  // penceresinde birleşti. Yerel yedek özellikleri korunuyor; düğme
+  // etiketleri paneldendir, bu yüzden iki dosyada birlikte doğrulanır.
+  const panelSource = readSource('src/components/BackupRestorePanel.tsx');
+  const localFeatures = source + panelSource;
   for (const localFeature of [
-    'JSON Yedeği İndir',
-    'JSON Yedeği Yükle',
+    'Yedeği İndir',
+    'Dosya Seç ve Yükle',
     'SQLite Arşivi İndir',
     'SQLite Arşivinden Geri Yükle',
-    'Excel Profil Yedeği (.xlsx)',
+    'Yedekleme ve Geri Yükleme',
   ]) {
     assert.equal(
-      source.includes(localFeature),
+      localFeatures.includes(localFeature),
       true,
       `yerel yedekleme özelliği korunmalı: '${localFeature}'`
+    );
+  }
+  // Üç biçim de tek pencerede seçilebilir olmalı.
+  for (const formatId of ["'json'", "'csv'", "'xlsx'"]) {
+    assert.equal(
+      panelSource.includes(formatId),
+      true,
+      `birleşik panelde biçim bulunmalı: ${formatId}`
     );
   }
   const modal = readSource('src/components/ProfileModal.tsx');

@@ -1222,6 +1222,58 @@ export async function computeSha256HexBrowser(buffer: ArrayBuffer): Promise<stri
   }
 }
 
+export interface ExcelImportSheetSummary {
+  sheet: string;
+  status: 'watching' | 'watchlist' | 'completed';
+  rowsRead: number;
+  imported: number;
+  skipped: number;
+}
+
+export interface ExcelImportPreviewResponse {
+  items: any[];
+  sheets: ExcelImportSheetSummary[];
+  skippedRows: number;
+  warnings: string[];
+}
+
+/** ArrayBuffer'ı parça parça base64'e çevirir (büyük dosyada yığın taşması olmaz). */
+export function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunkSize));
+  }
+  return btoa(binary);
+}
+
+/**
+ * Aşama 7 — Excel yedeğini sunucuda ayrıştırtıp **önizleme** kayıtlarını alır.
+ * Hiçbir veri yazılmaz; uygulama kullanıcı onayından sonra yapılır.
+ */
+export async function previewExcelBackupImport(file: File): Promise<ExcelImportPreviewResponse> {
+  const buffer = new Uint8Array(await file.arrayBuffer());
+  const response = await apiFetch('/api/backup/import/excel', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fileName: file.name, contentBase64: bytesToBase64(buffer) }),
+  });
+  if (!response.ok) {
+    const { message, code } = await readApiErrorMessage(response, 'Excel dosyası okunamadı.');
+    throw new ApiError(message, response.status, code);
+  }
+  const body = (await response.json()) as Partial<ExcelImportPreviewResponse> & { ok?: boolean };
+  if (!body?.ok || !Array.isArray(body.items)) {
+    throw new ApiError('Excel dosyası ayrıştırılamadı.', response.status, 'invalid_excel_preview');
+  }
+  return {
+    items: body.items,
+    sheets: Array.isArray(body.sheets) ? body.sheets : [],
+    skippedRows: Number(body.skippedRows) || 0,
+    warnings: Array.isArray(body.warnings) ? body.warnings : [],
+  };
+}
+
 export interface VerifiedBackupBlobDownload {
   blob: Blob;
   sizeBytes: number;

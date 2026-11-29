@@ -189,6 +189,7 @@ import {
   EXPORT_FILE_NAME_PATTERN,
   getPosterCacheStatsAsync,
 } from './excel-profile-backup.ts';
+import { ExcelImportError, parseExcelBackupBuffer } from './excel-import.ts';
 
 /** B-23 — önizleme sayfalama sınırları (tek kaynak). */
 export const BACKUP_PREVIEW_DEFAULT_PAGE_SIZE = 50;
@@ -841,8 +842,16 @@ export function createCineTrackApp(options: CineTrackAppOptions): {
   }
 
   // Temel güvenlik başlıkları (BUG-12.1)
+  // B-33: geliştirme ve üretim izinleri ayrı; bulut/API origin'leri yalnızca
+  // açıkça yapılandırıldığında CSP'ye eklenir (wildcard yok).
   const contentSecurityPolicy = createContentSecurityPolicy({
     allowInlineScripts: Boolean(options.devMode),
+    allowDevWebSockets: Boolean(options.devMode),
+    extraConnectSrc: [
+      process.env.CINETRACK_CLOUD_ORIGIN || '',
+      process.env.CINETRACK_API_ORIGIN || '',
+      process.env.APP_URL || '',
+    ].filter(Boolean),
   });
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -2608,6 +2617,58 @@ export function createCineTrackApp(options: CineTrackAppOptions): {
         ok: false,
         status_message: redactSecrets(
           err?.message || 'Önizleme verisi oluşturulamadı.',
+          [options.githubToken, options.tmdbApiKey]
+        ),
+      });
+    }
+  });
+
+  // Aşama 7 — Birleşik yedek penceresi: Excel içe aktarma **önizlemesi**.
+  // Hiçbir veri yazmaz; yalnızca ayrıştırılmış kayıtları döndürür. Uygulama
+  // adımı kullanıcı onayından sonra mevcut içe aktarma akışıyla yürür.
+  app.post('/api/backup/import/excel', originGuard, tokenGuard, async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const raw = typeof req.body?.contentBase64 === 'string' ? req.body.contentBase64 : '';
+    if (!raw) {
+      res.status(400).json({ ok: false, code: 'missing_content', status_message: 'Dosya içeriği gönderilmedi.' });
+      return;
+    }
+    let buffer: Buffer;
+    try {
+      buffer = Buffer.from(raw, 'base64');
+    } catch {
+      res.status(400).json({ ok: false, code: 'invalid_base64', status_message: 'Dosya içeriği çözümlenemedi.' });
+      return;
+    }
+    if (buffer.length === 0) {
+      res.status(400).json({ ok: false, code: 'empty_file', status_message: 'Dosya boş.' });
+      return;
+    }
+    if (buffer.length > maxDataBytes) {
+      res.status(413).json({
+        ok: false,
+        code: 'too_large',
+        status_message: 'Excel dosyası izin verilen veri sınırını aşıyor.',
+      });
+      return;
+    }
+    try {
+      const parsed = await parseExcelBackupBuffer(buffer);
+      res.json({
+        ok: true,
+        items: parsed.items,
+        sheets: parsed.sheets,
+        skippedRows: parsed.skippedRows,
+        warnings: parsed.warnings,
+      });
+    } catch (err: any) {
+      const code = err instanceof ExcelImportError ? err.code : 'excel_import_failed';
+      const status = code === 'corrupt_workbook' || code === 'no_supported_sheet' ? 422 : 400;
+      res.status(status).json({
+        ok: false,
+        code,
+        status_message: redactSecrets(
+          err?.message || 'Excel dosyası ayrıştırılamadı.',
           [options.githubToken, options.tmdbApiKey]
         ),
       });

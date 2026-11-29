@@ -18,6 +18,7 @@ import {
   mergeCinemaKunyeDocumentsLossless,
 } from '../core/cinema-kunye.ts';
 import { buildBackupFileName, buildLocalBackupDocument } from '../app/profile-backup.ts';
+import type { BackupImportMode } from '../app/profile-backup.ts';
 import { favActorsStorageKey } from '../app/profile-storage.ts';
 
 export interface UseProfileBackupCoordinatorOptions {
@@ -123,12 +124,11 @@ export function useProfileBackupCoordinator(options: UseProfileBackupCoordinator
     }
   }, [setPendingBackup, showToast]);
 
-  const handleConfirmImport = useCallback((mode: 'overwrite' | 'merge') => {
-    if (!pendingBackup) return;
+  const applyBackupDocument = useCallback((document: ParsedBackupDocument, mode: BackupImportMode) => {
     if (mode === 'overwrite') confirmNextBulkSyncRef.current = true;
 
     const nowIso = new Date().toISOString();
-    const backupProfiles: Profile[] = pendingBackup.profiles.map((profile) => ({
+    const backupProfiles: Profile[] = document.profiles.map((profile) => ({
       id: profile.id,
       name: profile.name,
       createdAt: profile.createdAt || nowIso,
@@ -145,16 +145,16 @@ export function useProfileBackupCoordinator(options: UseProfileBackupCoordinator
       version: 3 as const,
       schemaVersion: CURRENT_SCHEMA_VERSION,
       engineVersion: ENGINE_VERSION,
-      activeProfileId: pendingBackup.activeProfileId,
+      activeProfileId: document.activeProfileId,
       profiles: backupProfiles,
-      revision: pendingBackup.revision ?? 0,
+      revision: document.revision ?? 0,
       updatedAt: nowIso,
     };
 
     let nextProfiles: Profile[];
     let nextActiveId: string;
 
-    if (!pendingBackup.containsFullDocument && mode === 'overwrite') {
+    if (!document.containsFullDocument && mode === 'overwrite') {
       // Tek profil yedeği: yalnızca aktif profil değişir, diğer profiller korunur.
       const incoming = backupProfiles[0];
       const currentActive = profiles.find((profile) => profile.id === activeProfileId);
@@ -177,7 +177,7 @@ export function useProfileBackupCoordinator(options: UseProfileBackupCoordinator
       nextActiveId = activeProfileId;
     } else if (mode === 'overwrite') {
       nextProfiles = backupProfiles;
-      nextActiveId = pendingBackup.activeProfileId;
+      nextActiveId = document.activeProfileId;
     } else {
       const currentDoc = {
         version: 3 as const,
@@ -203,8 +203,8 @@ export function useProfileBackupCoordinator(options: UseProfileBackupCoordinator
     }
 
     const effectiveKunye = mode === 'merge'
-      ? mergeIncomingCinemaKunye(pendingBackup.cinemaKunye)
-      : replaceCinemaKunye(pendingBackup.cinemaKunye);
+      ? mergeIncomingCinemaKunye(document.cinemaKunye)
+      : replaceCinemaKunye(document.cinemaKunye);
     const importedItems = enrichSavedItemsFromCinemaKunye(active.items, effectiveKunye);
     const activeDeleted = normalizeDeletedKeys(active.deleted_keys);
 
@@ -232,7 +232,6 @@ export function useProfileBackupCoordinator(options: UseProfileBackupCoordinator
       `Yedek başarıyla içe aktarıldı (${nextProfiles.length} profil, ${importedItems.length} içerik)!`
     );
   }, [
-    pendingBackup,
     confirmNextBulkSyncRef,
     mergeIncomingCinemaKunye,
     replaceCinemaKunye,
@@ -255,6 +254,29 @@ export function useProfileBackupCoordinator(options: UseProfileBackupCoordinator
     showToast,
   ]);
 
-  return { handleExportBackup, handleImportBackupFile, handleConfirmImport };
+  const handleConfirmImport = useCallback(
+    (mode: BackupImportMode) => {
+      if (!pendingBackup) return;
+      applyBackupDocument(pendingBackup, mode);
+    },
+    [pendingBackup, applyBackupDocument]
+  );
+
+  /**
+   * Aşama 7 — Birleşik yedek penceresinden doğrudan uygulama: kullanıcı
+   * dosyayı seçip önizlemeyi onayladığında mod değiştirme penceresi tekrar
+   * açılmaz, seçilen mod ile doğrudan uygulanır.
+   */
+  const handleImportBackupFileWithMode = useCallback(async (file: File, mode: BackupImportMode) => {
+    const text = await file.text();
+    applyBackupDocument(parseBackupText(text), mode);
+  }, [applyBackupDocument]);
+
+  return {
+    handleExportBackup,
+    handleImportBackupFile,
+    handleConfirmImport,
+    handleImportBackupFileWithMode,
+  };
 }
 

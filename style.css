@@ -4809,3 +4809,45 @@
     color: var(--text-3);
   }
 }
+
+/* Aşama 7 — Birleşik Yedekleme ve Geri Yükleme penceresi */
+.backup-format-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.backup-format-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted, #94a3b8);
+}
+
+.backup-format-select {
+  min-width: 240px;
+  max-width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #334155);
+  background: var(--surface-2, #111827);
+  color: var(--text, #e2e8f0);
+  font-size: 0.9rem;
+}
+
+.backup-import-coverage {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.backup-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.backup-status-error {
+  color: #f87171;
+}

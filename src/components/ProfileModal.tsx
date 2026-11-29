@@ -56,7 +56,7 @@ interface ProfileModalProps {
   onSavePreferences: (providers: string[], mood: string) => void;
   onToggleReminders: () => void;
   onExportBackup: () => void;
-  onImportBackupFile: (file: File) => void;
+  onImportBackupFileWithMode: (file: File, mode: 'merge' | 'overwrite') => Promise<void>;
   onImportCsvItems?: (items: SavedItem[], cinemaKunye?: CinemaKunyeDocument) => void;
   onBeforeSyncFlush?: () => Promise<void>;
   onMergeSyncedDocument?: (doc: DataDocument) => void;
@@ -98,7 +98,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onSavePreferences,
   onToggleReminders,
   onExportBackup,
-  onImportBackupFile,
+  onImportBackupFileWithMode,
   onImportCsvItems,
   onBeforeSyncFlush,
   onMergeSyncedDocument,
@@ -535,7 +535,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 loadingBackups={loadingBackups}
                 backupMessage={backupMessage}
                 onExportBackup={onExportBackup}
-                onImportBackupFile={onImportBackupFile}
+                onImportBackupFileWithMode={onImportBackupFileWithMode}
                 onImportCsvItems={onImportCsvItems}
                 onCreateInstantBackup={handleCreateInstantBackup}
                 onLoadServerBackups={handleLoadServerBackups}

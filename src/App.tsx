@@ -23,7 +23,6 @@ import { QuickSaveModal } from './components/QuickSaveModal.tsx';
 import { PersonDrawer } from './components/PersonDrawer.tsx';
 import { AddCustomModal } from './components/AddCustomModal.tsx';
 import { ProfileModal } from './components/ProfileModal.tsx';
-import { ImportChoiceModal } from './components/ImportChoiceModal.tsx';
 import { TvdbStockModal } from './components/TvdbStockModal.tsx';
 import { Toast } from './components/Toast.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
@@ -1478,8 +1477,7 @@ export function App() {
 
   const {
     handleExportBackup,
-    handleImportBackupFile,
-    handleConfirmImport,
+    handleImportBackupFileWithMode,
   } = useProfileBackupCoordinator({
     activeProfileId,
     profileName,
@@ -2002,7 +2000,7 @@ export function App() {
         onSavePreferences={handleSavePreferences}
         onToggleReminders={handleToggleReminders}
         onExportBackup={handleExportBackup}
-        onImportBackupFile={handleImportBackupFile}
+        onImportBackupFileWithMode={handleImportBackupFileWithMode}
         onImportCsvItems={(items, importedKunye) => {
           const effectiveKunye = importedKunye
             ? mergeIncomingCinemaKunye(importedKunye)
@@ -2034,12 +2032,6 @@ export function App() {
         onMergeDuplicates={handleMergeDuplicates}
         isDemo={Boolean(activeProfile?.isDemo)}
         onToggleDemoMode={handleToggleDemoMode}
-      />
-
-      <ImportChoiceModal
-        isOpen={Boolean(pendingBackup)}
-        onClose={() => setPendingBackup(null)}
-        onConfirm={handleConfirmImport}
       />
 
       <TvdbStockModal

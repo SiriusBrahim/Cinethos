@@ -474,7 +474,7 @@ test('REG-01: ct:stock items are never self-purged when surfaced, and Demo/const
   );
 });
 
-test('REG-04: Supabase cloud database package, repositories, migrations, and server branches are completely removed', () => {
+test('REG-04: yarım kalmış Supabase veri katmanı kaldırılmış kalır; Aşama 7 yalnızca belgelenmiş şema ekler', () => {
   const root = process.cwd();
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
@@ -483,7 +483,17 @@ test('REG-04: Supabase cloud database package, repositories, migrations, and ser
 
   assert.equal(fs.existsSync(path.join(root, 'src/server/user-data-repository.ts')), false);
   assert.equal(fs.existsSync(path.join(root, 'src/server/catalog-repository.ts')), false);
-  assert.equal(fs.existsSync(path.join(root, 'supabase')), false);
+
+  // Aşama 7: `supabase/` yeniden var olabilir, ancak yalnızca RLS politikalarını
+  // içeren belgelenmiş şema dosyasıyla. Gizli migration/repository katmanı,
+  // sunucu tarafında gizli bir veritabanı bağlantısı yok.
+  const supabaseDir = path.join(root, 'supabase');
+  if (fs.existsSync(supabaseDir)) {
+    const entries = fs.readdirSync(supabaseDir, { recursive: true }).map(String);
+    assert.deepEqual(entries, ['schema.sql'], 'supabase/ yalnızca schema.sql içermeli');
+    const sql = fs.readFileSync(path.join(supabaseDir, 'schema.sql'), 'utf8');
+    assert.match(sql, /enable row level security/i);
+  }
 
   // F5.1-04: metin/regex yerine AST — import kenarları ve tanımlı sınıflar.
   for (const relPath of ['server.ts', 'src/server/storage.ts']) {
