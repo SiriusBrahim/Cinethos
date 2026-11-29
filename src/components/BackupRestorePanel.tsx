@@ -225,6 +225,15 @@ export const BackupRestorePanel: React.FC<BackupRestorePanelProps> = ({
         <strong>İçe aktarmada desteklenenler:</strong> {spec.importCoverage}
       </p>
 
+      {format === 'xlsx' && (
+        <p className="cache-reset-note backup-import-scope" role="note">
+          <strong>Excel içe aktarma kapsamı:</strong> yalnızca üç durum sayfası okunur —{' '}
+          <em>İzlenen</em>, <em>İzlenecek</em> ve <em>İzleniyor</em>. <em>Özet</em>,{' '}
+          <em>İlgilenmiyorum</em> ve <em>tasteDna</em> sayfaları, posterler ve biçimlendirme
+          aktarılmaz; bu veriler için JSON tam yedeğini kullanın.
+        </p>
+      )}
+
       <div className="csv-actions-row">
         <button
           type="button"

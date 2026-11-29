@@ -421,6 +421,9 @@ tek pencerede toplamak ve Android APK üretmek.
       JSON'da birleştir/üzerine yaz seçimi ve açık onay.
 - [x] Excel içe aktarma (`POST /api/backup/import/excel`) yalnızca önizleme üretir; hatalı
       dosya mevcut veriye dokunmaz.
+- [x] Excel aktarım kapsamı sınırlıdır ve açıkça belirtilir: yalnızca `İzlenen`, `İzlenecek`,
+      `İzleniyor` sayfaları okunur; `Özet`, `İlgilenmiyorum`, `tasteDna`, poster ve biçimlendirme
+      aktarılmaz (panelde uyarı, `importCoverage` metni, §16.4).
 - [x] Eski ayrı düğmeler ve `ImportChoiceModal` kaldırıldı; SQLite arşivi ve sunucu yedekleri
       ayrı bölüm olarak korunuyor.
 

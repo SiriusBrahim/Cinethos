@@ -54,7 +54,7 @@ export const BACKUP_FORMATS: readonly BackupFormatSpec[] = Object.freeze([
     description:
       'Poster, yıl, puan, türler ve notlarla sekmeli çalışma kitabı. Excel/LibreOffice ile açılıp düzenlenebilir.',
     importCoverage:
-      'İçe aktarmada okunanlar: Tür (Film/Dizi), İçerik Adı, Yıl, TMDB Puanı, Kişisel Puan, Türler, TMDB ID, Listeye Eklenme Tarihi, Kullanıcı Notu, Son Güncelleme, Medya Anahtarı. Poster görselleri ve biçimlendirme okunmaz.',
+      'Yalnızca üç durum sayfası okunur: İzlenen, İzlenecek, İzleniyor. Sütunlar: Tür (Film/Dizi), İçerik Adı, Yıl, TMDB Puanı, Kişisel Puan, Türler, TMDB ID, Listeye Eklenme Tarihi, Kullanıcı Notu, Son Güncelleme, Medya Anahtarı. Özet, İlgilenmiyorum ve tasteDna sayfaları ile poster görselleri ve biçimlendirme içe aktarılmaz.',
   },
   {
     id: 'csv',
