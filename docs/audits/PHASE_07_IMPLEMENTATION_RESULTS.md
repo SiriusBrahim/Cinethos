@@ -5,8 +5,8 @@
 **Başlangıç HEAD:** `cb2474e758640b8502f61183008bc4f4e8110221`
 **Bitiş HEAD (kod ve testler):** `b67ef322d0a3eaaf439d4a7199c3a3a5df887a4a`
 **Belge düzeltmesi:** bu commit (PR #65'in güncel HEAD'i)
-**Aşama 7 commit aralığı:** `50c5020..b67ef32` — bağımlılık, bulut çekirdeği, güvenlik, birleşik
-yedekleme penceresi, Android/APK ve dokümantasyon ayrı commit'ler halinde.
+**Aşama 7 commit aralığı:** `50c5020..d882f74` — bağımlılık, bulut çekirdeği, güvenlik, birleşik
+yedekleme penceresi, Android/APK, dokümantasyon ve CI düzeltmesi ayrı commit'ler halinde.
 
 > Bu belge yalnızca **kod, test ve komut çıktısıyla doğrulanmış** işleri "tamamlandı" sayar.
 > Bulut sağlayıcısı hesabı ve Android cihaz/emülatörü bu ortamda bulunmadığı için canlı bulut
@@ -278,7 +278,16 @@ yaşam döngüsü **test edilmedi**; yalnızca derleme ve paket kimliği doğrul
 | Bağımlılık güvenliği | `npm audit --omit=dev` | **0 açık** (önce 2 moderate: `uuid`) |
 | Gizlilik kapısı | `npm run check:privacy` | **temiz** (607 izlenen dosya) |
 | Android APK | `./gradlew assembleDebug` | **BUILD SUCCESSFUL**, 7.939.492 bayt |
-| Playwright E2E | — | **yerelde koşulmadı** (bu ortamda tarayıcı yok); CI'da koşar |
+| Playwright E2E | — | **yerelde koşulmadı** (bu ortamda tarayıcı yok); CI'da **başarılı** |
+| CI (PR #65, `d882f74`) | GitHub Actions | **5/5 başarılı**: Lint/Test/Build + Production Smoke, Playwright E2E, *Build debug APK*, Salt okunur bakım analizi, Vercel önizleme |
+
+### CI turları
+
+| Tur | HEAD | Sonuç |
+|---|---|---|
+| 1 | `6311246` | ❌ 2 iş başarısız: gizlilik kapısı redaksiyon testindeki **sahte JWT fixture'ını** gerçek anahtar sandı; Android işi üçüncü taraf `setup-android` action'ında düştü |
+| Düzeltme | `d882f74` | Kapı `leaked/fixture/synthetic/redacted` işaretli satırları atlıyor; Android işi runner imajındaki SDK'yı doğrulayıp eksik paketleri `sdkmanager` ile kuruyor (`setup-java@v5`) |
+| 2 | `d882f74` | ✅ **5/5 başarılı** (APK artifact'ı `cinethos-debug-apk`) |
 
 Yeni testlerin kapsamı (73 test): bulut planlama/çakışma (11), kayıt eşleme (9), senkron yürütücü (8),
 Supabase adaptörü + güvenlik (13), CSP + RLS şeması (8), yedek biçim doğrulama (13),
