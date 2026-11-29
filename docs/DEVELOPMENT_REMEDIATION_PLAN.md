@@ -906,3 +906,21 @@ uygulamadaki kimlikler zaten `PROFILE-*` biçiminde üretildiği için bulut kay
 **Canlı Supabase, gerçek RLS, iki gerçek cihaz senkronizasyonu, e-posta doğrulama ve
 Android çalışma zamanı testleri bu aşamada da yapılmadı**; GitHub veri bağlantısı
 kural gereği kaldırılmadı.
+
+---
+
+## 9.3 Dal konsolidasyonu (29 Kasım 2026)
+
+38 eski dal envanterlendi ve öncelikli dalların dosya içerikleri hedef dalla
+karşılaştırıldı. **Aktarılan kod dosyası yoktur**: adayların tamamı ya hedefte daha
+yeni, ya kaldırılmış `kernel`/modüler kabuk mimarisine dayanıyor, ya da bulut hesabı,
+yedekleme modu ve İlişki Haritası gibi korunması gereken davranışları kaldırıyor.
+Bu turda hiçbir dal toplu birleştirilmedi, kritik dosya eski sürümle değiştirilmedi ve
+`data/` ile profillere dokunulmadı.
+
+Ayrıntılı envanter, dal bazlı gerekçeler, silme önerileri ve doğrulama sonuçları:
+[`docs/audits/BRANCH_CONSOLIDATION_REPORT.md`](audits/BRANCH_CONSOLIDATION_REPORT.md).
+
+> Not: GitHub'da PR #65 bu tur sırasında `closed` / `merged=true` görünüyor; görev
+tanımındaki "açık kalacak" varsayımıyla çelişki rapora kaydedildi. PR'a müdahale
+edilmedi, `master`'a commit atılmadı ve yeni PR açılmadı.

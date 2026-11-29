@@ -1,0 +1,299 @@
+# Dal Konsolidasyonu ve Faydalı Kod Kurtarma Raporu
+
+- **Tarih:** 29 Kasım 2026
+- **Hedef dal:** `remediation/full-project-remediation`
+- **İnceleme tabanı (merge-base):** `c58ec49` (`master`)
+- **Raporun yazıldığı HEAD:** `fa51e0d` (`docs(android): plan native Kotlin Compose migration`)
+- **Kapsam:** 38 dal (HEAD hariç), 1 hedef dal
+- **Sonuç:** **Aktarılan kod dosyası: 0.** Hiçbir dal toplu birleştirilmedi, hiçbir dosya eski sürümle değiştirilmedi.
+
+---
+
+## 1. Yönetici özeti
+
+Bu turda amaç, eski dallardaki gerçekten eksik olan faydalı kodu güncel mimariye taşımaktı; kod miktarını artırmak değil. 38 dalın tamamı envanterlendi, öncelikli 10 dalın dosya içerikleri hedef dalla karşılaştırıldı.
+
+Sonuç üç grupta toplanıyor:
+
+1. **İçerik zaten hedefte var** — 11 dalın hedefe göre ileri commit'i yok (`ahead = 0`); diğer birçok dalın kod ve testleri hedefte daha yeni sürümleriyle mevcut.
+2. **Eski mimari** — `freebuff/faz0-*`, `feat/app-decomposition-*`, `feat/workspace-ia-*` gibi dallar kaldırılmış `kernel` / `content-intelligence` / modüler kabuk mimarisine dayanıyor; hedefte bunların yerini `src/app/*` olay veriyolu, modül kayıt defteri ve `src/server/content-intelligence-*` almış durumda.
+3. **Regresyon riski** — `uiux/premium-cinematic-layout-stage1`, kullanıcı sözleşmelerini (bulut hesabı, yedekleme modu, ilişki haritası erişimi) koruyan hedef kodu kaldırıyor; bu nedenle olduğu gibi veya parça parça alınmadı.
+
+**Kritik durum tespiti:** GitHub üzerinde PR #65, bu çalışma sırasında **merge edilmiş ve kapatılmış** görünüyor (`state=closed`, `merged=true`, `merged_at=2026-11-29T11:30:00Z`, `merge_commit_sha=051a746`). Bu, görev tanımındaki "PR #65 açık ve birleştirilmemiş kalacak" varsayımıyla çelişiyor. PR'a hiçbir müdahale yapılmadı (merge/close/reopen yok), `master`'a commit atılmadı ve yeni PR açılmadı. Ayrıntı ve kanıt §10'da.
+
+---
+
+## 2. Yöntem
+
+- Her dal için `merge-base`, `ahead/behind`, değişen dosya sayısı, son commit tarihi/mesajı çıkarıldı (`/tmp/inv.sh`).
+- Öncelikli dallar yerel klonda yoktu; `git fetch origin '<dal>:refs/heads/<dal>'` ile tek tek alındı.
+- Karşılaştırma `git diff HEAD <dal> -- <dosya>`, `git show <dal>:<dosya>` ve `git grep` ile yapıldı.
+- Bir dosyanın hedefte karşılığı varsa **içerik ve tarih** karşılaştırıldı; eski sürüm yalnızca hedefte daha yeni davranış yoksa aday sayıldı.
+- Üçüncü taraf bağımlılık gerektiren modüller için `package.json` ve hedefteki import zinciri kontrol edildi.
+- Hiçbir dal `cherry-pick` edilmedi; hiçbir kritik dosya (`App.tsx`, `ProfileModal.tsx`, `server/app.ts`, `persistent-store.ts`, `user-data-merge.ts`) eski sürümle değiştirilmedi.
+- `data/`, profil dosyaları ve yedekler okunmadı/değiştirilmedi.
+
+### Sınıflandırma
+
+| Kod | Anlam |
+|---|---|
+| 1 | Tamamen eski / gereksiz (kaldırılmış mimari veya ilk iskelet) |
+| 2 | İçeriği hedefte zaten var veya hedefteki sürüm daha yeni |
+| 3 | Yalnızca tarihsel dokümantasyon |
+| 4 | Test/CI katkısı (testler hedefte mevcut) |
+| 5 | Güncel ve aktarılmaya değer kod (bu turda **bulunmadı**) |
+| 6 | İncelenmesi gereken belirsiz içerik (tasarım kararı bekliyor) |
+
+---
+
+## 3. Dal envanteri
+
+`ahead/behind` değerleri hedef dalın rapor anındaki HEAD'ine (`fa51e0d`) göredir. "Dosya" sayısı merge-base'ten bu yana değişen dosya sayısıdır.
+
+| Dal | HEAD | Son commit | İleri / Geri | Dosya | Sınıf |
+|---|---|---|---|---|---|
+| `agent-1/phase5-phase6-verification` | `1271759` | 2026-11-19 | 11 / 230 | 5 | 2 |
+| `agent-2/phase-5-r1-eventbus-boundaries` | `3f256a7` | 2026-11-17 | 1 / 240 | 1 | 3 |
+| `agent-2/phase-5-r2-a1-codlama` | `7b1bb86` | 2026-11-17 | 2 / 240 | 6 | 2 |
+| `agent-2/phase-5-r2-a1-inventory-report` | `e68999d` | 2026-11-17 | 1 / 240 | 1 | 3 |
+| `agent-2/phase-5-r2-a1-tasarim` | `3cfc009` | 2026-11-17 | 1 / 240 | 1 | 3 |
+| `agent-2/phase-5-r2-a1-uygulama-kosullari` | `a0959e5` | 2026-11-17 | 2 / 240 | 1 | 3 |
+| `agent-2/phase-5-r2-a2-codlama` | `49142ca` | 2026-11-17 | 0 / 238 | 0 | 2 |
+| `agent-2/phase-5-r2-a3-codlama` | `12f3970` | 2026-11-17 | 11 / 238 | 9 | 2 |
+| `agent-2/phase-5-r2-a3-codlama-master` | `5f87a42` | 2026-11-18 | 0 / 229 | 0 | 2 |
+| `agent/identity-panels-runtime-master-v2` | `2fe2e33` | 2026-11-19 | 7 / 205 | 5 | 2 |
+| `agent/phase5-6-regression-tests-master` | `be4126c` | 2026-11-19 | 12 / 206 | 9 | 4 |
+| `faz-8-cleanup-verification` | `6f52cdc` | 2026-11-19 | 1 / 203 | 2 | 2 |
+| `faz-8-verification` | `5f87a42` | 2026-11-18 | 0 / 229 | 0 | 2 |
+| `feat/app-decomposition-unified-intelligence` | `8b30a97` | 2026-11-20 | 4 / 201 | 22 | 1 |
+| `feat/phase2-integration-completion` | `2029801` | 2026-11-20 | 0 / 188 | 0 | 2 |
+| `feat/phase3-data-integrity` | `347fd33` | 2026-11-20 | 0 / 187 | 0 | 2 |
+| `feat/profile-id-p2-hex-migration` | `61e69e4` | 2026-11-19 | 66 / 203 | 53 | 2 |
+| `feat/workspace-ia-operations-center` | `76bfdaa` | 2026-11-19 | 3 / 202 | 41 | 1 |
+| `freebuff-base` | `9ee5b81` | 2026-11-13 | 1 / 0 | 697 | 1 |
+| `freebuff/160814ffaf83feebb8b48c0d` | `f87bd9d` | 2026-11-21 | 0 / 129 | 0 | 2 |
+| `freebuff/c79c3326b29b16aba0eeab76` | `11824de` | 2026-11-20 | 0 / 132 | 0 | 2 |
+| `freebuff/f1f9d5d59a6879c86bdf0f76` | `2c38f8e` | 2026-11-19 | 0 / 202 | 0 | 2 |
+| `freebuff/f47140c875feaef990568862` | `ef031af` | 2026-11-15 | 0 / 300 | 0 | 2 |
+| `freebuff/faz0-f47140` | `1f42947` | 2026-11-16 | 7 / 292 | 177 | 1 |
+| `pr-37-head` | `6dd512e` | 2026-11-17 | 1 / 238 | 1 | 3 |
+| `pr-38-head` | `3806855` | 2026-11-17 | 8 / 238 | 1 | 3 |
+| `pr-39-head` | `d8ed1af` | 2026-11-17 | 2 / 238 | 1 | 3 |
+| `pr38-head` | `b988595` | 2026-11-17 | 9 / 238 | 1 | 3 |
+| `pr38-new` | `b988595` | 2026-11-17 | 9 / 238 | 1 | 3 |
+| `pr38-v24` | `711aff5` | 2026-11-17 | 10 / 238 | 1 | 3 |
+| `pr39-head` | `d8ed1af` | 2026-11-17 | 2 / 238 | 1 | 3 |
+| `pr39-new` | `d8ed1af` | 2026-11-17 | 2 / 238 | 1 | 3 |
+| `pr39-v12` | `46bc5d8` | 2026-11-17 | 3 / 238 | 1 | 3 |
+| `uiux/premium-cinematic-layout` | `9be5011` | 2026-11-21 | 0 / 126 | 0 | 2 |
+| `uiux/premium-cinematic-layout-stage1` | `f2b47de` | 2026-11-21 | 15 / 111 | 6 | 6 |
+| `vibe/audit-plan-round4-b66b9a` | `82561fa` | 2026-11-15 | 2 / 301 | 1 | 3 |
+| `vibe/expert-review-report-b66b9a` | `13d9341` | 2026-11-13 | 2 / 308 | 2 | 3 |
+| `vibe/modular-shell-m1-b66b9a` | `09a5307` | 2026-11-16 | 0 / 283 | 0 | 2 |
+
+---
+
+## 4. Öncelikli dal analizleri
+
+### 4.1 `uiux/premium-cinematic-layout-stage1` — aktarılmadı (sınıf 6)
+
+15 commit ileri, 6 dosya değişiyor: `src/App.tsx`, `src/components/ProfileModal.tsx`, yeni `AppSidebar.tsx`, `MobileDock.tsx`, `MobileTopBar.tsx`, `design-system.css`.
+
+Dalın hedefe göre **kaldırdığı** davranışlar:
+
+- `ProfileModal.tsx` içinden `CloudAccountPanel` importu ve "Bulut" sekmesi tamamen çıkarılmış. Dalda `git grep CloudAccount` **hiç sonuç vermiyor**; hedefte ise bulut hesabı paneli ve `useCloudAccount` akışı var.
+- Yedekleme içe aktarma imzası `onImportBackupFileWithMode` → `onImportBackupFile` olarak sadeleştirilmiş; **birleştirme/üzerine yazma modu** ve `DerivedCacheResetControl` kaldırılmış.
+- `App.tsx` 883 satır değişiyor; dal farklı bir kabuk/menü düzenine dayanıyor. Hedefteki `MobileBottomNav`, `MobileTopBar`, modül kayıt defteri ve işlem merkezi akışıyla bire bir uyuşmuyor.
+- Yeni "İçerik İsteği" formu eklenmiş, ancak gönderim/bağlantı işlevi yok; kullanıcının "işlevsiz görsel kontroller eklenmemeli" kuralına aykırı.
+
+Bu nedenle dal olduğu gibi birleştirilmedi. Tasarım dili (sinematik başlık, kart yoğunluğu, renk paleti) ileride ayrı bir UI çalışmasında, bulut/yedekleme sözleşmeleri korunarak değerlendirilebilir; bu turda kod alınmadı.
+
+### 4.2 `feat/workspace-ia-operations-center` — aktarılmadı (sınıf 1)
+
+3 commit ileri, 41 dosya. Eski modüler kabuk mimarisine (`AppSidebar`, `MobileTabBar`, `MobileDashboard`, ayrı çalışma alanı yönlendirmesi) dayanıyor. Hedefte aynı işlevler `src/app/module-registry.ts`, `src/app/navigation.ts`, `src/components/MobileBottomNav.tsx`, `src/modules/home/*` ve `src/modules/operations/*` ile karşılanıyor. Dalda hedefte eksik olan bağımsız bir özellik bulunmadı; 202 commit geride olduğu için birleştirme büyük çakışma ve regresyon üretirdi.
+
+### 4.3 `feat/profile-id-p2-hex-migration` — aktarılmadı (sınıf 2)
+
+66 commit ileri görünse de kritik dosyalar hedefte daha yeni:
+
+- `src/core/profile-id.ts`: dal ile hedef **birebir aynı** (p2-hex kanonik biçim).
+- `src/core/user-data-merge.ts`: hedef sürüm dalınkinden daha büyük ve yeni; alan bazlı zaman damgası, mezar taşı ve kayıpsız birleştirme davranışı hedefte korunuyor.
+- `tests/profile-id-normalization.test.mjs`: hedefte mevcut.
+- Dalın `p1-b64url` küçük harf yaması hedefteki `p2-hex-<hex>` kodlamasıyla zaten karşılanıyor; `src/server/taste-profile-scope.ts` hedefte p2-hex kullanıyor.
+
+### 4.4 Test/regresyon dalları — aktarılmadı (sınıf 2/4)
+
+`agent/phase5-6-regression-tests-master`, `agent-1/phase5-phase6-verification`, `agent/identity-panels-runtime-master-v2`, `agent-2/phase-5-r2-a1-codlama`, `agent-2/phase-5-r2-a3-codlama` incelendi.
+
+- Hedefteki test envanteri bu dallardaki zorunlu senaryoları kapsıyor: `tests/taste/*` (440 test), `tests/f7-cloud-*`, `tests/f7-3-cloud-sync-retry.test.mjs`, `tests/data-integrity-e2e.test.mjs`, `tests/backup-*`, `tests/profile-id-normalization.test.mjs`, `tests/taste-lock.test.mjs`.
+- Dallarda hedefte olmayan yalnızca iki test dosyası var:
+  - `tests/respan-telemetry.test.mjs` → `src/server/respan-telemetry.ts` için; `@respan/respan` bağımlılığı hedefte **yok** ve modül hiçbir yerden import edilmiyor.
+  - `tests/taste/recommendation-adapter.test.mjs` → `src/core/taste/recommendation-adapter.ts` için; hedefte bu modül yok, yerine `src/modules/recommendations/*` ve `src/core/taste/*` kullanılıyor.
+- Bu iki testi almak, ölü kodu ve kullanılmayan üçüncü taraf bağımlılığı geri getirirdi. Alınmadı.
+
+### 4.5 Eski mimari dalları — aktarılmadı (sınıf 1)
+
+- `freebuff/faz0-f47140`: 7 ileri / 292 geri, 177 dosya. `src/core/kernel/*`, `content-intelligence/*`, eski `store-*.ts` ve `poster-hydration-service.ts` gibi kaldırılmış modülleri içeriyor. Hedefte olay veriyolu `src/app/app-event-bus.ts`, modül kaydı `src/app/module-registry.ts` ve sunucu tarafı `src/server/content-intelligence-*` ile değiştirilmiş.
+- `feat/app-decomposition-unified-intelligence`: 4 ileri / 201 geri, 22 dosya; aynı eski ayrıştırma hattı.
+- `freebuff-base`: ilk iskelet (697 dosya); özellik dalı değil.
+
+### 4.6 İçeriği birebir hedefte olan dallar — aktarılmadı (sınıf 2)
+
+`ahead = 0` olan 11 dal: `agent-2/phase-5-r2-a2-codlama`, `agent-2/phase-5-r2-a3-codlama-master`, `faz-8-verification`, `feat/phase2-integration-completion`, `feat/phase3-data-integrity`, `freebuff/160814ffaf83feebb8b48c0d`, `freebuff/c79c3326b29b16aba0eeab76`, `freebuff/f1f9d5d59a6879c86bdf0f76`, `freebuff/f47140c875feaef990568862`, `uiux/premium-cinematic-layout`, `vibe/modular-shell-m1-b66b9a`.
+
+Bu dalların commit'leri hedefin atası; aktarılacak yeni içerik yok.
+
+---
+
+## 5. Aktarılan dosyalar
+
+**Bu turda aktarılan kod dosyası yoktur.** Aşağıdaki tablo, karar verilen başlıca dosyaları ve gerekçelerini gösterir.
+
+| Kaynak dal | Dosya | Karar | Gerekçe |
+|---|---|---|---|
+| `uiux/...-stage1` | `src/components/ProfileModal.tsx` | Alınmadı | Bulut sekmesi, `CloudAccountPanel`, yedekleme modu ve `DerivedCacheResetControl` kaldırılıyor |
+| `uiux/...-stage1` | `src/App.tsx` | Alınmadı | 883 satır fark; hedef kabuk ve modül akışıyla uyuşmuyor |
+| `uiux/...-stage1` | `AppSidebar.tsx`, `MobileDock.tsx`, `MobileTopBar.tsx` | Alınmadı | Hedefte `MobileBottomNav`/`MobileTopBar` ve modül kayıt defteri var; yineleme |
+| `uiux/...-stage1` | `design-system.css` | Alınmadı | Yeni kabuğa bağlı token'lar; tek başına alınamaz |
+| `feat/profile-id-p2-hex-migration` | `src/core/profile-id.ts` | Alınmadı | Hedefle birebir aynı |
+| `feat/profile-id-p2-hex-migration` | `src/core/user-data-merge.ts` | Alınmadı | Hedef sürüm daha yeni ve kapsamlı |
+| `faz-8-cleanup-verification` | `src/server/taste-profile-scope.ts` | Alınmadı | Eski p1-b64url lowercase yaması; hedef p2-hex kullanıyor |
+| `agent-2/phase-5-r2-a3-codlama` | `src/server/taste-service-adapter.ts` + test | Alınmadı | Hedefte daha yeni karşılığı ve testleri var |
+| `agent-2/phase-5-r2-a1-codlama` | `tests/taste-lock.test.mjs` | Alınmadı | Hedefte mevcut |
+| `agent/identity-panels-...` | `src/server/respan-telemetry.ts` + test | Alınmadı | `@respan/respan` bağımlılığı yok, modül kullanılmıyor |
+| `agent/phase5-6-...` | `src/core/taste/recommendation-adapter.ts` + test | Alınmadı | Hedef öneri hattı farklı; ölü kod olur |
+| `freebuff/faz0-f47140` | `poster-hydration-service.ts` | Alınmadı | `73f08bd` ile kullanılmayan/yinelenen modül olarak kaldırılmış |
+| `freebuff/faz0-f47140` | `store-*.ts`, `kernel/*`, `content-intelligence/*` | Alınmadı | Yerini `src/app/*` ve `src/server/content-intelligence-*` aldı |
+| `feat/workspace-ia-...` | `AppSidebar`/`MobileTabBar`/`MobileDashboard` | Alınmadı | Hedef kabuk tarafından karşılanıyor |
+| Tüm `pr-*` / `vibe/*` | `CODE_REVIEW_REPORT.md`, `DEEP_DIVE_REVIEW.md`, plan dokümanları | Alınmadı | Tarihsel; hedefteki birleşik denetim ve plan dokümanlarıyla yinelenir |
+
+### Kaldırma kararı korunan modül
+
+`stock-poster-hydration-service.ts` bu turda da geri getirilmedi. Modül daha önce `115e854` ile "import edilmeyen ölü kod" olarak kaldırılmıştı; kullanıcı kararı ve hedef mimari ile tutarlı.
+
+---
+
+## 6. Hedefte zaten korunan ve doğrulanan yetenekler
+
+| Alan | Hedefteki durum | Kanıt |
+|---|---|---|
+| Bulut hesabı | `CloudAccountPanel` + `useCloudAccount`; profil penceresinde "Bulut" sekmesi | `src/components/ProfileModal.tsx`, `src/hooks/useCloudAccount.ts` |
+| Senkronizasyon | İlk giriş/kayıt turu, tombstone, çakışmada kullanıcı kararı, çevrimdışı kuyruk, otomatik retry | `src/cloud/sync-runner.ts`, `sync-retry.ts`, `session-store.ts`; 16 retry testi |
+| Yedekleme/geri yükleme | JSON v4 (tüm profiller + tombstone), CSV/Excel önizleme, birleştir/üzerine yaz | `BackupRestorePanel.tsx`, `ProfileBackupTab.tsx` |
+| Profil yönetimi | Çoklu profil, izolasyon, kanonik p2-hex kimlik | `src/core/profile-id.ts`, `tests/profile-id-normalization.test.mjs` |
+| İlişki Haritası | `RelationshipExplorer` + "ANALİZ" menüsünde `relationships` + `App.tsx` sekmesi | `src/components/RelationshipExplorer.tsx`, `src/app/navigation.ts`, `src/App.tsx` |
+| İşlem Merkezi / Ana Sayfa | Modül kayıt defteri, görev kuyruğu, kişisel pano | `src/modules/operations/*`, `src/modules/home/*` |
+| Öneri motoru | `src/modules/recommendations/*` + `src/core/taste/*` | 440 taste testi |
+
+### İlişki Haritası özel notu
+
+- `src/app/navigation.ts`: `{ id: 'analysis', label: 'ANALİZ', modules: ['taste-map', 'relationships'] }`.
+- `src/App.tsx`: `tab === 'relationships'` dalı `RelationshipExplorer`'ı `mode="relationships"` ile render ediyor.
+- `src/components/DetailModal.tsx`: benzer ilişki keşfi ve seri/evren bağlantıları korunuyor.
+- `uiux/...-stage1` dalı da ilişki sekmesini koruyor; ancak bulut/yedekleme regresyonu nedeniyle dal bütün olarak alınmadı. İlişki Haritası erişimi hedefte değişmedi.
+
+---
+
+## 7. Veri güvenliği
+
+- `data/` dizini okunmadı, değiştirilmedi; `npm test` ve `npm run test:taste` sonunda `data-guard OK: data/ değişmedi` doğrulaması geçti.
+- Profil dosyaları, yedekler ve gerçek kullanıcı verileri kopyalanmadı.
+- Testler yalnızca geçici dizinlerde çalıştı; test silme/skip/gevşetme yapılmadı.
+- Supabase/RLS veya canlı bulut verisine dokunulmadı (proje ve anahtarlar bu ortamda yok).
+
+---
+
+## 8. Doğrulama sonuçları
+
+Rapor HEAD'i `fa51e0d` üzerinde çalıştırıldı. `fa51e0d`, `3df13be`'nin üzerine yalnızca bir doküman commit'i (`docs/ANDROID_NATIVE_MIGRATION_PLAN.md`) ekliyor; kod değişikliği yok.
+
+| Kapı | Komut | Sonuç |
+|---|---|---|
+| ESLint + TypeScript | `npm run lint` | ✅ 0 hata / 0 uyarı |
+| Birim/entegrasyon testleri | `npm test` | ✅ **1085/1085**, 70 suite, 0 fail, 0 skip |
+| Taste testleri | `npm run test:taste` | ✅ **440/440**, 134 suite |
+| Bağımlılık döngüsü | `npm run cycles` | ✅ 0 döngü |
+| Production build | `npm run build` | ✅ 8,17 sn; PWA 37 girdi |
+| Gizlilik taraması | `npm run check:privacy` | ✅ 697 izlenen dosya temiz |
+| Bağımlılık denetimi | `npm audit --omit=dev` | ✅ 0 açık |
+| Veri koruması | test/taste sırasında `data-guard` | ✅ `data/` değişmedi |
+| Android debug APK | `npm run android:apk` | ✅ 7.771.861 bayt; SHA-256 `32f40717a6a51ac2ff8a1d00a9c2368e4b311641e3b71b9e17dc7a13dd9f38cc` |
+| Playwright E2E | `npm run test:e2e` | ⚠️ **çalıştırılamadı** (exit 1): `chrome-headless-shell: error while loading shared libraries: libglib-2.0.so.0`; imajda root paket kurulumu yok. CI'da çalışıyor. |
+| Android cihaz/emülatör | — | ⚠️ Yapılmadı: emülatör imajı ve `/dev/kvm` yok |
+| Canlı Supabase/RLS/iki cihaz | — | ⚠️ Yapılmadı: proje/anahtarlar yok |
+
+E2E'nin yerelde çalışmaması kod hatası değil, çalışma ortamındaki sistem kütüphanesi eksikliğidir; bu nedenle "geçti" olarak sayılmadı.
+
+---
+
+## 9. PR #65 ve GitHub durumu
+
+API sorgusu (`GITHUB_GET_A_PULL_REQUEST`, 29 Kasım 2026):
+
+| Alan | Değer |
+|---|---|
+| `state` | `closed` |
+| `merged` | `true` |
+| `merged_at` | `2026-11-29T11:30:00Z` |
+| `merge_commit_sha` | `051a746068169f27ffad69e705b6c6e2ab81c59e` |
+| PR head | `fa51e0dc0ee2fa980ea43bea2aaa2b2ffee88f51` |
+| Head dal | `remediation/full-project-remediation` |
+| Değişen dosya / commit | 362 / 127 |
+| Ekleme / silme | +49.618 / −15.820 |
+
+Görev tanımı PR'ın açık ve birleştirilmemiş kalmasını istiyordu; GitHub gerçeği bunun tersini gösteriyor. Bu turda:
+
+- PR **kapatılmadı/açılmadı**, merge edilmedi, yorum eklenmedi.
+- `master`'a commit atılmadı (`master` = `051a746`).
+- Yeni dal veya yeni PR oluşturulmadı.
+- Hedef dal, GitHub'daki head'in bir doküman commit'i gerisinde olduğu için yalnızca **fast-forward** ile hizalandı (`3df13be` → `fa51e0d`); geçmiş yeniden yazılmadı.
+
+PR'ın yeniden açılması veya yeni bir PR açılması gerekiyorsa bu, kullanıcı onayına bağlı ayrı bir işlemdir; bu raporda yapılmadı.
+
+---
+
+## 10. Dal silme önerileri (onay bekliyor)
+
+Silme yapılmadı; yalnızca öneri sunuluyor. Kullanıcı onayı olmadan hiçbir dal silinmeyecek.
+
+### A. Güvenle silinebilir — içeriği tamamen hedefte (ahead = 0)
+
+`agent-2/phase-5-r2-a2-codlama`, `agent-2/phase-5-r2-a3-codlama-master`, `faz-8-verification`, `feat/phase2-integration-completion`, `feat/phase3-data-integrity`, `freebuff/160814ffaf83feebb8b48c0d`, `freebuff/c79c3326b29b16aba0eeab76`, `freebuff/f1f9d5d59a6879c86bdf0f76`, `freebuff/f47140c875feaef990568862`, `uiux/premium-cinematic-layout`, `vibe/modular-shell-m1-b66b9a`.
+
+### B. Doküman incelemesinden sonra silinebilir — yalnızca tarihsel doküman
+
+`agent-2/phase-5-r1-eventbus-boundaries`, `agent-2/phase-5-r2-a1-inventory-report`, `agent-2/phase-5-r2-a1-tasarim`, `agent-2/phase-5-r2-a1-uygulama-kosullari`, `pr-37-head`, `pr-38-head`, `pr-39-head`, `pr38-head`, `pr38-new`, `pr38-v24`, `pr39-head`, `pr39-new`, `pr39-v12`, `vibe/audit-plan-round4-b66b9a`, `vibe/expert-review-report-b66b9a`.
+
+### C. Son doğrulamadan sonra silinebilir — içeriği hedefte daha yeni
+
+`agent-1/phase5-phase6-verification`, `agent-2/phase-5-r2-a1-codlama`, `agent-2/phase-5-r2-a3-codlama`, `agent/identity-panels-runtime-master-v2`, `agent/phase5-6-regression-tests-master`, `faz-8-cleanup-verification`, `feat/profile-id-p2-hex-migration`.
+
+### D. Eski mimari — arşiv kararı sonrası silinebilir
+
+`freebuff/faz0-f47140`, `feat/app-decomposition-unified-intelligence`, `feat/workspace-ia-operations-center`, `freebuff-base`.
+
+### E. Saklanmalı
+
+- `uiux/premium-cinematic-layout-stage1`: tasarım kararı verilmedi; bulut/yedekleme regresyonu düzeltilirse ileride ayrı bir UI turunda değerlendirilebilir.
+- `freebuff-base`: ilk iskelet; arşiv değeri varsa saklanabilir.
+
+---
+
+## 11. Açık işler
+
+1. **PR durumu:** PR #65 merge edilmiş görünüyor; görev varsayımıyla çelişki giderilmeli (yeniden açma veya yeni PR kararı kullanıcıya ait).
+2. **UI tasarım kararı:** `uiux/premium-cinematic-layout-stage1`'in sinematik dili, bulut/yedekleme sözleşmeleri korunarak ayrı bir turda ele alınabilir.
+3. **Canlı bulut:** Supabase/RLS ve iki cihaz senkron testi hâlâ yapılmadı.
+4. **E2E:** Yerelde sistem kütüphaneleri eksik; CI sonucu takip edilmeli.
+5. **Android:** Emülatör/cihaz testi yapılmadı; yalnızca APK derlendi.
+6. **CI:** Bu rapor commit'i sonrası yeni CI turu çalışacak; sonuç ayrıca doğrulanmalı.
+
+---
+
+## 12. Sonuç
+
+- 38 dal incelendi; **0 kod dosyası aktarıldı**.
+- Bunun nedeni eksik inceleme değil, adayların ya hedefte daha yeni olması ya kaldırılmış mimariye dayanması ya da kullanıcı sözleşmelerini bozması.
+- Hedef dalın mevcut bulut senkronu, yedekleme, profil izolasyonu ve İlişki Haritası davranışları korundu.
+- Kalite kapıları (lint, 1085 test, 440 taste, cycle, build, gizlilik, audit, APK) geçti; E2E ve canlı bulut/cihaz testleri ortam sınırı nedeniyle yapılamadı.
+- `data/`, profiller ve yedekler değişmedi.
