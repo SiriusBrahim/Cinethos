@@ -3,8 +3,10 @@
 **Dal:** `remediation/full-project-remediation` → PR **#65** (açık, birleştirilmedi)
 **Tarih:** 28 Kasım 2026
 **Başlangıç HEAD:** `cb2474e758640b8502f61183008bc4f4e8110221`
-**Bitiş HEAD:** bu belgeyi izleyen kapanış commit'i (PR #65 üzerindeki son commit; teslim
-mesajında SHA olarak bildirildi)
+**Bitiş HEAD (kod ve testler):** `b67ef322d0a3eaaf439d4a7199c3a3a5df887a4a`
+**Belge düzeltmesi:** bu commit (PR #65'in güncel HEAD'i)
+**Aşama 7 commit aralığı:** `50c5020..b67ef32` — bağımlılık, bulut çekirdeği, güvenlik, birleşik
+yedekleme penceresi, Android/APK ve dokümantasyon ayrı commit'ler halinde.
 
 > Bu belge yalnızca **kod, test ve komut çıktısıyla doğrulanmış** işleri "tamamlandı" sayar.
 > Bulut sağlayıcısı hesabı ve Android cihaz/emülatörü bu ortamda bulunmadığı için canlı bulut
