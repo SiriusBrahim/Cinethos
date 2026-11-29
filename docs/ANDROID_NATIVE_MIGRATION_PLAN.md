@@ -209,14 +209,14 @@ Mobil ilkeler:
 
 ## 9. Git ve çalışma kuralları
 
-- PR #65 açık ve birleştirilmemiş kalacak; kullanıcı açıkça onaylamadan merge edilmeyecek.
-- master doğrudan değiştirilmez.
-- Mevcut uzun ömürlü dal/PR düzeni korunur; kullanıcı onayı olmadan yeni dal/PR açılmaz.
+- PR #65, 29.11.2026 tarihinde kullanıcı onayıyla master dalına birleştirilmiştir.
+- Native Android geliştirmeleri `ANDROID_NATIVE` dalında yürütülür; `master` doğrudan değiştirilmez.
+- Her aşama ayrı commit, test kanıtı ve sonuç belgesiyle ilerler.
 - Force push, reset, rebase veya geçmişi yeniden yazma yapılmaz.
 - Native Android işi devam eden senkronizasyon/branch konsolidasyonu işleriyle çakıştırılmaz. Aynı dosyalarda eşzamanlı değişiklik varsa önce çalışma durumu uzlaştırılır.
-- Her aşama ayrı commit, test kanıtı ve sonuç belgesiyle ilerler.
 - Kullanıcı verisi üzerinde test yapılmaz; data/ dizini korunur.
 - Eksik canlı servis/cihaz yapılandırmaları açıkça “doğrulanmadı” olarak raporlanır.
+- Hiçbir PR kullanıcı açıkça onaylamadan merge edilmez.
 
 ## 10. İlk uygulama adımı teslimatı
 
@@ -230,3 +230,22 @@ Mobil ilkeler:
 - Yerel uygulamanın Express API'sine bağımlı işlevleri
 
 Ardından N-01 uygulanır. N-02 tamamlanmadan mevcut kullanıcı verisini native veritabanına taşıyan üretim akışı etkinleştirilmez.
+
+
+## 11. Uygulama ilerleme kaydı
+
+### N-01 — İlk native iskelet (başlatıldı)
+
+- [x] Android Gradle ayarları Capacitor modülünden ayrıldı.
+- [x] Kotlin 2.0.21 ve Jetpack Compose derleme eklentileri eklendi.
+- [x] Compose Material 3, Navigation Compose, Room, DataStore ve WorkManager bağımlılıkları eklendi.
+- [x] Native `CinethosApplication` ve Kotlin `MainActivity` oluşturuldu.
+- [x] İlk Compose navigasyon kabuğu (Ana sayfa, Katalog, Profil) oluşturuldu.
+- [x] Uygulama kimliği `app.cinethos.mobile` korundu.
+- [x] Capacitor BridgeActivity ve Capacitor Gradle bağlantıları native Android derlemesinden çıkarıldı.
+- [x] Android APK komutları doğrudan Gradle native derlemesine yönlendirildi.
+- [x] Native debug APK için ayrı GitHub Actions workflow eklendi.
+- [ ] Temiz CI ortamında Gradle derlemesi ve APK üretimi doğrulanacak.
+- [ ] APK gerçek Android cihazda kurulup açılacak.
+
+**Not:** Bu teslimat yalnızca native uygulama iskeletidir. Katalog, kullanıcı verisi, Room şeması ve gerçek cihaz davranışı henüz uygulanmış/doğrulanmış değildir. Bu aşamada kullanıcı verisine dokunulmamıştır.
