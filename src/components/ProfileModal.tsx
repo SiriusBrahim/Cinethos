@@ -558,11 +558,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
           {activeTab === 'cloud' && (
             <div className="profile-tab-panel">
-              <CloudAccountPanel
-                profiles={profiles}
-                activeProfileId={activeProfileId}
-                onMergeSyncedDocument={onMergeSyncedDocument}
-              />
+              <CloudAccountPanel />
             </div>
           )}
 

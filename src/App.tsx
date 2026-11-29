@@ -23,6 +23,7 @@ import { QuickSaveModal } from './components/QuickSaveModal.tsx';
 import { PersonDrawer } from './components/PersonDrawer.tsx';
 import { AddCustomModal } from './components/AddCustomModal.tsx';
 import { ProfileModal } from './components/ProfileModal.tsx';
+import { CloudAccountProvider } from './hooks/cloud-account-context.tsx';
 import { TvdbStockModal } from './components/TvdbStockModal.tsx';
 import { Toast } from './components/Toast.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
@@ -1541,7 +1542,14 @@ export function App() {
   const activeModuleLabel = getModule(tab)?.label ?? '';
 
   return (
-    <>
+    <CloudAccountProvider
+      profiles={profiles}
+      activeProfileId={activeProfileId}
+      onDocument={(doc) => {
+        handleMergeSyncedDocument(doc);
+        void refreshCinemaKunyeFromServer('merge');
+      }}
+    >
       <a className="skip-link" href="#main-content">
         İçeriğe geç
       </a>
@@ -2050,7 +2058,7 @@ export function App() {
       />
 
       <Toast toasts={toasts} onDismiss={dismissToast} />
-    </>
+    </CloudAccountProvider>
   );
 }
 export default App;

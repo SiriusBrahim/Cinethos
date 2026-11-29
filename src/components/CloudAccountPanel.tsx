@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import type { DataDocument, Profile } from '../core/media/types.ts';
-import { useCloudAccount } from '../hooks/useCloudAccount.ts';
+import { useCloudAccountContext } from '../hooks/cloud-account-context.tsx';
 import { describeCloudRound } from '../cloud/sync-status.ts';
 import { readStoredApiOrigin, storeApiOrigin } from '../app/api-origin.ts';
 import { resolveApiOrigin } from '../services/api-client.ts';
@@ -10,23 +9,15 @@ import { resolveApiOrigin } from '../services/api-client.ts';
  *
  * Tek yerden: hesap oluşturma, giriş, çıkış, e-posta doğrulama bilgisi, şifre
  * sıfırlama, eşitleme durumu, çakışma kararı ve hesap silme. Ağ mantığı
- * `useCloudAccount` kancasında; bu bileşen yalnızca gösterir.
+ * `useCloudAccount` kancasında; bu bileşen yalnızca gösterir. Durum uygulama
+ * kökündeki `CloudAccountProvider`dan gelir; böylece pencere kapalıyken de
+ * otomatik senkronizasyon çalışır.
  */
-
-export interface CloudAccountPanelProps {
-  readonly profiles: readonly Profile[];
-  readonly activeProfileId: string;
-  readonly onMergeSyncedDocument?: (document: DataDocument) => void;
-}
 
 type AuthMode = 'sign-in' | 'sign-up';
 
-export const CloudAccountPanel: React.FC<CloudAccountPanelProps> = ({
-  profiles,
-  activeProfileId,
-  onMergeSyncedDocument,
-}) => {
-  const cloud = useCloudAccount({ profiles, activeProfileId, onDocument: onMergeSyncedDocument ?? (() => {}) });
+export const CloudAccountPanel: React.FC = () => {
+  const cloud = useCloudAccountContext();
   const [mode, setMode] = useState<AuthMode>('sign-in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

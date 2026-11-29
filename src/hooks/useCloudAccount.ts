@@ -5,6 +5,8 @@
  * `src/cloud/*` modüllerinde ve testlerle doğrulanır. Kanca:
  * - oturumu ve son senkronizasyon görüntüsünü cihazda saklar,
  * - giriş/çıkış, kayıt, şifre sıfırlama, e-posta doğrulama bilgisini yönetir,
+ * - oturum belirdiğinde (ilk açılış *veya* sonradan giriş) ilk turu başlatır,
+ * - yerel veri değiştiğinde debounce edilmiş otomatik tur başlatır,
  * - yerel değişiklikleri gönderir, sunucu değişikliklerini uygular,
  * - çevrimdışıyken bekleyen turu bağlantı gelince tekrar dener,
  * - çakışmaları otomatik çözmez; kullanıcıya seçenek sunar.
@@ -22,6 +24,14 @@ import {
   type StoredCloudState,
 } from '../cloud/session-store.ts';
 import { applyConflictChoice, runCloudRound } from '../cloud/sync-runner.ts';
+import {
+  AUTO_SYNC_RETRY_MS,
+  createAutoSyncDebouncer,
+  decideSessionStart,
+  fingerprintLocalData,
+  shouldAutoSync,
+  type AutoSyncDebouncer,
+} from '../cloud/sync-schedule.ts';
 import { deriveCloudStatus, type CloudStatusView } from '../cloud/sync-status.ts';
 import { SupabaseCloudGateway, CloudRequestError } from '../cloud/supabase-rest.ts';
 import type { CloudSession, SyncConflict } from '../cloud/types.ts';
@@ -128,27 +138,44 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
   activeProfileIdRef.current = options.activeProfileId;
   onDocumentRef.current = options.onDocument;
 
+  // Tur, güncel durumu kapanıştan değil bu referanstan okur; böylece
+  // `syncNow` kimliği her durum değişikliğinde değişmez ve efekt döngüsü olmaz.
+  const storedRef = useRef(stored);
+  const inFlightRef = useRef(false);
+
   const persist = useCallback((next: StoredCloudState) => {
-    const storage = storageRef.current;
+    storedRef.current = next;
     setStored(next);
+    const storage = storageRef.current;
     if (storage) writeCloudState(storage, next);
   }, []);
 
   const session = stored.session;
 
+  /** Başarılı turda yerel verinin izini kaydeder; otomatik tur tekrarını önler. */
+  const lastSyncedFingerprintRef = useRef<string | null>(null);
+  const lastStartedUserIdRef = useRef<string | null>(null);
+  const autoSyncRunRef = useRef<() => void>(() => {});
+  const autoSyncRef = useRef<AutoSyncDebouncer | null>(null);
+
   const syncNow = useCallback(async () => {
-    const current = stored.session;
+    const current = storedRef.current.session;
     if (!gateway || !current) return;
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    const baseAtStart = storedRef.current.base;
+    const profilesAtStart = profilesRef.current;
+    const activeProfileAtStart = activeProfileIdRef.current;
     setBusy(true);
     setError(null);
     try {
       const result = await runCloudRound({
         gateway,
         session: current,
-        profiles: profilesRef.current,
-        activeProfileId: activeProfileIdRef.current,
+        profiles: profilesAtStart,
+        activeProfileId: activeProfileAtStart,
         deviceId: deviceIdRef.current,
-        base: stored.base,
+        base: baseAtStart,
       });
       setConflicts(result.conflicts);
       setCounts({ pulled: result.pulled, pushed: result.pushed });
@@ -158,28 +185,92 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
         );
       }
       const nowIso = new Date().toISOString();
+      const previous = storedRef.current;
       persist({
         session: result.session,
         base: result.base,
-        lastSyncAt: result.ok ? nowIso : stored.lastSyncAt,
-        pendingSince: result.ok ? null : (stored.pendingSince ?? nowIso),
+        lastSyncAt: result.ok ? nowIso : previous.lastSyncAt,
+        pendingSince: result.ok ? null : (previous.pendingSince ?? nowIso),
       });
-      if (!result.ok) setError(result.error ?? 'Eşitleme tamamlanamadı.');
+      if (result.ok) {
+        lastSyncedFingerprintRef.current = fingerprintLocalData(
+          result.applied ? result.profiles : profilesAtStart,
+          result.applied ? result.activeProfileId : activeProfileAtStart
+        );
+      } else {
+        setError(result.error ?? 'Eşitleme tamamlanamadı.');
+      }
     } catch (cause) {
       setError(errorText(cause));
-      persist({ ...stored, pendingSince: stored.pendingSince ?? new Date().toISOString() });
+      const previous = storedRef.current;
+      persist({ ...previous, pendingSince: previous.pendingSince ?? new Date().toISOString() });
     } finally {
+      inFlightRef.current = false;
       setBusy(false);
     }
-  }, [gateway, persist, stored]);
+  }, [gateway, persist]);
 
-  // İlk açılışta oturum varsa sessizce eşitle (hata kullanıcıyı kesmez).
-  const bootstrappedRef = useRef(false);
+  // Debounce zamanlayıcısı kanca ömrü boyunca tek kez kurulur; çalıştırdığı
+  // eylem her zaman güncel `syncNow`u çağırır.
+  autoSyncRunRef.current = () => void syncNow();
+  if (autoSyncRef.current === null) {
+    autoSyncRef.current = createAutoSyncDebouncer({ run: () => autoSyncRunRef.current() });
+  }
+
+  // Oturum belirdiğinde ilk turu başlat. Oturum yokken bayrak tüketilmez:
+  // kullanıcı sonradan giriş yaparsa senkronizasyon kesin olarak başlar.
   useEffect(() => {
-    if (bootstrappedRef.current) return;
-    bootstrappedRef.current = true;
-    if (gateway && stored.session) void syncNow();
+    const decision = decideSessionStart({
+      configured: Boolean(gateway),
+      sessionUserId: stored.session?.userId ?? null,
+      lastStartedUserId: lastStartedUserIdRef.current,
+    });
+    lastStartedUserIdRef.current = decision.nextUserId;
+    if (!stored.session) lastSyncedFingerprintRef.current = null;
+    if (decision.start) void syncNow();
   }, [gateway, stored.session, syncNow]);
+
+  // Yerel veri değişikliğini izle: son eşitlenen veriden farklıysa debounce
+  // edilmiş tek tur başlat. Aynı içerik (yeni dizi kimliği) tur açmaz.
+  const localFingerprint = useMemo(
+    () => fingerprintLocalData(options.profiles, options.activeProfileId),
+    [options.profiles, options.activeProfileId]
+  );
+
+  useEffect(() => {
+    if (lastSyncedFingerprintRef.current === null) {
+      // İlk yüklemede referans alınır; ilk turu oturum açma yolu başlatır.
+      lastSyncedFingerprintRef.current = localFingerprint;
+      return;
+    }
+    const autoSync = autoSyncRef.current;
+    if (!autoSync) return;
+    if (
+      !shouldAutoSync({
+        configured: config.ok,
+        signedIn: Boolean(session),
+        online,
+        busy,
+        pending: Boolean(stored.pendingSince),
+        conflicts: conflicts.length,
+        lastSyncedFingerprint: lastSyncedFingerprintRef.current,
+        currentFingerprint: localFingerprint,
+      })
+    ) {
+      autoSync.cancel();
+      return;
+    }
+    autoSync.schedule();
+    return () => autoSync.cancel();
+  }, [
+    localFingerprint,
+    config.ok,
+    session,
+    online,
+    busy,
+    stored.pendingSince,
+    conflicts.length,
+  ]);
 
   // Çevrimdışı → çevrimiçi geçişinde bekleyen turu tekrar dene.
   useEffect(() => {
@@ -199,7 +290,7 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
     if (!stored.pendingSince && conflicts.length === 0) return;
     const timer = setTimeout(() => {
       void syncNow();
-    }, 5_000);
+    }, AUTO_SYNC_RETRY_MS);
     return () => clearTimeout(timer);
   }, [online, session, gateway, stored.pendingSince, conflicts.length, syncNow]);
 
@@ -254,9 +345,9 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
   );
 
   const signOut = useCallback(async () => {
-    if (gateway && stored.session) {
+    if (gateway && storedRef.current.session) {
       try {
-        await gateway.signOut(stored.session.accessToken);
+        await gateway.signOut(storedRef.current.session.accessToken);
       } catch {
         /* sunucuya ulaşılamasa da yerel oturum kapatılır */
       }
@@ -264,11 +355,14 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
     const storage = storageRef.current;
     if (storage) clearCloudState(storage);
     persist(EMPTY_STATE);
+    lastStartedUserIdRef.current = null;
+    lastSyncedFingerprintRef.current = null;
+    autoSyncRef.current?.cancel();
     setConflicts([]);
     setCounts(null);
     setEmailVerificationRequired(false);
     setNotice('Çıkış yapıldı. Yerel verileriniz cihazda kalmaya devam eder.');
-  }, [gateway, persist, stored.session]);
+  }, [gateway, persist]);
 
   const requestPasswordReset = useCallback(
     async (email: string) => {
@@ -291,14 +385,18 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
   );
 
   const deleteAccount = useCallback(async () => {
-    if (!gateway || !stored.session) return;
+    const current = storedRef.current.session;
+    if (!gateway || !current) return;
     setBusy(true);
     setError(null);
     try {
-      await gateway.deleteAccount(stored.session);
+      await gateway.deleteAccount(current);
       const storage = storageRef.current;
       if (storage) clearCloudState(storage);
       persist(EMPTY_STATE);
+      lastStartedUserIdRef.current = null;
+      lastSyncedFingerprintRef.current = null;
+      autoSyncRef.current?.cancel();
       setConflicts([]);
       setNotice('Bulut hesabınız ve bulut verileriniz silindi. Yerel veriler cihazda duruyor.');
     } catch (cause) {
@@ -306,12 +404,13 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
     } finally {
       setBusy(false);
     }
-  }, [gateway, persist, stored.session]);
+  }, [gateway, persist]);
 
   const resolve = useCallback(
     async (conflictId: string, choice: 'keep-local' | 'use-remote') => {
       const conflict = conflicts.find((entry) => entry.id === conflictId);
-      if (!conflict || !gateway || !stored.session) return;
+      const current = storedRef.current;
+      if (!conflict || !gateway || !current.session) return;
       setBusy(true);
       setError(null);
       try {
@@ -322,9 +421,9 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
           choice,
           deviceId: deviceIdRef.current,
         });
-        const nextBase = { ...stored.base };
+        const nextBase = { ...current.base };
         if (resolution.push) {
-          await gateway.pushRecords(stored.session, [resolution.push]);
+          await gateway.pushRecords(current.session, [resolution.push]);
           nextBase[resolution.push.id] = resolution.push;
         }
         if (resolution.pull) {
@@ -333,8 +432,20 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
             buildDocument(resolution.profiles, resolution.activeProfileId, new Date().toISOString())
           );
         }
-        persist({ ...stored, base: nextBase, pendingSince: null });
-        setConflicts((current) => current.filter((entry) => entry.id !== conflictId));
+        persist({ ...current, base: nextBase, pendingSince: null });
+        if (resolution.pull) {
+          lastSyncedFingerprintRef.current = fingerprintLocalData(
+            resolution.profiles,
+            resolution.activeProfileId
+          );
+        } else {
+          // Yerel sürüm korundu: yerel veri değişmedi, yalnızca sunucuya yazıldı.
+          lastSyncedFingerprintRef.current = fingerprintLocalData(
+            profilesRef.current,
+            activeProfileIdRef.current
+          );
+        }
+        setConflicts((entries) => entries.filter((entry) => entry.id !== conflictId));
         setNotice(
           choice === 'keep-local'
             ? 'Bu cihazdaki sürüm korundu ve buluta gönderildi.'
@@ -346,7 +457,7 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
         setBusy(false);
       }
     },
-    [conflicts, gateway, persist, stored]
+    [conflicts, gateway, persist]
   );
 
   const status = useMemo(
