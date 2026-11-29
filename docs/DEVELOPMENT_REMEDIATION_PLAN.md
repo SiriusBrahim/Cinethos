@@ -314,7 +314,7 @@ işiyle doğrulanır.
 
 **Aşama 6 tamamlandı (26 Kasım 2026).** Sonuçlar, ölçümler ve kapanış matrisi:
 [docs/audits/PHASE_06_IMPLEMENTATION_RESULTS.md](audits/PHASE_06_IMPLEMENTATION_RESULTS.md).
-Aşama 7 başlatılmadı.
+Aşama 5 ve Aşama 6 tamamlandı; Aşama 7 de tamamlandı (canlı bulut ve cihaz doğrulaması hariç).
 
 ## 8. Aşama 6 — İstemci performansı, depolama ve bellek
 
@@ -347,27 +347,101 @@ Aşama 7 başlatılmadı.
 - Hiçbir kullanıcı verisi kota nedeniyle sessizce kırpılmaz.
 - Büyük Excel/JSON dışa aktarma bellek sınırları ve dosya retention davranışı test edilir.
 
-## 9. Aşama 7 — Güvenlik ve gizlilik sertleştirmesi
+## 9. Aşama 7 — Güvenlik, bulut sistemi, yedekleme arayüzü ve Android APK
 
-**Öncelik:** P2/P3/P4  
-**Amaç:** Bağımlılık, token, CSP ve public repository davranışını açık ve dar yetkili hale getirmek.
+**Öncelik:** P1/P2/P3  
+**Amaç:** Uygulamayı GitHub üzerinden kullanıcı verisi yedekleyen bir araç olmaktan çıkarıp
+hesaba bağlı bir bulut sistemine taşımak; güvenliği sertleştirmek; JSON/CSV/Excel işlemlerini
+tek pencerede toplamak ve Android APK üretmek.
 
-### Yapılacak işler
+**Sonuç belgesi:** [`docs/audits/PHASE_07_IMPLEMENTATION_RESULTS.md`](audits/PHASE_07_IMPLEMENTATION_RESULTS.md)
 
-1. **Bağımlılık açıkları — B-19:** `npm audit --omit=dev` çıktısını güncel sürümlerde yeniden üret; doğrudan/transitif bağımlılıkları sınıflandır. Körlemesine `npm audit fix --force` çalıştırma. Uyumlu güncelleme veya etkilenmeyen paket kanıtı üret.
-2. **Public repo ayrımı — B-32:** Depo görünürlüğü ile kişisel veri paylaşım onayını ayrı kavramlar olarak modelle. Public repo olması, kullanıcının özel profil verisini otomatik paylaşma izni sayılmasın.
-3. **CSP — B-33:** `connect-src`, `frame-ancestors`, websocket ve deploy alan adlarını gerçek ihtiyaçlara göre daralt. Gerekli geliştirme/üretim origin'lerini ayrı tanımla.
-4. **Secret handling:** Tokenların istemciye, loglara, export'a veya hata mesajına sızmadığını test et.
-5. **Girdi doğrulama:** Import, URL, dosya adı, profil ID, API yanıtı ve restore girdileri runtime doğrulamadan geçsin.
-6. **Gizlilik:** Public repoda kişisel veri, gerçek profil snapshot'ı, token veya kullanıcıya özel arşiv bulunmadığı CI ile denetlensin.
-7. **Güvenlik başlıkları:** CSP, Origin, rate limit ve mevcut SSRF/path traversal korumalarını regresyon testleriyle koru.
+### 9.1 Güvenlik ve bağımlılıklar
 
-### Kabul kriterleri
+- [x] **B-19 Bağımlılık açıkları:** `npm audit --omit=dev` temiz (0 açık). Tek bulgu
+      `exceljs → uuid <11.1.1` (moderate) idi; `overrides.uuid = ^11.1.1` ile kapatıldı ve
+      `exceljs` yazma/okuma duman testiyle doğrulandı. `npm audit fix --force` kullanılmadı.
+- [x] **B-32 Public repo / kişisel veri ayrımı:** Depo görünürlüğü ile kişisel veri paylaşımı
+      ayrı onaylar olarak korunuyor (`CINETRACK_ALLOW_PUBLIC_PERSONAL_SYNC`); `.env.example`
+      içindeki kişisel veri deposu varsayılanı kaldırıldı. CI'da yeni
+      `npm run check:privacy` kapısı gizli anahtar, izlenen `data/`, gerçek `.env` ve kişisel
+      e-posta sızıntısını denetliyor.
+- [x] **B-33 CSP:** `script-src` yalnızca aynı origin (inline yalnızca dev), `connect-src`
+      wildcard'sız (`*.google.com`, `*.run.app`, global `ws:` kaldırıldı), `frame-ancestors`
+      varsayılan `'self'`, `frame-src 'none'`, `object-src 'none'`. Bulut/API origin'leri
+      yalnızca `CINETRACK_CLOUD_ORIGIN`/`CINETRACK_API_ORIGIN`/`APP_URL` ile ve
+      `sanitizeConnectOrigins` doğrulamasından geçerek ekleniyor.
+- [x] **Secret handling:** Oturum belirteçleri istemci paketine gömülmez; `service_role`
+      anahtarı yapıcıda reddedilir; hata metinleri JWT/e-posta/şifre için redakte edilir.
+- [x] **Girdi doğrulama:** Yedek dosyası (uzantı + boyut + ZIP/JSON imzası), Excel içe aktarma
+      (OOXML imzası, satır sınırı, satır bazlı doğrulama), restore öncesi etki özeti.
+- [x] **Güvenlik başlıkları / rate limit:** Mevcut Origin guard, `CINETRACK_TOKEN`, TMDB
+      rate limiter ve path traversal korumaları korunuyor (regresyon testleri mevcut).
 
-- Üretim bağımlılık açıkları güncel raporla sınıflandırılmış; high/critical açıklar kapatılmış veya gerekçeli risk kabulü belgelenmiş.
-- Public repo ve kişisel veri paylaşımı ayrı onaylarla kontrol edilir.
-- CSP yalnızca gerekli origin/protokolleri kapsar.
-- Secret ve kişisel veri sızıntısı testleri CI'da çalışır.
+### 9.2 Bulut sağlayıcısı ve mimari
+
+- [x] Sağlayıcı değerlendirmesi ve seçim gerekçesi (Supabase) — gerekçe ve ücretsiz katman
+      riskleri sonuç belgesinde.
+- [x] Sağlayıcıdan bağımsız sözleşmeler: `src/cloud/types.ts`, `src/cloud/merge.ts`,
+      `src/cloud/record-mapping.ts`, `src/cloud/sync-engine.ts`.
+- [x] Supabase REST adaptörü: `src/cloud/supabase-rest.ts` (GoTrue + PostgREST, ek SDK yok).
+- [x] Şema + RLS politikaları: `supabase/schema.sql` (select/insert/update/delete,
+      `force row level security`, anon erişimi kapalı, `export_my_data()`, `delete_my_account()`).
+- [ ] **Canlı bulut doğrulaması yapılmadı:** proje/anahtar sağlanmadığı için gerçek Supabase
+      bağlantısı, RLS'in canlıda çalışması ve çoklu cihaz senkronizasyonu test edilmedi.
+
+### 9.3 Hesap ve kimlik doğrulama
+
+- [x] Kayıt, giriş, oturum yenileme, çıkış, şifre sıfırlama ve e-posta doğrulama akışları
+      adaptörde uygulandı (izinlenen HTTP yolları ve hata sözleşmeleri testli).
+- [ ] Kullanıcı arayüzü hesap ekranı ve canlı uçtan uca giriş akışı yapılmadı (bkz. 9.8).
+
+### 9.4 Veri senkronizasyonu
+
+- [x] İlk girişte bulut → yerel, ilk kayıtta yerel → bulut, çevrimdışı kuyruk, tekrarlanan
+      isteklerde çift kayıt olmaması (`on_conflict=id`), tombstone ile silme yayılımı.
+- [x] Çakışma stratejisi: son yazan kazanır **değil**; iki taraf da değiştiyse kayıt
+      `SyncConflict` olarak raporlanır ve kullanıcı karar verir (`resolveConflict`).
+- [x] Yarım kalan tur güvenliği: pull → uygula → push sırası; hata durumunda hiçbir kayıt
+      "gönderildi" sayılmaz, bir sonraki tur tekrar dener.
+- [ ] Gerçek iki cihaz arasında canlı senkronizasyon doğrulanmadı.
+
+### 9.5 GitHub kullanıcı verisi bağlantısının kaldırılmasına hazırlık
+
+- [x] Tüm kullanım noktaları envanterlendi (okuma/yazma/yedek/senkron/ayar/hata/UI/test).
+- [x] Geçiş yolu tanımlandı: yerel tam yedek (JSON) → bulut hesabı; GitHub bağlantısı henüz
+      kaldırılmadı, varsayılan olarak kapalı ve yalnızca açık geliştirme onayıyla çalışıyor.
+- [ ] Bağlantının fiilen kaldırılması yapılmadı (bulut doğrulanmadan kaldırılmamalı).
+
+### 9.6 Birleşik yedekleme/geri yükleme penceresi
+
+- [x] JSON, Excel ve CSV tek "Yedekleme ve Geri Yükleme" bölümünde: tek biçim seçimi, tek
+      "Yedeği İndir", tek "Dosya Seç ve Yükle", dosya adı/biçim/boyut ve işlem durumu.
+- [x] Yükleme öncesi doğrulama + önizleme (eklenecek/güncellenecek/değişmeyecek/kaldırılacak),
+      JSON'da birleştir/üzerine yaz seçimi ve açık onay.
+- [x] Excel içe aktarma (`POST /api/backup/import/excel`) yalnızca önizleme üretir; hatalı
+      dosya mevcut veriye dokunmaz.
+- [x] Eski ayrı düğmeler ve `ImportChoiceModal` kaldırıldı; SQLite arşivi ve sunucu yedekleri
+      ayrı bölüm olarak korunuyor.
+
+### 9.7 Android uyumluluğu ve APK
+
+- [x] Taşıma yöntemi: Capacitor 7 + Vite üretim çıktısı (`dist`) gerekçelendirildi.
+- [x] `capacitor.config.ts`, `android/` projesi, uygulama kimliği `app.cinethos.mobile`,
+      uygulama adı `Cinethos`, `minSdk 23`, `targetSdk/compileSdk 35`.
+- [x] Gerçek hata ayıklama APK'sı üretildi (7.75 MB) ve `aapt dump badging` ile doğrulandı.
+- [x] CI iş akışı: `.github/workflows/android.yml` debug APK üretip artifact olarak yükler.
+- [x] `VITE_API_ORIGIN` / `CINETHOS_API_ORIGIN` ile paketlenmiş istemcinin API origin'i.
+- [ ] Gerçek cihaz/emülatör testi yapılmadı (bu ortamda Android emülatörü yok).
+
+### 9.8 Test ve kabul kriterleri
+
+- [x] Yeni birim testleri: bulut çakışma/senkron, kayıt eşleme, Supabase adaptörü, CSP/RLS
+      sözleşmesi, yedek biçim doğrulama, geri yükleme özeti, Excel içe aktarma.
+- [x] Mevcut tüm kapılar korunuyor: lint/typecheck, `npm test`, `test:taste`, `cycles`, build,
+      üretim duman testi, Playwright (CI).
+- [ ] Gerçek bulut hesabı/cihaz/emülatör testleri: ortam ve kimlik bilgisi gerektirdiği için
+      yapılmadı; sonuç belgesinde açıkça listelendi.
 
 ## 10. Aşama 8 — Zevk Haritası ve ilişki keşif motoru
 
@@ -737,4 +811,4 @@ düzeltildi. Tek satırlık hata metni artık özet ile teknik ayrıntıda tekra
 **Şema/migration:** Kullanıcı veri şeması değişmedi; yeni alan veya migration yok.
 `data/` biçimi ve `schemaVersion` aynı kaldı.
 
-**Aşama 1–4 tamamlandı; Aşama 5 başlatılmadı.** (Güncel durum: Aşama 5 ve Aşama 6 tamamlandı; Aşama 7 başlatılmadı.)
+**Aşama 1–4 tamamlandı; Aşama 5 başlatılmadı.** (Güncel durum: Aşama 5, 6 ve 7 tamamlandı; canlı bulut ve cihaz doğrulaması hariç.)
