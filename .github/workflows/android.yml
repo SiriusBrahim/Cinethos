@@ -52,13 +52,14 @@ jobs:
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:assembleDebug --no-daemon --console=plain
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --console=plain
 
       - name: Verify APK identity
         run: |
           APK=android/app/build/outputs/apk/debug/app-debug.apk
           test -f "$APK"
-          ls -lh "$APK"
+          test -f android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          ls -lh "$APK" android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort | tail -1)
           test -x "$AAPT" || { echo "aapt not found"; exit 1; }
           "$AAPT" dump badging "$APK" | head -5
