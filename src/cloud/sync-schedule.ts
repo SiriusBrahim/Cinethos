@@ -15,9 +15,6 @@ import type { Profile } from '../core/media/types.ts';
 /** Yerel değişiklikten sonra tur başlatmadan önce beklenen süre (ms). */
 export const AUTO_SYNC_DEBOUNCE_MS = 2_000;
 
-/** Başarısız turun otomatik yeniden deneme aralığı (ms). */
-export const AUTO_SYNC_RETRY_MS = 5_000;
-
 export interface SessionStartInput {
   readonly configured: boolean;
   readonly sessionUserId: string | null;

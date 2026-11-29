@@ -8,7 +8,8 @@
  * - oturum belirdiğinde (ilk açılış *veya* sonradan giriş) ilk turu başlatır,
  * - yerel veri değiştiğinde debounce edilmiş otomatik tur başlatır,
  * - yerel değişiklikleri gönderir, sunucu değişikliklerini uygular,
- * - çevrimdışıyken bekleyen turu bağlantı gelince tekrar dener,
+ * - başarısız turu kontrollü üstel geri çekilmeyle yeniden dener
+ *   (`src/cloud/sync-retry.ts`); çevrimdışıyken bekler, bağlantı gelince sürer,
  * - çakışmaları otomatik çözmez; kullanıcıya seçenek sunar.
  */
 
@@ -25,13 +26,13 @@ import {
 } from '../cloud/session-store.ts';
 import { applyConflictChoice, runCloudRound } from '../cloud/sync-runner.ts';
 import {
-  AUTO_SYNC_RETRY_MS,
   createAutoSyncDebouncer,
   decideSessionStart,
   fingerprintLocalData,
   shouldAutoSync,
   type AutoSyncDebouncer,
 } from '../cloud/sync-schedule.ts';
+import { createSyncRetrier, type SyncRetrier } from '../cloud/sync-retry.ts';
 import { deriveCloudStatus, type CloudStatusView } from '../cloud/sync-status.ts';
 import { SupabaseCloudGateway, CloudRequestError } from '../cloud/supabase-rest.ts';
 import type { CloudSession, SyncConflict } from '../cloud/types.ts';
@@ -143,6 +144,25 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
   const storedRef = useRef(stored);
   const inFlightRef = useRef(false);
 
+  // Tur sonucu bu referanslardan güncel durumu okur: yeniden deneme kararı eski
+  // bir kapanıştaki bağlantı/çakışma bilgisine göre verilmez.
+  const onlineRef = useRef(online);
+  const conflictsRef = useRef(conflicts.length);
+  onlineRef.current = online;
+  conflictsRef.current = conflicts.length;
+
+  // Otomatik yeniden deneme zamanlayıcısının sahibi bu denetleyicidir. Eski
+  // `pendingSince` tabanlı effect, ikinci hatada aynı değeri gördüğü için
+  // denemeyi yeniden kurmuyordu; burada her tur sonucu açıkça bildirilir.
+  const syncNowRef = useRef<() => void>(() => {});
+  const retrierRef = useRef<SyncRetrier | null>(null);
+  if (retrierRef.current === null) {
+    retrierRef.current = createSyncRetrier({
+      run: () => syncNowRef.current(),
+      getUserId: () => storedRef.current.session?.userId ?? null,
+    });
+  }
+
   const persist = useCallback((next: StoredCloudState) => {
     storedRef.current = next;
     setStored(next);
@@ -162,6 +182,9 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
     const current = storedRef.current.session;
     if (!gateway || !current) return;
     if (inFlightRef.current) return;
+    // Her tur (manuel veya otomatik) bekleyen geri çekilme beklemesini iptal
+    // eder: kullanıcı "Şimdi eşitle" dediğinde eski bekleme engel olmaz.
+    retrierRef.current?.manual();
     inFlightRef.current = true;
     const baseAtStart = storedRef.current.base;
     const profilesAtStart = profilesRef.current;
@@ -200,10 +223,32 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
       } else {
         setError(result.error ?? 'Eşitleme tamamlanamadı.');
       }
+      retrierRef.current?.settle({
+        ok: result.ok,
+        retryable: result.retryable,
+        gate: {
+          configured: Boolean(gateway),
+          signedIn: true,
+          online: onlineRef.current,
+          busy: false,
+          conflicts: result.conflicts.length,
+        },
+      });
     } catch (cause) {
       setError(errorText(cause));
       const previous = storedRef.current;
       persist({ ...previous, pendingSince: previous.pendingSince ?? new Date().toISOString() });
+      retrierRef.current?.settle({
+        ok: false,
+        retryable: true,
+        gate: {
+          configured: Boolean(gateway),
+          signedIn: true,
+          online: onlineRef.current,
+          busy: false,
+          conflicts: conflictsRef.current,
+        },
+      });
     } finally {
       inFlightRef.current = false;
       setBusy(false);
@@ -213,6 +258,7 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
   // Debounce zamanlayıcısı kanca ömrü boyunca tek kez kurulur; çalıştırdığı
   // eylem her zaman güncel `syncNow`u çağırır.
   autoSyncRunRef.current = () => void syncNow();
+  syncNowRef.current = () => void syncNow();
   if (autoSyncRef.current === null) {
     autoSyncRef.current = createAutoSyncDebouncer({ run: () => autoSyncRunRef.current() });
   }
@@ -226,8 +272,15 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
       lastStartedUserId: lastStartedUserIdRef.current,
     });
     lastStartedUserIdRef.current = decision.nextUserId;
-    if (!stored.session) lastSyncedFingerprintRef.current = null;
-    if (decision.start) void syncNow();
+    if (!stored.session) {
+      lastSyncedFingerprintRef.current = null;
+      retrierRef.current?.reset();
+    }
+    if (decision.start) {
+      // Yeni oturum/hesap: önceki hesabın deneme sayacı devralınmaz.
+      retrierRef.current?.reset();
+      void syncNow();
+    }
   }, [gateway, stored.session, syncNow]);
 
   // Yerel veri değişikliğini izle: son eşitlenen veriden farklıysa debounce
@@ -285,14 +338,27 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
     };
   }, []);
 
+  // Yeniden deneme zamanlayıcısı yalnızca çevrimiçiyken çalışır: çevrimdışına
+  // geçişte durur, bağlantı geri geldiğinde kalan sayaçla kontrollü biçimde sürer.
+  const wasOnlineRef = useRef(online);
   useEffect(() => {
-    if (!online || !session || !gateway) return;
-    if (!stored.pendingSince && conflicts.length === 0) return;
-    const timer = setTimeout(() => {
-      void syncNow();
-    }, AUTO_SYNC_RETRY_MS);
-    return () => clearTimeout(timer);
-  }, [online, session, gateway, stored.pendingSince, conflicts.length, syncNow]);
+    const retrier = retrierRef.current;
+    const wasOnline = wasOnlineRef.current;
+    wasOnlineRef.current = online;
+    if (!retrier) return;
+    if (!online) {
+      retrier.pause();
+      return;
+    }
+    if (wasOnline) return;
+    retrier.resume({
+      configured: config.ok,
+      signedIn: Boolean(session),
+      online: true,
+      busy: false,
+      conflicts: conflictsRef.current,
+    });
+  }, [online, config.ok, session]);
 
   const signIn = useCallback(
     async (email: string, password: string) => {
@@ -358,6 +424,7 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
     lastStartedUserIdRef.current = null;
     lastSyncedFingerprintRef.current = null;
     autoSyncRef.current?.cancel();
+    retrierRef.current?.reset();
     setConflicts([]);
     setCounts(null);
     setEmailVerificationRequired(false);
@@ -397,6 +464,7 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
       lastStartedUserIdRef.current = null;
       lastSyncedFingerprintRef.current = null;
       autoSyncRef.current?.cancel();
+      retrierRef.current?.reset();
       setConflicts([]);
       setNotice('Bulut hesabınız ve bulut verileriniz silindi. Yerel veriler cihazda duruyor.');
     } catch (cause) {
@@ -433,6 +501,7 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
           );
         }
         persist({ ...current, base: nextBase, pendingSince: null });
+        retrierRef.current?.reset();
         if (resolution.pull) {
           lastSyncedFingerprintRef.current = fingerprintLocalData(
             resolution.profiles,
