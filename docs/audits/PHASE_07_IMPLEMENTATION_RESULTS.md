@@ -357,3 +357,68 @@ geri yükleme özeti (10), Excel içe aktarma (11).
 
 **Sonuç: Aşama 7 tamamlandı — canlı bulut doğrulaması (madde 4) ve cihaz testleri hariç.**
 PR #65 açık ve birleştirilmemiş bırakıldı; birleştirme kararı kullanıcıya aittir.
+
+---
+
+## 15. Aşama 7.1 — eksik işlerin tamamlanması (devam turu)
+
+### 15.1 Hesap ve senkronizasyon katmanı (yeni kod)
+
+| Dosya | İş |
+|---|---|
+| `src/cloud/cloud-config.ts` | `VITE_CLOUD_URL` + `VITE_CLOUD_ANON_KEY` doğrulaması; eksik/geçersiz değerlerde **varsayım yapmaz**, hangi değişkenin gerektiğini söyler |
+| `src/cloud/session-store.ts` | Oturum + `base` görüntüsü + cihaz kimliği kalıcılığı; bozuk veri güvenli varsayılana düşer, kayıt sayısı sınırlanır |
+| `src/cloud/sync-runner.ts` | Yerel profil → bulut kayıtları → tur → yerel uygulama; başarısız turda base ilerlemez; çakışma kararı (`keep-local`/`use-remote`) saf fonksiyon |
+| `src/cloud/sync-status.ts` | Durum metinleri: yapılandırma yok, oturum yok, eşitleniyor, çakışma, çevrimdışı, bekleyen, hata, eşitlendi |
+| `src/hooks/useCloudAccount.ts` | Kayıt, giriş, çıkış, şifre sıfırlama, hesap silme, elle eşitleme, çakışma çözümü, çevrimiçi olunca otomatik tekrar deneme |
+| `src/components/CloudAccountPanel.tsx` | Profil → **Bulut Hesabı** sekmesi: form, e-posta doğrulama bilgisi, durum, sayaçlar, çakışma listesi, hesap silme onayı, sunucu adresi |
+| `src/app/api-origin.ts` | APK için sunucu adresi çözümü (dağıtım → cihazda saklanan → derleme değişkeni), yalnızca https/loopback |
+
+Akışlar: ilk girişte bulut verisi yerel cihaza alınır; ilk kayıtta mevcut yerel veri korunup
+buluta aktarılır; çevrimdışı değişiklikler `pendingSince` ile işaretlenip bağlantı gelince
+otomatik gönderilir; silinen kayıtlar tombstone ile taşınır; çakışmalar **otomatik
+çözülmez**, kullanıcıya iki seçenek sunulur.
+
+### 15.2 Android
+
+- Capacitor altyapısı korundu; **yeni debug APK** üretildi:
+  `android/app/build/outputs/apk/debug/app-debug.apk` = **7.902.560 bayt**,
+  SHA-256 `e9fa5acf3ee826ef16b727e2e6cb39030518aac6f0dd6e884d2720ec43072c30`,
+  `app.cinethos.mobile`, minSdk 23 / target 35, `aapt` ile doğrulandı, `assets/public`
+  altında 54 web varlığı paketlendi.
+- Ağ: APK'da göreli `/api` çalışmaz. Yayındaki `https://cinethos-xi.vercel.app/api/*`
+  uçları **404** döndüğü için doğrulanmış bir üretim API adresi yok; bu nedenle adres
+  **uydurulmadı**. Bunun yerine cihazda saklanan **Sunucu adresi** ayarı eklendi
+  (`src/app/api-origin.ts` + panel alanı); https doğrulaması zorunlu.
+- **Emülatör/cihaz testi yapılmadı**: bu makinede emülatör imajı ve `/dev/kvm` yok. APK
+  yalnızca derleme + paket kimliği + varlık paketleme düzeyinde doğrulandı; çalışma zamanı
+  davranışı (açılış, dosya seçici, geri tuşu, yaşam döngüsü) **test edilmedi**.
+
+### 15.3 Yedekleme
+
+Birleşik pencere korundu. CSV (`importItemsFromCsv`) ve Excel (`POST /api/backup/import/excel`
+önizlemesi) yüklemeleri önizleme → onay → **gerçek aktarım** yolunu kullanır
+(`ProfileBackupTab.handleConfirm` → `onImportCsvItems`); JSON tam yedek/geri yükleme yolu
+değişmedi. Hatalı/boş/yanlış uzantılı dosya önizleme aşamasında reddedilir ve hiçbir veri
+yazılmaz.
+
+### 15.4 Testler (yeni)
+
+| Dosya | Kapsam |
+|---|---|
+| `tests/f7-cloud-account-layer.test.mjs` | 16 test: yapılandırma doğrulaması, oturum deposu, ilk eşitleme, başka cihazın kaydının alınması, tombstone'un kalıcılığı, çevrimdışı hata, iki çakışma kararı, durum metinleri |
+| `tests/f7-api-origin.test.mjs` | 5 test: https/loopback kuralı, kimlik/yol reddi, cihazda saklama-temizleme, öncelik sırası, depo hatasında çökmeme |
+
+Mevcut testler korunarak güncellendi: sır izolasyonu garantisi artık "hiç `VITE_` yok"
+ yerine "yalnızca üç public değişken belgelenebilir ve **hiçbirine değer yazılamaz**"
+şeklinde daha dar ve daha güçlü biçimde doğrulanıyor (`persistent-store`, `phases-all`).
+
+### 15.5 Bu turda kapatılamayanlar
+
+| İş | Neden |
+|---|---|
+| Gerçek Supabase bağlantısı, RLS ve kullanıcı izolasyonunun canlı kanıtı | Proje ve anahtarlar yok; `docs/CLOUD_SETUP.md` §2–§5 adımları ve beklenen çıktılar hazır |
+| E-posta doğrulama / şifre sıfırlama e-postasının gerçek gönderimi | Supabase Auth SMTP + Site URL yapılandırması gerekir |
+| İki cihaz arasında gerçek senkronizasyon testi | Canlı bulut gerekir; masaüstü + APK ile prosedür `docs/CLOUD_SETUP.md` §6 |
+| GitHub veri bağlantısının kaldırılması | Kural gereği bulut canlı doğrulanmadan kaldırılmaz; 5 adımlı plan hazır |
+| Android emülatör/cihaz testleri | Emülatör imajı ve `/dev/kvm` yok |

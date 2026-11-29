@@ -812,3 +812,24 @@ düzeltildi. Tek satırlık hata metni artık özet ile teknik ayrıntıda tekra
 `data/` biçimi ve `schemaVersion` aynı kaldı.
 
 **Aşama 1–4 tamamlandı; Aşama 5 başlatılmadı.** (Güncel durum: Aşama 5, 6 ve 7 tamamlandı; canlı bulut ve cihaz doğrulaması hariç.)
+
+---
+
+## 9.1 Aşama 7.1 — hesap/senkronizasyon arayüzü ve Android turu
+
+Aşama 7'nin 8 grubunun bu turdaki durumu (ayrıntı:
+`docs/audits/PHASE_07_IMPLEMENTATION_RESULTS.md` §15):
+
+| # | Grup | Durum | Kanıt |
+|---|---|---|---|
+| 1 | Güvenlik ve bağımlılıklar | ✅ | audit 0, gizlilik kapısı, CSP testleri |
+| 2 | Bulut sağlayıcısı ve mimari | ✅ | `src/cloud/*` + `tests/f7-cloud-*` |
+| 3 | Hesap ve kimlik doğrulama | 🟡 Kod + test hazır; **canlı doğrulanmadı** | `CloudAccountPanel`, `useCloudAccount` |
+| 4 | Veri senkronizasyonu | 🟡 Kod + test hazır; **iki cihaz testi yapılmadı** | `sync-runner`, `session-store`, 16 test |
+| 5 | GitHub veri bağlantısının kaldırılması | 🟡 Envanter + 5 adımlı plan; kod kaldırılmadı (kural) | `docs/CLOUD_SETUP.md` §7 |
+| 6 | Birleşik yedekleme/geri yükleme | ✅ | JSON/CSV/Excel tek panel, gerçek aktarım |
+| 7 | Android uyumluluğu ve APK | 🟡 Yeni APK üretildi; cihaz/emülatör testi yok | 7.902.560 bayt, SHA-256 `e9fa5acf…` |
+| 8 | Test ve kabul kriterleri | ✅ | `npm test` 1059/1059, taste 440/440, lint 0/0 |
+
+Kurulum ve canlı doğrulama adımları `docs/CLOUD_SETUP.md` dosyasındadır; eksik olan tek şey
+Supabase projesi ve anahtarlarıdır (bu ortamda yok, varsayılmadı).
