@@ -263,3 +263,8 @@ Ardından N-01 uygulanır. N-02 tamamlanmadan mevcut kullanıcı verisini native
 - [ ] IndexedDB yan depolarının taşıma/yeniden üretim kararı.
 
 **N-02 notu:** İlk şema yalnızca temel alanları sütunlaştırır; henüz modellenmeyen `SavedItem` ve oyuncu alanlarını JSON payload içinde korumayı hedefler. Import/export henüz etkin değildir. Destructive migration yoktur.
+
+- [x] Room schema export etkinleştirildi; schema çıktısı `android/app/schemas` konumuna alınacak.
+- [x] Room in-memory veritabanında film/dizi aynı ID ayrımını doğrulayan Android instrumentation testi eklendi.
+- [x] Native Android CI, instrumentation APK'sını da derleyip test kaynaklarının derlenmesini kontrol edecek şekilde genişletildi.
+- [ ] CI'nın son committeki APK ve androidTest APK derlemeleri başarıyla tamamlanmalı; test cihazında instrumentation testleri henüz çalıştırılmadı.
