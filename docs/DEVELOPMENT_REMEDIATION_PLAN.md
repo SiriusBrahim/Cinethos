@@ -836,3 +836,73 @@ Aşama 7'nin 8 grubunun bu turdaki durumu (ayrıntı:
 
 Kurulum ve canlı doğrulama adımları `docs/CLOUD_SETUP.md` dosyasındadır; eksik olan tek şey
 Supabase projesi ve anahtarlarıdır (bu ortamda yok, varsayılmadı).
+
+---
+
+## 9.2 Aşama 7.3 — otomatik senkronizasyon retry mekanizması
+
+### Tespit edilen hata
+
+`src/hooks/useCloudAccount.ts` içindeki yeniden deneme effect'i yalnızca
+`stored.pendingSince` değerine bağlıydı. İlk hatada değer `null` → zaman damgası
+geçişi yaptığı için bir zamanlayıcı kuruluyordu; ikinci deneme de başarısız
+olduğunda `pendingSince` **aynı değerde** kaldığı için effect yeniden
+çalışmıyor ve otomatik denemeler bağlantı çevrimiçi olmasına rağmen duruyordu.
+
+### Çözüm
+
+Zamanlama kararları React'ten bağımsız, test edilebilir bir modüle taşındı:
+`src/cloud/sync-retry.ts`. Kanca artık her tur sonucunu açıkça bildirir
+(`settle`); karar `pendingSince` değerinin değişip değişmemesine bağlı değildir.
+
+| Süreç | Davranış |
+|---|---|
+| İlk geçici hata | 5 sn sonra otomatik deneme |
+| Tekrarlanan hata | 5 → 10 → 20 → 40 → 80 → 120 sn (kontrollü üstel geri çekilme) |
+| Üst sınır | `RETRY_MAX_DELAY_MS` = 120 sn; sabit tavan, sık istek döngüsü yok |
+| Deneme sınırı | `RETRY_MAX_ATTEMPTS` = 6; sonrasında otomatik deneme durur, manuel deneme açık kalır |
+| Başarılı tur | Sayaç ve bekleyen bekleme sıfırlanır |
+| Manuel "Şimdi eşitle" | Bekleyen bekleme iptal edilir, tur hemen başlar; sayaç korunur |
+| Kalıcı hata (`retryable:false`) | Hiç planlanmaz, sayaç sıfırlanır |
+| Çevrimdışı | Zamanlayıcı durur; çevrimiçi olunca kalan sayaçla devam eder |
+| Çıkış / hesap değişimi | Zamanlayıcı ve sayaç sıfırlanır; ayrıca zamanlayıcı ateşlendiğinde oturum sahibi değişmişse tur başlatılmaz |
+| Eşzamanlı istek | `inFlightRef` + tek zamanlayıcı: aynı anda iki tur açılmaz |
+| Çakışma | Otomatik deneme kurulmaz; karar kullanıcıya aittir |
+
+API: `retryDelayMs`, `planRetry`, `canScheduleRetry` (saf fonksiyonlar) ve
+`createSyncRetrier` (zamanlayıcı sahipliği). Kanca `settle` / `manual` / `pause` /
+`resume` / `reset` çağırır; `sync-schedule.ts` içindeki eski `AUTO_SYNC_RETRY_MS`
+kaldırıldı, gecikme sabitleri tek yerde (`sync-retry.ts`) toplandı.
+
+### Tur sürerken yerel veri değişimi (kod incelemesi)
+
+- Profil snapshot'ı tur başında alınır; gönderilen kayıtlar bu snapshot'tan üretilir.
+- Ağ isteği sürerken yapılan yerel düzenleme gönderilmez, ama **kaybolmaz**: uygulanan
+tur sonucu `mergeRemoteDocument` (alan bazlı zaman damgası + kayıpsız birleştirme) ile
+canlı yerel veriyle birleştirilir. Yerel düzenleme daha yeniyse korunur ve sonraki turda
+sunucuya yazılır; tur sürerken eklenen kayıt birleşimde kalır, silinen kayıt mezar taşı
+(tombstone) sayesinde geri gelmez.
+- Bu davranış iki regresyon testiyle sabitlendi; gerçek veri kaybı riski **bulunmadı**,
+bu nedenle birleştirme kodunda değişiklik yapılmadı.
+- Not: birleştirme yolu profil kimliklerini kanonik (büyük harf) biçime normalize eder;
+uygulamadaki kimlikler zaten `PROFILE-*` biçiminde üretildiği için bulut kayıtlarıyla
+çakışma yoktur.
+
+### Doğrulama
+
+- `tests/f7-3-cloud-sync-retry.test.mjs` (yeni, **16 test**): ilk hata planlaması,
+  artan bekleme, üst sınır, deneme sınırı, başarıda sıfırlama, manuel tur, süren tur,
+  çevrimdışı/çevrimiçi, çıkış/hesap değişimi, tek zamanlayıcı, çakışma, kalıcı hata ve
+  iki "tur sürerken yerel değişiklik" senaryosu.
+- ESLint 0 hata / 0 uyarı, `tsc --noEmit` (src + testler) 0, cycles 0.
+- `npm test` **1085/1085** (1069 → +16), `npm run test:taste` **440/440**.
+- Production build başarılı; `npm audit --omit=dev` 0 açık; gizlilik taraması temiz (695 dosya).
+- Android debug APK yerelde üretildi: 7.771.861 bayt,
+  SHA-256 `32f40717a6a51ac2ff8a1d00a9c2368e4b311641e3b71b9e17dc7a13dd9f38cc`.
+- Playwright E2E bu sandbox'ta çalıştırılamadı: `chrome-headless-shell` için 20 sistem
+  kütüphanesi (libglib-2.0, libnss3, libgbm, libX11…) eksik ve imajda root paket kurulumu
+  yok. Sonuç CI'daki E2E işinden alınır; yerel sonuç olarak sunulmaz.
+
+**Canlı Supabase, gerçek RLS, iki gerçek cihaz senkronizasyonu, e-posta doğrulama ve
+Android çalışma zamanı testleri bu aşamada da yapılmadı**; GitHub veri bağlantısı
+kural gereği kaldırılmadı.

@@ -477,3 +477,99 @@ tam taşıma için JSON yedeği öneriliyor.
 Canlı Supabase bağlantısı, gerçek RLS kanıtı, iki **gerçek** cihaz arası senkronizasyon,
 e-posta doğrulama/şifre sıfırlama e-postası, Android emülatör/cihaz testi ve GitHub veri
 bağlantısının kaldırılması bu turda da yapılmadı; nedenleri §15.5 ile aynı.
+
+---
+
+## 17. Otomatik senkronizasyon retry mekanizması (7.3)
+
+Bu bölümdeki "düzeltildi" ifadeleri kod + otomatik test + yerel kapı çıktısına dayanır.
+**Canlı Supabase, RLS, iki gerçek cihaz ve Android çalışma zamanı testi yapılmadı.**
+
+### 17.1 Kök neden
+
+| Alan | Ayrıntı |
+|---|---|
+| Belirti | Geçici sunucu hatalarından sonra otomatik denemeler bağlantı açıkken duruyordu. |
+| Kök neden | Retry effect'i `stored.pendingSince` değerine bağlıydı. İlk hatada `null` → zaman damgası geçişi zamanlayıcıyı kuruyordu; ikinci hata aynı değeri yazdığı için effect bir daha çalışmıyordu. |
+| Doğrulama | Davranış kod üzerinden takip edildi: ikinci başarısız turda `persist` yalnızca `base`/`session` alanlarını değiştiriyor, `pendingSince` aynı kalıyordu. |
+
+### 17.2 Düzeltme
+
+- Yeni modül `src/cloud/sync-retry.ts`: saf kararlar (`retryDelayMs`, `planRetry`,
+  `canScheduleRetry`) + zamanlayıcı sahibi `createSyncRetrier`.
+- Kanca her tur sonucunu `settle({ok, retryable, gate})` ile bildirir; karar
+  `pendingSince` değişimine bağlı değildir.
+- Üstel geri çekilme: 5 / 10 / 20 / 40 / 80 / 120 sn; üst sınır 120 sn, en fazla 6
+  otomatik deneme. Kalıcı hatada (`retryable:false`) otomatik deneme yok.
+- `manual()` bekleyen beklemeyi iptal eder (kullanıcı beklemez), `pause()`/`resume()`
+  çevrimdışı–çevrimiçi geçişini yönetir, `reset()` çıkış/hesap değişiminde sayaç ve
+  zamanlayıcıyı siler; ayrıca zamanlayıcı ateşlendiğinde oturum sahibi doğrulanır.
+- Eşzamanlılık: `inFlightRef` + tek zamanlayıcı; çakışma varken otomatik tur açılmaz.
+- `src/cloud/sync-schedule.ts` içindeki `AUTO_SYNC_RETRY_MS` kaldırıldı; gecikmeler tek
+  modülde toplandı.
+
+### 17.3 Testler — `tests/f7-3-cloud-sync-retry.test.mjs` (16 test, hepsi geçti)
+
+| # | Gerekli senaryo | Test |
+|---|---|---|
+| 1 | İlk hata sonrası retry | "ilk geçici hatadan sonra otomatik deneme planlanır ve bir kez koşar" |
+| 2 | İkinci hatada artan bekleme | "tekrarlanan hatada bekleme kademeli artar" (5→10→20→40→80 sn) |
+| 3 | Üst bekleme sınırı | "bekleme süresi üst sınırı aşmaz" (120 sn) |
+| 4 | Başarıda sayaç sıfırlama | "başarılı senkronizasyondan sonra sayaç ve bekleme sıfırlanır" |
+| 5 | Manuel tur engellenmez | "manuel senkronizasyon retry beklemesini beklemeden çalışır" |
+| 6 | Çevrimdışında zamanlayıcı yok | "çevrimdışıyken zamanlayıcı kurulmaz, var olan durdurulur" |
+| 7 | Yeniden çevrimiçi devam | "yeniden çevrimiçi olunca deneme kalan sayaçla kontrollü biçimde sürer" |
+| 8 | Çıkış/hesap değişimi iptali | "çıkış ve hesap değişiminde eski retry işlemi çalışmaz" |
+| 9 | Eşzamanlı retry yok | "aynı anda birden fazla retry zamanlayıcısı kurulmaz" + "süren bir tur varken otomatik deneme kurulmaz" |
+| 10 | Çakışmada otomatik retry yok | "çakışma varken otomatik retry yapılmaz" |
+| — | Kalıcı hata | "kalıcı hata otomatik deneme planlamaz" |
+| — | Deneme sınırı | "deneme sınırı dolunca sık istek döngüsü durur" |
+| — | Boş resume | "hiç başarısız tur yokken resume boşuna tur açmaz" |
+
+Tüm testler sahte zamanlayıcı ve sahte oturum kimliği ile çalışır; gerçek kullanıcı
+verisi veya gerçek Supabase hesabı kullanılmaz.
+
+### 17.4 Tur sürerken yerel veri değişimi — veri kaybı incelemesi
+
+Ağ isteği sürerken yerel veri değişimini izleyen iki regresyon testi eklendi:
+
+| Senaryo | Sonuç |
+|---|---|
+| Tur sürerken kaydı düzenleme + yeni kayıt ekleme | Uygulanan tur sonucu `mergeRemoteDocument` ile canlı yerel veriye birleştirilir; yerel düzenleme ve yeni kayıt korunur, sonraki tur yerel sürümü sunucuya yazar |
+| Tur sürerken kaydı silme | Yerel mezar taşı (tombstone) korunur; uygulanan sonuç silinen kaydı geri getirmez |
+
+Sonuç: **veri kaybı riski bulunmadı**; birleştirme kodunda değişiklik yapılmadı. İnceleme
+sırasında not edilen tek nokta: birleştirme yolu profil kimliklerini kanonik (büyük harf)
+biçime normalize eder; uygulama kimlikleri zaten `PROFILE-*` biçiminde üretildiği için
+bulut kayıtlarıyla kimlik uyuşmazlığı oluşmaz.
+
+### 17.5 Değişen dosyalar
+
+| Dosya | Gerekçe |
+|---|---|
+| `src/cloud/sync-retry.ts` (yeni) | Retry kararları + zamanlayıcı denetleyicisi |
+| `src/hooks/useCloudAccount.ts` | Eski `pendingSince` effect'i kaldırıldı; `settle`/`manual`/`pause`/`resume`/`reset` bağlandı |
+| `src/cloud/sync-schedule.ts` | Kullanılmayan `AUTO_SYNC_RETRY_MS` kaldırıldı |
+| `tests/f7-3-cloud-sync-retry.test.mjs` (yeni) | 16 retry + veri güvenliği testi |
+| `docs/DEVELOPMENT_REMEDIATION_PLAN.md` §9.2, bu dosya §17 | Sonuç ve gerekçe kaydı |
+
+### 17.6 Yerel doğrulama
+
+| Kapı | Sonuç |
+|---|---|
+| ESLint (`--max-warnings 0`) | 0 hata / 0 uyarı |
+| `tsc --noEmit` (src) / `-p tsconfig.tests.json` | 0 / 0 |
+| `npm test` | **1085/1085** (1069 → +16) |
+| `npm run test:taste` | **440/440** |
+| `npm run cycles` | 0 döngü |
+| `npm run build` | başarılı |
+| `npm run security:audit` | 0 açık |
+| `npm run check:privacy` | temiz (695 dosya) |
+| Android debug APK | 7.771.861 bayt · SHA-256 `32f40717a6a51ac2ff8a1d00a9c2368e4b311641e3b71b9e17dc7a13dd9f38cc` |
+| Playwright E2E | **yerelde çalıştırılamadı**: `chrome-headless-shell` için 20 sistem kütüphanesi eksik (libglib-2.0, libnss3, libgbm, libX11, libasound…), imajda root paket kurulumu yok. Sonuç CI E2E işinden alınmalıdır. |
+
+### 17.7 Bu turda yapılmayanlar
+
+Canlı Supabase bağlantısı, gerçek RLS kanıtı, iki gerçek cihaz senkronizasyonu, e-posta
+doğrulama/şifre sıfırlama e-postası, Android emülatör/cihaz testi ve GitHub veri
+bağlantısının kaldırılması yapılmadı; nedenleri §15.5 ve §16.5 ile aynı.
