@@ -4,7 +4,7 @@
 - **Hedef dal:** `remediation/full-project-remediation`
 - **İnceleme tabanı (merge-base):** `c58ec49` (`master`)
 - **Raporun yazıldığı HEAD:** `fa51e0d` (`docs(android): plan native Kotlin Compose migration`)
-- **Kapsam:** 38 dal (HEAD hariç), 1 hedef dal
+- **Kapsam:** 73 dal adı — 38 dal envanteri (§3) + envanter dışında kalan 35 dalın ikinci taraması (§10-F); 1 hedef dal
 - **Sonuç:** **Aktarılan kod dosyası: 0.** Hiçbir dal toplu birleştirilmedi, hiçbir dosya eski sürümle değiştirilmedi.
 
 ---
@@ -16,6 +16,8 @@ Bu turda amaç, eski dallardaki gerçekten eksik olan faydalı kodu güncel mima
 Sonuç üç grupta toplanıyor:
 
 1. **İçerik zaten hedefte var** — 11 dalın hedefe göre ileri commit'i yok (`ahead = 0`); diğer birçok dalın kod ve testleri hedefte daha yeni sürümleriyle mevcut.
+
+30 Kasım 2026'daki ikinci tarama, ilk envanterin dışında kalan 35 dalı da aynı dört ölçütle dosya bazında inceledi (§10-F): hiçbirinde hedef sürümden yeni dosya yok; 26 dal silinebilir, 9 dal karar için ayrıldı.
 2. **Eski mimari** — `freebuff/faz0-*`, `feat/app-decomposition-*`, `feat/workspace-ia-*` gibi dallar kaldırılmış `kernel` / `content-intelligence` / modüler kabuk mimarisine dayanıyor; hedefte bunların yerini `src/app/*` olay veriyolu, modül kayıt defteri ve `src/server/content-intelligence-*` almış durumda.
 3. **Regresyon riski** — `uiux/premium-cinematic-layout-stage1`, kullanıcı sözleşmelerini (bulut hesabı, yedekleme modu, ilişki haritası erişimi) koruyan hedef kodu kaldırıyor; bu nedenle olduğu gibi veya parça parça alınmadı.
 
@@ -50,46 +52,50 @@ Sonuç üç grupta toplanıyor:
 
 `ahead/behind` değerleri hedef dalın rapor anındaki HEAD'ine (`fa51e0d`) göredir. "Dosya" sayısı merge-base'ten bu yana değişen dosya sayısıdır.
 
-| Dal | HEAD | Son commit | İleri / Geri | Dosya | Sınıf |
-|---|---|---|---|---|---|
-| `agent-1/phase5-phase6-verification` | `1271759` | 2026-11-19 | 11 / 230 | 5 | 2 |
-| `agent-2/phase-5-r1-eventbus-boundaries` | `3f256a7` | 2026-11-17 | 1 / 240 | 1 | 3 |
-| `agent-2/phase-5-r2-a1-codlama` | `7b1bb86` | 2026-11-17 | 2 / 240 | 6 | 2 |
-| `agent-2/phase-5-r2-a1-inventory-report` | `e68999d` | 2026-11-17 | 1 / 240 | 1 | 3 |
-| `agent-2/phase-5-r2-a1-tasarim` | `3cfc009` | 2026-11-17 | 1 / 240 | 1 | 3 |
-| `agent-2/phase-5-r2-a1-uygulama-kosullari` | `a0959e5` | 2026-11-17 | 2 / 240 | 1 | 3 |
-| `agent-2/phase-5-r2-a2-codlama` | `49142ca` | 2026-11-17 | 0 / 238 | 0 | 2 |
-| `agent-2/phase-5-r2-a3-codlama` | `12f3970` | 2026-11-17 | 11 / 238 | 9 | 2 |
-| `agent-2/phase-5-r2-a3-codlama-master` | `5f87a42` | 2026-11-18 | 0 / 229 | 0 | 2 |
-| `agent/identity-panels-runtime-master-v2` | `2fe2e33` | 2026-11-19 | 7 / 205 | 5 | 2 |
-| `agent/phase5-6-regression-tests-master` | `be4126c` | 2026-11-19 | 12 / 206 | 9 | 4 |
-| `faz-8-cleanup-verification` | `6f52cdc` | 2026-11-19 | 1 / 203 | 2 | 2 |
-| `faz-8-verification` | `5f87a42` | 2026-11-18 | 0 / 229 | 0 | 2 |
-| `feat/app-decomposition-unified-intelligence` | `8b30a97` | 2026-11-20 | 4 / 201 | 22 | 1 |
-| `feat/phase2-integration-completion` | `2029801` | 2026-11-20 | 0 / 188 | 0 | 2 |
-| `feat/phase3-data-integrity` | `347fd33` | 2026-11-20 | 0 / 187 | 0 | 2 |
-| `feat/profile-id-p2-hex-migration` | `61e69e4` | 2026-11-19 | 66 / 203 | 53 | 2 |
-| `feat/workspace-ia-operations-center` | `76bfdaa` | 2026-11-19 | 3 / 202 | 41 | 1 |
-| `freebuff-base` | `9ee5b81` | 2026-11-13 | 1 / 0 | 697 | 1 |
-| `freebuff/160814ffaf83feebb8b48c0d` | `f87bd9d` | 2026-11-21 | 0 / 129 | 0 | 2 |
-| `freebuff/c79c3326b29b16aba0eeab76` | `11824de` | 2026-11-20 | 0 / 132 | 0 | 2 |
-| `freebuff/f1f9d5d59a6879c86bdf0f76` | `2c38f8e` | 2026-11-19 | 0 / 202 | 0 | 2 |
-| `freebuff/f47140c875feaef990568862` | `ef031af` | 2026-11-15 | 0 / 300 | 0 | 2 |
-| `freebuff/faz0-f47140` | `1f42947` | 2026-11-16 | 7 / 292 | 177 | 1 |
-| `pr-37-head` | `6dd512e` | 2026-11-17 | 1 / 238 | 1 | 3 |
-| `pr-38-head` | `3806855` | 2026-11-17 | 8 / 238 | 1 | 3 |
-| `pr-39-head` | `d8ed1af` | 2026-11-17 | 2 / 238 | 1 | 3 |
-| `pr38-head` | `b988595` | 2026-11-17 | 9 / 238 | 1 | 3 |
-| `pr38-new` | `b988595` | 2026-11-17 | 9 / 238 | 1 | 3 |
-| `pr38-v24` | `711aff5` | 2026-11-17 | 10 / 238 | 1 | 3 |
-| `pr39-head` | `d8ed1af` | 2026-11-17 | 2 / 238 | 1 | 3 |
-| `pr39-new` | `d8ed1af` | 2026-11-17 | 2 / 238 | 1 | 3 |
-| `pr39-v12` | `46bc5d8` | 2026-11-17 | 3 / 238 | 1 | 3 |
-| `uiux/premium-cinematic-layout` | `9be5011` | 2026-11-21 | 0 / 126 | 0 | 2 |
-| `uiux/premium-cinematic-layout-stage1` | `f2b47de` | 2026-11-21 | 15 / 111 | 6 | 6 |
-| `vibe/audit-plan-round4-b66b9a` | `82561fa` | 2026-11-15 | 2 / 301 | 1 | 3 |
-| `vibe/expert-review-report-b66b9a` | `13d9341` | 2026-11-13 | 2 / 308 | 2 | 3 |
-| `vibe/modular-shell-m1-b66b9a` | `09a5307` | 2026-11-16 | 0 / 283 | 0 | 2 |
+**Durum sütunu 30 Kasım 2026 sonundaki gerçek uzak hâli yansıtır.** Envanter dışında kalan
+35 dal §10-F'de listelenmiştir. 73 dal adının 36'sı uzakta duruyor (35'i §10-F'de incelendi,
+1'i E grubunda saklanıyor), 37'si uzakta bulunmuyor (A/B/C/D silmeleri veya hiç gönderilmemiş).
+
+| Dal | HEAD | Son commit | İleri / Geri | Dosya | Sınıf | Durum |
+|---|---|---|---|---|---|---|
+| `agent-1/phase5-phase6-verification` | `1271759` | 2026-11-19 | 11 / 230 | 5 | 2 | Silindi (C) |
+| `agent-2/phase-5-r1-eventbus-boundaries` | `3f256a7` | 2026-11-17 | 1 / 240 | 1 | 3 | Silindi (B) |
+| `agent-2/phase-5-r2-a1-codlama` | `7b1bb86` | 2026-11-17 | 2 / 240 | 6 | 2 | Silindi (C) |
+| `agent-2/phase-5-r2-a1-inventory-report` | `e68999d` | 2026-11-17 | 1 / 240 | 1 | 3 | Silindi (B) |
+| `agent-2/phase-5-r2-a1-tasarim` | `3cfc009` | 2026-11-17 | 1 / 240 | 1 | 3 | Silindi (B) |
+| `agent-2/phase-5-r2-a1-uygulama-kosullari` | `a0959e5` | 2026-11-17 | 2 / 240 | 1 | 3 | Silindi (B) |
+| `agent-2/phase-5-r2-a2-codlama` | `49142ca` | 2026-11-17 | 0 / 238 | 0 | 2 | Uzakta yok (A) |
+| `agent-2/phase-5-r2-a3-codlama` | `12f3970` | 2026-11-17 | 11 / 238 | 9 | 2 | Silindi (C) |
+| `agent-2/phase-5-r2-a3-codlama-master` | `5f87a42` | 2026-11-18 | 0 / 229 | 0 | 2 | Silindi (A) |
+| `agent/identity-panels-runtime-master-v2` | `2fe2e33` | 2026-11-19 | 7 / 205 | 5 | 2 | Silindi (C) |
+| `agent/phase5-6-regression-tests-master` | `be4126c` | 2026-11-19 | 12 / 206 | 9 | 4 | Silindi (C) |
+| `faz-8-cleanup-verification` | `6f52cdc` | 2026-11-19 | 1 / 203 | 2 | 2 | Silindi (C) |
+| `faz-8-verification` | `5f87a42` | 2026-11-18 | 0 / 229 | 0 | 2 | Silindi (A) |
+| `feat/app-decomposition-unified-intelligence` | `8b30a97` | 2026-11-20 | 4 / 201 | 22 | 1 | Silindi (D) |
+| `feat/phase2-integration-completion` | `2029801` | 2026-11-20 | 0 / 188 | 0 | 2 | Silindi (A) |
+| `feat/phase3-data-integrity` | `347fd33` | 2026-11-20 | 0 / 187 | 0 | 2 | Silindi (A) |
+| `feat/profile-id-p2-hex-migration` | `61e69e4` | 2026-11-19 | 66 / 203 | 53 | 2 | Silindi (C) |
+| `feat/workspace-ia-operations-center` | `76bfdaa` | 2026-11-19 | 3 / 202 | 41 | 1 | Silindi (D) |
+| `freebuff-base` | `9ee5b81` | 2026-11-13 | 1 / 0 | 697 | 1 | Uzakta yok (hiç gönderilmemiş) |
+| `freebuff/160814ffaf83feebb8b48c0d` | `f87bd9d` | 2026-11-21 | 0 / 129 | 0 | 2 | Uzakta yok (A) |
+| `freebuff/c79c3326b29b16aba0eeab76` | `11824de` | 2026-11-20 | 0 / 132 | 0 | 2 | Uzakta yok (A) |
+| `freebuff/f1f9d5d59a6879c86bdf0f76` | `2c38f8e` | 2026-11-19 | 0 / 202 | 0 | 2 | Uzakta yok (A) |
+| `freebuff/f47140c875feaef990568862` | `ef031af` | 2026-11-15 | 0 / 300 | 0 | 2 | Uzakta yok (A) |
+| `freebuff/faz0-f47140` | `1f42947` | 2026-11-16 | 7 / 292 | 177 | 1 | Silindi (D) |
+| `pr-37-head` | `6dd512e` | 2026-11-17 | 1 / 238 | 1 | 3 | Uzakta yok (B) |
+| `pr-38-head` | `3806855` | 2026-11-17 | 8 / 238 | 1 | 3 | Uzakta yok (B) |
+| `pr-39-head` | `d8ed1af` | 2026-11-17 | 2 / 238 | 1 | 3 | Uzakta yok (B) |
+| `pr38-head` | `b988595` | 2026-11-17 | 9 / 238 | 1 | 3 | Uzakta yok (B) |
+| `pr38-new` | `b988595` | 2026-11-17 | 9 / 238 | 1 | 3 | Uzakta yok (B) |
+| `pr38-v24` | `711aff5` | 2026-11-17 | 10 / 238 | 1 | 3 | Uzakta yok (B) |
+| `pr39-head` | `d8ed1af` | 2026-11-17 | 2 / 238 | 1 | 3 | Uzakta yok (B) |
+| `pr39-new` | `d8ed1af` | 2026-11-17 | 2 / 238 | 1 | 3 | Uzakta yok (B) |
+| `pr39-v12` | `46bc5d8` | 2026-11-17 | 3 / 238 | 1 | 3 | Uzakta yok (B) |
+| `uiux/premium-cinematic-layout` | `9be5011` | 2026-11-21 | 0 / 126 | 0 | 2 | Silindi (A) |
+| `uiux/premium-cinematic-layout-stage1` | `f2b47de` | 2026-11-21 | 15 / 111 | 6 | 6 | **Saklandı (E)** — PR #68 head'i |
+| `vibe/audit-plan-round4-b66b9a` | `82561fa` | 2026-11-15 | 2 / 301 | 1 | 3 | Silindi (B) |
+| `vibe/expert-review-report-b66b9a` | `13d9341` | 2026-11-13 | 2 / 308 | 2 | 3 | Silindi (B) |
+| `vibe/modular-shell-m1-b66b9a` | `09a5307` | 2026-11-16 | 0 / 283 | 0 | 2 | Silindi (A) |
 
 ---
 
@@ -376,32 +382,67 @@ Silme öncesi açık PR head'leri kontrol edildi (67, 68, 70, 71); hiçbiri bu d
 - `uiux/premium-cinematic-layout-stage1`: tasarım kararı verilmedi; bulut/yedekleme regresyonu düzeltilirse ileride ayrı bir UI turunda değerlendirilebilir.
 - `freebuff-base`: uzakta bulunmuyor (silinmiş ya da hiç gönderilmemiş); korunacak bir ref yok.
 
-### F. Henüz incelenmemiş uzak dallar (41 dalın 39'u)
+### F. Envanter dışındaki 35 dalın incelenmesi (2026-11-30)
 
-A–D silmelerinden sonra uzakta 41 dal kaldı. Bunların yalnızca ikisi bu raporun
-envanterindendir: `uiux/premium-cinematic-layout-stage1` (E grubu) ve hedef dal.
-Kalan 39 ad şu kümelerde toplanıyor ve **bu raporda dosya bazında incelenmedi**:
+A–D silmelerinden sonra uzakta 41 dal kaldı: `master`, hedef dal, üç açık PR head'i
+(`ANDROID_NATIVE` ve iki `dependabot/*`), E grubundaki `uiux/premium-cinematic-layout-stage1`
+ve bu envanterin dışında kalan **35 dal**. Bu 35 dal aynı dört ölçütle dosya bazında tarandı.
 
-- Korunan/aktif: `master`, `remediation/full-project-remediation`, açık PR head'leri
-  (`ANDROID_NATIVE`, `dependabot/npm_and_yarn/eslint-10.15.0`,
-  `dependabot/npm_and_yarn/minor-and-patch-95bb7e16a3`, `uiux/premium-cinematic-layout-stage1`).
-- `agent-1/*` (12 dal): `maintenance-bot-test-ci`, `phase-3-test-ci`, `phase-4-test-ci`,
-  `phase-4-tests-master`, `phase-5-r2-a1-audit`, `phase-5-r2-a1-kosullar-audit`,
-  `phase-5-r2-a1-on-inceleme`, `phase-5-r2-a3-audit`, `phase5-only-master`,
-  `phase5-phase6-acceptance-fixes`, `pr44-ci-verification`, `test-ci`.
-- `agent-2/*` (6 dal) ve `agent/*` (4 dal): `cinethos-brand-migration`, `maintenance-bot`,
-  `phase-3`, `phase-4-background-manager`, `phase5-a3-isolated-merge`,
-  `sinema-kimligi-panels-runtime-diagnostics`; `identity-panels-runtime-master`,
-  `mia-docs-master`, `mia-docs-master-v2`, `phase6-master`, `phase7-master-integration`.
-- `vibe/*` (7 dal): `faz1-recovery-b66b9a`, `faz1a-contracts-b66b9a`, `faz1b-binding-b66b9a`,
-  `mia-faz1-faz2-uygulama-b66b9a`, `r2-a3-technical-plan-bd6aa2`,
-  `r2-a3-technical-plan-v2-bd6aa2`, `r2-a3-uygulama-hazirligi-c92f93`, `test-ci-dogrulama-b66b9a`.
-- Diğer: `chore/remediation-plan-and-repo-cleanup`, `feat/modular-experience-unification`,
-  `feat/phase2-real-integration`,
-  `feat/backup-memory-to-cinetrack-repo-9745406981000002326`.
+Yöntem (her dal için):
 
-Bu dallar için aynı dört ölçüt (yalnızca doküman mı, hedefte daha yenisi var mı, açık PR head'i mi,
-benzersiz kod içeriyor mu) uygulanmadan silme önerilmez.
+1. `merge-base`'ten beri değişen dosyalar ve bunların `.md` olup olmadığı.
+2. Dalın eklediği dosya hedefte aynı yolda var mı (`A:`) yok mu (`+:`).
+3. Ortak dosyalarda dalın son commit zamanı hedefinkinden yeni mi (`dal-daha-yeni`).
+4. Açık PR head'i mi (açık PR'lar: 67, 68, 70, 71 — hiçbiri bu 35 dalı kullanmıyor).
+
+**Sonuç: 35 dalın hiçbirinde `dal-daha-yeni > 0` değil.** Yani hiçbir ortak dosyanın dal sürümü
+hedef sürümden yeni değil. 26 dal silinebilir, 9 dal karar için ayrıldı.
+
+#### F.1 Silinebilir (26 dal)
+
+A. Hedefe göre ileri commit'i yok (`ahead = 0`), içerik tamamen hedef geçmişinde:
+`agent-1/phase5-only-master`, `agent-1/phase5-phase6-acceptance-fixes`,
+`agent-2/phase5-a3-isolated-merge`, `agent/phase6-master`, `agent/phase7-master-integration`,
+`chore/remediation-plan-and-repo-cleanup`, `feat/modular-experience-unification`.
+
+B. Eklediği her dosya hedefte aynı yolda daha yeni sürümüyle var (`+:` yok):
+`agent-1/phase-3-test-ci`, `agent-1/phase-4-test-ci`, `agent-1/phase-4-tests-master`,
+`agent-1/test-ci` (`tests/architecture-boundaries.test.mjs`), `agent-1/phase-5-r2-a3-audit`
+(`docs/mia/faz5-r2-a3-bagimsiz-denetim.md`), `agent-2/phase-3`, `agent-2/phase-4-background-manager`,
+`agent-2/cinethos-brand-migration`, `agent/mia-docs-master`, `agent/mia-docs-master-v2`,
+`feat/phase2-real-integration`, `vibe/faz1a-contracts-b66b9a`,
+`vibe/mia-faz1-faz2-uygulama-b66b9a`, `vibe/test-ci-dogrulama-b66b9a`
+(`tests/mia-maintainer-regressions.test.mjs` hedefte var).
+
+C. İçeriği kimlik/teşhis panelleriyle karşılanmış, hedefte daha yeni:
+`agent-1/pr44-ci-verification` ve `agent-2/sinema-kimligi-panels-runtime-diagnostics` (aynı iki
+commit: `TasteProfileDashboard` +89 satır, `src/server/app.ts` +26 satır korumalı runtime teşhisi),
+`agent/identity-panels-runtime-master` (aynı iş + `tests/phase7-ui-service-pipeline.test.mjs`).
+Hedefte karşılaştırma panelleri, boş-overview koruması ve `personalReadGuard` ile korunan
+`/api/diagnostics/runtime` mevcut (§10-C).
+
+D. Kaldırılmış mimariye ait modüller (`dal-daha-yeni = 0`): `vibe/faz1-recovery-b66b9a`
+(`store-catalog`, `store-profile`, `store-types`, `sync-manifest`, `sync-compare`,
+`github-catalog-sync`, `respan-telemetry`, `poster-hydration-service` — hepsi hedefte bilinçli
+olarak kaldırılmış).
+
+E. Hedefin sözleşmelerini geriye çeviren dal: `feat/backup-memory-to-cinetrack-repo-9745406981000002326`
+(`.env.example`'a `CINETRACK_DATA_OWNER=6yildiz9-maker`, `CINETRACK_DATA_REPO=cinetrack`,
+`CINETRACK_DATA_BRANCH=master`, `CINETRACK_ALLOW_PUBLIC_PERSONAL_SYNC=true` yazıyor; README markasını
+`CineTrack`'e döndürüyor ve bulut/Supabase değişkenlerini siliyor). Hedefin bulut hesabı yedeği ve
+`Cinethos` markasıyla doğrudan çelişir; aktarılması zararlıdır.
+
+#### F.2 Karar için ayrılanlar (9 dal)
+
+| Dal | İleri / Geri | Neden ayrıldı |
+| --- | --- | --- |
+| `agent-1/maintenance-bot-test-ci`, `agent-2/maintenance-bot` | 4 / 249; 3 / 249 | Hedefte olmayan bir bakım aracı zinciri: `scripts/maintenance/architecture-guard.mjs` (126), `check-architecture.mjs` (124), `risk-classifier.mjs` (118), `report-diff.mjs` (151), `architecture-rules.lock.json`, `architecture-baseline.json`, `risk-policy.json` ve `tests/maintenance/*` (4 dosya). Hedefte `architecture-boundaries.mjs` + `analyze.mjs` + `architecture-rules.json` var ve `.github/workflows/maintenance.yml` yalnızca `analyze.mjs`'i çağırıyor; `check-architecture` ve `architecture-guard` bunun önceki sürümü. `risk-classifier` + `report-diff` ise hedefte karşılığı olmayan tek kopya; hiçbir workflow'a bağlı değil. Alınıp alınmayacağı bir ürün kararı. |
+| `vibe/faz1b-binding-b66b9a` | 3 / 286 | Hedefte olmayan port/adaptör katmanı: `src/app/profile-context.ts` (149), `src/server/taste-rebuild-port.ts` (105), `src/services/offline-event-publisher.ts` (188), `recommendation-service-adapter.ts` (76), `relationship-service-adapter.ts` (94) + 3 test. Üç sorun: (a) adaptörler `computeRecommendations` için bilinçli olarak **boş sonuç** döndürüyor ("Faz 6'da gerçek motor bağlanacak"), yani bugün işlevsiz; (b) hedefte aynı katmanlar `src/core/ports/*`, `src/app/ProfileContext.ts` (büyük P) ve `src/app/app-event-bus.ts` ile karşılanıyor; (c) `src/app/profile-context.ts` (küçük p) hedefteki `ProfileContext.ts` ile büyük/küçük harf duyarsız dosya sistemlerinde çakışır. |
+| `vibe/r2-a3-technical-plan-bd6aa2`, `vibe/r2-a3-technical-plan-v2-bd6aa2`, `vibe/r2-a3-uygulama-hazirligi-c92f93` | 1 / 244; 10 / 244; 3 / 244 | Yalnızca doküman (`docs/mia/faz5/R2-A3-TEKNİK-ANALİZ-VE-PLAN.md` 1480 satır; `R2-A3-UYGULAMA-HAZIRLIGI.md` 830 satır). Hedefte bu yolda dosya yok; içerik kaldırılmış modüler mimarinin WP-1…WP-6 iş paketlerine (ProfileContext wiring, route katmanı) dayanıyor ve hedefteki `docs/mia/faz5-r2-a3-bagimsiz-denetim.md` + uygulanmış `p2-hex` şeması tarafından aşılmış. Tarihsel plan arşivi olarak saklanıp saklanmayacağı kullanıcı kararı. |
+| `agent-1/phase-5-r2-a1-audit`, `agent-1/phase-5-r2-a1-kosullar-audit`, `agent-1/phase-5-r2-a1-on-inceleme` | 2 / 246; 2 / 246; 2 / 246 | Yalnızca doküman: 91, 138 ve 201 satırlık bağımsız denetim/değerlendirme raporları. Hedefte bu adlarla yok; bulguların bir kısmı hedefte çözülmüş (P2 `p2-hex` şeması R-3'ü kapatıyor, A1 tasarımı `docs/mia/faz5-r2-a1-tasarim.md`'de), ancak metinler tarihsel denetim kaydı niteliğinde. |
+
+Bu 9 dal için aynı dört ölçüt uygulandı; hiçbiri hedef sürümden yeni dosya içermiyor. Ayrımın
+tek nedeni, hedefte birebir karşılığı olmayan benzersiz içerik taşımaları.
 
 ---
 
@@ -413,12 +454,14 @@ benzersiz kod içeriyor mu) uygulanmadan silme önerilmez.
 4. **E2E:** Yerelde sistem kütüphaneleri eksik; CI sonucu takip edilmeli.
 5. **Android:** Emülatör/cihaz testi yapılmadı; yalnızca APK derlendi.
 6. **CI:** Bu rapor commit'i sonrası yeni CI turu çalışacak; sonuç ayrıca doğrulanmalı.
+7. **Envanter dışı 35 dal:** §10-F'de 26 dal silinebilir, 9 dal karar için ayrıldı. Silme için kullanıcı onayı bekleniyor; onaylanan dalların uç SHA'ları silmeden önce bu rapora işlenecek.
 
 ---
 
 ## 12. Sonuç
 
-- 38 dal incelendi; **0 kod dosyası aktarıldı**.
+- 38 dal envanteri ve envanter dışındaki 35 dal (toplam 73 dal adı) incelendi; **0 kod dosyası aktarıldı**.
+- Uzakta kalan 35 dalın hiçbirinde hedef sürümden yeni dosya yok; 26'sı silinebilir, 9'u benzersiz içerik taşıdığı için karara ayrıldı.
 - Bunun nedeni eksik inceleme değil, adayların ya hedefte daha yeni olması ya kaldırılmış mimariye dayanması ya da kullanıcı sözleşmelerini bozması.
 - Hedef dalın mevcut bulut senkronu, yedekleme, profil izolasyonu ve İlişki Haritası davranışları korundu.
 - Kalite kapıları (lint, 1085 test, 440 taste, cycle, build, gizlilik, audit, APK) geçti; E2E ve canlı bulut/cihaz testleri ortam sınırı nedeniyle yapılamadı.

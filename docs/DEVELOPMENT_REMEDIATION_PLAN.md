@@ -942,6 +942,13 @@ Silinmeyen tek aday `uiux/premium-cinematic-layout-stage1` (açık PR #68'in hea
 kararı verilmedi); bulut/yedekleme sözleşmeleri korunarak ileride ayrı bir UI turunda
 değerlendirilebilir.
 
+Aynı gün ilk envanterin dışında kalan **35 dal** da dosya bazında tarandı (rapor §10-F).
+Hiçbirinde dal sürümü hedef sürümden yeni değil; 26 dal silinebilir (7'si `ahead = 0`,
+14'ünde eklenen her dosya hedefte daha yeni, 3'ü teşhis panelleriyle karşılanmış, 1'i kaldırılmış
+mimariye ait, 1'i bulut yedeği sözleşmesini geriye çeviriyor). 9 dal benzersiz içerik taşıdığı
+(risk-sınıflandırıcı bakım araçları, MIA port/adaptör katmanı, R2-A3 planları, R2-A1 denetimleri)
+için karara ayrıldı ve **silinmedi**; onay kullanıcıda.
+
 > Not: GitHub'da PR #65 bu tur sırasında `closed` / `merged=true` görünüyor; görev
 tanımındaki "açık kalacak" varsayımıyla çelişki rapora kaydedildi. PR'a müdahale
 edilmedi, `master`'a commit atılmadı ve yeni PR açılmadı.
