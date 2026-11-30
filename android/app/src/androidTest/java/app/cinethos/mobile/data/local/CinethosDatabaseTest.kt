@@ -9,6 +9,7 @@ import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,4 +57,30 @@ class CinethosDatabaseTest {
         assertEquals("Movie 42", dao.getSavedItem("PROFILE-TEST", "movie", "42")?.title)
         assertEquals("Series 42", dao.getSavedItem("PROFILE-TEST", "tv", "42")?.title)
     }
+    @Test
+    fun multiProfileBackupInsertRollsBackAllRowsWhenChildReferenceIsInvalid() = runBlocking {
+        val dao = database.cinethosDao()
+        val profiles = listOf(
+            ProfileEntity("PROFILE-A", "A", "2026-11-29T00:00:00Z", "{}", false, 3),
+            ProfileEntity("PROFILE-B", "B", "2026-11-29T00:00:00Z", "{}", false, 3)
+        )
+        val invalidItem = SavedItemEntity(
+            "PROFILE-MISSING", "movie", "42", "Orphan", "watchlist", null, null, "{}"
+        )
+
+        val result = runCatching {
+            dao.insertBackupDocumentAtomically(
+                profiles = profiles,
+                items = listOf(invalidItem),
+                actors = emptyList(),
+                tombstones = emptyList(),
+                cinemaKunye = emptyList(),
+                metadata = emptyList()
+            )
+        }
+
+        assertTrue("Expected the invalid foreign-key reference to fail.", result.isFailure)
+        assertEquals("No profile may remain after a failed import transaction.", 0, dao.countProfiles())
+    }
+
 }
