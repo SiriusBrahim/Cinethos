@@ -921,6 +921,11 @@ Bu turda hiçbir dal toplu birleştirilmedi, kritik dosya eski sürümle değiş
 Ayrıntılı envanter, dal bazlı gerekçeler, silme önerileri ve doğrulama sonuçları:
 [`docs/audits/BRANCH_CONSOLIDATION_REPORT.md`](audits/BRANCH_CONSOLIDATION_REPORT.md).
 
+30 Kasım 2026'da kullanıcı onayıyla yalnızca **A grubu** (içeriği tamamen hedefte olan,
+`ahead = 0` dallar) silindi. Aday 11 dalın 5'i uzakta zaten yoktu; kalan 6 dal GitHub ref
+API'siyle kaldırıldı ve uzak dal sayısı 63 → 57 oldu. B–E grupları, `uiux/premium-cinematic-layout-stage1`
+dahil, silinmedi; bu gruplar için onay bekleniyor.
+
 > Not: GitHub'da PR #65 bu tur sırasında `closed` / `merged=true` görünüyor; görev
 tanımındaki "açık kalacak" varsayımıyla çelişki rapora kaydedildi. PR'a müdahale
 edilmedi, `master`'a commit atılmadı ve yeni PR açılmadı.

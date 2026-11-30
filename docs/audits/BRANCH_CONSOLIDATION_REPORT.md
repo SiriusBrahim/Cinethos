@@ -254,11 +254,17 @@ PR'ın yeniden açılması veya yeni bir PR açılması gerekiyorsa bu, kullanı
 
 ## 10. Dal silme önerileri (onay bekliyor)
 
-Silme yapılmadı; yalnızca öneri sunuluyor. Kullanıcı onayı olmadan hiçbir dal silinmeyecek.
+A grubu kullanıcı onayıyla silindi. B–E grupları için silme yapılmadı; yalnızca öneri sunuluyor ve kullanıcı onayı olmadan hiçbir dal silinmeyecek.
 
-### A. Güvenle silinebilir — içeriği tamamen hedefte (ahead = 0)
+### A. Silindi (2026-11-30) — içeriği tamamen hedefte (ahead = 0)
 
-`agent-2/phase-5-r2-a2-codlama`, `agent-2/phase-5-r2-a3-codlama-master`, `faz-8-verification`, `feat/phase2-integration-completion`, `feat/phase3-data-integrity`, `freebuff/160814ffaf83feebb8b48c0d`, `freebuff/c79c3326b29b16aba0eeab76`, `freebuff/f1f9d5d59a6879c86bdf0f76`, `freebuff/f47140c875feaef990568862`, `uiux/premium-cinematic-layout`, `vibe/modular-shell-m1-b66b9a`.
+Aday 11 dal: `agent-2/phase-5-r2-a2-codlama`, `agent-2/phase-5-r2-a3-codlama-master`, `faz-8-verification`, `feat/phase2-integration-completion`, `feat/phase3-data-integrity`, `freebuff/160814ffaf83feebb8b48c0d`, `freebuff/c79c3326b29b16aba0eeab76`, `freebuff/f1f9d5d59a6879c86bdf0f76`, `freebuff/f47140c875feaef990568862`, `uiux/premium-cinematic-layout`, `vibe/modular-shell-m1-b66b9a`.
+
+- Silme öncesi uzak doğrulamada 5 dal (`agent-2/phase-5-r2-a2-codlama` ve dört `freebuff/*` dalı) zaten mevcut değildi.
+- Kalan 6 dal GitHub ref API'siyle silindi: `agent-2/phase-5-r2-a3-codlama-master`, `faz-8-verification`, `feat/phase2-integration-completion`, `feat/phase3-data-integrity`, `uiux/premium-cinematic-layout`, `vibe/modular-shell-m1-b66b9a`.
+- Her biri silinmeden önce `origin/remediation/full-project-remediation..origin/<dal>` sayısı 0 olarak doğrulandı; hiçbir açık PR bu dalları head olarak kullanmıyordu.
+- Uzak dal sayısı 63 → 57; yerel takip referansları ve yerel dallar da temizlendi.
+- `git ls-remote` sonrası altısı için de `refs/heads/...` kaydı yok.
 
 ### B. Doküman incelemesinden sonra silinebilir — yalnızca tarihsel doküman
 
