@@ -24,6 +24,9 @@ interface CinethosDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertProfile(profile: ProfileEntity)
 
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertProfiles(profiles: List<ProfileEntity>)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertProfile(profile: ProfileEntity)
 
@@ -36,6 +39,9 @@ interface CinethosDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertSavedItems(items: List<SavedItemEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertSavedItems(items: List<SavedItemEntity>)
+
     @Query("DELETE FROM saved_items WHERE profileId = :profileId AND mediaType = :mediaType AND mediaId = :mediaId")
     suspend fun deleteSavedItem(profileId: String, mediaType: String, mediaId: String): Int
 
@@ -45,11 +51,17 @@ interface CinethosDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertFavoriteActors(actors: List<FavoriteActorEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertFavoriteActors(actors: List<FavoriteActorEntity>)
+
     @Query("SELECT * FROM tombstones WHERE profileId = :profileId")
     suspend fun getTombstones(profileId: String): List<TombstoneEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertTombstones(tombstones: List<TombstoneEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertTombstones(tombstones: List<TombstoneEntity>)
 
     @Query("SELECT * FROM cinema_kunye ORDER BY title COLLATE NOCASE")
     fun observeCinemaKunye(): Flow<List<CinemaKunyeEntity>>
@@ -57,8 +69,14 @@ interface CinethosDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertCinemaKunye(entries: List<CinemaKunyeEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertCinemaKunye(entries: List<CinemaKunyeEntity>)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putMetadata(values: List<DocumentMetadataEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertMetadata(values: List<DocumentMetadataEntity>)
 
     @Query("SELECT value FROM document_metadata WHERE `key` = :key LIMIT 1")
     suspend fun getMetadata(key: String): String?
@@ -69,16 +87,29 @@ interface CinethosDao {
     @Query("SELECT COUNT(*) FROM saved_items WHERE profileId = :profileId")
     suspend fun countSavedItems(profileId: String): Int
 
+    /**
+     * Inserts a complete, already-validated backup into an empty destination.
+     *
+     * ABORT conflict policies deliberately reject collisions instead of silently
+     * overwriting existing user data. Room rolls the entire transaction back if
+     * any profile, child row, CinemaKunye entry, or metadata row fails.
+     * Merge/overwrite policies must be implemented as separate explicit flows.
+     */
     @Transaction
-    suspend fun insertProfileWithChildren(
-        profile: ProfileEntity,
+    suspend fun insertBackupDocumentAtomically(
+        profiles: List<ProfileEntity>,
         items: List<SavedItemEntity>,
         actors: List<FavoriteActorEntity>,
-        tombstones: List<TombstoneEntity>
+        tombstones: List<TombstoneEntity>,
+        cinemaKunye: List<CinemaKunyeEntity>,
+        metadata: List<DocumentMetadataEntity>
     ) {
-        insertProfile(profile)
-        if (items.isNotEmpty()) upsertSavedItems(items)
-        if (actors.isNotEmpty()) upsertFavoriteActors(actors)
-        if (tombstones.isNotEmpty()) upsertTombstones(tombstones)
+        require(profiles.isNotEmpty()) { "Backup must contain at least one profile." }
+        insertProfiles(profiles)
+        if (items.isNotEmpty()) insertSavedItems(items)
+        if (actors.isNotEmpty()) insertFavoriteActors(actors)
+        if (tombstones.isNotEmpty()) insertTombstones(tombstones)
+        if (cinemaKunye.isNotEmpty()) insertCinemaKunye(cinemaKunye)
+        if (metadata.isNotEmpty()) insertMetadata(metadata)
     }
 }
