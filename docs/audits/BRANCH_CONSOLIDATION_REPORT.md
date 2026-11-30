@@ -376,6 +376,33 @@ Silme öncesi açık PR head'leri kontrol edildi (67, 68, 70, 71); hiçbiri bu d
 - `uiux/premium-cinematic-layout-stage1`: tasarım kararı verilmedi; bulut/yedekleme regresyonu düzeltilirse ileride ayrı bir UI turunda değerlendirilebilir.
 - `freebuff-base`: uzakta bulunmuyor (silinmiş ya da hiç gönderilmemiş); korunacak bir ref yok.
 
+### F. Henüz incelenmemiş uzak dallar (41 dalın 39'u)
+
+A–D silmelerinden sonra uzakta 41 dal kaldı. Bunların yalnızca ikisi bu raporun
+envanterindendir: `uiux/premium-cinematic-layout-stage1` (E grubu) ve hedef dal.
+Kalan 39 ad şu kümelerde toplanıyor ve **bu raporda dosya bazında incelenmedi**:
+
+- Korunan/aktif: `master`, `remediation/full-project-remediation`, açık PR head'leri
+  (`ANDROID_NATIVE`, `dependabot/npm_and_yarn/eslint-10.15.0`,
+  `dependabot/npm_and_yarn/minor-and-patch-95bb7e16a3`, `uiux/premium-cinematic-layout-stage1`).
+- `agent-1/*` (12 dal): `maintenance-bot-test-ci`, `phase-3-test-ci`, `phase-4-test-ci`,
+  `phase-4-tests-master`, `phase-5-r2-a1-audit`, `phase-5-r2-a1-kosullar-audit`,
+  `phase-5-r2-a1-on-inceleme`, `phase-5-r2-a3-audit`, `phase5-only-master`,
+  `phase5-phase6-acceptance-fixes`, `pr44-ci-verification`, `test-ci`.
+- `agent-2/*` (6 dal) ve `agent/*` (4 dal): `cinethos-brand-migration`, `maintenance-bot`,
+  `phase-3`, `phase-4-background-manager`, `phase5-a3-isolated-merge`,
+  `sinema-kimligi-panels-runtime-diagnostics`; `identity-panels-runtime-master`,
+  `mia-docs-master`, `mia-docs-master-v2`, `phase6-master`, `phase7-master-integration`.
+- `vibe/*` (7 dal): `faz1-recovery-b66b9a`, `faz1a-contracts-b66b9a`, `faz1b-binding-b66b9a`,
+  `mia-faz1-faz2-uygulama-b66b9a`, `r2-a3-technical-plan-bd6aa2`,
+  `r2-a3-technical-plan-v2-bd6aa2`, `r2-a3-uygulama-hazirligi-c92f93`, `test-ci-dogrulama-b66b9a`.
+- Diğer: `chore/remediation-plan-and-repo-cleanup`, `feat/modular-experience-unification`,
+  `feat/phase2-real-integration`,
+  `feat/backup-memory-to-cinetrack-repo-9745406981000002326`.
+
+Bu dallar için aynı dört ölçüt (yalnızca doküman mı, hedefte daha yenisi var mı, açık PR head'i mi,
+benzersiz kod içeriyor mu) uygulanmadan silme önerilmez.
+
 ---
 
 ## 11. Açık işler
