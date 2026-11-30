@@ -24,7 +24,7 @@ import app.cinethos.mobile.data.local.entity.TombstoneEntity
         DocumentMetadataEntity::class
     ],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class CinethosDatabase : RoomDatabase() {
     abstract fun cinethosDao(): CinethosDao
