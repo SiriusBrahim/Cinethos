@@ -252,9 +252,9 @@ PR'ın yeniden açılması veya yeni bir PR açılması gerekiyorsa bu, kullanı
 
 ---
 
-## 10. Dal silme önerileri (onay bekliyor)
+## 10. Dal silme durumu
 
-A grubu kullanıcı onayıyla silindi. B–E grupları için silme yapılmadı; yalnızca öneri sunuluyor ve kullanıcı onayı olmadan hiçbir dal silinmeyecek.
+A ve B grupları kullanıcı onayıyla silindi; C grubu incelemesi tamamlandı ve silmeye hazır. D–E grupları için silme yapılmadı ve kullanıcı onayı olmadan hiçbir dal silinmeyecek.
 
 ### A. Silindi (2026-11-30) — içeriği tamamen hedefte (ahead = 0)
 
@@ -266,13 +266,54 @@ Aday 11 dal: `agent-2/phase-5-r2-a2-codlama`, `agent-2/phase-5-r2-a3-codlama-mas
 - Uzak dal sayısı 63 → 57; yerel takip referansları ve yerel dallar da temizlendi.
 - `git ls-remote` sonrası altısı için de `refs/heads/...` kaydı yok.
 
-### B. Doküman incelemesinden sonra silinebilir — yalnızca tarihsel doküman
+### B. Silindi (2026-11-30) — yalnızca doküman içeren dallar
 
-`agent-2/phase-5-r1-eventbus-boundaries`, `agent-2/phase-5-r2-a1-inventory-report`, `agent-2/phase-5-r2-a1-tasarim`, `agent-2/phase-5-r2-a1-uygulama-kosullari`, `pr-37-head`, `pr-38-head`, `pr-39-head`, `pr38-head`, `pr38-new`, `pr38-v24`, `pr39-head`, `pr39-new`, `pr39-v12`, `vibe/audit-plan-round4-b66b9a`, `vibe/expert-review-report-b66b9a`.
+Aday 15 daldan 9'u (`pr-37-head`, `pr-38-head`, `pr-39-head`, `pr38-head`, `pr38-new`, `pr38-v24`, `pr39-head`, `pr39-new`, `pr39-v12`) uzakta zaten yoktu. Kalan altı dal silindi; silme öncesi uç SHA'ları:
 
-### C. Son doğrulamadan sonra silinebilir — içeriği hedefte daha yeni
+| Dal | Uç SHA |
+| --- | --- |
+| `agent-2/phase-5-r1-eventbus-boundaries` | `3f256a7f77c6e7e6d27ff4a11dfa225445ba3a67` |
+| `agent-2/phase-5-r2-a1-inventory-report` | `1588472418f42c90c118b9e1e0889c42d22bec3e` |
+| `agent-2/phase-5-r2-a1-tasarim` | `3cfc009e837b4f3e1e26b7bf4aebf58b6d530e0d` |
+| `agent-2/phase-5-r2-a1-uygulama-kosullari` | `a0959e592281e6072fb8b1c9aa7394e48a70d1d6` |
+| `vibe/audit-plan-round4-b66b9a` | `82561fa31bbdf798fc986e9c0a871777739f8649` |
+| `vibe/expert-review-report-b66b9a` | `13d9341bde53f5e88ceaa57e5f46abb11768c2f6` |
 
-`agent-1/phase5-phase6-verification`, `agent-2/phase-5-r2-a1-codlama`, `agent-2/phase-5-r2-a3-codlama`, `agent/identity-panels-runtime-master-v2`, `agent/phase5-6-regression-tests-master`, `faz-8-cleanup-verification`, `feat/profile-id-p2-hex-migration`.
+Silme ölçütleri (A grubunun "ahead = 0" ölçütü burada işlemez, çünkü her dal 1–2 commit ileridedir):
+
+1. merge-base'ten beri değişen dosyaların tamamı `.md` olmalı (altı dalda da öyle; kod dosyası yok).
+2. İçerik hedefte karşılanmış olmalı: ya aynı dosya hedefte daha yeni, ya da dosya hedefte yoksa konusu hedef belge/uygulama/testte kapsanmış.
+3. Hiçbir açık PR dalı head olarak kullanmamalı (kontrol edildi: açık PR'lar 67, 68, 70, 71).
+4. Silmeden önce uç SHA'ları rapora yazılmalı (yukarıdaki tablo).
+
+Dal bazında sonuç:
+
+| Dal | Bulgu |
+| --- | --- |
+| `agent-2/phase-5-r1-eventbus-boundaries` | `docs/mia/faz5-r1-eventbus-sinirlari.md` hedefte var ve 3 satır daha yeni (canlı kilit notu). |
+| `agent-2/phase-5-r2-a1-tasarim` | Aynı dosya hedefte 122 satır daha uzun: §3.2 uygulanan kilit mekaniği, §6 uygulama kaydı, §7 kabul kriteri→test eşlemesi. |
+| `vibe/audit-plan-round4-b66b9a` | `AUDIT_PLAN.md` hedefte "6. Tur"; dal "5. Tur" ve hedefe göre geride. |
+| `agent-2/phase-5-r2-a1-inventory-report` | `master@2ffe4bf` anındaki taste-store dosya-durum envanteri; hedefin `PHASE_05_ARCHITECTURE_INVENTORY.md` ve `faz5-r2-a1-tasarim.md` §6'sı konuyu güncel hâliyle kapsıyor. |
+| `agent-2/phase-5-r2-a1-uygulama-kosullari` | Kodlama öncesi koşullar/checklist; iş yapılmış: hedefte `src/server/sync-file-lease.ts`, `tests/taste/taste-lock.test.mjs`, tasarim §6.5 ve §7. |
+| `vibe/expert-review-report-b66b9a` | Bulgular kapanmış: zod GHSA → hedefte `zod ^4.6.6` ve `npm audit` 0; `.env.example` düzeltilmiş; LAN modu kimlik doğrulaması `src/server/security.ts` + `AuthTokenModal`; TMDB proxy görsel önbelleği 300 girişle sınırlı; `SlidingWindowRateLimiter` `MAX_TRACKED_CLIENTS=2000` LRU; lint 0 uyarı. |
+
+Sonuç: uzak dal sayısı 57 → 51; kod ve davranış kaybı yok.
+
+### C. İnceleme tamamlandı — silmeye hazır (onay bekliyor)
+
+Yedi dalın tamamı hedefle dosya bazında karşılaştırıldı. Nesnel ölçüt: hedefle ortak 449–507 dosyanın **hiçbirinde** dal sürümü hedef sürümden daha yeni değil (`dal-daha-yeni = 0`); ayrıca ortak kritik dosyaların bazıları birebir aynı.
+
+| Dal | Durum | Kanıt |
+| --- | --- | --- |
+| `feat/profile-id-p2-hex-migration` | İçerik hedefte | `src/core/profile-id.ts` birebir aynı (`63c090b`); 449 ortak dosyada dal daha yeni = 0; dalda olup hedefte olmayanlar hedefte bilinçli kaldırılmış eski modüller (`AppSidebar`, `MobileDock`, `poster-hydration-service`, `respan-telemetry`, `sync-manifest` vb.). |
+| `agent-2/phase-5-r2-a1-codlama` | Hedef daha yeni | `tests/taste/taste-lock.test.mjs` birebir aynı; `taste-profile-scope.ts` hedefte 1347 / dalda 1213 satır, `taste-store.ts` 661 / 413; hedef dosyaları 19–21 Kasım, dal 17 Kasım. |
+| `agent-2/phase-5-r2-a3-codlama` | Hedef daha yeni | `taste-a3-rebuild-hydration.test.mjs` birebir aynı; `faz5-r2-a3-bagimsiz-denetim.md` ve `faz5-r2-a4-a5-uygulama.md` yalnızca hedefte; `app.ts` hedefte belirgin biçimde yeni; 506 ortak dosyada dal daha yeni = 0. |
+| `agent/identity-panels-runtime-master-v2` | Hedef daha yeni | Boş overview koruması (`snapshots = []`, `drifts = []`) hedefte birebir var; `TasteComparePanel` hedefte; `/api/diagnostics/runtime` `personalReadGuard` ile korumalı. |
+| `agent/phase5-6-regression-tests-master` | Hedef daha yeni | Hedefte `processDeferredEvent` telafi işleyicisi ve retry/geç telafi testleri var (`R2-A4 retry: ...`, `R2-A4 yarış: ...`); `background/service.ts` ve `contracts/background.ts` hedefte daha yeni. |
+| `agent-1/phase5-phase6-verification` | Hedef daha yeni | 11 commit ağırlıklı doküman + test ince ayarı; test dosyaları hedefte daha yeni; doküman konuları `PHASE_04`–`PHASE_07` ve `faz5-r2-a3-bagimsiz-denetim.md` içinde kapsanıyor. |
+| `faz-8-cleanup-verification` | Konu ortadan kalkmış | Tek commit `p1-b64url` `encodeProfileIdSafe` küçük-harf normalizasyonu; hedef bu şemayı kullanmıyor (`p2-hex-${hex}`), dolayısıyla düzeltilecek durum yok. |
+
+Öneri: yedi dal silinebilir; silmeden önce uç SHA'ları bu bölüme işlenmeli.
 
 ### D. Eski mimari — arşiv kararı sonrası silinebilir
 
