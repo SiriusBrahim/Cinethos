@@ -135,7 +135,7 @@ Bu nedenle dal olduğu gibi birleştirilmedi. Tasarım dili (sinematik başlık,
 
 - `freebuff/faz0-f47140`: 7 ileri / 292 geri, 177 dosya. `src/core/kernel/*`, `content-intelligence/*`, eski `store-*.ts` ve `poster-hydration-service.ts` gibi kaldırılmış modülleri içeriyor. Hedefte olay veriyolu `src/app/app-event-bus.ts`, modül kaydı `src/app/module-registry.ts` ve sunucu tarafı `src/server/content-intelligence-*` ile değiştirilmiş.
 - `feat/app-decomposition-unified-intelligence`: 4 ileri / 201 geri, 22 dosya; aynı eski ayrıştırma hattı.
-- `freebuff-base`: ilk iskelet (697 dosya); özellik dalı değil.
+- `freebuff-base`: ilk iskelet (697 dosya); özellik dalı değil ve uzakta bulunmuyor (bkz. §10-D).
 
 ### 4.6 İçeriği birebir hedefte olan dallar — aktarılmadı (sınıf 2)
 
@@ -254,7 +254,7 @@ PR'ın yeniden açılması veya yeni bir PR açılması gerekiyorsa bu, kullanı
 
 ## 10. Dal silme durumu
 
-A ve B grupları kullanıcı onayıyla silindi; C grubu incelemesi tamamlandı ve silmeye hazır. D–E grupları için silme yapılmadı ve kullanıcı onayı olmadan hiçbir dal silinmeyecek.
+A, B, C ve D grupları kullanıcı onayıyla silindi; E grubu korunuyor. Kullanıcı onayı olmadan hiçbir dal silinmedi ve silme öncesi her dalın uç SHA'sı bu rapora işlendi.
 
 ### A. Silindi (2026-11-30) — içeriği tamamen hedefte (ahead = 0)
 
@@ -299,7 +299,7 @@ Dal bazında sonuç:
 
 Sonuç: uzak dal sayısı 57 → 51; kod ve davranış kaybı yok.
 
-### C. İnceleme tamamlandı — silmeye hazır (onay bekliyor)
+### C. Silindi (2026-11-30) — hedefte daha yeni ya da konusu ortadan kalkmış dallar
 
 Yedi dalın tamamı hedefle dosya bazında karşılaştırıldı. Nesnel ölçüt: hedefle ortak 449–507 dosyanın **hiçbirinde** dal sürümü hedef sürümden daha yeni değil (`dal-daha-yeni = 0`); ayrıca ortak kritik dosyaların bazıları birebir aynı.
 
@@ -313,16 +313,68 @@ Yedi dalın tamamı hedefle dosya bazında karşılaştırıldı. Nesnel ölçü
 | `agent-1/phase5-phase6-verification` | Hedef daha yeni | 11 commit ağırlıklı doküman + test ince ayarı; test dosyaları hedefte daha yeni; doküman konuları `PHASE_04`–`PHASE_07` ve `faz5-r2-a3-bagimsiz-denetim.md` içinde kapsanıyor. |
 | `faz-8-cleanup-verification` | Konu ortadan kalkmış | Tek commit `p1-b64url` `encodeProfileIdSafe` küçük-harf normalizasyonu; hedef bu şemayı kullanmıyor (`p2-hex-${hex}`), dolayısıyla düzeltilecek durum yok. |
 
-Öneri: yedi dal silinebilir; silmeden önce uç SHA'ları bu bölüme işlenmeli.
+Silme öncesi uç SHA'ları:
 
-### D. Eski mimari — arşiv kararı sonrası silinebilir
+| Dal | Uç SHA |
+| --- | --- |
+| `agent-1/phase5-phase6-verification` | `1271759c5c2c70aca6945ad81fee43ade1583058` |
+| `agent-2/phase-5-r2-a1-codlama` | `7b1bb86e17b959407021892108e5d1754ada3732` |
+| `agent-2/phase-5-r2-a3-codlama` | `12f39708904e7d5314e048fa4c410e4461ea90ad` |
+| `agent/identity-panels-runtime-master-v2` | `2fe2e337e4650bd7c252d798de1b54e303297cff` |
+| `agent/phase5-6-regression-tests-master` | `be4126cc16625e534bea74612f10757f3774a28d` |
+| `faz-8-cleanup-verification` | `6f52cdc7e16c81ea87b2227fcd1a216e6808a667` |
+| `feat/profile-id-p2-hex-migration` | `61e69e47f3ab3f2a24d555bf22efe30a2b1b9348` |
 
-`freebuff/faz0-f47140`, `feat/app-decomposition-unified-intelligence`, `feat/workspace-ia-operations-center`, `freebuff-base`.
+Kullanıcı onayı sonrası yedi dal da GitHub ref API'siyle silindi. Silme öncesi açık PR
+head'leri kontrol edildi (67, 68, 70, 71); hiçbiri bu dalları kullanmıyordu. `git ls-remote`
+ile doğrulandı: yedi ref de yok. Uzak dal sayısı 51 → 44. Kod ve davranış kaybı yok.
+
+### D. Silindi (2026-11-30) — eski mimari ve karşılığı hedefte olan dallar
+
+Aday dört addan `freebuff-base` uzakta hiç bulunmuyordu (`git ls-remote --heads origin`
+kaydı yok; E grubundaki not bu nedenle düzeltildi). Kalan üç dal silindi.
+
+| Dal | Uç SHA | Durum |
+| --- | --- | --- |
+| `freebuff/faz0-f47140` | `1f429478e18048f5069406771f159e0c52b5be53` | Kaldırılmış `kernel` mimarisi |
+| `feat/app-decomposition-unified-intelligence` | `8b30a97075734219145398e3e08bb6959dd14013` | Dosyaların hedefte daha yenisi var |
+| `feat/workspace-ia-operations-center` | `76bfdaae41a14ed9ab13907d9aba4a0f0354c41e` | Aynı işlevler hedefte karşılanıyor |
+
+Dal bazında kanıt:
+
+- **`freebuff/faz0-f47140`** (7 ileri / 296 geri, 177 dosya): hedefte bulunmayan `src/core/kernel/*`
+  (event-bus, module-registry, profile-context, repository-contracts, types) ve
+  `src/core/content-intelligence/*` modülleri ile bunlara bağlı `tests/mia-*.test.mjs` dosyalarını
+  ekliyor. Hedef bu katmanları `src/app/app-event-bus.ts`, `src/app/module-registry.ts` ve
+  `src/server/content-intelligence-*` ile değiştirmiş; dalın testleri hedefte olmayan modülleri
+  import ettiği için alınamaz.
+  Dalın hedefe göre "daha yeni" görünen 23 dosyası incelendi: tamamı tek bir marka yeniden
+  adlandırma commit'inin (`5eb0c6e`) 2–12 satırlık değişiklikleri ve hepsi `cinetrack-core.ts`
+  → `cinethos-core.ts` import yolu ile `cinetrack-*` IndexedDB veritabanı adlarının
+  `cinethos-*` yapılmasından ibaret. Hedefte dosya adı `cinetrack-core.ts` olarak duruyor ve
+  bu yeniden adlandırma alınırsa (a) import'lar kırılır, (b) mevcut kullanıcıların yerel
+  IndexedDB verisi sahipsiz kalır. Kurtarılacak davranış yok.
+- **`feat/app-decomposition-unified-intelligence`** (4 ileri / 205 geri, 22 dosya): dalın
+  eklediği dokuz dosyanın tamamı hedefte var ve daha yeni (`src/app/profile-storage.ts`,
+  `src/app/useToasts.ts`, `src/modules/recommendations/pipeline.ts`, `.../taste-signal.ts`,
+  `src/services/content-intelligence-api.ts`, `src/services/taste-signal-service.ts` ve dört test).
+  Dalın "daha yeni" dosyası yok (`dal-daha-yeni = 0`); kaldırdığı `src/core/taste/recommendation-adapter.ts`
+  ise hedefte bilinçli olarak kaldırılmış bir modül.
+- **`feat/workspace-ia-operations-center`** (3 ileri / 206 geri, 41 dosya): §4.2'de ayrıntılı
+  incelendi. Dalın eklediği 11 dosyanın tamamı hedefte mevcut (`HomeSection`, `SeriesSection`,
+  `OperationsSection`, `operations-api`, `workspace.css`, `e2e/workspace.spec.ts`,
+  `tests/background-task-api.test.mjs` vb.) ve dal sürümü hedefte daha yeni değil
+  (`dal-daha-yeni = 0`). Kaldırdığı dosyalar (`AppSidebar`, `MobileTabBar`, `MobileDashboard`,
+  `FloatingGlassDock`, `AppModals`, `AppFooter`) hedefin modül kayıt defteri + `MobileBottomNav`
+  kabuğuyla değiştirilmiş eski kabuk parçaları.
+
+Silme öncesi açık PR head'leri kontrol edildi (67, 68, 70, 71); hiçbiri bu dalları kullanmıyordu.
+`git ls-remote` doğrulaması sonrası üç ref de yok; uzak dal sayısı 44 → 41.
 
 ### E. Saklanmalı
 
 - `uiux/premium-cinematic-layout-stage1`: tasarım kararı verilmedi; bulut/yedekleme regresyonu düzeltilirse ileride ayrı bir UI turunda değerlendirilebilir.
-- `freebuff-base`: ilk iskelet; arşiv değeri varsa saklanabilir.
+- `freebuff-base`: uzakta bulunmuyor (silinmiş ya da hiç gönderilmemiş); korunacak bir ref yok.
 
 ---
 

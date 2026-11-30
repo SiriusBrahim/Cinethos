@@ -926,10 +926,21 @@ dallar) ve **B grubu** (yalnızca doküman içeren, içeriği hedefte daha yeni 
 karşılanmış 6 dal) silindi. Aday 11 + 15 dalın 14'ü uzakta zaten yoktu; kalan 12 dal GitHub
 ref API'siyle kaldırıldı ve uzak dal sayısı 63 → 51 oldu.
 
-**C grubu** (7 kod dalı) incelendi: hedefle ortak 449–507 dosyanın hiçbirinde dal sürümü
-hedef sürümden daha yeni değil; `profile-id.ts` birebir aynı, kalan dalların düzeltmeleri
-hedefte mevcut. Silme için onay bekleniyor. D–E grupları, `uiux/premium-cinematic-layout-stage1`
-dahil, silinmedi.
+**C grubu** (7 kod dalı): hedefle ortak 449–507 dosyanın hiçbirinde dal sürümü hedef sürümden
+daha yeni değil; `profile-id.ts` birebir aynı, kalan dalların düzeltmeleri hedefte mevcut. Onay
+sonrası yedi dal da silindi (uzak dal 51 → 44).
+
+**D grubu** (eski mimari): `freebuff-base` uzakta yoktu; `freebuff/faz0-f47140` kaldırılmış
+`kernel`/`content-intelligence` katmanına ve hedefte olmayan modülleri import eden testlere
+dayanıyor, "daha yeni" görünen 23 dosyası yalnızca `cinetrack-core.ts` → `cinethos-core.ts`
+importu ile IndexedDB adlarını değiştiren marka commit'i (alınırsa import'lar kırılır ve yerel
+kullanıcı verisi sahipsiz kalır). `feat/app-decomposition-unified-intelligence` ve
+`feat/workspace-ia-operations-center` dallarının eklediği dosyaların tamamı hedefte daha yeni,
+`dal-daha-yeni = 0`. Üç dal silindi; uzak dal sayısı 44 → 41.
+
+Silinmeyen tek aday `uiux/premium-cinematic-layout-stage1` (açık PR #68'in head'i ve tasarım
+kararı verilmedi); bulut/yedekleme sözleşmeleri korunarak ileride ayrı bir UI turunda
+değerlendirilebilir.
 
 > Not: GitHub'da PR #65 bu tur sırasında `closed` / `merged=true` görünüyor; görev
 tanımındaki "açık kalacak" varsayımıyla çelişki rapora kaydedildi. PR'a müdahale
