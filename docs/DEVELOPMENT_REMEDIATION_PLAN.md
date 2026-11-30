@@ -947,7 +947,9 @@ Hiçbirinde dal sürümü hedef sürümden yeni değil; 26 dal silinebilir (7'si
 14'ünde eklenen her dosya hedefte daha yeni, 3'ü teşhis panelleriyle karşılanmış, 1'i kaldırılmış
 mimariye ait, 1'i bulut yedeği sözleşmesini geriye çeviriyor). 9 dal benzersiz içerik taşıdığı
 (risk-sınıflandırıcı bakım araçları, MIA port/adaptör katmanı, R2-A3 planları, R2-A1 denetimleri)
-için karara ayrıldı ve **silinmedi**; onay kullanıcıda.
+için önce karara ayrıldı; kullanıcı onayıyla bu 9 dal da silindi. Hiçbir dalın içeriği güncel
+mimariye taşınabilir değildi. Uzak dal sayısı 63 → 6 (`master`, hedef dal, E grubu ve üç açık PR
+head'i); silinen tüm uç SHA'lar rapor §10'da kayıtlıdır.
 
 > Not: GitHub'da PR #65 bu tur sırasında `closed` / `merged=true` görünüyor; görev
 tanımındaki "açık kalacak" varsayımıyla çelişki rapora kaydedildi. PR'a müdahale

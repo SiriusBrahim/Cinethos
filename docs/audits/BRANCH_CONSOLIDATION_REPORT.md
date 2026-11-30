@@ -17,7 +17,7 @@ Sonuç üç grupta toplanıyor:
 
 1. **İçerik zaten hedefte var** — 11 dalın hedefe göre ileri commit'i yok (`ahead = 0`); diğer birçok dalın kod ve testleri hedefte daha yeni sürümleriyle mevcut.
 
-30 Kasım 2026'daki ikinci tarama, ilk envanterin dışında kalan 35 dalı da aynı dört ölçütle dosya bazında inceledi (§10-F): hiçbirinde hedef sürümden yeni dosya yok; 26 dal silinebilir, 9 dal karar için ayrıldı.
+30 Kasım 2026'daki ikinci tarama, ilk envanterin dışında kalan 35 dalı da aynı dört ölçütle dosya bazında inceledi (§10-F). Hiçbirinde hedef sürümden yeni dosya yoktu; 26 dal doğrudan silinebilir çıktı, 9 dal benzersiz içerik taşıdığı için karara ayrıldı ve kullanıcı onayıyla o 9 dal da silindi (uzak dal 41 → 6).
 2. **Eski mimari** — `freebuff/faz0-*`, `feat/app-decomposition-*`, `feat/workspace-ia-*` gibi dallar kaldırılmış `kernel` / `content-intelligence` / modüler kabuk mimarisine dayanıyor; hedefte bunların yerini `src/app/*` olay veriyolu, modül kayıt defteri ve `src/server/content-intelligence-*` almış durumda.
 3. **Regresyon riski** — `uiux/premium-cinematic-layout-stage1`, kullanıcı sözleşmelerini (bulut hesabı, yedekleme modu, ilişki haritası erişimi) koruyan hedef kodu kaldırıyor; bu nedenle olduğu gibi veya parça parça alınmadı.
 
@@ -53,8 +53,9 @@ Sonuç üç grupta toplanıyor:
 `ahead/behind` değerleri hedef dalın rapor anındaki HEAD'ine (`fa51e0d`) göredir. "Dosya" sayısı merge-base'ten bu yana değişen dosya sayısıdır.
 
 **Durum sütunu 30 Kasım 2026 sonundaki gerçek uzak hâli yansıtır.** Envanter dışında kalan
-35 dal §10-F'de listelenmiştir. 73 dal adının 36'sı uzakta duruyor (35'i §10-F'de incelendi,
-1'i E grubunda saklanıyor), 37'si uzakta bulunmuyor (A/B/C/D silmeleri veya hiç gönderilmemiş).
+35 dal §10-F'de listelenmiştir. 73 dal adından bugün yalnızca `uiux/premium-cinematic-layout-stage1`
+uzakta duruyor; kalan 72 ad uzakta bulunmuyor (A/B/C/D/F silmeleri veya hiç gönderilmemiş).
+Uzakta toplam 6 dal var: `master`, hedef dal, E grubu ve üç açık PR head'i.
 
 | Dal | HEAD | Son commit | İleri / Geri | Dosya | Sınıf | Durum |
 |---|---|---|---|---|---|---|
@@ -260,7 +261,7 @@ PR'ın yeniden açılması veya yeni bir PR açılması gerekiyorsa bu, kullanı
 
 ## 10. Dal silme durumu
 
-A, B, C ve D grupları kullanıcı onayıyla silindi; E grubu korunuyor. Kullanıcı onayı olmadan hiçbir dal silinmedi ve silme öncesi her dalın uç SHA'sı bu rapora işlendi.
+A, B, C, D ve F grupları kullanıcı onayıyla silindi; E grubu korunuyor. Kullanıcı onayı olmadan hiçbir dal silinmedi ve silme öncesi her dalın uç SHA'sı bu rapora işlendi.
 
 ### A. Silindi (2026-11-30) — içeriği tamamen hedefte (ahead = 0)
 
@@ -396,7 +397,8 @@ Yöntem (her dal için):
 4. Açık PR head'i mi (açık PR'lar: 67, 68, 70, 71 — hiçbiri bu 35 dalı kullanmıyor).
 
 **Sonuç: 35 dalın hiçbirinde `dal-daha-yeni > 0` değil.** Yani hiçbir ortak dosyanın dal sürümü
-hedef sürümden yeni değil. 26 dal silinebilir, 9 dal karar için ayrıldı.
+hedef sürümden yeni değil. 26 dal doğrudan silinebilir çıktı, 9 dal benzersiz içerik taşıdığı için
+karara ayrıldı; kullanıcı onayıyla 35 dalın tamamı silindi (§10-F.3).
 
 #### F.1 Silinebilir (26 dal)
 
@@ -444,6 +446,54 @@ E. Hedefin sözleşmelerini geriye çeviren dal: `feat/backup-memory-to-cinetrac
 Bu 9 dal için aynı dört ölçüt uygulandı; hiçbiri hedef sürümden yeni dosya içermiyor. Ayrımın
 tek nedeni, hedefte birebir karşılığı olmayan benzersiz içerik taşımaları.
 
+#### F.3 Silindi (2026-11-30) — 35 dalın tamamı
+
+Kullanıcı, 26 silinebilir dalı ve karar için ayrılan 9 dalı birlikte silmeyi onayladı.
+Karar için ayrılan dallardaki benzersiz içerik güncel mimariye taşınabilir değil:
+bakım araçları hedefin `architecture-boundaries.mjs` + `analyze.mjs` hattının eski sürümü ve
+hiçbir workflow'a bağlı değil; MIA port/adaptör katmanı boş sonuç döndüren, kaldırılmış
+`src/contracts/*` bağlayıcıları; R2-A3 planları ve R2-A1 denetimleri aşılmış tarihsel metinler.
+
+Silme öncesi uç SHA'ları:
+
+| Dal | Uç SHA | Grup |
+| --- | --- | --- |
+| `agent-1/maintenance-bot-test-ci` | `31d3d4e1c82204882ed25dc5c0aa3e806d2ac6c8` | Karar |
+| `agent-1/phase-3-test-ci` | `34ec5883810675df27b75ade3b350e312311225f` | Silinebilir |
+| `agent-1/phase-4-test-ci` | `b5b9efb26f1f2f1aa2a901a0cf7d3e8d256e9130` | Silinebilir |
+| `agent-1/phase-4-tests-master` | `88c7577e90ca3e9853f56fd74a10fe5ba0a187d1` | Silinebilir |
+| `agent-1/phase-5-r2-a1-audit` | `6918ae9e16391aebd0766d6307d941553451da82` | Karar |
+| `agent-1/phase-5-r2-a1-kosullar-audit` | `15e7f2f3464fa7eddbfc602bf9efc670c985d39c` | Karar |
+| `agent-1/phase-5-r2-a1-on-inceleme` | `854a3619f2d2846316575c52602a5a24d5acab75` | Karar |
+| `agent-1/phase-5-r2-a3-audit` | `258e186fde975dacd05048e3dbe7db188b1723d4` | Silinebilir |
+| `agent-1/phase5-only-master` | `33ac82096e574debffaf0f04f23f42ae8bf4e52f` | Silinebilir |
+| `agent-1/phase5-phase6-acceptance-fixes` | `4e65f65f730dbcbd2972db2e90e79d59207e51a0` | Silinebilir |
+| `agent-1/pr44-ci-verification` | `6cd3c771dbdf73069f8ce989f3425faf96b2aa36` | Silinebilir |
+| `agent-1/test-ci` | `3ebc7a30e5af118af7e45ba3b71ac0823e748cf0` | Silinebilir |
+| `agent-2/cinethos-brand-migration` | `8ff7b24b1225d86acf06a28f49b5b572548d5b5e` | Silinebilir |
+| `agent-2/maintenance-bot` | `1238652e42207ac079839ca8c8800851535b3eb8` | Karar |
+| `agent-2/phase-3` | `797f6953c5e91606fea9b0e6723cf9a4ddd1a4ae` | Silinebilir |
+| `agent-2/phase-4-background-manager` | `2c2da55aaf5efb175749c9f26d489f42f213f33f` | Silinebilir |
+| `agent-2/phase5-a3-isolated-merge` | `33f26141cafd1e305e2ab768e279f41320335128` | Silinebilir |
+| `agent-2/sinema-kimligi-panels-runtime-diagnostics` | `6cd3c771dbdf73069f8ce989f3425faf96b2aa36` | Silinebilir |
+| `agent/identity-panels-runtime-master` | `99f0c6708d6ccfa692e902fa9d5f1e21c5d7f415` | Silinebilir |
+| `agent/mia-docs-master` | `b8585e920323849ea669440a9f8cc0228619f1c4` | Silinebilir |
+| `agent/mia-docs-master-v2` | `507ecd50311baa16ad8a2a4e0aa87f413398baaa` | Silinebilir |
+| `agent/phase6-master` | `c1f068f9b7a5630a62ed1b9cd99d6f8a1037177a` | Silinebilir |
+| `agent/phase7-master-integration` | `2c6d1cd3e055f4ac7fda6c0f63a191e63a685693` | Silinebilir |
+| `chore/remediation-plan-and-repo-cleanup` | `f68916006a7c30bb34f5bbc17f65add7ec073b2c` | Silinebilir |
+| `feat/backup-memory-to-cinetrack-repo-9745406981000002326` | `23bc1c6923e2989b2f7d93fe7a2ca1059cbc4b6f` | Silinebilir |
+| `feat/modular-experience-unification` | `2c38f8e322fcc7714e0f5506264ab99867e06931` | Silinebilir |
+| `feat/phase2-real-integration` | `ec8f67547db0bbc310d7d373727ebc33a59dddcb` | Silinebilir |
+| `vibe/faz1-recovery-b66b9a` | `0fd4d7a42f32b2fcc39a586906d0088fde7cecdd` | Silinebilir |
+| `vibe/faz1a-contracts-b66b9a` | `f9c32e4d671f7436885d38a86b487fccf5b7c9f5` | Silinebilir |
+| `vibe/faz1b-binding-b66b9a` | `714b5e0b8d714c8340ebf85d76755cd13d60f7a7` | Karar |
+| `vibe/mia-faz1-faz2-uygulama-b66b9a` | `a3366edc3eb2250400d6666276d8e9effe5b934c` | Silinebilir |
+| `vibe/r2-a3-technical-plan-bd6aa2` | `6dd512eb32da74b6fd9ace1ff7ed245d1f33cc18` | Karar |
+| `vibe/r2-a3-technical-plan-v2-bd6aa2` | `711aff53cccd8ae29fd9c82606276e241bd49b33` | Karar |
+| `vibe/r2-a3-uygulama-hazirligi-c92f93` | `46bc5d8ee4bac99b796f4cffe30a631a2f0be024` | Karar |
+| `vibe/test-ci-dogrulama-b66b9a` | `ddbeb68f8899de33202617005f5205ada8ea34dd` | Silinebilir |
+
 ---
 
 ## 11. Açık işler
@@ -454,14 +504,14 @@ tek nedeni, hedefte birebir karşılığı olmayan benzersiz içerik taşımalar
 4. **E2E:** Yerelde sistem kütüphaneleri eksik; CI sonucu takip edilmeli.
 5. **Android:** Emülatör/cihaz testi yapılmadı; yalnızca APK derlendi.
 6. **CI:** Bu rapor commit'i sonrası yeni CI turu çalışacak; sonuç ayrıca doğrulanmalı.
-7. **Envanter dışı 35 dal:** §10-F'de 26 dal silinebilir, 9 dal karar için ayrıldı. Silme için kullanıcı onayı bekleniyor; onaylanan dalların uç SHA'ları silmeden önce bu rapora işlenecek.
+7. **Envanter dışı 35 dal:** §10-F'de incelenen 35 dalın tamamı (26 silinebilir + 9 karar) kullanıcı onayıyla silindi; uç SHA'ları §10-F.3'te. Uzakta kalan 6 dal: `master`, hedef dal, `uiux/premium-cinematic-layout-stage1` ve üç açık PR head'i.
 
 ---
 
 ## 12. Sonuç
 
 - 38 dal envanteri ve envanter dışındaki 35 dal (toplam 73 dal adı) incelendi; **0 kod dosyası aktarıldı**.
-- Uzakta kalan 35 dalın hiçbirinde hedef sürümden yeni dosya yok; 26'sı silinebilir, 9'u benzersiz içerik taşıdığı için karara ayrıldı.
+- Envanter dışındaki 35 dalın hiçbirinde hedef sürümden yeni dosya yoktu; 26'sı doğrudan silinebilir, 9'u benzersiz içerik taşıdığı için karara ayrıldı ve onay sonrası hepsi silindi. Uzak dal sayısı 63 → 6.
 - Bunun nedeni eksik inceleme değil, adayların ya hedefte daha yeni olması ya kaldırılmış mimariye dayanması ya da kullanıcı sözleşmelerini bozması.
 - Hedef dalın mevcut bulut senkronu, yedekleme, profil izolasyonu ve İlişki Haritası davranışları korundu.
 - Kalite kapıları (lint, 1085 test, 440 taste, cycle, build, gizlilik, audit, APK) geçti; E2E ve canlı bulut/cihaz testleri ortam sınırı nedeniyle yapılamadı.
