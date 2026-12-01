@@ -264,9 +264,9 @@ Ardından N-01 uygulanır. N-02 tamamlanmadan mevcut kullanıcı verisini native
 - [x] Dışa aktarma, tutarlı Room snapshot transaction'ı içinde v4 yedek üretir.
 - [x] Bilinmeyen SavedItem, favori oyuncu ve CinemaKunye alanları JSON payload içinde korunur.
 - [x] v1–v4, çoklu profil, merge/replace, bozuk dosya, duplicate ID ve round-trip instrumentation testleri eklendi.
-- [x] Emülatör test workflow'u Ubuntu 24.04'e sabitlendi; Room schema export doğrulama ve artifact arşivleme adımı eklendi.
-- [ ] Son commit için Android debug APK ve androidTest derlemesi başarılı olmalı.
-- [ ] Emülatör üzerinde Room instrumentation testleri başarılı olmalı.
+- [x] Linux runner'da KVM bulunmadığı doğrulandı; emülatör bağımlılığı kaldırılarak Room testleri Robolectric/JVM'e taşındı. Room schema export doğrulama ve artifact arşivleme adımı eklendi.
+- [ ] Son commit için Android debug APK derlemesi başarılı olmalı.
+- [ ] Son commit için Room/backup Robolectric JVM testleri başarılı olmalı.
 - [ ] CI tarafından üretilen Room v1 schema JSON dosyası depoya eklenmeli.
 
-**N-02 notu:** Uygulama kodu ve test kapsamı eklendi; aşama CI/emülatör doğrulaması ve üretilen Room schema dosyasının depoya alınması tamamlanınca kapatılacaktır. N-04'te Storage Access Framework üzerinden kullanıcıya sunulan dosya seçimi/önizleme/onay UX'i ayrıca yapılacaktır.
+**N-02 notu:** Uygulama kodu ve test kapsamı eklendi; aşama CI/Robolectric doğrulaması ve üretilen Room schema dosyasının depoya alınması tamamlanınca kapatılacaktır. N-04'te Storage Access Framework üzerinden kullanıcıya sunulan dosya seçimi/önizleme/onay UX'i ayrıca yapılacaktır.
