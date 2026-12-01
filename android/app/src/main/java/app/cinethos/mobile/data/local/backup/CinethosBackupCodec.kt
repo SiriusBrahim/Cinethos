@@ -344,7 +344,9 @@ object CinethosBackupCodec {
             value.contains('/') || value.contains('\\') || value.any { it.code < 0x20 || it.code == 0x7f }
         ) return null
         val ascii = Normalizer.normalize(
-            value.replace("İ", "i").replace("ı", "i").replace("ß", "ss")
+            value.replace("İ", "i").replace("ı", "i").replace("ß", "ss").replace("ẞ", "ss")
+                .replace("đ", "d").replace("Đ", "d").replace("ð", "d").replace("Ð", "d")
+                .replace("þ", "th").replace("Þ", "th")
                 .replace("æ", "ae").replace("Æ", "ae").replace("œ", "oe").replace("Œ", "oe")
                 .replace("ø", "o").replace("Ø", "o").replace("ł", "l").replace("Ł", "l"),
             Normalizer.Form.NFKD
