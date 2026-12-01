@@ -54,8 +54,10 @@ class CinethosBackupRepositoryTest {
         assertEquals("PROFILE-B", root.getString("activeProfileId"))
         assertEquals(2, root.getJSONArray("profiles").length())
         assertEquals("PROFILE-A", root.getJSONArray("profiles").getJSONObject(0).getString("id"))
-        val movie = root.getJSONArray("profiles").getJSONObject(0)
-            .getJSONArray("items").getJSONObject(0)
+        val exportedItems = root.getJSONArray("profiles").getJSONObject(0).getJSONArray("items")
+        val movie = (0 until exportedItems.length())
+            .map { exportedItems.getJSONObject(it) }
+            .first { it.getString("media_type") == "movie" }
         assertEquals("preserve-me", movie.getString("futureField"))
         assertEquals(2, movie.getJSONObject("season_progress").getInt("1"))
         assertEquals("director-cut", movie.getJSONObject("customMetadata").getString("edition"))
