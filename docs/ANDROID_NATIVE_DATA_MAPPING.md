@@ -85,4 +85,4 @@ Bu depolar profil JSON yedeğinin parçası değildir; Room v1'e otomatik olarak
 - [ ] Room schema v1 JSON dosyasının CI artifact'inden depoya alınması.
 - [x] Gerçek emülatörde çalıştırılmak üzere v1–v4, merge/replace, rollback ve round-trip instrumentation testleri eklendi; başarılı CI sonucu bekleniyor.
 - [ ] IndexedDB yan depoları için ayrı taşıma/yeniden üretme planı.
-- [x] Export → import → export round-trip eşitlik instrumentation testi eklendi; CI sonucu bekleniyor.
+- [x] Export → import → export round-trip eşitlik Robolectric testi eklendi; CI sonucu bekleniyor.
