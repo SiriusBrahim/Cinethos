@@ -146,7 +146,7 @@ object CinethosBackupCodec {
                     title = title,
                     status = status,
                     personalRating = rating,
-                    updatedAt = item.optString("updatedAt").ifBlank { null },
+                    updatedAt = item.optString("updatedAt").takeIf { it.isNotBlank() },
                     payloadJson = item.toString()
                 )
             }
@@ -316,7 +316,11 @@ object CinethosBackupCodec {
             .put("exportedAt", nowIso)
             .put("updatedAt", metadata.valueOf("updatedAt"))
             .put("revision", metadata.valueOf("revision").toLongOrNull() ?: 1L)
-        return root.toString()
+        val json = root.toString()
+        require(json.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) {
+            "Oluşturulan yedek 25 MiB sınırını aşıyor."
+        }
+        return json
     }
 
     private fun List<DocumentMetadataEntity>.valueOf(key: String): String =
