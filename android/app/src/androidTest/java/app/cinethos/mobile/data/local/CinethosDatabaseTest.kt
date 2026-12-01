@@ -69,13 +69,14 @@ class CinethosDatabaseTest {
         )
 
         val result = runCatching {
-            dao.insertBackupDocumentAtomically(
+            dao.applyBackupAtomically(
                 profiles = profiles,
                 items = listOf(invalidItem),
                 actors = emptyList(),
                 tombstones = emptyList(),
                 cinemaKunye = emptyList(),
-                metadata = emptyList()
+                metadata = emptyList(),
+                replaceAll = true
             )
         }
 
