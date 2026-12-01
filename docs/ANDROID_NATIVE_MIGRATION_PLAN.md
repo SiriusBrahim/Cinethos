@@ -251,20 +251,22 @@ Ardından N-01 uygulanır. N-02 tamamlanmadan mevcut kullanıcı verisini native
 **Not:** Bu teslimat yalnızca native uygulama iskeletidir. Katalog, kullanıcı verisi, Room şeması ve gerçek cihaz davranışı henüz uygulanmış/doğrulanmış değildir. Bu aşamada kullanıcı verisine dokunulmamıştır.
 
 
-### N-02 — Veri envanteri ve Room v1 taslağı (başlatıldı)
+### N-02 — Veri envanteri ve Room v1 (uygulama tamamlandı, CI doğrulaması sürüyor)
 
 - [x] Kanonik `DataDocument`, `Profile`, `SavedItem`, `Preferences`, favori oyuncu ve tombstone tipleri incelendi.
-- [x] JSON yedek v4 ile geriye dönük aktif profil alanları incelendi.
+- [x] JSON yedek v1–v4 sözleşmeleri ve geriye dönük aktif profil alanları incelendi.
 - [x] CinemaKunye belge seviyesinde ayrı veri olarak envantere alındı.
-- [x] İlk Room entity, DAO ve database sınıfları eklendi.
-- [x] Room eşleme ve güvenli import sözleşmesi belgelendi.
-- [ ] JSON parser/serializer, ID normalizasyonu ve round-trip fixture testleri.
-- [ ] Room schema export ve migration testleri.
-- [ ] IndexedDB yan depolarının taşıma/yeniden üretim kararı.
+- [x] Room entity, DAO ve database v1 sınıfları eklendi; destructive migration yok.
+- [x] Alan eşleme tablosu ve IndexedDB yan depo envanteri belgelendi.
+- [x] v1–v3 tek profil ve v4 çoklu profil JSON codec'i eklendi.
+- [x] Profil kimliği normalizasyonu, yinelenen kayıt denetimi, 25 MiB/20 profil/25.000 kayıt sınırları eklendi.
+- [x] REPLACE_ALL ve MERGE aktarım modları tek Room transaction içinde uygulandı.
+- [x] Dışa aktarma, tutarlı Room snapshot transaction'ı içinde v4 yedek üretir.
+- [x] Bilinmeyen SavedItem, favori oyuncu ve CinemaKunye alanları JSON payload içinde korunur.
+- [x] v1–v4, çoklu profil, merge/replace, bozuk dosya, duplicate ID ve round-trip instrumentation testleri eklendi.
+- [x] Emülatör test workflow'u Ubuntu 24.04'e sabitlendi; Room schema export doğrulama ve artifact arşivleme adımı eklendi.
+- [ ] Son commit için Android debug APK ve androidTest derlemesi başarılı olmalı.
+- [ ] Emülatör üzerinde Room instrumentation testleri başarılı olmalı.
+- [ ] CI tarafından üretilen Room v1 schema JSON dosyası depoya eklenmeli.
 
-**N-02 notu:** İlk şema yalnızca temel alanları sütunlaştırır; henüz modellenmeyen `SavedItem` ve oyuncu alanlarını JSON payload içinde korumayı hedefler. Import/export henüz etkin değildir. Destructive migration yoktur.
-
-- [x] Room schema export etkinleştirildi; schema çıktısı `android/app/schemas` konumuna alınacak.
-- [x] Room in-memory veritabanında film/dizi aynı ID ayrımını doğrulayan Android instrumentation testi eklendi.
-- [x] Native Android CI, instrumentation APK'sını da derleyip test kaynaklarının derlenmesini kontrol edecek şekilde genişletildi.
-- [ ] CI'nın son committeki APK ve androidTest APK derlemeleri başarıyla tamamlanmalı; test cihazında instrumentation testleri henüz çalıştırılmadı.
+**N-02 notu:** Uygulama kodu ve test kapsamı eklendi; aşama CI/emülatör doğrulaması ve üretilen Room schema dosyasının depoya alınması tamamlanınca kapatılacaktır. N-04'te Storage Access Framework üzerinden kullanıcıya sunulan dosya seçimi/önizleme/onay UX'i ayrıca yapılacaktır.
