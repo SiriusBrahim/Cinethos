@@ -152,7 +152,7 @@ fun CinethosApp(repository: CinethosLocalRepository) {
                     onOpenItem = { selectedItem = it }
                 )
                 selectedTab == "catalog" -> CatalogScreen(
-                    items = items,
+                    savedItems = items,
                     specialStatuses = specialStatuses,
                     onOpenItem = { selectedItem = it }
                 )
@@ -215,9 +215,10 @@ private fun HomeScreen(
     onOpenCatalog: () -> Unit,
     onOpenItem: (SavedItemEntity) -> Unit
 ) {
-    val watching = items.count { it.status == "watching" }
-    val planned = items.count { it.status == "watchlist" }
-    val completed = items.count { it.status == "completed" }
+    val visibleItems = savedItems.filter { specialStatuses["${it.mediaType}:${it.mediaId}"] == null }
+    val watching = visibleItems.count { it.status == "watching" }
+    val planned = visibleItems.count { it.status == "watchlist" }
+    val completed = visibleItems.count { it.status == "completed" }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 24.dp)) {
         Text("CINETHOS", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.height(8.dp))
@@ -235,11 +236,11 @@ private fun HomeScreen(
             Text("Son eklenenler", style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = onOpenCatalog) { Text("Tümünü gör") }
         }
-        if (items.isEmpty()) {
+        if (visibleItems.isEmpty()) {
             EmptyState("Bu profilde henüz kayıt yok.", "Katalog, bu aşamada yalnızca cihazdaki kayıtları gösterir.")
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(items.take(8), key = { "${it.mediaType}:${it.mediaId}" }) { item ->
+                items(visibleItems.take(8), key = { "${it.mediaType}:${it.mediaId}" }) { item ->
                     ItemRow(item, specialStatuses["${item.mediaType}:${item.mediaId}"], onClick = { onOpenItem(item) })
                 }
             }
@@ -283,12 +284,12 @@ private fun CatalogScreen(
             label = { Text("Başlık veya içerik kimliği ara") }
         )
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(typeFilter == "all", { typeFilter = "all" }, label = { Text("Tümü") })
             FilterChip(typeFilter == "movie", { typeFilter = "movie" }, label = { Text("Film") })
             FilterChip(typeFilter == "tv", { typeFilter = "tv" }, label = { Text("Dizi") })
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("all", "watchlist", "watching", "completed", "disliked", "hidden").forEach { status ->
                 FilterChip(
                     selected = statusFilter == status,
@@ -344,7 +345,7 @@ private fun ItemDetailScreen(
     val payload = remember(item.payloadJson) { runCatching { JSONObject(item.payloadJson) }.getOrDefault(JSONObject()) }
     val overview = payload.optString("overview", "")
     val release = payload.optString("release_date", payload.optString("first_air_date", ""))
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         TextButton(onClick = onBack) { Text("← Kütüphaneye dön") }
         Spacer(Modifier.height(8.dp))
         Text(item.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
