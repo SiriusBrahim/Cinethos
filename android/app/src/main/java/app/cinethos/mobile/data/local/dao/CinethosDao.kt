@@ -55,6 +55,12 @@ interface CinethosDao {
     @Query("DELETE FROM saved_items WHERE profileId = :profileId AND mediaType = :mediaType AND mediaId = :mediaId")
     suspend fun deleteSavedItem(profileId: String, mediaType: String, mediaId: String): Int
 
+    @Transaction
+    suspend fun updateSavedItemAndProfile(item: SavedItemEntity, profile: ProfileEntity) {
+        upsertSavedItems(listOf(item))
+        upsertProfile(profile)
+    }
+
     @Query("SELECT * FROM favorite_actors WHERE profileId = :profileId ORDER BY name COLLATE NOCASE")
     fun observeFavoriteActors(profileId: String): Flow<List<FavoriteActorEntity>>
 
