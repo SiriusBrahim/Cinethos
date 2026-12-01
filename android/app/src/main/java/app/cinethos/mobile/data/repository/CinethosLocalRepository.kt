@@ -5,6 +5,7 @@ import androidx.room.Room
 import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.dao.CinethosDao
 import app.cinethos.mobile.data.local.entity.ProfileEntity
+import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import kotlinx.coroutines.flow.Flow
 import org.json.JSONArray
@@ -34,6 +35,7 @@ class CinethosLocalRepository(
 
     suspend fun selectProfile(profileId: String) {
         require(dao.getProfile(profileId) != null) { "Profil bulunamadı." }
+        dao.putMetadata(listOf(DocumentMetadataEntity("activeProfileId", profileId)))
         preferences.edit().putString(KEY_ACTIVE_PROFILE, profileId).apply()
     }
 
