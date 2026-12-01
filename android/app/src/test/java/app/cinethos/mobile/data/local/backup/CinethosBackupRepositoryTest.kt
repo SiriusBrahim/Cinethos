@@ -1,6 +1,5 @@
 package app.cinethos.mobile.data.local.backup
 
-import android.content.Context
 import androidx.room.Room
 import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.backup.CinethosBackupRepository.ImportMode
