@@ -29,7 +29,7 @@ class CinethosBackupRepositoryTest {
         database = Room.inMemoryDatabaseBuilder(context, CinethosDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        repository = CinethosBackupRepository(database.cinethosDao())
+        repository = CinethosBackupRepository(database)
     }
 
     @After
@@ -72,7 +72,7 @@ class CinethosBackupRepositoryTest {
             CinethosDatabase::class.java
         ).allowMainThreadQueries().build()
         try {
-            val secondRepository = CinethosBackupRepository(secondDatabase.cinethosDao())
+            val secondRepository = CinethosBackupRepository(secondDatabase)
             val restored = secondRepository.importJson(exported, ImportMode.REPLACE_ALL)
             assertEquals(first.profileCount, restored.profileCount)
             assertEquals(first.itemCount, restored.itemCount)
