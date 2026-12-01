@@ -83,10 +83,12 @@ class CinethosBackupRepositoryTest {
             assertEquals(first.cinemaKunyeCount, restored.cinemaKunyeCount)
             val reExport = JSONObject(secondRepository.exportJson("2026-12-01T00:00:00Z"))
             assertEquals(root.getJSONArray("profiles").length(), reExport.getJSONArray("profiles").length())
-            assertTrue("Profiles must survive export/import/export without payload changes.",
-                root.getJSONArray("profiles").similar(reExport.getJSONArray("profiles")))
-            assertTrue("CinemaKunye must survive export/import/export without payload changes.",
-                root.getJSONObject("cinemaKunye").similar(reExport.getJSONObject("cinemaKunye")))
+            assertEquals("Profiles must survive export/import/export without payload changes.",
+                canonicalJson(root.getJSONArray("profiles")).toString(),
+                canonicalJson(reExport.getJSONArray("profiles")).toString())
+            assertEquals("CinemaKunye must survive export/import/export without payload changes.",
+                canonicalJson(root.getJSONObject("cinemaKunye")).toString(),
+                canonicalJson(reExport.getJSONObject("cinemaKunye")).toString())
             assertEquals(movie.getString("futureField"),
                 reExport.getJSONArray("profiles").getJSONObject(0).getJSONArray("items")
                     .getJSONObject(0).getString("futureField"))
@@ -181,6 +183,21 @@ class CinethosBackupRepositoryTest {
         assertEquals(3, items.size)
         assertEquals(setOf("movie:42", "tv:42", "movie:custom-local_1"),
             items.map { it.mediaType + ":" + it.mediaId }.toSet())
+    }
+
+
+    private fun canonicalJson(value: Any): Any = when (value) {
+        is JSONObject -> JSONObject().also { output ->
+            value.keys().asSequence().toList().sorted().forEach { key ->
+                output.put(key, canonicalJson(value.get(key)))
+            }
+        }
+        is JSONArray -> JSONArray().also { output ->
+            for (index in 0 until value.length()) {
+                output.put(canonicalJson(value.get(index)))
+            }
+        }
+        else -> value
     }
 
     private fun v4Fixture(): String = """
