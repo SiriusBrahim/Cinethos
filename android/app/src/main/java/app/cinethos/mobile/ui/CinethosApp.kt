@@ -146,7 +146,7 @@ fun CinethosApp(repository: CinethosLocalRepository) {
                 }
                 selectedTab == "home" -> HomeScreen(
                     profile = activeProfile,
-                    items = items,
+                    savedItems = items,
                     specialStatuses = specialStatuses,
                     onOpenCatalog = { selectedTab = "catalog" },
                     onOpenItem = { selectedItem = it }
@@ -210,7 +210,7 @@ fun CinethosApp(repository: CinethosLocalRepository) {
 @Composable
 private fun HomeScreen(
     profile: ProfileEntity?,
-    items: List<SavedItemEntity>,
+    savedItems: List<SavedItemEntity>,
     specialStatuses: Map<String, String>,
     onOpenCatalog: () -> Unit,
     onOpenItem: (SavedItemEntity) -> Unit
@@ -259,14 +259,14 @@ private fun SummaryCard(label: String, value: String, modifier: Modifier = Modif
 
 @Composable
 private fun CatalogScreen(
-    items: List<SavedItemEntity>,
+    savedItems: List<SavedItemEntity>,
     specialStatuses: Map<String, String>,
     onOpenItem: (SavedItemEntity) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     var typeFilter by remember { mutableStateOf("all") }
     var statusFilter by remember { mutableStateOf("all") }
-    val filtered = items.filter { item ->
+    val filtered = savedItems.filter { item ->
         val special = specialStatuses["${item.mediaType}:${item.mediaId}"]
         val matchesQuery = query.isBlank() || item.title.contains(query, true) || item.mediaId.contains(query)
         val matchesType = typeFilter == "all" || item.mediaType == typeFilter
@@ -300,7 +300,7 @@ private fun CatalogScreen(
         Spacer(Modifier.height(10.dp))
         if (filtered.isEmpty()) {
             EmptyState(
-                if (items.isEmpty()) "Henüz yerel içerik yok." else "Bu filtreyle eşleşen kayıt bulunamadı.",
+                if (savedItems.isEmpty()) "Henüz yerel içerik yok." else "Bu filtreyle eşleşen kayıt bulunamadı.",
                 "Uzak katalog araması ve yeni içerik keşfi N-05 aşamasında ele alınacak."
             )
         } else {
