@@ -125,6 +125,15 @@ class CinethosLocalRepository(
         }
     }
 
+    suspend fun getSpecialStatuses(profileId: String): Map<String, String> {
+        val profile = dao.getProfile(profileId) ?: return emptyMap()
+        val prefs = JSONObject(profile.preferencesJson)
+        val result = linkedMapOf<String, String>()
+        prefs.optJSONArray("hidden").toStringSet().forEach { result[it] = SPECIAL_HIDDEN }
+        prefs.optJSONArray("disliked").toStringSet().forEach { result[it] = SPECIAL_DISLIKED }
+        return result
+    }
+
     suspend fun searchLocal(profileId: String, query: String): List<SavedItemEntity> {
         val q = query.trim()
         if (q.isEmpty()) return dao.getSavedItemsForProfile(profileId)
