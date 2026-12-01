@@ -1,0 +1,237 @@
+package app.cinethos.mobile.data.local.backup
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cinethos.mobile.data.local.CinethosDatabase
+import app.cinethos.mobile.data.local.backup.CinethosBackupRepository.ImportMode
+import app.cinethos.mobile.data.local.entity.ProfileEntity
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class CinethosBackupRepositoryTest {
+    private lateinit var database: CinethosDatabase
+    private lateinit var repository: CinethosBackupRepository
+
+    @Before
+    fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        database = Room.inMemoryDatabaseBuilder(context, CinethosDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        repository = CinethosBackupRepository(database.cinethosDao())
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun v4MultiProfileImportExportImportPreservesPayloadsAndMetadata() = runBlocking {
+        val original = v4Fixture()
+        val first = repository.importJson(original, ImportMode.REPLACE_ALL)
+        assertEquals(2, first.profileCount)
+        assertEquals(2, first.itemCount)
+        assertEquals(1, first.favoriteActorCount)
+        assertEquals(1, first.tombstoneCount)
+        assertEquals(1, first.cinemaKunyeCount)
+        assertEquals("PROFILE-B", first.activeProfileId)
+
+        val exported = repository.exportJson("2026-12-01T00:00:00Z")
+        val root = JSONObject(exported)
+        assertEquals(4, root.getInt("version"))
+        assertEquals("PROFILE-B", root.getString("activeProfileId"))
+        assertEquals(2, root.getJSONArray("profiles").length())
+        assertEquals("PROFILE-A", root.getJSONArray("profiles").getJSONObject(0).getString("id"))
+        val movie = root.getJSONArray("profiles").getJSONObject(0)
+            .getJSONArray("items").getJSONObject(0)
+        assertEquals("preserve-me", movie.getString("futureField"))
+        assertEquals(2, movie.getJSONObject("season_progress").getInt("1"))
+        assertEquals("director-cut", movie.getJSONObject("customMetadata").getString("edition"))
+        assertEquals("movie:41", root.getJSONArray("profiles").getJSONObject(0)
+            .getJSONObject("deleted_keys").keys().next())
+        assertEquals("https://image.tmdb.org/t/p/w500/actor.jpg",
+            root.getJSONArray("profiles").getJSONObject(0)
+                .getJSONArray("favoriteActors").getJSONObject(0).getString("profile_path"))
+        assertEquals("extended-note", root.getJSONObject("cinemaKunye")
+            .getJSONObject("entries").getJSONObject("winter-sleep-2014").getString("customNote"))
+
+        val secondDatabase = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(),
+            CinethosDatabase::class.java
+        ).allowMainThreadQueries().build()
+        try {
+            val secondRepository = CinethosBackupRepository(secondDatabase.cinethosDao())
+            val restored = secondRepository.importJson(exported, ImportMode.REPLACE_ALL)
+            assertEquals(first.profileCount, restored.profileCount)
+            assertEquals(first.itemCount, restored.itemCount)
+            assertEquals(first.favoriteActorCount, restored.favoriteActorCount)
+            assertEquals(first.tombstoneCount, restored.tombstoneCount)
+            assertEquals(first.cinemaKunyeCount, restored.cinemaKunyeCount)
+            val reExport = JSONObject(secondRepository.exportJson("2026-12-01T00:00:00Z"))
+            assertEquals(root.getJSONArray("profiles").length(), reExport.getJSONArray("profiles").length())
+            assertEquals(movie.getString("futureField"),
+                reExport.getJSONArray("profiles").getJSONObject(0).getJSONArray("items")
+                    .getJSONObject(0).getString("futureField"))
+        } finally {
+            secondDatabase.close()
+        }
+    }
+
+    @Test
+    fun legacyVersionsOneToThreeAreAcceptedAsSingleProfileBackups() {
+        for (version in 1..3) {
+            val json = """
+                {
+                  "version": $version,
+                  "profileId": "PROFILE-LEGACY",
+                  "profileName": "Legacy",
+                  "items": [
+                    {"id": 7, "media_type": "movie", "title": "Legacy Film",
+                     "status": "completed", "personal_rating": 8}
+                  ],
+                  "preferences": {"disliked": ["movie:8"], "providers": ["8"]},
+                  "favoriteActors": [{"id": 12, "name": "Legacy Actor"}],
+                  "isDemo": false
+                }
+            """.trimIndent()
+            val decoded = CinethosBackupCodec.decode(json)
+            assertEquals(version, decoded.backupVersion)
+            assertEquals(1, decoded.profiles.size)
+            assertEquals("PROFILE-LEGACY", decoded.profiles.single().profile.profileId)
+            assertEquals(1, decoded.profiles.single().items.size)
+        }
+    }
+
+    @Test
+    fun mergeRetainsProfilesNotPresentInIncomingBackup() = runBlocking {
+        database.cinethosDao().insertProfile(
+            ProfileEntity("PROFILE-KEEP", "Keep", "", "{}", false, 3)
+        )
+        repository.importJson(v4Fixture(), ImportMode.MERGE)
+        val ids = database.cinethosDao().getAllProfiles().map { it.profileId }.toSet()
+        assertTrue(ids.contains("PROFILE-KEEP"))
+        assertTrue(ids.contains("PROFILE-A"))
+        assertTrue(ids.contains("PROFILE-B"))
+    }
+
+    @Test
+    fun replaceAllRemovesExistingProfilesOnlyAfterBackupHasValidated() = runBlocking {
+        database.cinethosDao().insertProfile(
+            ProfileEntity("PROFILE-KEEP", "Keep", "", "{}", false, 3)
+        )
+        val bad = """{"version":4,"profiles":[{"id":"PROFILE-A","items":[{"id":0,"media_type":"movie"}]}]}"""
+        assertTrue(runCatching {
+            repository.importJson(bad, ImportMode.REPLACE_ALL)
+        }.isFailure)
+        assertEquals(1, database.cinethosDao().countProfiles())
+
+        repository.importJson(v4Fixture(), ImportMode.REPLACE_ALL)
+        val ids = database.cinethosDao().getAllProfiles().map { it.profileId }.toSet()
+        assertFalse(ids.contains("PROFILE-KEEP"))
+        assertEquals(setOf("PROFILE-A", "PROFILE-B"), ids)
+    }
+
+    @Test
+    fun rejectsFutureVersionMalformedV4AndDuplicateProfileIds() {
+        assertTrue(runCatching {
+            CinethosBackupCodec.decode("""{"version":5,"profiles":[]}""")
+        }.isFailure)
+        assertTrue(runCatching {
+            CinethosBackupCodec.decode("""{"version":4,"items":[]}""")
+        }.isFailure)
+        assertTrue(runCatching {
+            CinethosBackupCodec.decode(
+                """{"version":4,"profiles":[{"id":"PROFILE-A"},{"id":"profile-a"}]}"""
+            )
+        }.isFailure)
+        assertTrue(runCatching {
+            CinethosBackupCodec.decode("{not-json")
+        }.isFailure)
+    }
+
+    @Test
+    fun mediaTypeIsPartOfThePrimaryKeyAndCustomIdsRemainStrings() {
+        val decoded = CinethosBackupCodec.decode(
+            """{"version":4,"activeProfileId":"PROFILE-A","profiles":[
+              {"id":"PROFILE-A","items":[
+                {"id":42,"media_type":"movie","title":"Film","status":"completed"},
+                {"id":42,"media_type":"tv","name":"Series","status":"watching"},
+                {"id":"custom-local_1","media_type":"movie","title":"Local","status":"watchlist"}
+              ]}] }"""
+        )
+        val items = decoded.profiles.single().items
+        assertEquals(3, items.size)
+        assertEquals(setOf("movie:42", "tv:42", "movie:custom-local_1"),
+            items.map { it.mediaType + ":" + it.mediaId }.toSet())
+    }
+
+    private fun v4Fixture(): String = """
+        {
+          "version": 4,
+          "schemaVersion": 3,
+          "engineVersion": "v3.2.0",
+          "activeProfileId": "PROFILE-B",
+          "revision": 17,
+          "updatedAt": "2026-11-30T22:00:00Z",
+          "profiles": [
+            {
+              "id": "PROFILE-A",
+              "name": "Main",
+              "createdAt": "2024-01-01T00:00:00Z",
+              "preferences": {"disliked": ["movie:9"], "hidden": ["tv:8"],
+                "providers": ["8"], "mood": "dark", "reminders": true,
+                "notified": ["tv:8:2026-12-01"]},
+              "items": [
+                {"id": 42, "media_type": "movie", "title": "Winter Sleep",
+                 "status": "completed", "personal_rating": 9,
+                 "season_progress": {"1": 2}, "futureField": "preserve-me",
+                 "customMetadata": {"edition": "director-cut"}},
+                {"id": 42, "media_type": "tv", "name": "Winter Series",
+                 "status": "watching", "futureField": "tv-preserve"}
+              ],
+              "favoriteActors": [{"id": 7, "name": "Actor One",
+                "profile_path": "https://image.tmdb.org/t/p/w500/actor.jpg",
+                "character": "Lead"}],
+              "deleted_keys": {"movie:41": "2026-11-30T10:00:00Z"},
+              "isDemo": false
+            },
+            {
+              "id": "PROFILE-B",
+              "name": "Second",
+              "createdAt": "2025-01-01T00:00:00Z",
+              "preferences": {"disliked": [], "providers": [], "mood": ""},
+              "items": [],
+              "favoriteActors": [],
+              "isDemo": true
+            }
+          ],
+          "cinemaKunye": {
+            "schemaVersion": 1,
+            "updatedAt": "2026-11-30T20:00:00Z",
+            "entries": {
+              "winter-sleep-2014": {
+                "contentId": "winter-sleep-2014", "title": "Winter Sleep",
+                "year": 2014, "mediaType": "movie", "tmdbId": 100,
+                "genreIds": [18], "genres": [{"id": 18, "name": "Drama"}],
+                "actors": [{"id": 7, "name": "Actor One"}],
+                "updatedAt": "2026-11-30T20:00:00Z",
+                "customNote": "extended-note"
+              }
+            }
+          },
+          "exportedAt": "2026-11-30T22:00:00Z"
+        }
+    """.trimIndent()
+}
