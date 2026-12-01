@@ -47,6 +47,7 @@ class CinethosLocalRepositoryTest {
         repository.selectProfile(second.profileId)
 
         assertEquals(second.profileId, repository.activeProfileId())
+        assertEquals(second.profileId, database.cinethosDao().getMetadata("activeProfileId"))
         assertEquals(listOf(first.profileId, second.profileId), repository.getProfiles().map { it.profileId })
     }
 
