@@ -54,6 +54,12 @@ jobs:
           chmod +x ./gradlew
           ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --console=plain
 
+      - name: Verify Room schema export
+        run: |
+          SCHEMA=android/app/schemas/app.cinethos.mobile.data.local.CinethosDatabase/1.json
+          test -s "$SCHEMA"
+          echo "Room schema exported: $SCHEMA"
+
       - name: Run Room instrumentation tests on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -80,6 +86,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: cinethos-native-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/schemas/**
           if-no-files-found: error
           retention-days: 14
