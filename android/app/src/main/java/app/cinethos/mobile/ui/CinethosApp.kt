@@ -94,11 +94,7 @@ fun CinethosApp(repository: CinethosLocalRepository) {
     LaunchedEffect(activeProfileId, items) {
         specialStatuses.clear()
         val profileId = activeProfileId ?: return@LaunchedEffect
-        items.forEach { item ->
-            repository.currentSpecialStatus(profileId, item.mediaType, item.mediaId)?.let {
-                specialStatuses["${item.mediaType}:${item.mediaId}"] = it
-            }
-        }
+        specialStatuses.putAll(repository.getSpecialStatuses(profileId))
     }
 
     Scaffold(
