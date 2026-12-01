@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -83,11 +84,7 @@ fun CinethosApp(repository: CinethosLocalRepository) {
     }
 
     val activeProfile = profiles.firstOrNull { it.profileId == activeProfileId }
-    val items by if (activeProfileId != null) {
-        repository.observeItems(activeProfileId!!).collectAsState(initial = emptyList())
-    } else {
-        remember { mutableStateOf(emptyList()) }
-    }
+    val items by repository.observeItems(activeProfileId.orEmpty()).collectAsState(initial = emptyList())
 
     val specialStatuses = remember { mutableStateMapOf<String, String>() }
     LaunchedEffect(activeProfileId, items) {
