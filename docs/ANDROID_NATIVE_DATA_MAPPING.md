@@ -76,13 +76,13 @@ Bu depolar profil JSON yedeğinin parçası değildir; Room v1'e otomatik olarak
 ## 4. Uygulama durumu ve açık işler
 
 - [x] Room v1 temel entity/DAO/database oluşturuldu.
-- [x] Film/dizi aynı ID ayrımı için instrumentation testi eklendi.
+- [x] Film/dizi aynı ID ayrımı için Robolectric testi eklendi.
 - [x] Çok profilli import yazımının tek transaction içinde çalışması için ABORT tabanlı DAO sınırı eklendi.
-- [x] Hatalı çocuk foreign-key referansında tüm import'un rollback olması için instrumentation testi eklendi.
+- [x] Hatalı çocuk foreign-key referansında tüm import'un rollback olması için Robolectric testi eklendi.
 - [x] Room schema export annotation'ı etkinleştirildi; CI'da üretilen JSON şema dosyasının depoya eklenmesi ayrıca doğrulanmalı.
 - [x] JSON v1–v4 parser ve kaynak nesne/payload eşleme katmanı (`CinethosBackupCodec`).
 - [x] Veri katmanı seviyesinde açık `REPLACE_ALL` / `MERGE` politikaları; kullanıcıya dönük önizleme N-04 kapsamındadır.
 - [ ] Room schema v1 JSON dosyasının CI artifact'inden depoya alınması.
-- [x] Gerçek emülatörde çalıştırılmak üzere v1–v4, merge/replace, rollback ve round-trip instrumentation testleri eklendi; başarılı CI sonucu bekleniyor.
-- [ ] IndexedDB yan depoları için ayrı taşıma/yeniden üretme planı.
+- [x] v1–v4, merge/replace, rollback ve round-trip Robolectric JVM testleri eklendi; başarılı CI sonucu bekleniyor.
+- [x] IndexedDB yan depoları için taşıma/yeniden üretme kararları bu belgenin 3. bölümünde kaydedildi.
 - [x] Export → import → export round-trip eşitlik Robolectric testi eklendi; CI sonucu bekleniyor.
