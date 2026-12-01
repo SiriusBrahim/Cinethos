@@ -1,6 +1,7 @@
 package app.cinethos.mobile.ui
 
 import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -83,6 +84,8 @@ fun CinethosApp(repository: CinethosLocalRepository) {
             activeProfileId = chosen.profileId
         }
     }
+
+    BackHandler(enabled = selectedItem != null) { selectedItem = null }
 
     val activeProfile = profiles.firstOrNull { it.profileId == activeProfileId }
     val items by repository.observeItems(activeProfileId.orEmpty()).collectAsState(initial = emptyList())
