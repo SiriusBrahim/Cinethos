@@ -22,7 +22,7 @@ class CinethosDatabaseTest {
 
     @Before
     fun createDatabase() {
-        val context = RuntimeEnvironment.getApplication<Context>()
+        val context = RuntimeEnvironment.getApplication()
         database = Room.inMemoryDatabaseBuilder(context, CinethosDatabase::class.java)
             .allowMainThreadQueries()
             .build()
