@@ -5,6 +5,7 @@ import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.backup.CinethosBackupRepository.ImportMode
 import app.cinethos.mobile.data.local.entity.ProfileEntity
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -70,7 +71,7 @@ class CinethosBackupRepositoryTest {
             .getJSONObject("entries").getJSONObject("winter-sleep-2014").getString("customNote"))
 
         val secondDatabase = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext<Context>(),
+            RuntimeEnvironment.getApplication(),
             CinethosDatabase::class.java
         ).allowMainThreadQueries().build()
         try {
@@ -84,11 +85,11 @@ class CinethosBackupRepositoryTest {
             val reExport = JSONObject(secondRepository.exportJson("2026-12-01T00:00:00Z"))
             assertEquals(root.getJSONArray("profiles").length(), reExport.getJSONArray("profiles").length())
             assertEquals("Profiles must survive export/import/export without payload changes.",
-                canonicalJson(root.getJSONArray("profiles")).toString(),
-                canonicalJson(reExport.getJSONArray("profiles")).toString())
+                canonicalJson(root.getJSONArray("profiles")),
+                canonicalJson(reExport.getJSONArray("profiles")))
             assertEquals("CinemaKunye must survive export/import/export without payload changes.",
-                canonicalJson(root.getJSONObject("cinemaKunye")).toString(),
-                canonicalJson(reExport.getJSONObject("cinemaKunye")).toString())
+                canonicalJson(root.getJSONObject("cinemaKunye")),
+                canonicalJson(reExport.getJSONObject("cinemaKunye")))
             val reExportItems = reExport.getJSONArray("profiles").getJSONObject(0).getJSONArray("items")
             val reExportMovie = (0 until reExportItems.length())
                 .map { reExportItems.getJSONObject(it) }
@@ -196,18 +197,21 @@ class CinethosBackupRepositoryTest {
     }
 
 
-    private fun canonicalJson(value: Any): Any = when (value) {
-        is JSONObject -> JSONObject().also { output ->
-            value.keys().asSequence().toList().sorted().forEach { key ->
-                output.put(key, canonicalJson(value.get(key)))
+    private fun canonicalJson(value: Any?): String = when (value) {
+        null, JSONObject.NULL -> "null"
+        is JSONObject -> {
+            val keys = mutableListOf<String>()
+            val iterator = value.keys()
+            while (iterator.hasNext()) keys += iterator.next()
+            keys.sorted().joinToString(prefix = "{", postfix = "}") { key ->
+                JSONObject.quote(key) + ":" + canonicalJson(value.get(key))
             }
         }
-        is JSONArray -> JSONArray().also { output ->
-            for (index in 0 until value.length()) {
-                output.put(canonicalJson(value.get(index)))
-            }
+        is JSONArray -> (0 until value.length()).joinToString(prefix = "[", postfix = "]") {
+            canonicalJson(value.get(it))
         }
-        else -> value
+        is String -> JSONObject.quote(value)
+        else -> value.toString()
     }
 
     private fun v4Fixture(): String = """
