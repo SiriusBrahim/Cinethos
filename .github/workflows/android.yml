@@ -56,7 +56,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --console=plain
+          ./gradlew :app:assembleDebug --no-daemon --console=plain
 
       - name: Verify Room schema export
         run: |
@@ -64,24 +64,15 @@ jobs:
           test -s "$SCHEMA"
           echo "Room schema exported: $SCHEMA"
 
-      - name: Run Room instrumentation tests on Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: aosp_atd
-          arch: x86_64
-          profile: pixel_2
-          emulator-boot-timeout: 600
-          disable-animations: true
-          working-directory: android
-          script: ./gradlew :app:connectedDebugAndroidTest --no-daemon --console=plain
+      - name: Run Room and backup tests with Robolectric
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
 
       - name: Verify APK identity
         run: |
           APK=android/app/build/outputs/apk/debug/app-debug.apk
           test -f "$APK"
-          test -f android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-          ls -lh "$APK" android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          ls -lh "$APK"
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort | tail -1)
           test -x "$AAPT" || { echo "aapt not found"; exit 1; }
           "$AAPT" dump badging "$APK" | head -5
