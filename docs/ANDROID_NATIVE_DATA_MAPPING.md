@@ -80,9 +80,9 @@ Bu depolar profil JSON yedeğinin parçası değildir; Room v1'e otomatik olarak
 - [x] Çok profilli import yazımının tek transaction içinde çalışması için ABORT tabanlı DAO sınırı eklendi.
 - [x] Hatalı çocuk foreign-key referansında tüm import'un rollback olması için instrumentation testi eklendi.
 - [x] Room schema export annotation'ı etkinleştirildi; CI'da üretilen JSON şema dosyasının depoya eklenmesi ayrıca doğrulanmalı.
-- [ ] JSON v1–v4 parser ve kaynak nesne/payload eşleme katmanı.
-- [ ] Import önizlemesi ve açık merge/overwrite politikaları.
-- [ ] Room schema v1 JSON dosyasının depoya alınması.
-- [ ] Gerçek emulator üzerinde instrumentation testlerinin çalıştırılması.
+- [x] JSON v1–v4 parser ve kaynak nesne/payload eşleme katmanı (`CinethosBackupCodec`).
+- [x] Veri katmanı seviyesinde açık `REPLACE_ALL` / `MERGE` politikaları; kullanıcıya dönük önizleme N-04 kapsamındadır.
+- [ ] Room schema v1 JSON dosyasının CI artifact'inden depoya alınması.
+- [x] Gerçek emülatörde çalıştırılmak üzere v1–v4, merge/replace, rollback ve round-trip instrumentation testleri eklendi; başarılı CI sonucu bekleniyor.
 - [ ] IndexedDB yan depoları için ayrı taşıma/yeniden üretme planı.
-- [ ] Export → import → export round-trip eşitlik testleri.
+- [x] Export → import → export round-trip eşitlik instrumentation testi eklendi; CI sonucu bekleniyor.
