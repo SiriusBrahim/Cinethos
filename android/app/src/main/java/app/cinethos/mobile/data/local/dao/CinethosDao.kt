@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Upsert
 import app.cinethos.mobile.data.local.entity.CinemaKunyeEntity
 import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
 import app.cinethos.mobile.data.local.entity.FavoriteActorEntity
@@ -27,7 +28,7 @@ interface CinethosDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertProfiles(profiles: List<ProfileEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertProfiles(profiles: List<ProfileEntity>)
 
     @Query("SELECT * FROM profiles ORDER BY createdAt, profileId")
