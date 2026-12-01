@@ -79,8 +79,14 @@ class CinethosLocalRepository(
             updatedAt = payload.optString("updatedAt"),
             payloadJson = payload.toString()
         )
-        dao.upsertSavedItems(listOf(updated))
-        updateSpecialKey(item.profileId, item.mediaType, item.mediaId, null)
+        val profile = dao.getProfile(item.profileId) ?: error("Profil bulunamadı.")
+        val prefs = JSONObject(profile.preferencesJson)
+        val key = mediaKey(item.mediaType, item.mediaId)
+        val disliked = prefs.optJSONArray("disliked").toStringSet().apply { remove(key) }
+        val hidden = prefs.optJSONArray("hidden").toStringSet().apply { remove(key) }
+        prefs.put("disliked", JSONArray(disliked.sorted()))
+        prefs.put("hidden", JSONArray(hidden.sorted()))
+        dao.updateSavedItemAndProfile(updated, profile.copy(preferencesJson = prefs.toString()))
     }
 
     suspend fun setSpecialStatus(item: SavedItemEntity, status: String?) {
@@ -108,8 +114,8 @@ class CinethosLocalRepository(
         val key = mediaKey(mediaType, mediaId)
         val prefs = JSONObject(profile.preferencesJson)
         return when {
-            prefs.optJSONArray("hidden").containsValue(key) -> SPECIAL_HIDDEN
             prefs.optJSONArray("disliked").containsValue(key) -> SPECIAL_DISLIKED
+            prefs.optJSONArray("hidden").containsValue(key) -> SPECIAL_HIDDEN
             else -> null
         }
     }
