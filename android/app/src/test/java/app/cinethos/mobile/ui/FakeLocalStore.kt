@@ -1,0 +1,114 @@
+package app.cinethos.mobile.ui
+
+import app.cinethos.mobile.data.local.entity.ProfileEntity
+import app.cinethos.mobile.data.local.entity.SavedItemEntity
+import app.cinethos.mobile.ui.store.LocalStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+
+class FakeLocalStore(
+    initialItems: List<SavedItemEntity> = emptyList(),
+    initialProfiles: List<ProfileEntity> = listOf(testProfile)
+) : LocalStore {
+    private val profilesFlow = MutableStateFlow(initialProfiles)
+    private val itemsFlow = MutableStateFlow(initialItems)
+    private val specialFlow = MutableStateFlow<Map<String, String>>(emptyMap())
+    private var activeId: String? = initialProfiles.firstOrNull()?.profileId
+
+    override fun observeProfiles(): Flow<List<ProfileEntity>> = profilesFlow
+
+    override fun observeItems(profileId: String): Flow<List<SavedItemEntity>> =
+        itemsFlow.map { items -> items.filter { it.profileId == profileId } }
+
+    override fun activeProfileId(): String? = activeId
+
+    override suspend fun ensureDefaultProfile(): ProfileEntity {
+        val existing = profilesFlow.value.firstOrNull()
+        if (existing != null) return existing
+        profilesFlow.value = listOf(testProfile)
+        activeId = testProfile.profileId
+        return testProfile
+    }
+
+    override suspend fun selectProfile(profileId: String) {
+        require(profilesFlow.value.any { it.profileId == profileId })
+        activeId = profileId
+    }
+
+    override suspend fun createProfile(name: String): ProfileEntity {
+        val created = testProfile.copy(
+            profileId = "PROFILE-${profilesFlow.value.size + 1}",
+            name = name.trim()
+        )
+        profilesFlow.value = profilesFlow.value + created
+        return created
+    }
+
+    override suspend fun getItem(
+        profileId: String,
+        mediaType: String,
+        mediaId: String
+    ): SavedItemEntity? = itemsFlow.value.firstOrNull {
+        it.profileId == profileId && it.mediaType == mediaType && it.mediaId == mediaId
+    }
+
+    override suspend fun setWatchStatus(item: SavedItemEntity, status: String) {
+        itemsFlow.value = itemsFlow.value.map {
+            if (it.profileId == item.profileId && it.mediaType == item.mediaType && it.mediaId == item.mediaId) {
+                it.copy(status = status)
+            } else {
+                it
+            }
+        }
+    }
+
+    override suspend fun setSpecialStatus(item: SavedItemEntity, status: String?) {
+        val key = "${item.mediaType}:${item.mediaId}"
+        specialFlow.value = specialFlow.value.toMutableMap().apply {
+            if (status == null) remove(key) else put(key, status)
+        }
+    }
+
+    override suspend fun setRating(item: SavedItemEntity, rating: Double?) {
+        itemsFlow.value = itemsFlow.value.map {
+            if (it.profileId == item.profileId && it.mediaType == item.mediaType && it.mediaId == item.mediaId) {
+                it.copy(personalRating = rating)
+            } else {
+                it
+            }
+        }
+    }
+
+    override suspend fun getSpecialStatuses(profileId: String): Map<String, String> =
+        specialFlow.value
+
+    companion object {
+        val testProfile = ProfileEntity(
+            profileId = "PROFILE-TEST",
+            name = "Test Profili",
+            createdAt = "2026-01-01T00:00:00.000Z",
+            preferencesJson = "{}",
+            isDemo = false,
+            sourceSchemaVersion = 3
+        )
+
+        fun item(
+            id: String = "603",
+            title: String = "The Matrix",
+            status: String = "watchlist",
+            type: String = "movie"
+        ) = SavedItemEntity(
+            profileId = testProfile.profileId,
+            mediaType = type,
+            mediaId = id,
+            title = title,
+            status = status,
+            personalRating = null,
+            updatedAt = "2026-11-29T10:00:00.000Z",
+            payloadJson = """
+                {"title":"$title","release_date":"1999-03-31","overview":"Gerçeklik ve seçim üzerine bir bilim kurgu.","vote_average":8.2}
+            """.trimIndent()
+        )
+    }
+}

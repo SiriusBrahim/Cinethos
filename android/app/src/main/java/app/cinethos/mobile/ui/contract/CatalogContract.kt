@@ -1,0 +1,120 @@
+package app.cinethos.mobile.ui.contract
+
+import app.cinethos.mobile.ui.model.MediaUi
+
+/**
+ * Screen-state contract between the Android UX layer and the N-04/N-05 data
+ * workstream (Agent A).
+ *
+ * The UI never performs HTTP or file parsing. Agent A supplies a gateway that
+ * returns explicit, honest states. Until a gateway is connected, the
+ * production app injects [UnconfiguredCatalogGateway] and shows the intentional
+ * "TMDB yapılandırılmadı" state instead of sample catalog data.
+ */
+enum class CatalogMediaType(val value: String, val label: String) {
+    MOVIE("movie", "Film"),
+    TV("tv", "Dizi")
+}
+
+data class CatalogFilter(val id: String, val label: String)
+
+val DefaultCatalogFilters = listOf(
+    CatalogFilter("popular", "Popüler"),
+    CatalogFilter("top_rated", "En yüksek puan"),
+    CatalogFilter("now_playing", "Vizyonda"),
+    CatalogFilter("upcoming", "Yakında")
+)
+
+sealed interface CatalogLoadState {
+    /** No request has been made yet. */
+    data object Idle : CatalogLoadState
+
+    /** A valid TMDB configuration is missing; this is an intentional empty state. */
+    data class NotConfigured(
+        val title: String = "TMDB kataloğu henüz bağlı değil",
+        val message: String = "Uzak katalog erişimi yapılandırıldığında film ve diziler burada listelenir. Yerel kayıtların Kütüphane'de kullanılabilir."
+    ) : CatalogLoadState
+
+    data object Loading : CatalogLoadState
+    data object Offline : CatalogLoadState
+    data class Content(val items: List<MediaUi>, val page: Int = 1, val hasMore: Boolean = false) : CatalogLoadState
+    data class Empty(val message: String = "Bu filtreyle eşleşen yapım bulunamadı.") : CatalogLoadState
+    data class Error(val message: String) : CatalogLoadState
+}
+
+sealed interface SearchLoadState {
+    data object Idle : SearchLoadState
+    data object NotConfigured : SearchLoadState
+    data object Loading : SearchLoadState
+    data object Offline : SearchLoadState
+    data class Content(val items: List<MediaUi>) : SearchLoadState
+    data class Error(val message: String) : SearchLoadState
+}
+
+/**
+ * Implemented by Agent A's TMDB source. Methods must be suspend-safe,
+ * cancellation-aware and must never throw for expected network/configuration
+ * failures: return the matching state instead.
+ */
+interface CatalogGateway {
+    val isConfigured: Boolean
+    suspend fun discover(type: CatalogMediaType, filter: CatalogFilter): CatalogLoadState
+    suspend fun search(query: String, type: CatalogMediaType?): SearchLoadState
+
+    /**
+     * Optional write path for a remote result. N-05 returns the persisted
+     * representation once the record exists in the active profile. Until then
+     * the UI surfaces the failure honestly and keeps the item as preview-only.
+     */
+    suspend fun addToLibrary(
+        item: MediaUi,
+        profileId: String,
+        status: String
+    ): Result<MediaUi> = Result.failure(
+        UnsupportedOperationException("Uzak katalogdan kaydetme henüz bağlı değil.")
+    )
+}
+
+object UnconfiguredCatalogGateway : CatalogGateway {
+    override val isConfigured: Boolean = false
+    override suspend fun discover(type: CatalogMediaType, filter: CatalogFilter): CatalogLoadState =
+        CatalogLoadState.NotConfigured()
+
+    override suspend fun search(query: String, type: CatalogMediaType?): SearchLoadState =
+        SearchLoadState.NotConfigured
+}
+
+/**
+ * N-04 backup contract. The UI owns file pickers, preview, confirmation and
+ * progress presentation; Agent A owns URI validation, decode/encode and the
+ * transactional restore.
+ */
+enum class BackupRestoreMode(val label: String) {
+    MERGE("Birleştir"),
+    REPLACE_ALL("Tümünü değiştir")
+}
+
+data class BackupPreview(
+    val schemaVersion: Int,
+    val profileCount: Int,
+    val itemCount: Int,
+    val favoriteActorCount: Int,
+    val tombstoneCount: Int,
+    val activeProfileName: String?,
+    val exportedAt: String?
+)
+
+data class BackupOutcome(
+    val message: String,
+    val profileCount: Int = 0,
+    val itemCount: Int = 0
+)
+
+interface BackupGateway {
+    val isAvailable: Boolean
+    suspend fun inspect(uri: String): BackupPreview
+    suspend fun export(uri: String): BackupOutcome
+    suspend fun restore(uri: String, mode: BackupRestoreMode): BackupOutcome
+}
+
+class BackupUnavailableException(message: String) : Exception(message)
