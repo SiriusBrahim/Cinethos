@@ -89,9 +89,11 @@ class CinethosBackupRepositoryTest {
             assertEquals("CinemaKunye must survive export/import/export without payload changes.",
                 canonicalJson(root.getJSONObject("cinemaKunye")).toString(),
                 canonicalJson(reExport.getJSONObject("cinemaKunye")).toString())
-            assertEquals(movie.getString("futureField"),
-                reExport.getJSONArray("profiles").getJSONObject(0).getJSONArray("items")
-                    .getJSONObject(0).getString("futureField"))
+            val reExportItems = reExport.getJSONArray("profiles").getJSONObject(0).getJSONArray("items")
+            val reExportMovie = (0 until reExportItems.length())
+                .map { reExportItems.getJSONObject(it) }
+                .first { it.getString("media_type") == "movie" }
+            assertEquals(movie.getString("futureField"), reExportMovie.getString("futureField"))
         } finally {
             secondDatabase.close()
         }
