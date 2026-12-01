@@ -82,7 +82,7 @@ Bu depolar profil JSON yedeğinin parçası değildir; Room v1'e otomatik olarak
 - [x] Room schema export annotation'ı etkinleştirildi; CI'da üretilen JSON şema dosyasının depoya eklenmesi ayrıca doğrulanmalı.
 - [x] JSON v1–v4 parser ve kaynak nesne/payload eşleme katmanı (`CinethosBackupCodec`).
 - [x] Veri katmanı seviyesinde açık `REPLACE_ALL` / `MERGE` politikaları; kullanıcıya dönük önizleme N-04 kapsamındadır.
-- [ ] Room schema v1 JSON dosyasının CI artifact'inden depoya alınması.
-- [x] v1–v4, merge/replace, rollback ve round-trip Robolectric JVM testleri eklendi; başarılı CI sonucu bekleniyor.
+- [x] CI tarafından üretilen Room schema v1 JSON dosyası `android/app/schemas/.../1.json` yolunda depoya alındı.
+- [x] v1–v4, merge/replace, rollback ve round-trip Robolectric JVM testleri CI'da başarılı.
 - [x] IndexedDB yan depoları için taşıma/yeniden üretme kararları bu belgenin 3. bölümünde kaydedildi.
-- [x] Export → import → export round-trip eşitlik Robolectric testi eklendi; CI sonucu bekleniyor.
+- [x] Export → import → export round-trip eşitlik Robolectric testi CI'da başarılı.
