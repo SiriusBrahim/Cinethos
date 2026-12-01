@@ -201,7 +201,9 @@ object CinethosBackupCodec {
             while (keys.hasNext()) {
                 val fallbackKey = keys.next()
                 val entry = rawEntries.optJSONObject(fallbackKey) ?: continue
-                val contentId = entry.optString("contentId", fallbackKey)
+                // The JSON object key is the canonical storage key; the payload's
+                // contentId can remain the unsuffixed title/year id after a media-type collision.
+                val contentId = fallbackKey
                 val title = entry.optString("title", "").trim()
                 if (title.isBlank()) continue
                 require(seenKunyeIds.add(contentId)) { "CinemaKunye içinde yinelenen contentId var: " + contentId }
