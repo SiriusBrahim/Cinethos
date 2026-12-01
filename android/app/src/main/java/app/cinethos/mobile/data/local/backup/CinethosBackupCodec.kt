@@ -118,7 +118,7 @@ object CinethosBackupCodec {
                 val rawId = item.opt("id")
                 val mediaId = when (rawId) {
                     is Number -> {
-                        require(rawId.toDouble() > 0 && rawId.toDouble() % 1.0 == 0.0)
+                        require(rawId.toDouble() > 0 && rawId.toDouble() <= 9_007_199_254_740_991.0 && rawId.toDouble() % 1.0 == 0.0)
                         rawId.toLong().toString()
                     }
                     is String -> rawId
@@ -169,7 +169,7 @@ object CinethosBackupCodec {
                 val actor = actorArray.optJSONObject(actorIndex) ?: continue
                 val actorId = actor.optLong("id", -1L)
                 val actorName = actor.optString("name", "").trim()
-                if (actorId <= 0L || actorName.isBlank() || !seenActorIds.add(actorId)) continue
+                if (actorId <= 0L || actorId > 9_007_199_254_740_991L || actorName.isBlank() || !seenActorIds.add(actorId)) continue
                 actors += FavoriteActorEntity(profileId, actorId, actorName.take(100), actor.toString())
             }
 
@@ -194,6 +194,7 @@ object CinethosBackupCodec {
             ?: root.optJSONObject("sinemaKunyesi")
             ?: JSONObject()
         val entries = mutableListOf<CinemaKunyeEntity>()
+        val seenKunyeIds = mutableSetOf<String>()
         val rawEntries = kunyeDoc.opt("entries")
         if (rawEntries is JSONObject) {
             val keys = rawEntries.keys()
@@ -203,9 +204,10 @@ object CinethosBackupCodec {
                 val contentId = entry.optString("contentId", fallbackKey)
                 val title = entry.optString("title", "").trim()
                 if (title.isBlank()) continue
+                require(seenKunyeIds.add(contentId)) { "CinemaKunye içinde yinelenen contentId var: " + contentId }
                 val mediaType = if (entry.optString("mediaType") == "tv") "tv" else "movie"
-                val year = if (entry.has("year") && !entry.isNull("year")) entry.optInt("year") else null
-                val tmdbId = if (entry.has("tmdbId") && !entry.isNull("tmdbId")) entry.optLong("tmdbId") else null
+                val year = if (entry.has("year") && !entry.isNull("year")) entry.optInt("year").takeIf { it in 1888..2099 } else null
+                val tmdbId = if (entry.has("tmdbId") && !entry.isNull("tmdbId")) entry.optLong("tmdbId").takeIf { it > 0 && it <= 9_007_199_254_740_991L } else null
                 entries += CinemaKunyeEntity(
                     contentId = contentId,
                     title = title.take(160),
@@ -222,12 +224,13 @@ object CinethosBackupCodec {
                 val contentId = entry.optString("contentId", "")
                 val title = entry.optString("title", "").trim()
                 if (contentId.isBlank() || title.isBlank()) continue
+                require(seenKunyeIds.add(contentId)) { "CinemaKunye içinde yinelenen contentId var: " + contentId }
                 val mediaType = if (entry.optString("mediaType") == "tv") "tv" else "movie"
                 entries += CinemaKunyeEntity(
                     contentId, title.take(160),
-                    if (entry.has("year") && !entry.isNull("year")) entry.optInt("year") else null,
+                    if (entry.has("year") && !entry.isNull("year")) entry.optInt("year").takeIf { it in 1888..2099 } else null,
                     mediaType,
-                    if (entry.has("tmdbId") && !entry.isNull("tmdbId")) entry.optLong("tmdbId") else null,
+                    if (entry.has("tmdbId") && !entry.isNull("tmdbId")) entry.optLong("tmdbId").takeIf { it > 0 && it <= 9_007_199_254_740_991L } else null,
                     entry.optString("updatedAt", ""),
                     entry.toString()
                 )
