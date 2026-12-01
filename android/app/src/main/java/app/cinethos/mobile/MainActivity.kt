@@ -14,9 +14,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        val repository = (application as CinethosApplication).localRepository
         setContent {
             CinethosTheme {
-                CinethosApp()
+                CinethosApp(repository)
             }
         }
     }
