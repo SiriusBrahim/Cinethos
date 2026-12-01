@@ -34,7 +34,7 @@ interface CinethosDao {
     @Query("SELECT * FROM profiles ORDER BY createdAt, profileId")
     suspend fun getAllProfiles(): List<ProfileEntity>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertProfile(profile: ProfileEntity)
 
     @Query("SELECT * FROM saved_items WHERE profileId = :profileId ORDER BY title COLLATE NOCASE")
