@@ -270,3 +270,19 @@ Ardından N-01 uygulanır. N-02 tamamlanmadan mevcut kullanıcı verisini native
 - [x] CI tarafından üretilen Room v1 schema JSON dosyası `android/app/schemas/.../1.json` yolunda depoya eklendi.
 
 **N-02 durumu: TAMAMLANDI.** Room v1 şeması depoda, v1–v4 JSON codec ve transactional import/export hazır; Robolectric testleri ve APK CI doğrulaması başarılı. Storage Access Framework üzerinden kullanıcıya sunulan dosya seçimi/önizleme/onay UX'i N-04 kapsamındadır. N-04'te Storage Access Framework üzerinden kullanıcıya sunulan dosya seçimi/önizleme/onay UX'i ayrıca yapılacaktır.
+
+### N-03 — Yerel kullanım dikey dilimi (uygulama sürüyor)
+
+- [x] Room tabanlı yerel repository eklendi; UI veritabanına doğrudan erişmiyor.
+- [x] İlk açılışta boş veritabanı için varsayılan profil oluşturma eklendi.
+- [x] Profil oluşturma, profil listesi ve aktif profil seçimi eklendi.
+- [x] Profil bazlı yerel katalog listesi ve film/dizi filtreleri eklendi.
+- [x] Başlık/kimlik üzerinden yerel arama eklendi.
+- [x] İçerik detay ekranı ve izleme durumu işlemleri eklendi.
+- [x] Kişisel puan verme, değiştirme ve temizleme eklendi.
+- [x] İlgilenmiyorum/gizle sinyalleri profil tercih JSON'unda korunarak uygulanıyor.
+- [x] Profil, durum, puan, özel sinyal ve profil izolasyonu için Robolectric testleri eklendi.
+- [ ] Android CI derlemesi ve Robolectric testleri başarılı sonuçla doğrulanacak.
+- [ ] Uygulama yeniden başlatma/çevrimdışı akışının gerçek cihazda doğrulanması yapılacak.
+
+**Kapsam notu:** Bu dikey dilim Room'da bulunan yerel kayıtları yönetir. Uzak TMDB kataloğundan yeni film/dizi keşfi, poster indirme ve öneri motoru N-05 kapsamındadır. Dosya seçimi ve JSON yedek önizlemesi N-04 kapsamındadır.
