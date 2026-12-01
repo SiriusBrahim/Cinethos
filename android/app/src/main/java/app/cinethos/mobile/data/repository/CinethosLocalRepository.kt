@@ -59,7 +59,10 @@ class CinethosLocalRepository(
     suspend fun ensureDefaultProfile(): ProfileEntity {
         val profiles = dao.getAllProfiles()
         val active = activeProfileId()
-        profiles.firstOrNull { it.profileId == active }?.let { return it }
+        profiles.firstOrNull { it.profileId == active }?.let {
+            selectProfile(it.profileId)
+            return it
+        }
         if (profiles.isNotEmpty()) {
             selectProfile(profiles.first().profileId)
             return profiles.first()
