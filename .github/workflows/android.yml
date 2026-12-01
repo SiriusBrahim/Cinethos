@@ -13,6 +13,10 @@ on:
       - 'android/**'
       - '.github/workflows/android.yml'
 
+concurrency:
+  group: native-android-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
