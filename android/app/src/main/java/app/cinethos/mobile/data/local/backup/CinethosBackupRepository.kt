@@ -36,10 +36,7 @@ class CinethosBackupRepository(
         val items = decoded.profiles.flatMap { it.items }
         val actors = decoded.profiles.flatMap { it.favoriteActors }
         val tombstones = decoded.profiles.flatMap { it.tombstones }
-        val metadata = decoded.metadata.toMutableList().apply {
-            add(DocumentMetadataEntity("cinemaKunyeUpdatedAt", decoded.cinemaKunyeUpdatedAt))
-            add(DocumentMetadataEntity("activeProfileId", decoded.activeProfileId))
-        }
+        val metadata = decoded.metadata
 
         dao.applyBackupAtomically(
             profiles = profiles,
