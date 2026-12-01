@@ -263,7 +263,7 @@ Ardından N-01 uygulanır. N-02 tamamlanmadan mevcut kullanıcı verisini native
 - [x] REPLACE_ALL ve MERGE aktarım modları tek Room transaction içinde uygulandı.
 - [x] Dışa aktarma, tutarlı Room snapshot transaction'ı içinde v4 yedek üretir.
 - [x] Bilinmeyen SavedItem, favori oyuncu ve CinemaKunye alanları JSON payload içinde korunur.
-- [x] v1–v4, çoklu profil, merge/replace, bozuk dosya, duplicate ID ve round-trip instrumentation testleri eklendi.
+- [x] v1–v4, çoklu profil, merge/replace, bozuk dosya, duplicate ID ve round-trip Robolectric JVM testleri eklendi.
 - [x] Linux runner'da KVM bulunmadığı doğrulandı; emülatör bağımlılığı kaldırılarak Room testleri Robolectric/JVM'e taşındı. Room schema export doğrulama ve artifact arşivleme adımı eklendi.
 - [ ] Son commit için Android debug APK derlemesi başarılı olmalı.
 - [ ] Son commit için Room/backup Robolectric JVM testleri başarılı olmalı.
