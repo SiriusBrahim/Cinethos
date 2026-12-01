@@ -265,8 +265,8 @@ Ardından N-01 uygulanır. N-02 tamamlanmadan mevcut kullanıcı verisini native
 - [x] Bilinmeyen SavedItem, favori oyuncu ve CinemaKunye alanları JSON payload içinde korunur.
 - [x] v1–v4, çoklu profil, merge/replace, bozuk dosya, duplicate ID ve round-trip Robolectric JVM testleri eklendi.
 - [x] Linux runner'da KVM bulunmadığı doğrulandı; emülatör bağımlılığı kaldırılarak Room testleri Robolectric/JVM'e taşındı. Room schema export doğrulama ve artifact arşivleme adımı eklendi.
-- [ ] Son commit için Android debug APK derlemesi başarılı olmalı.
-- [ ] Son commit için Room/backup Robolectric JVM testleri başarılı olmalı.
-- [ ] CI tarafından üretilen Room v1 schema JSON dosyası depoya eklenmeli.
+- [x] Android debug APK derlemesi başarılı (`60e5e8b`; sonrasında yalnızca üretilen şema dosyası eklendi).
+- [x] Room/backup Robolectric JVM testleri başarılı (`:app:testDebugUnitTest`).
+- [x] CI tarafından üretilen Room v1 schema JSON dosyası `android/app/schemas/.../1.json` yolunda depoya eklendi.
 
-**N-02 notu:** Uygulama kodu ve test kapsamı eklendi; aşama CI/Robolectric doğrulaması ve üretilen Room schema dosyasının depoya alınması tamamlanınca kapatılacaktır. N-04'te Storage Access Framework üzerinden kullanıcıya sunulan dosya seçimi/önizleme/onay UX'i ayrıca yapılacaktır.
+**N-02 durumu: TAMAMLANDI.** Room v1 şeması depoda, v1–v4 JSON codec ve transactional import/export hazır; Robolectric testleri ve APK CI doğrulaması başarılı. Storage Access Framework üzerinden kullanıcıya sunulan dosya seçimi/önizleme/onay UX'i N-04 kapsamındadır. N-04'te Storage Access Framework üzerinden kullanıcıya sunulan dosya seçimi/önizleme/onay UX'i ayrıca yapılacaktır.
