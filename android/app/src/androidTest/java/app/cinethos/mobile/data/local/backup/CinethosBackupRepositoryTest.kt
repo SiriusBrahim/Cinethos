@@ -83,6 +83,10 @@ class CinethosBackupRepositoryTest {
             assertEquals(first.cinemaKunyeCount, restored.cinemaKunyeCount)
             val reExport = JSONObject(secondRepository.exportJson("2026-12-01T00:00:00Z"))
             assertEquals(root.getJSONArray("profiles").length(), reExport.getJSONArray("profiles").length())
+            assertTrue("Profiles must survive export/import/export without payload changes.",
+                root.getJSONArray("profiles").similar(reExport.getJSONArray("profiles")))
+            assertTrue("CinemaKunye must survive export/import/export without payload changes.",
+                root.getJSONObject("cinemaKunye").similar(reExport.getJSONObject("cinemaKunye")))
             assertEquals(movie.getString("futureField"),
                 reExport.getJSONArray("profiles").getJSONObject(0).getJSONArray("items")
                     .getJSONObject(0).getString("futureField"))
