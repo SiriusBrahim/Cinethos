@@ -1,6 +1,5 @@
 package app.cinethos.mobile.data.local
 
-import android.content.Context
 import androidx.room.Room
 import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
