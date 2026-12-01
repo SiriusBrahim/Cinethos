@@ -9,9 +9,11 @@ import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import kotlinx.coroutines.flow.Flow
 import org.json.JSONArray
 import org.json.JSONObject
-import java.text.Normalizer
 import java.util.Locale
 import java.util.UUID
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.TimeZone
 
 /**
  * Local-first application repository. UI code only talks to this class;
@@ -42,7 +44,7 @@ class CinethosLocalRepository(
         val profile = ProfileEntity(
             profileId = "PROFILE-" + UUID.randomUUID().toString().replace("-", "").take(16).uppercase(Locale.ROOT),
             name = cleanName,
-            createdAt = java.time.Instant.now().toString(),
+            createdAt = nowIso(),
             preferencesJson = EMPTY_PREFERENCES,
             isDemo = false,
             sourceSchemaVersion = 3
@@ -70,8 +72,8 @@ class CinethosLocalRepository(
         require(status in WATCH_STATUSES) { "Desteklenmeyen izleme durumu." }
         val payload = JSONObject(item.payloadJson)
             .put("status", status)
-            .put("status_changed_at", java.time.Instant.now().toString())
-            .put("updatedAt", java.time.Instant.now().toString())
+            .put("status_changed_at", nowIso())
+            .put("updatedAt", nowIso())
         val updated = item.copy(
             status = status,
             updatedAt = payload.optString("updatedAt"),
@@ -92,8 +94,8 @@ class CinethosLocalRepository(
         require(rating == null || rating in 0.0..10.0) { "Puan 0-10 arasında olmalıdır." }
         val payload = JSONObject(item.payloadJson)
             .put("personal_rating", rating ?: JSONObject.NULL)
-            .put("rating_changed_at", java.time.Instant.now().toString())
-            .put("updatedAt", java.time.Instant.now().toString())
+            .put("rating_changed_at", nowIso())
+            .put("updatedAt", nowIso())
         dao.upsertSavedItems(listOf(item.copy(
             personalRating = rating,
             updatedAt = payload.optString("updatedAt"),
@@ -141,6 +143,11 @@ class CinethosLocalRepository(
         prefs.put("hidden", JSONArray(hidden.sorted()))
         dao.upsertProfile(profile.copy(preferencesJson = prefs.toString()))
     }
+
+    private fun nowIso(): String =
+        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
+            .apply { timeZone = TimeZone.getTimeZone("UTC") }
+            .format(Date())
 
     private fun mediaKey(type: String, id: String) = "$type:$id"
 
