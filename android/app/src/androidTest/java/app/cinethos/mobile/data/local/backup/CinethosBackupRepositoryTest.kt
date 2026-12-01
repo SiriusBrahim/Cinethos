@@ -170,6 +170,14 @@ class CinethosBackupRepositoryTest {
     }
 
     @Test
+    fun profileIdNormalizationMatchesWebTransliterationRules() {
+        val decoded = CinethosBackupCodec.decode(
+            """{"version":4,"profiles":[{"id":"profile-Þorđe","items":[]}]}"""
+        )
+        assertEquals("PROFILE-THORDE", decoded.profiles.single().profile.profileId)
+    }
+
+    @Test
     fun mediaTypeIsPartOfThePrimaryKeyAndCustomIdsRemainStrings() {
         val decoded = CinethosBackupCodec.decode(
             """{"version":4,"activeProfileId":"PROFILE-A","profiles":[
