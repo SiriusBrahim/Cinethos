@@ -4,7 +4,10 @@ import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.dao.CinethosDao
 import androidx.room.withTransaction
 import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
-import java.time.Instant
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Persistence boundary for importing and exporting complete Cinethos backups.
@@ -62,7 +65,7 @@ class CinethosBackupRepository(
         )
     }
 
-    suspend fun exportJson(nowIso: String = Instant.now().toString()): String =
+    suspend fun exportJson(nowIso: String = currentIsoUtc()): String =
         database.withTransaction {
             val profiles = dao.getAllProfiles().map { profile ->
                 CinethosBackupCodec.ProfileBundle(
@@ -87,3 +90,7 @@ class CinethosBackupRepository(
             )
         }
 }
+
+private fun currentIsoUtc(): String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
+    .apply { timeZone = TimeZone.getTimeZone("UTC") }
+    .format(Date())
