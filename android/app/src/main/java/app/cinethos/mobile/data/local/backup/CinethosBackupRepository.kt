@@ -1,6 +1,8 @@
 package app.cinethos.mobile.data.local.backup
 
+import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.dao.CinethosDao
+import androidx.room.withTransaction
 import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
 import java.time.Instant
 
@@ -10,8 +12,9 @@ import java.time.Instant
  * the database.
  */
 class CinethosBackupRepository(
-    private val dao: CinethosDao
+    private val database: CinethosDatabase
 ) {
+    private val dao: CinethosDao = database.cinethosDao()
     enum class ImportMode {
         /** Replace every backup-owned table in one Room transaction. */
         REPLACE_ALL,
@@ -59,27 +62,28 @@ class CinethosBackupRepository(
         )
     }
 
-    suspend fun exportJson(nowIso: String = Instant.now().toString()): String {
-        val profiles = dao.getAllProfiles().map { profile ->
-            CinethosBackupCodec.ProfileBundle(
-                profile = profile,
-                items = dao.getSavedItemsForProfile(profile.profileId),
-                favoriteActors = dao.getFavoriteActorsForProfile(profile.profileId),
-                tombstones = dao.getTombstones(profile.profileId)
+    suspend fun exportJson(nowIso: String = Instant.now().toString()): String =
+        database.withTransaction {
+            val profiles = dao.getAllProfiles().map { profile ->
+                CinethosBackupCodec.ProfileBundle(
+                    profile = profile,
+                    items = dao.getSavedItemsForProfile(profile.profileId),
+                    favoriteActors = dao.getFavoriteActorsForProfile(profile.profileId),
+                    tombstones = dao.getTombstones(profile.profileId)
+                )
+            }
+            val metadata = dao.getAllMetadata()
+            val activeProfileId = metadata.firstOrNull { it.key == "activeProfileId" }?.value
+                ?.takeIf { id -> profiles.any { it.profile.profileId == id } }
+                ?: profiles.firstOrNull()?.profile?.profileId
+                ?: throw IllegalStateException("Dışa aktarılacak profil bulunamadı.")
+
+            CinethosBackupCodec.encode(
+                profiles = profiles,
+                activeProfileId = activeProfileId,
+                cinemaKunye = dao.getAllCinemaKunye(),
+                metadata = metadata,
+                nowIso = nowIso
             )
         }
-        val metadata = dao.getAllMetadata()
-        val activeProfileId = metadata.firstOrNull { it.key == "activeProfileId" }?.value
-            ?.takeIf { id -> profiles.any { it.profile.profileId == id } }
-            ?: profiles.firstOrNull()?.profile?.profileId
-            ?: throw IllegalStateException("Dışa aktarılacak profil bulunamadı.")
-
-        return CinethosBackupCodec.encode(
-            profiles = profiles,
-            activeProfileId = activeProfileId,
-            cinemaKunye = dao.getAllCinemaKunye(),
-            metadata = metadata,
-            nowIso = nowIso
-        )
-    }
 }
