@@ -28,10 +28,19 @@ interface CinethosDao {
     suspend fun insertProfiles(profiles: List<ProfileEntity>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertProfiles(profiles: List<ProfileEntity>)
+
+    @Query("SELECT * FROM profiles ORDER BY createdAt, profileId")
+    suspend fun getAllProfiles(): List<ProfileEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertProfile(profile: ProfileEntity)
 
     @Query("SELECT * FROM saved_items WHERE profileId = :profileId ORDER BY title COLLATE NOCASE")
     fun observeSavedItems(profileId: String): Flow<List<SavedItemEntity>>
+
+    @Query("SELECT * FROM saved_items WHERE profileId = :profileId ORDER BY title COLLATE NOCASE, mediaType, mediaId")
+    suspend fun getSavedItemsForProfile(profileId: String): List<SavedItemEntity>
 
     @Query("SELECT * FROM saved_items WHERE profileId = :profileId AND mediaType = :mediaType AND mediaId = :mediaId LIMIT 1")
     suspend fun getSavedItem(profileId: String, mediaType: String, mediaId: String): SavedItemEntity?
@@ -48,6 +57,9 @@ interface CinethosDao {
     @Query("SELECT * FROM favorite_actors WHERE profileId = :profileId ORDER BY name COLLATE NOCASE")
     fun observeFavoriteActors(profileId: String): Flow<List<FavoriteActorEntity>>
 
+    @Query("SELECT * FROM favorite_actors WHERE profileId = :profileId ORDER BY name COLLATE NOCASE, actorId")
+    suspend fun getFavoriteActorsForProfile(profileId: String): List<FavoriteActorEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertFavoriteActors(actors: List<FavoriteActorEntity>)
 
@@ -57,6 +69,9 @@ interface CinethosDao {
     @Query("SELECT * FROM tombstones WHERE profileId = :profileId")
     suspend fun getTombstones(profileId: String): List<TombstoneEntity>
 
+    @Query("SELECT * FROM tombstones ORDER BY profileId, mediaKey")
+    suspend fun getAllTombstones(): List<TombstoneEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertTombstones(tombstones: List<TombstoneEntity>)
 
@@ -65,6 +80,9 @@ interface CinethosDao {
 
     @Query("SELECT * FROM cinema_kunye ORDER BY title COLLATE NOCASE")
     fun observeCinemaKunye(): Flow<List<CinemaKunyeEntity>>
+
+    @Query("SELECT * FROM cinema_kunye ORDER BY contentId")
+    suspend fun getAllCinemaKunye(): List<CinemaKunyeEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertCinemaKunye(entries: List<CinemaKunyeEntity>)
@@ -81,6 +99,27 @@ interface CinethosDao {
     @Query("SELECT value FROM document_metadata WHERE `key` = :key LIMIT 1")
     suspend fun getMetadata(key: String): String?
 
+    @Query("SELECT * FROM document_metadata ORDER BY `key`")
+    suspend fun getAllMetadata(): List<DocumentMetadataEntity>
+
+    @Query("DELETE FROM document_metadata")
+    suspend fun deleteAllMetadata()
+
+    @Query("DELETE FROM cinema_kunye")
+    suspend fun deleteAllCinemaKunye()
+
+    @Query("DELETE FROM tombstones")
+    suspend fun deleteAllTombstones()
+
+    @Query("DELETE FROM favorite_actors")
+    suspend fun deleteAllFavoriteActors()
+
+    @Query("DELETE FROM saved_items")
+    suspend fun deleteAllSavedItems()
+
+    @Query("DELETE FROM profiles")
+    suspend fun deleteAllProfiles()
+
     @Query("SELECT COUNT(*) FROM profiles")
     suspend fun countProfiles(): Int
 
@@ -88,28 +127,42 @@ interface CinethosDao {
     suspend fun countSavedItems(profileId: String): Int
 
     /**
-     * Inserts a complete, already-validated backup into an empty destination.
-     *
-     * ABORT conflict policies deliberately reject collisions instead of silently
-     * overwriting existing user data. Room rolls the entire transaction back if
-     * any profile, child row, CinemaKunye entry, or metadata row fails.
-     * Merge/overwrite policies must be implemented as separate explicit flows.
+     * Applies a validated backup atomically. REPLACE_ALL clears only after the
+     * JSON has been fully parsed and validated by the codec. MERGE upserts by
+     * the Room primary keys and never deletes rows absent from the backup.
      */
     @Transaction
-    suspend fun insertBackupDocumentAtomically(
+    suspend fun applyBackupAtomically(
         profiles: List<ProfileEntity>,
         items: List<SavedItemEntity>,
         actors: List<FavoriteActorEntity>,
         tombstones: List<TombstoneEntity>,
         cinemaKunye: List<CinemaKunyeEntity>,
-        metadata: List<DocumentMetadataEntity>
+        metadata: List<DocumentMetadataEntity>,
+        replaceAll: Boolean
     ) {
         require(profiles.isNotEmpty()) { "Backup must contain at least one profile." }
-        insertProfiles(profiles)
-        if (items.isNotEmpty()) insertSavedItems(items)
-        if (actors.isNotEmpty()) insertFavoriteActors(actors)
-        if (tombstones.isNotEmpty()) insertTombstones(tombstones)
-        if (cinemaKunye.isNotEmpty()) insertCinemaKunye(cinemaKunye)
-        if (metadata.isNotEmpty()) insertMetadata(metadata)
+        if (replaceAll) {
+            deleteAllTombstones()
+            deleteAllFavoriteActors()
+            deleteAllSavedItems()
+            deleteAllCinemaKunye()
+            deleteAllMetadata()
+            deleteAllProfiles()
+            insertProfiles(profiles)
+            if (items.isNotEmpty()) insertSavedItems(items)
+            if (actors.isNotEmpty()) insertFavoriteActors(actors)
+            if (tombstones.isNotEmpty()) insertTombstones(tombstones)
+            if (cinemaKunye.isNotEmpty()) insertCinemaKunye(cinemaKunye)
+            if (metadata.isNotEmpty()) insertMetadata(metadata)
+        } else {
+            upsertProfiles(profiles)
+            if (items.isNotEmpty()) upsertSavedItems(items)
+            if (actors.isNotEmpty()) upsertFavoriteActors(actors)
+            if (tombstones.isNotEmpty()) upsertTombstones(tombstones)
+            if (cinemaKunye.isNotEmpty()) upsertCinemaKunye(cinemaKunye)
+            if (metadata.isNotEmpty()) putMetadata(metadata)
+        }
     }
+
 }
