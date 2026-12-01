@@ -73,6 +73,9 @@ object CinethosBackupCodec {
             require(rawProfiles.length() > 0) { "v4 yedeğinde profiles listesi zorunludur." }
         }
         val fullDocument = rawProfiles.length() > 0
+        if (!fullDocument) require(root.opt("items") is JSONArray) {
+            "Eski sürüm yedeğinde items listesi bulunamadı."
+        }
         val profilesArray = if (fullDocument) rawProfiles else JSONArray().put(
             JSONObject()
                 .put("id", root.optString("profileId", "PROFILE-DEFAULT"))
@@ -239,6 +242,7 @@ object CinethosBackupCodec {
         metadata += DocumentMetadataEntity("revision", root.opt("revision")?.toString() ?: "1")
         metadata += DocumentMetadataEntity("updatedAt", root.optString("updatedAt", ""))
         metadata += DocumentMetadataEntity("exportedAt", root.optString("exportedAt", ""))
+        metadata += DocumentMetadataEntity("cinemaKunyeUpdatedAt", kunyeDoc.optString("updatedAt", ""))
 
         return DecodedBackup(
             backupVersion = backupVersion,
@@ -310,6 +314,7 @@ object CinethosBackupCodec {
             .put("isDemo", active.profile.isDemo)
             .put("cinemaKunye", kunyeDoc)
             .put("exportedAt", nowIso)
+            .put("updatedAt", metadata.valueOf("updatedAt"))
             .put("revision", metadata.valueOf("revision").toLongOrNull() ?: 1L)
         return root.toString()
     }
