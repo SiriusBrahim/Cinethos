@@ -296,7 +296,7 @@ Ardından N-01 uygulanır. N-02 tamamlanmadan mevcut kullanıcı verisini native
 - [x] Yıkıcı onay: `confirmed=false` çağrısı `CONFIRMATION_REQUIRED` ile reddedilir; REPLACE_ALL seçiliyken ekran `AlertDialog` gösterir.
 - [x] Import sırasında dosya yeniden okunur (önizleme ile uygulama arasında değişebilir); aynı anda `snapshot()` alınır ve hata hâlinde `applyBackupAtomically(replaceAll = true)` ile geri yazılıp sayılar doğrulanır.
 - [x] Hata kodları: `EMPTY_FILE`, `TOO_LARGE`, `INVALID_DOCUMENT`, `CONFIRMATION_REQUIRED`, `READ_FAILED`, `WRITE_FAILED`, `ROLLED_BACK`, `ROLLBACK_FAILED`.
-- [x] Ekran: `feature/backup/BackupViewModel` + `BackupScreen`; SAF `CreateDocument`/`OpenDocument` launcher'ları, ilerleme/başarı/hata durumları.
+- [x] UX köprüsü: `ui/contract/AndroidBackupGateway`, `JsonBackupService`'e delege eder; SAF `CreateDocument`/`OpenDocument` launcher'ları, önizleme, yıkıcı onay ve ilerleme/başarı/hata durumları UX katmanında (`ui/screens/BackupScreen.kt`).
 - [x] Kanonik codec/repository (N-03) yeniden yazılmadı; v1–v4 okuma ve v4 yazma aynı `CinethosBackupCodec` ile yapılıyor.
 - CSV/Excel: **kapsam dışı bırakıldı** — mevcut sözleşmeler tam ilişkisel yedeği (CinemaKunye, tombstone, metadata, bilinmeyen payload alanları) CSV/Excel'de ifade etmiyor; uydurma bir kapsam sunulmadı.
 
@@ -307,14 +307,15 @@ Ardından N-01 uygulanır. N-02 tamamlanmadan mevcut kullanıcı verisini native
 - [x] `TmdbCatalogRepository`: popüler/trend/keşif/arama sayfalaması, detay, `catalog_cache` üzerinden çevrimdışı geri dönüş, 429 `Retry-After` soğuması.
 - [x] Room v2: yalnızca `catalog_cache` tablosu + `MIGRATION_1_2`; destructive fallback yok (`fallbackToDestructiveMigration` kodda bulunmuyor).
 - [x] `RecommendationEngineV3` + `TasteProfileBuilder` + `LocalRecommendationUseCase`: kanonik TypeScript ağırlıkları, profil izolasyonu, hidden/disliked filtresi. `lovedSim` nötr 0.5 (web'in sevilen-içerik feature indeksi taşınmadı).
-- [x] Ekranlar: `CatalogScreen` (keşif/arama, sonsuz kaydırma, poster placeholder, iptal), `MediaDetailsScreen`.
+- [x] UX köprüsü: `ui/contract/TmdbCatalogGateway` sözleşmeyi `TmdbCatalogRepository`'ye bağlar; keşif filtreleri (`popular/top_rated/now_playing/upcoming`) TMDB `sort_by` değerlerine eşlenir. Ekranlar ve poster placeholder/iptal davranışı UX katmanında (`ui/screens/DiscoverScreen.kt`, `SearchScreen.kt`, `DetailScreen.kt`).
 
 ### Doğrulama kanıtı (N-04/N-05)
 
 Komut: `cd android && ./gradlew --no-daemon assembleDebug testDebugUnitTest`
 Sonuç: **BUILD SUCCESSFUL**, `app-debug.apk` üretildi (~16 MB).
 
-Test sonuçları (`app/build/test-results/testDebugUnitTest`, 36 test, 0 hata, 0 atlandı):
+Test sonuçları (UX katmanı birleştirildikten sonra, `app/build/test-results/testDebugUnitTest`,
+57 test, 0 hata, 0 atlandı):
 
 | Test sınıfı | Test |
 |---|---|
@@ -325,6 +326,7 @@ Test sonuçları (`app/build/test-results/testDebugUnitTest`, 36 test, 0 hata, 0
 | `TmdbPagingMappingTest` | 4 |
 | `RecommendationEngineTest` | 9 |
 | `LocalRecommendationUseCaseTest` | 4 |
+| `ContractTest`, `MediaUiTest`, `NavigationUiTest`, `ScreenUiTest` (UX) | 21 |
 | `ExampleUnitTest` | 1 |
 
 `JsonBackupServiceTest` kapsamı: SAF gateway üzerinden export + v4 doğrulaması, önizlemede MERGE/REPLACE_ALL farkı, onaysız import reddi, boş/bozuk/gelecek sürüm dosyalarında verinin korunması, `saved_items` üzerinde enjekte edilmiş SQLite hatasında rollback ve önceki snapshot'ın geri yüklenmesi.

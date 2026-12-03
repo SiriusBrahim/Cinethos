@@ -1,0 +1,355 @@
+package app.cinethos.mobile.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.cinethos.mobile.ui.components.ErrorPanel
+import app.cinethos.mobile.ui.components.FilterPill
+import app.cinethos.mobile.ui.components.NoticeCard
+import app.cinethos.mobile.ui.components.PosterFallback
+import app.cinethos.mobile.ui.components.SectionHeader
+import app.cinethos.mobile.ui.components.StatePanel
+import app.cinethos.mobile.ui.components.StatusPill
+import app.cinethos.mobile.ui.contract.CatalogGateway
+import app.cinethos.mobile.ui.contract.CatalogMediaType
+import app.cinethos.mobile.ui.contract.SearchLoadState
+import app.cinethos.mobile.ui.model.MediaUi
+import app.cinethos.mobile.ui.model.WatchStatus
+import app.cinethos.mobile.ui.model.searchLocal
+import app.cinethos.mobile.ui.theme.Space
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import kotlinx.coroutines.delay
+
+@Composable
+fun SearchScreen(
+    items: List<MediaUi>,
+    catalog: CatalogGateway,
+    onOpenLocal: (MediaUi) -> Unit,
+    onOpenRemote: (MediaUi) -> Unit,
+    onOpenBackup: () -> Unit,
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = Space.lg
+) {
+    var query by remember { mutableStateOf("") }
+    var mediaType by remember { mutableStateOf<CatalogMediaType?>(null) }
+    var remoteState by remember { mutableStateOf<SearchLoadState>(SearchLoadState.Idle) }
+    val focusManager = LocalFocusManager.current
+
+    val selectedType = mediaType?.value
+    val localResults = remember(items, query, selectedType) {
+        searchLocal(items, query).filter {
+            selectedType == null || it.mediaType == selectedType
+        }
+    }
+
+    LaunchedEffect(query, mediaType, catalog) {
+        val needle = query.trim()
+        if (needle.isEmpty()) {
+            remoteState = SearchLoadState.Idle
+            return@LaunchedEffect
+        }
+        if (!catalog.isConfigured) {
+            remoteState = SearchLoadState.NotConfigured
+            return@LaunchedEffect
+        }
+        delay(350)
+        remoteState = SearchLoadState.Loading
+        remoteState = catalog.search(needle, mediaType)
+    }
+
+    Column(
+        modifier
+            .fillMaxSize()
+            .imePadding()
+            .testTag("search_screen")
+    ) {
+        Column(Modifier.padding(horizontal = horizontalPadding, vertical = Space.sm)) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it.take(80) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("search_field"),
+                shape = RoundedCornerShape(14.dp),
+                singleLine = true,
+                placeholder = { Text("Film, dizi veya içerik kimliği ara") },
+                leadingIcon = {
+                    Icon(Icons.Filled.Search, contentDescription = null)
+                },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Aramayı temizle")
+                        }
+                    }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() })
+            )
+            Spacer(Modifier.height(Space.sm))
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                FilterPill("Tümü", mediaType == null, onClick = { mediaType = null })
+                FilterPill(
+                    "Film",
+                    mediaType == CatalogMediaType.MOVIE,
+                    onClick = { mediaType = CatalogMediaType.MOVIE }
+                )
+                FilterPill(
+                    "Dizi",
+                    mediaType == CatalogMediaType.TV,
+                    onClick = { mediaType = CatalogMediaType.TV }
+                )
+            }
+        }
+
+        if (query.isBlank()) {
+            StatePanel(
+                title = "Ara ve bul",
+                message = "Kütüphanendeki kayıtlar yerel olarak aranır. TMDB yapılandırıldığında uzak katalog sonuçları ayrı bir bölümde gösterilir.",
+                symbol = "⌕",
+                primaryLabel = "Yedekten içe aktar",
+                onPrimary = onOpenBackup,
+                modifier = Modifier
+                    .padding(horizontal = horizontalPadding)
+                    .testTag("search_idle")
+            )
+        } else {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    start = horizontalPadding,
+                    end = horizontalPadding,
+                    bottom = Space.xxl
+                )
+            ) {
+                item {
+                    SectionHeader(
+                        title = "Kütüphanende",
+                        subtitle = "${localResults.size} yerel eşleşme"
+                    )
+                }
+                if (localResults.isEmpty()) {
+                    item {
+                        NoticeCard(
+                            title = "Yerel eşleşme yok",
+                            message = "Bu profilde \"$query\" ile eşleşen bir kayıt bulunamadı. Uzak katalog sonuçları aşağıda listelenir."
+                        )
+                    }
+                } else {
+                    items(localResults, key = { "local-${it.key}" }) { item ->
+                        SearchResultRow(
+                            item = item,
+                            sourceLabel = "Yerel",
+                            onClick = { onOpenLocal(item) }
+                        )
+                    }
+                }
+
+                item {
+                    SectionHeader(
+                        title = "TMDB'de",
+                        subtitle = "Uzak katalog sonuçları",
+                        actionLabel = if (remoteState is SearchLoadState.Content) {
+                            "${(remoteState as SearchLoadState.Content).items.size} sonuç"
+                        } else {
+                            null
+                        }
+                    )
+                }
+
+                when (val current = remoteState) {
+                    SearchLoadState.Idle, SearchLoadState.Loading -> item {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = Space.lg)
+                                .testTag("search_remote_loading"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.width(Space.sm))
+                            Text(
+                                "TMDB aranıyor…",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    SearchLoadState.NotConfigured -> item {
+                        NoticeCard(
+                            title = "TMDB yapılandırılmadı",
+                            message = "Uzak arama için güvenli TMDB erişimi gerekir. Yerel sonuçlar yukarıda çalışmaya devam eder.",
+                            modifier = Modifier.testTag("search_remote_not_configured")
+                        )
+                    }
+
+                    SearchLoadState.Offline -> item {
+                        NoticeCard(
+                            title = "Çevrimdışı",
+                            message = "Uzak arama için bağlantı yok. Yerel kütüphane araması kullanılabilir."
+                        )
+                    }
+
+                    is SearchLoadState.Error -> item {
+                        ErrorPanel(current.message)
+                    }
+
+                    is SearchLoadState.Content -> {
+                        if (current.items.isEmpty()) {
+                            item {
+                                NoticeCard(
+                                    title = "TMDB'de eşleşme yok",
+                                    message = "\"$query\" için uzak katalogda sonuç bulunamadı."
+                                )
+                            }
+                        } else {
+                            items(current.items, key = { "remote-${it.key}" }) { item ->
+                                SearchResultRow(
+                                    item = item,
+                                    sourceLabel = "TMDB",
+                                    onClick = { onOpenRemote(item) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchResultRow(
+    item: MediaUi,
+    sourceLabel: String,
+    onClick: () -> Unit
+) {
+    val description = "${item.title}, ${item.typeLabel}, $sourceLabel sonucu"
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 92.dp)
+            .clickable(onClickLabel = "Detayları aç", onClick = onClick)
+            .semantics { contentDescription = description },
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Row(
+            Modifier.padding(Space.sm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier
+                    .size(width = 56.dp, height = 84.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            ) {
+                PosterFallback(item.title)
+                item.posterUrl?.let { url ->
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(url)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+            Spacer(Modifier.width(Space.md))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    item.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    listOfNotNull(item.typeLabel, item.displayYear, item.scoreText?.let { "TMDB $it" })
+                        .joinToString(" · "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (item.specialStatus != null || item.watchStatus.isNotBlank()) {
+                    Spacer(Modifier.height(Space.xs))
+                    StatusPill(item.effectiveStatus, compact = true)
+                }
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = if (sourceLabel == "Yerel") {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
+                    },
+                    contentColor = if (sourceLabel == "Yerel") {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                ) {
+                    Text(
+                        sourceLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                    )
+                }
+            }
+        }
+    }
+}

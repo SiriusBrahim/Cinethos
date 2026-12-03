@@ -35,6 +35,8 @@ class TmdbCatalogRepository(
 ) {
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
 
+    val isConfigured: Boolean get() = config.isConfigured
+
     suspend fun search(query: String, page: Int = 1, language: String = "tr-TR"): CatalogResult<CatalogPage> {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
@@ -52,11 +54,12 @@ class TmdbCatalogRepository(
     suspend fun discover(
         mediaType: String,
         page: Int = 1,
-        language: String = "tr-TR"
+        language: String = "tr-TR",
+        sortBy: String = "popularity.desc"
     ): CatalogResult<CatalogPage> {
-        val key = "discover:$mediaType:$language:$page"
+        val key = "discover:$mediaType:$sortBy:$language:$page"
         return request(key, mediaType = mediaType, mediaId = null) {
-            val dto = api.discover(mediaType, page, language)
+            val dto = api.discover(mediaType, page, language, sortBy)
             json.encodeToString(TmdbPageDto.serializer(), dto) to mapper.page(dto, mediaType)
         }
     }

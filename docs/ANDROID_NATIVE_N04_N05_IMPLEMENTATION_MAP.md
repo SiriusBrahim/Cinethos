@@ -26,45 +26,43 @@ Kanonik web sözleşmeleri kod okunarak çıkarıldı: `src/core/media/backup-pa
 `src/core/limits.ts`, `src/core/cinema-kunye.ts`, `src/core/cinetrack-core.ts`
 (`getUserSignalV3`, `RECOMMENDATION_WEIGHTS_V3`, `scoreCandidatesV3`).
 
-## 2. UI / veri sözleşmesi (UX çalışma hattı için)
+## 2. UI / veri sözleşmesi (UX çalışma hattıyla birleşti)
 
-UI hiçbir zaman Room'a veya HTTP'ye dokunmaz. Ekranların gördüğü tek yüzey:
+UI hiçbir zaman Room'a veya HTTP'ye dokunmaz. UX katmanı sözleşmeleri `ui/contract/` altında
+tanımlar; N-04/N-05 bu sözleşmelerin **veri tarafını** sağlar:
 
 ### Yedekleme
 ```kotlin
-// feature/backup/BackupViewModel
-val state: StateFlow<BackupUiState>            // Idle | Busy | Preview | Exported | Imported | Failed
-val destructiveDialog: StateFlow<Boolean>
-fun export(uri: String)                        // SAF CreateDocument sonrası
-fun inspect(uri: String, fileName: String)     // SAF OpenDocument sonrası
-fun changeMode(mode: ImportMode)               // MERGE | REPLACE_ALL (önizleme yenilenir)
-fun requestImport()                            // REPLACE_ALL ise onay diyaloğu açar
-fun confirmDestructiveImport(); fun reset()
+// ui/contract/CatalogContract.kt — UX sözleşmesi
+interface BackupGateway { inspect(uri); export(uri); restore(uri, mode) }
+// N-04 uygulaması:
+class AndroidBackupGateway(context, database) : BackupGateway   // → JsonBackupService
 ```
-`BackupUiState.Preview` alanları: dosya adı, sürüm, profil/kayıt/favori/tombstone sayıları,
-aktif profil, yedekteki ve cihazdaki toplamlar, `+added / updated / unchanged / removed`,
-`duplicateItems`, seçili mod. `Imported` yazılan profil/kayıt/favori/tombstone/künye sayılarını verir.
+`AndroidBackupGateway.inspect` sürüm/profil/kayıt/favori/tombstone sayılarını ve aktif profil adını
+döndürür; önizleme ile import aynı `JsonBackupService` üzerinden gittiği için MERGE/REPLACE_ALL
+diff'i, yıkıcı onay kontrolü ve rollback aynı kod yolundadır. Ekran (`ui/screens/BackupScreen.kt`)
+fare seçimini, onay diyaloğunu ve ilerleme durumlarını yönetir.
 
 ### Katalog
 ```kotlin
-// feature/catalog/CatalogViewModel
-val state: StateFlow<CatalogUiState>  // configured, tab, query, items, page, totalPages,
-                                      // loading, loadingMore, error, offline, empty
-fun onQueryChange(String); fun submitSearch(); fun selectTab(CatalogTab); fun retry(); fun loadMore()
-
-// feature/catalog/DetailsViewModel
-val state: StateFlow<DetailsUiState>  // loading, details, error, fromCache
+// ui/contract/CatalogContract.kt — UX sözleşmesi
+interface CatalogGateway { isConfigured; discover(type, filter); search(query, type) }
+// N-05 uygulaması:
+class TmdbCatalogGateway(repository: TmdbCatalogRepository) : CatalogGateway
 ```
-`MediaSummary` / `MediaDetails` alanları `domain/model/Catalog.kt` içinde sabittir; UX bu alanlara
-güvenebilir, ekranlar TMDB DTO'larını görmez.
+Beklenen hatalar (eksik yapılandırma, ağ yok, 429) exception değil `NotConfigured` / `Offline` /
+`Error` durumu olarak döner. Ekranlar TMDB DTO'larını veya `MediaSummary` alanlarını değil
+`ui/model/MediaUi.kt` modelini görür.
 
 ### Navigasyon
-`home`, `discover`, `catalog`, `backup`, `profile`, `details/{mediaType}/{mediaId}`.
-Alt bar beş öğe: Ana · Keşfet · Katalog · Yedek · Profil (yerleşim UX onayı bekliyor).
+UX katmanı: `home`, `discover`, `search`, `library`, `backup`, `profile`, `settings`,
+`detail/{...}` (`ui/navigation/AppDestination.kt`). Ana · Keşfet · Katalog · Yedek · Profil sekme
+sırası ve yerleşim UX çalışma hattının sahipliğindedir (`docs/ANDROID_NATIVE_SCREEN_MAP.md`).
 
-**Açık nokta:** Bu sözleşme UX çalışma hattıyla ayrıca onaylanmadı; metin, alt bar sırası ve
-premium layout değişiklikleri PR #68'in kapsamında kalıyor. Veri/olay yüzeyi bu belgedeki
-imzalarla sabitlendi; ekran içi düzen değişiklikleri bu dosyaları etkilemez.
+**Entegrasyon notu:** İlk N-04/N-05 dalı kendi `feature/backup` ve `feature/catalog` ekranlarını
+içeriyordu; UX katmanı `ANDROID_NATIVE`'e geldiğinde tekrarlanan ekranlar kaldırıldı ve veri
+katmanları UX sözleşmelerine bağlandı. `CinethosApp`, `MainActivity` ve ekran düzeni UX
+sahipliğinde değişmeden kaldı.
 
 ## 3. Dosya haritası
 
@@ -81,8 +79,9 @@ imzalarla sabitlendi; ekran içi düzen değişiklikleri bu dosyaları etkilemez
 | Öneri | `domain/recommendation/RecommendationEngineV3.kt` | 15 ağırlıklı puanlama bileşeni (kanonik port) |
 | | `domain/recommendation/TasteProfileBuilder.kt` | kanonik sinyal kurallarıyla zevk profili |
 | | `domain/usecase/LocalRecommendationUseCase.kt` | profil izolasyonu + hidden/disliked filtresi |
-| UI | `feature/backup/*`, `feature/catalog/*`, `ui/CinethosApp.kt` | ekranlar ve navigasyon |
-| DI | `AppContainer.kt`, `CinethosApplication.kt` | elle bağımlılık kurulumu |
+| UI | `ui/screens/*`, `ui/CinethosApp.kt` (UX) | ekranlar ve navigasyon |
+| Sözleşme köprüleri | `ui/contract/AndroidBackupGateway.kt`, `ui/contract/TmdbCatalogGateway.kt` | N-04/N-05 → UX sözleşmeleri |
+| DI | `CinethosApplication.kt` | tek Room örneği, gateway'ler, tema deposu |
 
 ## 4. N-04 kabul ölçütleri ve durum
 
