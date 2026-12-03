@@ -142,8 +142,11 @@ Ekranlarda sabit sayı yerine bu token'lar kullanılır.
 
 ## 6. Doğrulama
 
-- `:app:testDebugUnitTest` → 35 test (navigation, ekran durumları, sözleşme, veri
-  katmanı regresyonları).
+- `:app:testDebugUnitTest` → N-04/N-05 veri katmanları birleştirildikten sonra 57 test
+  (navigasyon, ekran durumları, sözleşme, yedekleme/rollback, TMDB sayfalama, öneri).
 - `:app:assembleDebug` → `app-debug.apk`.
+- Veri köprüleri: `ui/contract/AndroidBackupGateway` → `JsonBackupService`,
+  `ui/contract/TmdbCatalogGateway` → `TmdbCatalogRepository`. Ekranlar hâlâ yalnızca
+  sözleşmeleri görür; Room/HTTP erişimi UI'da yok.
 - Görsel/emülatör doğrulaması bu ortamda yapılamadı; bkz.
   `docs/ANDROID_VISUAL_QA_CHECKLIST.md`.
