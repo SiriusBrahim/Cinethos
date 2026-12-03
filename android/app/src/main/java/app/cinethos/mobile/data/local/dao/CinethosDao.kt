@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
+import app.cinethos.mobile.data.local.entity.CatalogCacheEntity
 import app.cinethos.mobile.data.local.entity.CinemaKunyeEntity
 import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
 import app.cinethos.mobile.data.local.entity.FavoriteActorEntity
@@ -132,6 +133,26 @@ interface CinethosDao {
 
     @Query("SELECT COUNT(*) FROM saved_items WHERE profileId = :profileId")
     suspend fun countSavedItems(profileId: String): Int
+
+    // ------------------------------------------------------- N-05 catalog cache
+
+    @Query("SELECT * FROM catalog_cache WHERE cacheKey = :cacheKey LIMIT 1")
+    suspend fun getCached(cacheKey: String): CatalogCacheEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putCached(entry: CatalogCacheEntity)
+
+    @Query("DELETE FROM catalog_cache WHERE fetchedAt < :cutoff")
+    suspend fun pruneCached(cutoff: Long)
+
+    @Query("SELECT * FROM saved_items")
+    suspend fun getAllSavedItems(): List<SavedItemEntity>
+
+    @Query("SELECT * FROM saved_items WHERE profileId = :profileId")
+    suspend fun getSavedItems(profileId: String): List<SavedItemEntity>
+
+    @Query("SELECT COUNT(*) FROM saved_items")
+    suspend fun countAllSavedItems(): Int
 
     /**
      * Applies a validated backup atomically. REPLACE_ALL clears only after the

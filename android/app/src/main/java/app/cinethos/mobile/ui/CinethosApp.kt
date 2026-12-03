@@ -40,11 +40,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.cinethos.mobile.AppContainer
+import app.cinethos.mobile.CinethosApplication
 import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.data.repository.CinethosLocalRepository
+import app.cinethos.mobile.domain.model.MediaSummary
+import app.cinethos.mobile.feature.backup.BackupScreen
+import app.cinethos.mobile.feature.backup.BackupViewModel
+import app.cinethos.mobile.feature.catalog.CatalogScreen as TmdbCatalogScreen
+import app.cinethos.mobile.feature.catalog.CatalogTab
+import app.cinethos.mobile.feature.catalog.CatalogViewModel
+import app.cinethos.mobile.feature.catalog.DetailsViewModel
+import app.cinethos.mobile.feature.catalog.MediaDetailsScreen
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -53,6 +66,8 @@ private data class Destination(val route: String, val label: String, val symbol:
 private val destinations = listOf(
     Destination("home", "Ana sayfa", "⌂"),
     Destination("catalog", "Kütüphane", "▦"),
+    Destination("discover", "Keşfet", "◎"),
+    Destination("backup", "Yedek", "⇅"),
     Destination("profile", "Profiller", "●")
 )
 
@@ -67,6 +82,7 @@ private val statusLabels = mapOf(
 @Composable
 fun CinethosApp(repository: CinethosLocalRepository) {
     val scope = rememberCoroutineScope()
+    val container = (LocalContext.current.applicationContext as CinethosApplication).container
     val profiles by repository.observeProfiles().collectAsState(initial = emptyList())
     var activeProfileId by remember { mutableStateOf(repository.activeProfileId()) }
     var selectedTab by remember { mutableStateOf("home") }
@@ -155,6 +171,8 @@ fun CinethosApp(repository: CinethosLocalRepository) {
                     specialStatuses = specialStatuses,
                     onOpenItem = { selectedItem = it }
                 )
+                selectedTab == "discover" -> TmdbTab(container)
+                selectedTab == "backup" -> BackupTab(container)
                 else -> ProfileScreen(
                     profiles = profiles,
                     activeProfileId = activeProfileId,
@@ -421,4 +439,59 @@ private fun EmptyState(title: String, detail: String) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** N-05 — remote catalog tab; opens the TMDB detail contract in place. */
+@Composable
+private fun TmdbTab(container: AppContainer) {
+    val viewModel: CatalogViewModel = viewModel(
+        factory = CatalogViewModel.Factory(
+            container.catalogRepository,
+            container.tmdbConfig.isConfigured,
+            CatalogTab.TRENDING
+        )
+    )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var selected: MediaSummary? by remember { mutableStateOf(null) }
+
+    val media = selected
+    if (media == null) {
+        TmdbCatalogScreen(
+            state = state,
+            onQueryChange = viewModel::onQueryChange,
+            onSubmit = viewModel::submitSearch,
+            onTabSelected = viewModel::selectTab,
+            onRetry = viewModel::retry,
+            onLoadMore = viewModel::loadMore,
+            onOpen = { selected = it }
+        )
+    } else {
+        val detailsViewModel: DetailsViewModel = viewModel(
+            key = "tmdb-detail-${media.mediaType}-${media.id}",
+            factory = DetailsViewModel.Factory(
+                container.catalogRepository,
+                media.mediaType,
+                media.id,
+                container.tmdbConfig.isConfigured
+            )
+        )
+        val detailsState by detailsViewModel.state.collectAsStateWithLifecycle()
+        MediaDetailsScreen(
+            state = detailsState,
+            onBack = { selected = null },
+            onRetry = detailsViewModel::load
+        )
+    }
+}
+
+/** N-04 — backup tab; SAF launchers and destructive confirmation live in the screen. */
+@Composable
+private fun BackupTab(container: AppContainer) {
+    val viewModel: BackupViewModel = viewModel(
+        factory = BackupViewModel.Factory(
+            container.backupService,
+            { container.activeProfileId }
+        )
+    )
+    BackupScreen(viewModel)
 }
