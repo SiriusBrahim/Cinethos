@@ -122,9 +122,9 @@ jobs:
           if not files:
               sys.exit('live TMDB test produced no result file')
           xml = open(files[0]).read()
-          tests = int(re.search(r'tests="(\\d+)"', xml).group(1))
-          failures = int(re.search(r'failures="(\\d+)"', xml).group(1))
-          skipped = int(re.search(r'skipped="(\\d+)"', xml).group(1))
+          tests = int(re.search(r'tests="(\d+)"', xml).group(1))
+          failures = int(re.search(r'failures="(\d+)"', xml).group(1))
+          skipped = int(re.search(r'skipped="(\d+)"', xml).group(1))
           print(f'live TMDB: tests={tests} failures={failures} skipped={skipped}')
           if failures or tests == 0 or skipped:
               sys.exit('live TMDB verification did not run successfully')
