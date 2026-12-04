@@ -51,7 +51,7 @@
 | Sezon takvimi | EKSİK | Takvim ve yayın tarihi akışının Android ekranı yok |
 | Wrapped | EKSİK | Dönemsel özet/kart deneyimi yok |
 | Yedekleme | YARIM | JSON dışa/içe, önizleme/MERGE/REPLACE_ALL var; HTML'deki ek dışa aktarımlar/arşiv akışları incelenip eşlenecek |
-| Bulut/GitHub senkronizasyonu | EKSİK | Native adaptör ve UI yok; yerel kullanım buluta bağımlı yapılmayacak |
+| Bulut/GitHub senkronizasyonu | EKSİK | Native Supabase Auth + profil yedeği yükle/geri yükle ve isteğe bağlı GitHub adaptörü yok; yerel kullanım buluta bağımlı yapılmayacak |
 | TVDB / stok yönetimi | EKSİK | TVDB ve katalog stok yönetimi Android'e taşınmamış |
 | Ayarlar | YARIM | Tema/profil/katalog/yedekleme var; HTML tercihleri, hatırlatıcılar, kaynaklar ve senkron ayarları eksik |
 | PWA / tarayıcı kurulum / klavye kısayolu | DOĞRUDAN TAŞINMAZ | Android install, sistem klavyesi ve native erişilebilirlik davranışları kullanılır |
@@ -276,7 +276,7 @@ Aşağıdaki eşleme, HTML kaynak dosyalarının Android'de hangi dosya/sorumlul
 | `src/server/sqlite-archive.ts`, `archive-integrity.ts`, `restore-journal.ts` | `data/local/backup/DatabaseArchiveService.kt`, `BackupJournal.kt` | EKSİK | Güvenli arşiv, checksum, journal ve rollback; Room DB dosyasını kontrolsüz kopyalama yok |
 | `src/app/profile-storage.ts`, `src/services/storage-idb.ts`, `core-idb-store.ts`, `idb-schema-version.ts` | `data/local/dao/*`, `data/local/migration/*`, `ui/store/LocalStore.kt` | YARIM | IndexedDB key semantics Room/DataStore'a; web storage doğrudan taşınmaz |
 | `src/services/offline-queue.ts`, `src/hooks/useOfflineSync.ts` | `data/repository/OfflineMutationQueue.kt`, `domain/operations/OfflineSyncWorker.kt` | EKSİK | Yerel işlem önce; bulut etkinse idempotent outbox |
-| `src/cloud/*.ts`, `src/hooks/useCloudAccount.ts`, `cloud-account-context.tsx` | `core/network/cloud/*`, `data/remote/cloud/*`, `ui/screens/settings/CloudAccountScreen.kt` | EKSİK | İsteğe bağlı Supabase hesabı, token güvenliği ve sync durumu |
+| `src/cloud/*.ts`, `src/hooks/useCloudAccount.ts`, `cloud-account-context.tsx` | `core/network/cloud/*`, `data/remote/cloud/*`, `ui/screens/settings/CloudAccountScreen.kt` | EKSİK | Web'in otomatik kayıt-bazlı sync mimarisi Android'e aynen taşınmaz; native ilk sürüm e-posta/şifre hesabı ve manuel profil JSON yedeği kullanır. Session güvenliği, RLS ve sync durumu zorunludur |
 | `src/server/github-bidirectional-sync.ts`, `github-sync/*.ts`, `github-routes.ts`, `github-token-refresh.ts`, `github-request.ts`, `github-response.ts`, `github-commit-store.ts` | `data/remote/cloud/GitHubSyncDataSource.kt`, `domain/usecase/SyncWithGitHubUseCase.kt` | EKSİK | GitHub yedek deposu için inspect/pull/push/reconcile; PAT Android Keystore/secure storage, log yok |
 | `src/app/server-sync.ts`, `src/hooks/useServerSyncCoordinator.ts`, `useProfileBackupCoordinator.ts` | `domain/usecase/SyncCoordinator.kt`, `ui/screens/settings/SyncSettingsScreen.kt` | EKSİK | Durum, sayaç, son sync, conflict, manuel/otomatik tetik |
 | `src/services/auto-backup-service.ts` | `domain/operations/AutoBackupWorker.kt` | EKSİK | Kullanıcı tercihi, pil/ağ koşulu ve geri yükleme güvenliği |
@@ -737,14 +737,57 @@ Android hedef:
 İşler:
 - [ ] JSON v1–v4 ve SAF akışı tam test.
 - [ ] CSV/XLSX/SQLite export kapsamı ve güvenlik kararı.
-- [ ] GitHub inspect/pull/push/reconcile semantiği.
+- [ ] GitHub inspect/pull/push/reconcile semantiği (Supabase ilk sürümünün önkoşulu değildir).
 - [ ] Supabase opsiyonel hesap ve session.
 - [ ] Outbox/queue ve offline retry.
 - [ ] Conflict preview, tombstone, last-write policy ve rollback.
 - [ ] Token secure storage; log/redaction; revoke/logout.
 - [ ] Otomatik yedekleme için kullanıcı onayı ve koşul ayarları.
 
-Kabul: Yerel kullanım bulut olmadan çalışır; sync hiçbir zaman yerel veriyi sessizce ezmez.
+#### Faz 12-S — Supabase e-posta hesabı ve profil yedeği (ilk sürüm)
+
+**Kapsam ve kararlar**
+- İlk kullanım tek kullanıcı/test cihazı olsa da kimlik doğrulama gerçek Supabase Auth e-posta/şifre hesabıyla yapılır; ayrı bir kullanıcı sunucusu kurulmaz.
+- Room tek yerel doğruluk kaynağıdır. Supabase yalnızca isteğe bağlı bulut yedeği/hedefidir; internet veya Supabase yokken uygulamanın yerel işlevleri çalışmaya devam eder.
+- İlk sürümde yalnızca kullanıcı tarafından başlatılan **Şimdi buluta yedekle** ve **Buluttan geri yükle** işlemleri bulunur. Sürekli/arka plan otomatik senkronizasyon, outbox ve çok cihazlı anlık çatışma çözümü bu ilk kapsamın dışındadır.
+- Profil kimliği yedeğin hangi yerel profile ait olduğunu belirleyen anahtardır; kimlik doğrulama veya gizli parola değildir. Bulut satırının sahipliği her zaman doğrulanmış auth.uid() ile belirlenir.
+- Var olan supabase/schema.sql içindeki cloud_records, web sürümünün kayıt-bazlı senkronizasyon şemasıdır. Android'in JSON profil yedeği akışı için bu tabloyu doğrudan kullanma veya mevcut web akışını değiştirme. Native için ayrı, eklemeli bir profile_backups tablosu/migration tasarla; web tablosu ve politikaları bozulmamalıdır.
+- Mevcut HTML CLOUD_SETUP.md otomatik/debounce tabanlı web sync anlatır; bu davranış native ilk sürüme otomatik olarak taşınmayacaktır.
+
+**Adım 1 — Supabase veritabanı ve güvenlik**
+- [ ] supabase/migrations/ altında native profil yedeği için SQL migration ekle (mevcut schema.sql dosyasını ezme). Önerilen kayıt: user_id uuid, profile_id text, backup_json jsonb, schema_version, updated_at, isteğe bağlı device_id; benzersiz anahtar (user_id, profile_id).
+- [ ] user_id değerini istemciden güvenilir kabul etme; insert/update sırasında oturumun auth.uid() değeriyle eşleşmesini zorunlu kıl.
+- [ ] RLS'i enable + force et; yalnızca authenticated rolüne kendi satırında SELECT/INSERT/UPDATE/DELETE izni ver. anon erişimini kapat. Politika ve constraint testleri ekle.
+- [ ] JSON boyutu/şema sürümü, profil sahipliği, yedek yok durumu ve güncelleme zamanı için doğrulama/limitleri belirle.
+- [ ] service_role / sb_secret_ anahtarını Android'e, BuildConfig'e, repoya veya loglara hiçbir koşulda koyma. Yalnızca Project URL ve publishable key istemci yapılandırması olabilir; RLS zorunludur.
+
+**Adım 2 — E-posta/şifre kimlik doğrulama**
+- [ ] Android için Supabase Auth adaptörünü seç ve Gradle/Kotlin sürümleriyle uyumluluğunu doğrula; Auth API'lerini repository arkasında tut.
+- [ ] Kayıt, e-posta doğrulama, giriş, çıkış, oturum yenileme ve şifre sıfırlama akışlarını uygula.
+- [ ] Supabase session/token verisini Android güvenli depolamasında sakla; parolayı kalıcı olarak saklama. Token'ları loglama; logout'ta oturumu temizle.
+- [ ] Uygulama deep link/redirect dönüşünü ve Supabase Auth URL yapılandırmasını tanımla; e-posta doğrulaması ve şifre sıfırlama gerçek cihazda test edilir.
+- [ ] Bulut hesabı yok/oturum yok/expired/offline/hatalı parola/e-posta doğrulanmamış durumları için anlaşılır UI ve test ekle.
+- [ ] Profil hesabı ile yerel Cinethos profili ilişkisini açıkça göster; hesap değişimi yanlış profile yedek yazmamalı.
+
+**Adım 3 — Manuel profil yedeği yükleme ve geri yükleme**
+- [ ] Mevcut CinethosBackupCodec / BackupGateway dışa aktarma ve doğrulama hattını yeniden kullan; buluta ayrı ve ikinci bir JSON formatı üretme.
+- [ ] Yedek yüklemede aktif yerel profilin kimliğiyle kayıt oluştur/güncelle; işlem tamamlanınca son başarılı bulut yedek zamanı ve profil bilgisi göster.
+- [ ] Geri yüklemede önce bulut kaydını indir, JSON şema/kimlik/bozulma kontrolü yap ve mevcut Preview + MERGE / REPLACE_ALL onay akışını kullan.
+- [ ] REPLACE_ALL öncesi yerel emniyet snapshot'ı al; başarısız importta Room transaction/rollback ile yerel veriyi koru.
+- [ ] Bulut yedeği bulunamadı, daha yeni/eski şema, bozuk JSON, timeout, 401/403, kota/limit ve yarıda kesilen işlem senaryolarını ele al.
+- [ ] Varsayılan davranışta buluttan indirme yerel veriyi otomatik ezmez; kullanıcı önizleme ve geri yükleme stratejisini onaylar.
+- [ ] İki ayrı test hesabıyla RLS izolasyonu; aynı hesapla ikinci cihazda geri yükleme; upload→download round-trip; yerel veri korunumu ve çevrimdışı kullanım testleri.
+- [ ] Ayarlar/Yedekleme ekranına hesap durumu, giriş/çıkış, manuel yükle/indir, son başarılı yedek zamanı ve hata durumu ekle.
+
+**Yapılandırma ve canlı kurulum**
+- [ ] Supabase Project URL ve publishable key'i local.properties/Gradle property veya CI environment üzerinden al; kaynak dosyaya değer gömme. Bu iki değer public istemci yapılandırmasıdır, ancak admin secret değildir.
+- [ ] Supabase Dashboard'da Email provider, Confirm email, Site URL ve Android redirect/deep-link ayarlarını yapılandır.
+- [ ] SQL migration'ı Supabase SQL Editor/CLI ile kullanıcı tarafından uygulanabilir şekilde belgeleyip çalıştırma sonrası tablo/RLS doğrulaması yap.
+- [ ] Gerçek proje üzerinde kayıt-doğrulama-giriş-şifre sıfırlama, iki hesap arası veri izolasyonu ve iki cihazlı yedekleme/geri yükleme testlerini raporla.
+
+**İlk sürüm dışında (sonraki faz):** otomatik/WorkManager sync, sürekli iki yönlü senkronizasyon, kayıt-bazlı merge, conflict resolution UI, tombstone/outbox ve GitHub bulut yedeğini kaldırma. Bunlar ancak manuel yedekleme güvenilirliği doğrulandıktan ve ayrıca onaylandıktan sonra ele alınır.
+
+Kabul: Yerel kullanım bulut olmadan çalışır; Supabase hesabı olmayan kullanıcı uygulamayı kullanabilir; kullanıcı yalnızca kendi profil yedeğini okuyup yazabilir; yükleme/geri yükleme açık kullanıcı eylemi ve önizleme/onay gerektirir; bulut işlemi hiçbir koşulda yerel veriyi sessizce ezmez.
 
 
 
