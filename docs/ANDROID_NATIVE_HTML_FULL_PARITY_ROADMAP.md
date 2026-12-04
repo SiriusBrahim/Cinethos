@@ -746,6 +746,31 @@ Android hedef:
 
 Kabul: Yerel kullanım bulut olmadan çalışır; sync hiçbir zaman yerel veriyi sessizce ezmez.
 
+
+
+### APK güncelleme ve kurulum uyumluluğu (release bloklayıcı)
+
+**Amaç:** Yeni APK, cihazda kurulu aynı uygulamanın üzerine kaldırma/veri kaybı olmadan güncellenebilmeli. Her build yalnızca üretildiği için değil, önceki sürümün üzerine başarıyla kurulduğu için de kabul edilir.
+
+İncelenecek / değiştirilecek dosyalar:
+- `android/app/build.gradle.kts` (veya projedeki gerçek Gradle yapılandırma dosyası): `applicationId`, `versionCode`, `versionName`, build type ve signing config.
+- `android/app/src/main/AndroidManifest.xml`: paket/manifest kimliği ve uygulama bileşeni uyumluluğu.
+- `.github/workflows/android.yml` ve APK üreten diğer workflow'lar: aynı varyantın, aynı imza stratejisinin ve doğru sürüm değerlerinin üretilmesi.
+- Gerekirse imza yapılandırması ve CI secret tanımları: keystore dosyası/şifresi/alias yalnızca GitHub Secrets üzerinden; hiçbir secret repo, log veya APK içine eklenmez.
+
+İşler:
+- [ ] Mevcut cihaz APK'sının ve yeni CI APK'sının `applicationId`, `versionCode`, `versionName`, build variant ve imza sertifikası SHA-256 parmak izini kaydet.
+- [ ] `applicationId` değerini uygulamanın kalıcı paket kimliği olarak sabitle; normal güncellemelerde değiştirme.
+- [ ] Sürümleme politikası belirle: her dağıtılacak APK'da `versionCode` kesin olarak önceki dağıtılan değerden büyük; `versionName` okunabilir ve tutarlı olsun. Paralel workflow'ların aynı kodu üretip çakışmasını önle.
+- [ ] Debug/test APK dağıtımı boyunca aynı debug keystore kullanılsın; CI'da rastgele/yeniden üretilen debug anahtarıyla imza atılmasın. Debug ve release imzalarının farklı olabileceğini belgeleyip aynı kanaldaki APK'ları tutarlı imzala.
+- [ ] Release için kalıcı upload/release keystore oluşturma ve güvenli saklama sürecini tanımla; mevcut kullanıcıların imzası farklıysa geçişin uygulama kaldırma gerektirebileceğini önceden belirt. Keystore kaybolursa güncelleme zincirinin bozulacağı riskini belgele.
+- [ ] CI artifact'ına sürüm bilgileri ve imza sertifikası parmak izini ekle; secret değerlerini veya keystore içeriğini loglama.
+- [ ] Cihaz kabul testi: önceki APK kurulu ve içinde örnek kütüphane/profil verisi varken yeni APK'yı doğrudan yükle; uygulamanın açıldığını, `versionCode` yükseldiğini ve Room/JSON kullanıcı verisinin korunduğunu doğrula.
+- [ ] Negatif test: aynı/düşük `versionCode`, farklı `applicationId` ve farklı imza senaryolarını ayırt et; hata nedenini raporla. Üretim sürümünü yanlış imzayla güncellemeyi deneme.
+- [ ] APK dosyasını indirme/kurma talimatına sürüm numarası, build variant ve imza kanalı bilgisini ekle.
+
+**Kabul ölçütü:** Aynı dağıtım kanalından gelen ardışık iki APK, aynı `applicationId` ve imza sertifikasıyla, artan `versionCode` kullanarak Android cihazda mevcut uygulamanın üzerine yüklenir; uygulama verisi ve oturum/profil durumu korunur. Sadece temiz kurulum testi yeterli değildir.
+
 ### Faz 13 — Son parity, performans ve release
 **Öncelik:** Release bloklayıcı.
 
@@ -761,6 +786,7 @@ Kabul: Yerel kullanım bulut olmadan çalışır; sync hiçbir zaman yerel veriy
 - [ ] TMDB canlı testleri gerçekten çalıştı/atlandı ayrımı.
 - [ ] API anahtarını APK'ya gömmeden production mimarisi; backend proxy kararı.
 - [ ] APK build, artifact, SHA-256, versionCode/versionName.
+- [ ] APK güncelleme zinciri: applicationId sabitliği, versionCode artışı, imza sertifikası sürekliliği ve kurulu sürüm üzerine veri korumalı upgrade testi.
 - [ ] Cihazda soğuk açılış, geri tuşu, liste yazma, import/export ve arka plan testi.
 
 Kabul: Kritik modüllerde açık parity açığı yok; kalan farklar belgelenmiş ve kullanıcı tarafından onaylanmış.
@@ -805,6 +831,8 @@ Kabul: Kritik modüllerde açık parity açığı yok; kalan farklar belgelenmi�
 18. Geri tuşu ve navigation stack beklenen sözleşmeyi uygular.
 19. Erişilebilirlik ve responsive ekran testleri geçer.
 20. Canlı test raporu skipped/failed/passed ayrımını verir.
+21. Kurulu eski APK, aynı applicationId ve aynı imza sertifikasına sahip daha yüksek versionCode'lu APK ile doğrudan güncellenir; uygulama/Room verisi korunur.
+22. CI artifact'ı versionCode, versionName, build variant ve imza sertifikası SHA-256 bilgisini secret sızdırmadan raporlar.
 
 ### 8.3 Parity test fixture kuralı
 
