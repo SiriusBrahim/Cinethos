@@ -1,7 +1,9 @@
 package app.cinethos.mobile.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,25 +30,42 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.cinethos.mobile.data.local.entity.ProfileEntity
+import app.cinethos.mobile.domain.profile.ProfileStats
+import app.cinethos.mobile.domain.profile.computeProfileStats
+import app.cinethos.mobile.domain.profile.formatWatchTime
+import app.cinethos.mobile.ui.components.DistributionBar
 import app.cinethos.mobile.ui.components.FilterPill
+import app.cinethos.mobile.ui.components.MetricBar
+import app.cinethos.mobile.ui.components.PosterRail
 import app.cinethos.mobile.ui.components.ProfileAvatar
-import app.cinethos.mobile.ui.components.SectionHeader
 import app.cinethos.mobile.ui.components.SectionDivider
+import app.cinethos.mobile.ui.components.SectionHeader
 import app.cinethos.mobile.ui.components.SettingRow
-import app.cinethos.mobile.ui.components.StatusPill
+import app.cinethos.mobile.ui.components.StatTile
+import app.cinethos.mobile.ui.model.MediaUi
+import app.cinethos.mobile.ui.model.WatchStatus
 import app.cinethos.mobile.ui.theme.Space
 import app.cinethos.mobile.ui.theme.ThemeMode
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
 
+/**
+ * Profil ekranı — web `ProfileStatsTab` + `TasteProfileDashboard` karşılığı.
+ *
+ * Ham "N kayıt" satırı yerine gerçek ölçümler gösterilir: film/dizi dağılımı,
+ * liste durumları, izleme süresi, tür ve oyuncu tercihleri, puanlama alışkanlığı
+ * ve son etkinlik. Tüm sayılar [computeProfileStats] tarafından aktif profilin
+ * kayıtlarından üretilir; hiçbir değer sabit veya tahmini değildir.
+ */
 @Composable
 fun ProfileScreen(
     profiles: List<ProfileEntity>,
@@ -60,11 +79,16 @@ fun ProfileScreen(
     onOpenSettings: () -> Unit,
     onOpenBackup: () -> Unit,
     modifier: Modifier = Modifier,
-    horizontalPadding: Dp = Space.lg
+    horizontalPadding: Dp = Space.lg,
+    items: List<MediaUi> = emptyList(),
+    onOpenItem: (MediaUi) -> Unit = {},
+    onActions: (MediaUi) -> Unit = {}
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
     val activeProfile = profiles.firstOrNull { it.profileId == activeProfileId }
         ?: profiles.firstOrNull()
+    val stats = remember(items) { computeProfileStats(items) }
+    val total = if (stats.hasAnything) stats.total else itemCount
 
     LazyColumn(
         modifier
@@ -85,43 +109,223 @@ fun ProfileScreen(
 
         if (activeProfile != null) {
             item {
+                ProfileHero(
+                    name = activeProfile.name,
+                    stats = stats,
+                    total = total,
+                    modifier = Modifier.padding(horizontal = horizontalPadding, vertical = Space.md)
+                )
+            }
+        }
+
+        if (stats.hasAnything) {
+            item {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = horizontalPadding, vertical = Space.sm)
+                        .testTag("profile_stat_tiles"),
+                    horizontalArrangement = Arrangement.spacedBy(Space.sm)
+                ) {
+                    StatTile("Film", stats.movieCount.toString(), Modifier.weight(1f))
+                    StatTile("Dizi", stats.tvCount.toString(), Modifier.weight(1f))
+                    StatTile("İzledim", stats.completed.toString(), Modifier.weight(1f))
+                }
+            }
+            item {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = horizontalPadding, vertical = Space.sm),
+                    horizontalArrangement = Arrangement.spacedBy(Space.sm)
+                ) {
+                    StatTile("İzliyorum", stats.watching.toString(), Modifier.weight(1f))
+                    StatTile("İzleyeceğim", stats.watchlist.toString(), Modifier.weight(1f))
+                    StatTile("Tamamlama", "%${stats.completionRate}", Modifier.weight(1f))
+                }
+            }
+
+            item {
+                Column(Modifier.padding(horizontal = horizontalPadding, vertical = Space.md)) {
+                    SectionHeader(
+                        title = "İzleme özeti",
+                        subtitle = "Tahmini izleme süresi: ${formatWatchTime(stats.estimatedMinutes)} · " +
+                            "${stats.ratedCountLabel()}",
+                        modifier = Modifier.padding(top = 0.dp)
+                    )
+                    DistributionBar(
+                        segments = listOf(
+                            Triple(
+                                WatchStatus.label(WatchStatus.COMPLETED),
+                                stats.distribution.completed,
+                                MaterialTheme.colorScheme.primary
+                            ),
+                            Triple(
+                                WatchStatus.label(WatchStatus.WATCHING),
+                                stats.distribution.watching,
+                                MaterialTheme.colorScheme.secondary
+                            ),
+                            Triple(
+                                WatchStatus.label(WatchStatus.WATCHLIST),
+                                stats.distribution.watchlist,
+                                MaterialTheme.colorScheme.tertiary
+                            )
+                        ),
+                        modifier = Modifier.testTag("profile_distribution")
+                    )
+                    if (stats.hidden + stats.disliked > 0) {
+                        Spacer(Modifier.height(Space.sm))
+                        Text(
+                            "Gizlenen ${stats.hidden} · İlgilenilmeyen ${stats.disliked} — " +
+                                "bu kayıtlar önerilerden ve istatistiklerden çıkarılır.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            if (stats.topGenres.isNotEmpty()) {
+                item {
+                    Column(Modifier.padding(horizontal = horizontalPadding, vertical = Space.md)) {
+                        SectionHeader(
+                            title = "Tür tercihleri",
+                            subtitle = "İzleme durumuna göre ağırlıklı",
+                            modifier = Modifier.padding(top = 0.dp)
+                        )
+                        stats.topGenres.forEach { genre ->
+                            MetricBar(
+                                label = genre.label,
+                                value = "%${(genre.ratio * 100).toInt()}",
+                                ratio = genre.ratio.toFloat()
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (stats.topActors.isNotEmpty()) {
+                item {
+                    Column(Modifier.padding(horizontal = horizontalPadding, vertical = Space.md)) {
+                        SectionHeader(
+                            title = "Oyuncu tercihleri",
+                            subtitle = "En sık izlenen isimler",
+                            modifier = Modifier.padding(top = 0.dp)
+                        )
+                        stats.topActors.forEach { actor ->
+                            MetricBar(
+                                label = actor.label,
+                                value = "%${(actor.ratio * 100).toInt()}",
+                                ratio = actor.ratio.toFloat()
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Column(Modifier.padding(horizontal = horizontalPadding, vertical = Space.md)) {
+                    SectionHeader(
+                        title = "Puanlama alışkanlıkları",
+                        subtitle = stats.rating.average?.let {
+                            "Ortalama %.1f/10 · en yüksek %.0f · en düşük %.0f"
+                                .format(it, stats.rating.highest ?: 0.0, stats.rating.lowest ?: 0.0)
+                        } ?: "Henüz puan vermedin",
+                        modifier = Modifier.padding(top = 0.dp)
+                    )
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(72.dp)
+                            .testTag("profile_rating_histogram"),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        val maxCount = (stats.rating.histogram.maxOrNull() ?: 0).coerceAtLeast(1)
+                        stats.rating.histogram.forEachIndexed { index, count ->
+                            Column(
+                                Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Bottom
+                            ) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height((6 + (54 * count / maxCount)).dp)
+                                        .background(
+                                            if (count > 0) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.surfaceContainerHigh
+                                            },
+                                            RoundedCornerShape(4.dp)
+                                        )
+                                )
+                                Text(
+                                    "${index + 1}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (stats.tasteSignals.isNotEmpty()) {
+                item {
+                    Column(Modifier.padding(horizontal = horizontalPadding, vertical = Space.md)) {
+                        SectionHeader(
+                            title = "Zevk profili",
+                            subtitle = "Önerilerin bu sinyallerle hesaplanır",
+                            modifier = Modifier.padding(top = 0.dp)
+                        )
+                        stats.tasteSignals.forEach { signal ->
+                            MetricBar(
+                                label = signal.label,
+                                value = signal.detail,
+                                ratio = signal.score.toFloat()
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (stats.activity.isNotEmpty()) {
+                item {
+                    SectionHeader(
+                        title = "Son etkinlik",
+                        subtitle = "En son güncellenen kayıtlar",
+                        modifier = Modifier.padding(horizontal = horizontalPadding)
+                    )
+                }
+                item {
+                    PosterRail(
+                        items = stats.activity,
+                        onOpen = onOpenItem,
+                        horizontalPadding = horizontalPadding,
+                        onActions = onActions
+                    )
+                }
+            }
+        } else {
+            item {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = horizontalPadding, vertical = Space.md),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow
                 ) {
-                    Row(
-                        Modifier.padding(Space.lg),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        ProfileAvatar(activeProfile.name, active = true, size = 56.dp)
-                        Spacer(Modifier.width(Space.md))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                activeProfile.name,
-                                style = MaterialTheme.typography.titleLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                "$itemCount kayıt · aktif profil",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        ) {
-                            Text(
-                                "Aktif",
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
+                    Column(Modifier.padding(Space.lg)) {
+                        Text("Profilin henüz boş", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(Space.xs))
+                        Text(
+                            "İlk kayıtları eklediğinde tür tercihleri, puanlama alışkanlıkların ve zevk profilin burada hesaplanır.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        TextButton(onClick = onOpenBackup) { Text("Yedekten içe aktar") }
                     }
                 }
             }
@@ -252,6 +456,70 @@ fun ProfileScreen(
             onCreate = onCreateProfile
         )
     }
+}
+
+@Composable
+private fun ProfileHero(
+    name: String,
+    stats: ProfileStats,
+    total: Int,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Row(
+            Modifier.padding(Space.lg),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ProfileAvatar(name, active = true, size = 56.dp)
+            Spacer(Modifier.width(Space.md))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    name,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    if (stats.hasAnything) {
+                        "$total kayıt · ${stats.movieCount} film · ${stats.tvCount} dizi"
+                    } else {
+                        "$total kayıt · aktif profil"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (stats.rating.ratedCount > 0) {
+                    Text(
+                        "Ortalama puan %.1f/10".format(stats.rating.average ?: 0.0),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                Text(
+                    "Aktif",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+private fun ProfileStats.ratedCountLabel(): String = when (rating.ratedCount) {
+    0 -> "henüz puan yok"
+    1 -> "1 puanlı kayıt"
+    else -> "${rating.ratedCount} puanlı kayıt"
 }
 
 @Composable

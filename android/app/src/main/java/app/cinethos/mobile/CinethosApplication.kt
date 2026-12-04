@@ -55,11 +55,14 @@ class CinethosApplication : Application() {
 
         val tmdbConfig = TmdbConfig.fromBuildConfig()
         catalogGateway = TmdbCatalogGateway(
-            TmdbCatalogRepository(
+            repository = TmdbCatalogRepository(
                 config = tmdbConfig,
                 api = TmdbApi(tmdbConfig),
                 dao = database.cinethosDao()
-            )
+            ),
+            // Write path + personalised feed read the same Room instance as the UI.
+            localRepository = localRepository,
+            dao = database.cinethosDao()
         )
     }
 }

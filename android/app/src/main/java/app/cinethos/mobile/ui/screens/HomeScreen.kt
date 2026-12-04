@@ -59,7 +59,8 @@ fun HomeScreen(
     onOpenBackup: () -> Unit,
     onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier,
-    horizontalPadding: androidx.compose.ui.unit.Dp = Space.lg
+    horizontalPadding: androidx.compose.ui.unit.Dp = Space.lg,
+    onActions: (MediaUi) -> Unit = {}
 ) {
     val visible = items.filter { it.specialStatus == null }
     val watching = visible.filter { it.watchStatus == WatchStatus.WATCHING }
@@ -149,7 +150,8 @@ fun HomeScreen(
                 PosterRail(
                     items = watching.take(10),
                     onOpen = onOpenItem,
-                    horizontalPadding = horizontalPadding
+                    horizontalPadding = horizontalPadding,
+                    onActions = onActions
                 )
             }
         }
@@ -168,7 +170,8 @@ fun HomeScreen(
                 PosterRail(
                     items = visible.take(12),
                     onOpen = onOpenItem,
-                    horizontalPadding = horizontalPadding
+                    horizontalPadding = horizontalPadding,
+                    onActions = onActions
                 )
             }
         }
@@ -187,7 +190,8 @@ fun HomeScreen(
                 PosterRail(
                     items = planned.take(10),
                     onOpen = onOpenItem,
-                    horizontalPadding = horizontalPadding
+                    horizontalPadding = horizontalPadding,
+                    onActions = onActions
                 )
             }
         }

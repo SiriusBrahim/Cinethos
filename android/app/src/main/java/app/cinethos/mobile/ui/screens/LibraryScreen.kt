@@ -38,7 +38,8 @@ fun LibraryScreen(
     onOpenDiscover: () -> Unit,
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = Space.lg,
-    catalogConfigured: Boolean = false
+    catalogConfigured: Boolean = false,
+    onActions: (MediaUi) -> Unit = {}
 ) {
     var filter by remember { mutableStateOf(LibraryFilter.ALL) }
     var mediaType by remember { mutableStateOf<String?>(null) }
@@ -121,6 +122,7 @@ fun LibraryScreen(
                 MediaPosterGrid(
                     items = filtered,
                     onOpen = onOpenItem,
+                    onActions = onActions,
                     contentPadding = PaddingValues(
                         start = horizontalPadding,
                         end = horizontalPadding,

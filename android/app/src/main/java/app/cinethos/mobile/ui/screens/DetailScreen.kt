@@ -134,6 +134,41 @@ fun DetailScreen(
                         primaryLabel = if (addingToLibrary) "Ekleniyor…" else "Kütüphaneye ekle",
                         onPrimary = onAddToLibrary
                     )
+                    Spacer(Modifier.height(Space.md))
+                    Text(
+                        "Doğrudan bir listeye ekle",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Spacer(Modifier.height(Space.sm))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                        modifier = Modifier.testTag("detail_quick_status")
+                    ) {
+                        WatchStatus.trackable.forEach { status ->
+                            FilterPill(
+                                label = WatchStatus.label(status),
+                                selected = false,
+                                onClick = { onStatus(status) }
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(Space.sm))
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        OutlinedButton(
+                            onClick = { onSpecialStatus(WatchStatus.DISLIKED) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(Touch.minimum),
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text("İlgilenmiyorum") }
+                        OutlinedButton(
+                            onClick = { onSpecialStatus(WatchStatus.HIDDEN) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(Touch.minimum),
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text("Gizle") }
+                    }
                 }
             }
         }

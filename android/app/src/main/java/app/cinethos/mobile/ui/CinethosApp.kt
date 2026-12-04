@@ -1,5 +1,7 @@
 package app.cinethos.mobile.ui
 
+import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -44,14 +47,19 @@ import androidx.navigation.navArgument
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.ui.components.BrandMark
 import app.cinethos.mobile.ui.components.CinethosTopBar
+import app.cinethos.mobile.ui.components.LibraryActionsSheet
 import app.cinethos.mobile.ui.components.StatePanel
 import app.cinethos.mobile.ui.contract.BackupGateway
 import app.cinethos.mobile.ui.contract.CatalogGateway
 import app.cinethos.mobile.ui.contract.UnavailableBackupGateway
 import app.cinethos.mobile.ui.contract.UnconfiguredCatalogGateway
+import app.cinethos.mobile.ui.model.LibraryIndex
 import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.WatchStatus
+import app.cinethos.mobile.ui.model.buildLibraryIndex
 import app.cinethos.mobile.ui.model.toMediaUi
+import app.cinethos.mobile.ui.model.withLibraryState
+import app.cinethos.mobile.ui.navigation.BackPressExitHandler
 import app.cinethos.mobile.ui.navigation.Routes
 import app.cinethos.mobile.ui.navigation.TopLevelDestination
 import app.cinethos.mobile.ui.screens.BackupScreen
@@ -93,9 +101,13 @@ fun CinethosApp(
     val media = remember(saved, specialStatuses) {
         saved.map { it.toMediaUi(specialStatuses["${it.mediaType}:${it.mediaId}"]) }
     }
+    val libraryIndex = remember(media) { buildLibraryIndex(media) }
     val mediaByKey = remember(media) { media.associateBy { it.key } }
     val remoteCache = remember { mutableStateMapOf<String, MediaUi>() }
     var addingKey by remember { mutableStateOf<String?>(null) }
+    var actionItem by remember { mutableStateOf<MediaUi?>(null) }
+    val exitHandler = remember { BackPressExitHandler() }
+    val hostActivity = LocalContext.current as? Activity
 
     LaunchedEffect(profiles) {
         if (profiles.isEmpty()) {
@@ -134,14 +146,82 @@ fun CinethosApp(
     }
 
     fun openDetail(item: MediaUi) {
-        if (mediaByKey[item.key] == null) remoteCache[item.key] = item
-        navController.navigate(Routes.detail(item.mediaType, item.mediaId))
+        val annotated = item.withLibraryState(libraryIndex)
+        if (mediaByKey[annotated.key] == null) remoteCache[annotated.key] = annotated
+        navController.navigate(Routes.detail(annotated.mediaType, annotated.mediaId))
     }
 
     fun report(block: suspend () -> Unit) {
         scope.launch {
             runCatching { block() }
                 .onFailure { snackbar.showSnackbar(it.message ?: "İşlem tamamlanamadı.") }
+        }
+    }
+
+    fun savedEntityFor(item: MediaUi): SavedItemEntity? {
+        val resolved = libraryIndex.resolve(item.mediaType, item.mediaId, item.title)
+        val type = resolved?.mediaType ?: item.mediaType
+        val id = resolved?.mediaId ?: item.mediaId
+        return saved.firstOrNull { it.mediaType == type && it.mediaId == id }
+    }
+
+    fun applyStatus(item: MediaUi, status: String) {
+        val profileId = activeProfileId
+        if (profileId == null) {
+            scope.launch { snackbar.showSnackbar("Önce bir profil seç.") }
+            return
+        }
+        val existing = savedEntityFor(item)
+        if (existing != null) {
+            report { store.setWatchStatus(existing, status) }
+            return
+        }
+        addingKey = item.key
+        scope.launch {
+            catalog.addToLibrary(item, profileId, status)
+                .onSuccess { snackbar.showSnackbar("${item.title} · ${WatchStatus.label(status)}") }
+                .onFailure { snackbar.showSnackbar(it.message ?: "Listeye eklenemedi.") }
+            addingKey = null
+        }
+    }
+
+    fun applySpecial(item: MediaUi, status: String?) {
+        val existing = savedEntityFor(item)
+        if (existing != null) {
+            report { store.setSpecialStatus(existing, status) }
+            return
+        }
+        if (status == null) return
+        // Hiding/disliking an item that is not in the library still needs a row:
+        // save first (web keeps the record and marks the preference separately).
+        val profileId = activeProfileId ?: return
+        scope.launch {
+            runCatching {
+                val savedItem = store.saveRemote(item, profileId, WatchStatus.WATCHLIST)
+                store.setSpecialStatus(savedItem, status)
+            }.onFailure { snackbar.showSnackbar(it.message ?: "Tercih kaydedilemedi.") }
+        }
+    }
+
+    fun remove(item: MediaUi) {
+        val existing = savedEntityFor(item) ?: return
+        report { store.removeItem(existing) }
+    }
+
+    fun openActions(item: MediaUi) {
+        actionItem = item.withLibraryState(libraryIndex)
+    }
+
+    // Back on the home tab must not quit on the first press.
+    BackHandler(enabled = route == Routes.HOME) {
+        when (val outcome = exitHandler.onBack()) {
+            BackPressExitHandler.Outcome.EXIT -> {
+                hostActivity?.finish()
+            }
+            else -> {
+                val message = exitHandler.message(outcome)
+                scope.launch { snackbar.showSnackbar(message) }
+            }
         }
     }
 
@@ -238,7 +318,8 @@ fun CinethosApp(
                             onOpenLibrary = { navigateTopLevel(TopLevelDestination.LIBRARY) },
                             onOpenDiscover = { navigateTopLevel(TopLevelDestination.DISCOVER) },
                             onOpenBackup = { navController.navigate(Routes.BACKUP) },
-                            onOpenProfile = { navigateTopLevel(TopLevelDestination.PROFILE) }
+                            onOpenProfile = { navigateTopLevel(TopLevelDestination.PROFILE) },
+                            onActions = ::openActions
                         )
                     }
 
@@ -247,7 +328,10 @@ fun CinethosApp(
                             catalog = catalog,
                             onOpenItem = ::openDetail,
                             onOpenLibrary = { navigateTopLevel(TopLevelDestination.LIBRARY) },
-                            onOpenBackup = { navController.navigate(Routes.BACKUP) }
+                            onOpenBackup = { navController.navigate(Routes.BACKUP) },
+                            profileId = activeProfileId,
+                            libraryIndex = libraryIndex,
+                            onActions = ::openActions
                         )
                     }
 
@@ -257,7 +341,8 @@ fun CinethosApp(
                             onOpenItem = ::openDetail,
                             onOpenBackup = { navController.navigate(Routes.BACKUP) },
                             onOpenDiscover = { navigateTopLevel(TopLevelDestination.DISCOVER) },
-                            catalogConfigured = catalog.isConfigured
+                            catalogConfigured = catalog.isConfigured,
+                            onActions = ::openActions
                         )
                     }
 
@@ -283,7 +368,10 @@ fun CinethosApp(
                                 }
                             },
                             onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                            onOpenBackup = { navController.navigate(Routes.BACKUP) }
+                            onOpenBackup = { navController.navigate(Routes.BACKUP) },
+                            items = media,
+                            onOpenItem = ::openDetail,
+                            onActions = ::openActions
                         )
                     }
 
@@ -294,7 +382,9 @@ fun CinethosApp(
                             onOpenLocal = ::openDetail,
                             onOpenRemote = ::openDetail,
                             onOpenBackup = { navController.navigate(Routes.BACKUP) },
-                            modifier = Modifier.navigationBarsPadding()
+                            modifier = Modifier.navigationBarsPadding(),
+                            libraryIndex = libraryIndex,
+                            onActions = ::openActions
                         )
                     }
 
@@ -348,51 +438,42 @@ fun CinethosApp(
                                 modifier = Modifier.padding(Space.lg)
                             )
                         } else {
+                            var related by remember(item.key) { mutableStateOf<List<MediaUi>>(emptyList()) }
+                            LaunchedEffect(item.key, catalog) {
+                                related = runCatching { catalog.related(item, 10) }.getOrDefault(emptyList())
+                                    .map { it.withLibraryState(libraryIndex) }
+                            }
                             DetailScreen(
-                                item = item,
+                                item = item.withLibraryState(libraryIndex),
                                 isSaved = entity != null,
                                 addingToLibrary = addingKey == item.key,
                                 onBack = close,
-                                onStatus = { status ->
-                                    entity?.let { update ->
-                                        report { store.setWatchStatus(update, status) }
-                                    }
-                                },
-                                onSpecialStatus = { status ->
-                                    entity?.let { update ->
-                                        report { store.setSpecialStatus(update, status) }
-                                    }
-                                },
+                                onStatus = { status -> applyStatus(item, status) },
+                                onSpecialStatus = { status -> applySpecial(item, status) },
                                 onRating = { rating ->
-                                    entity?.let { update ->
-                                        report { store.setRating(update, rating) }
-                                    }
+                                    entity?.let { update -> report { store.setRating(update, rating) } }
                                 },
                                 onAddToLibrary = {
-                                    val profileId = activeProfileId
-                                    if (profileId == null) {
-                                        scope.launch { snackbar.showSnackbar("Önce bir profil seç.") }
-                                    } else {
-                                        addingKey = item.key
-                                        scope.launch {
-                                            catalog.addToLibrary(item, profileId, WatchStatus.WATCHLIST)
-                                                .onSuccess {
-                                                    snackbar.showSnackbar("Kütüphaneye eklendi.")
-                                                }
-                                                .onFailure {
-                                                    snackbar.showSnackbar(
-                                                        it.message ?: "Kütüphaneye eklenemedi."
-                                                    )
-                                                }
-                                            addingKey = null
-                                        }
-                                    }
-                                }
+                                    applyStatus(item, WatchStatus.WATCHLIST)
+                                },
+                                related = related,
+                                onOpenRelated = ::openDetail
                             )
                         }
                     }
                 }
             }
         }
+    }
+
+    actionItem?.let { item ->
+        LibraryActionsSheet(
+            item = item,
+            isSaved = libraryIndex.resolve(item.mediaType, item.mediaId, item.title) != null,
+            onDismiss = { actionItem = null },
+            onStatus = { status -> applyStatus(item, status) },
+            onSpecialStatus = { status -> applySpecial(item, status) },
+            onRemove = { remove(item) }
+        )
     }
 }

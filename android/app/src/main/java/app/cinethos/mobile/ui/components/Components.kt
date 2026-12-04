@@ -228,13 +228,18 @@ fun PosterCard(
     item: MediaUi,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    width: Dp? = 144.dp
+    width: Dp? = 144.dp,
+    matchPercent: Int? = null,
+    onQuickAction: (() -> Unit)? = null,
+    reasons: String? = null
 ) {
     val description = buildString {
         append(item.title)
         item.displayYear?.let { append(", $it") }
         append(", ${item.typeLabel}")
         item.scoreText?.let { append(", TMDB $it") }
+        if (item.effectiveStatus.isNotBlank()) append(", ${WatchStatus.label(item.effectiveStatus)}")
+        matchPercent?.let { append(", zevk uyumu yüzde $it") }
         append(". Detayları aç.")
     }
     Column(
@@ -283,13 +288,18 @@ fun PosterCard(
                 }
             }
             item.scoreText?.let { score ->
+                val numeric = item.voteAverage ?: 0.0
                 Surface(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(Space.sm),
                     shape = CircleShape,
                     color = Color.Black.copy(alpha = 0.68f),
-                    contentColor = Color(0xFFF3D79A)
+                    contentColor = when {
+                        numeric >= 8.0 -> Color(0xFFF3D79A)
+                        numeric >= 6.0 -> Color(0xFF8FD8C8)
+                        else -> Color(0xFFB9BEC6)
+                    }
                 ) {
                     Row(
                         Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -300,6 +310,53 @@ fun PosterCard(
                         Text(score, style = MaterialTheme.typography.labelSmall)
                     }
                 }
+            }
+            if (item.effectiveStatus.isNotBlank()) {
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(Space.sm),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.92f),
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Text(
+                        WatchStatus.label(item.effectiveStatus),
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+            if (matchPercent != null) {
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(Space.sm),
+                    shape = CircleShape,
+                    color = Color.Black.copy(alpha = 0.66f),
+                    contentColor = Color(0xFFF3D79A)
+                ) {
+                    Text(
+                        "%$matchPercent",
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                    )
+                }
+            }
+            if (onQuickAction != null) {
+                QuickActionButton(
+                    symbol = if (item.effectiveStatus.isNotBlank()) "✓" else "+",
+                    contentDescription = if (item.effectiveStatus.isNotBlank()) {
+                        "Liste durumunu değiştir"
+                    } else {
+                        "Listeye ekle"
+                    },
+                    onClick = onQuickAction,
+                    highlighted = item.effectiveStatus.isNotBlank(),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(Space.sm)
+                )
             }
         }
         Text(
@@ -320,6 +377,16 @@ fun PosterCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (!reasons.isNullOrBlank()) {
+            Text(
+                text = reasons,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp)
             )
         }
     }
@@ -355,7 +422,8 @@ fun PosterRail(
     onOpen: (MediaUi) -> Unit,
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = Space.lg,
-    cardWidth: Dp = 144.dp
+    cardWidth: Dp = 144.dp,
+    onActions: ((MediaUi) -> Unit)? = null
 ) {
     LazyRow(
         modifier.fillMaxWidth(),
@@ -363,7 +431,12 @@ fun PosterRail(
         horizontalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         items(items, key = { it.key }) { item ->
-            PosterCard(item = item, onClick = { onOpen(item) }, width = cardWidth)
+            PosterCard(
+                item = item,
+                onClick = { onOpen(item) },
+                width = cardWidth,
+                onQuickAction = onActions?.let { { it(item) } }
+            )
         }
     }
 }
@@ -374,7 +447,10 @@ fun MediaPosterGrid(
     onOpen: (MediaUi) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = Space.lg, vertical = Space.sm),
-    header: (LazyGridScope.() -> Unit)? = null
+    header: (LazyGridScope.() -> Unit)? = null,
+    onActions: ((MediaUi) -> Unit)? = null,
+    matchScores: Map<String, Int> = emptyMap(),
+    reasons: Map<String, String> = emptyMap()
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 132.dp),
@@ -389,7 +465,10 @@ fun MediaPosterGrid(
                 item = item,
                 onClick = { onOpen(item) },
                 modifier = Modifier.fillMaxWidth(),
-                width = null
+                width = null,
+                onQuickAction = onActions?.let { { it(item) } },
+                matchPercent = matchScores[item.key],
+                reasons = reasons[item.key]
             )
         }
     }

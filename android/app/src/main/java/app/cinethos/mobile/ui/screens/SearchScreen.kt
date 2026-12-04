@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -43,8 +45,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -59,9 +61,11 @@ import app.cinethos.mobile.ui.components.StatusPill
 import app.cinethos.mobile.ui.contract.CatalogGateway
 import app.cinethos.mobile.ui.contract.CatalogMediaType
 import app.cinethos.mobile.ui.contract.SearchLoadState
+import app.cinethos.mobile.ui.model.LibraryIndex
 import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.WatchStatus
 import app.cinethos.mobile.ui.model.searchLocal
+import app.cinethos.mobile.ui.model.withLibraryState
 import app.cinethos.mobile.ui.theme.Space
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -75,7 +79,9 @@ fun SearchScreen(
     onOpenRemote: (MediaUi) -> Unit,
     onOpenBackup: () -> Unit,
     modifier: Modifier = Modifier,
-    horizontalPadding: Dp = Space.lg
+    horizontalPadding: Dp = Space.lg,
+    libraryIndex: LibraryIndex = LibraryIndex.EMPTY,
+    onActions: (MediaUi) -> Unit = {}
 ) {
     var query by remember { mutableStateOf("") }
     var mediaType by remember { mutableStateOf<CatalogMediaType?>(null) }
@@ -83,11 +89,12 @@ fun SearchScreen(
     val focusManager = LocalFocusManager.current
 
     val selectedType = mediaType?.value
-    val localResults = remember(items, query, selectedType) {
-        searchLocal(items, query).filter {
-            selectedType == null || it.mediaType == selectedType
-        }
+    val localResults = remember(items, query, selectedType, libraryIndex) {
+        searchLocal(items, query)
+            .filter { selectedType == null || it.mediaType == selectedType }
+            .map { it.withLibraryState(libraryIndex) }
     }
+    val localKeys = remember(localResults) { localResults.map { it.key }.toSet() }
 
     LaunchedEffect(query, mediaType, catalog) {
         val needle = query.trim()
@@ -163,7 +170,7 @@ fun SearchScreen(
         } else {
             LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                contentPadding = PaddingValues(
                     start = horizontalPadding,
                     end = horizontalPadding,
                     bottom = Space.xxl
@@ -187,7 +194,9 @@ fun SearchScreen(
                         SearchResultRow(
                             item = item,
                             sourceLabel = "Yerel",
-                            onClick = { onOpenLocal(item) }
+                            inLibrary = true,
+                            onClick = { onOpenLocal(item) },
+                            onActions = { onActions(item) }
                         )
                     }
                 }
@@ -248,19 +257,26 @@ fun SearchScreen(
                     }
 
                     is SearchLoadState.Content -> {
-                        if (current.items.isEmpty()) {
+                        // A library hit already appears in "Kütüphanende"; its
+                        // remote duplicate is dropped instead of shown twice.
+                        val merged = current.items
+                            .map { it.withLibraryState(libraryIndex) }
+                            .filter { it.key !in localKeys }
+                        if (merged.isEmpty()) {
                             item {
                                 NoticeCard(
-                                    title = "TMDB'de eşleşme yok",
-                                    message = "\"$query\" için uzak katalogda sonuç bulunamadı."
+                                    title = "Yeni uzak sonuç yok",
+                                    message = "\"$query\" için kütüphanende olmayan bir sonuç kalmadı."
                                 )
                             }
                         } else {
-                            items(current.items, key = { "remote-${it.key}" }) { item ->
+                            items(merged, key = { "remote-${it.key}" }) { item ->
                                 SearchResultRow(
                                     item = item,
                                     sourceLabel = "TMDB",
-                                    onClick = { onOpenRemote(item) }
+                                    inLibrary = item.effectiveStatus.isNotBlank(),
+                                    onClick = { onOpenRemote(item) },
+                                    onActions = { onActions(item) }
                                 )
                             }
                         }
@@ -275,9 +291,15 @@ fun SearchScreen(
 private fun SearchResultRow(
     item: MediaUi,
     sourceLabel: String,
-    onClick: () -> Unit
+    inLibrary: Boolean,
+    onClick: () -> Unit,
+    onActions: () -> Unit
 ) {
-    val description = "${item.title}, ${item.typeLabel}, $sourceLabel sonucu"
+    val description = buildString {
+        append(item.title)
+        append(", ${item.typeLabel}, $sourceLabel sonucu")
+        if (inLibrary) append(", kütüphanede ${WatchStatus.label(item.effectiveStatus)}")
+    }
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -324,9 +346,26 @@ private fun SearchResultRow(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (item.specialStatus != null || item.watchStatus.isNotBlank()) {
-                    Spacer(Modifier.height(Space.xs))
-                    StatusPill(item.effectiveStatus, compact = true)
+                Spacer(Modifier.height(Space.xs))
+                if (inLibrary) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Space.xs)
+                    ) {
+                        StatusPill(item.effectiveStatus, compact = true)
+                        Text(
+                            "Kütüphanede",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.testTag("search_remote_status")
+                        )
+                    }
+                } else {
+                    Text(
+                        "Listeye eklenebilir",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -347,6 +386,17 @@ private fun SearchResultRow(
                         sourceLabel,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                    )
+                }
+                IconButton(
+                    onClick = onActions,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .testTag("search_result_actions")
+                ) {
+                    Icon(
+                        Icons.Filled.MoreVert,
+                        contentDescription = "${item.title} liste işlemleri"
                     )
                 }
             }

@@ -35,7 +35,12 @@ data class MediaUi(
     val personalRating: Double?,
     val specialStatus: String?,
     val updatedAt: String?,
-    val releaseStatus: String?
+    val releaseStatus: String?,
+    /**
+     * TMDB tür kimlikleri. Zevk/öneri motoru bunları okur; web yedeğinde de
+     * `genre_ids` olarak saklanır, bu yüzden kayıt formatı değişmez.
+     */
+    val genreIds: List<Int> = emptyList()
 ) {
     val isMovie: Boolean get() = mediaType == "movie"
     val typeLabel: String get() = if (isMovie) "Film" else "Dizi"
@@ -95,7 +100,15 @@ fun SavedItemEntity.toMediaUi(specialStatus: String? = null): MediaUi {
         personalRating = personalRating,
         specialStatus = specialStatus,
         updatedAt = updatedAt,
-        releaseStatus = payload.optString("release_status").ifBlank { null }
+        releaseStatus = payload.optString("release_status").ifBlank { null },
+        genreIds = payload.optJSONArray("genre_ids")?.let { array ->
+            buildList {
+                for (index in 0 until array.length()) {
+                    val value = array.optInt(index, 0)
+                    if (value > 0) add(value)
+                }
+            }
+        }.orEmpty()
     )
 }
 

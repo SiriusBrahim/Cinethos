@@ -83,6 +83,41 @@ class FakeLocalStore(
     override suspend fun getSpecialStatuses(profileId: String): Map<String, String> =
         specialFlow.value
 
+    override suspend fun saveRemote(
+        item: app.cinethos.mobile.ui.model.MediaUi,
+        profileId: String,
+        status: String
+    ): SavedItemEntity {
+        val existing = itemsFlow.value.firstOrNull {
+            it.profileId == profileId && it.mediaType == item.mediaType && it.mediaId == item.mediaId
+        }
+        val entity = SavedItemEntity(
+            profileId = profileId,
+            mediaType = item.mediaType,
+            mediaId = item.mediaId,
+            title = item.title,
+            status = status,
+            personalRating = existing?.personalRating,
+            updatedAt = "2026-12-04T00:00:00.000Z",
+            payloadJson = item.payloadJsonForTest()
+        )
+        itemsFlow.value = itemsFlow.value.filterNot {
+            it.profileId == profileId && it.mediaType == item.mediaType && it.mediaId == item.mediaId
+        } + entity
+        return entity
+    }
+
+    override suspend fun removeItem(item: SavedItemEntity): Boolean {
+        val before = itemsFlow.value
+        itemsFlow.value = before.filterNot {
+            it.profileId == item.profileId && it.mediaType == item.mediaType && it.mediaId == item.mediaId
+        }
+        return itemsFlow.value.size != before.size
+    }
+
+    private fun app.cinethos.mobile.ui.model.MediaUi.payloadJsonForTest(): String =
+        """{"id":"$mediaId","media_type":"$mediaType","title":"$title","status":"$watchStatus"}"""
+
     companion object {
         val testProfile = ProfileEntity(
             profileId = "PROFILE-TEST",

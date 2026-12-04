@@ -142,6 +142,77 @@ class CinethosLocalRepository(
         }
     }
 
+    /**
+     * Arama/keşiften gelen bir yapımı profile yazar.
+     *
+     * - Aynı `tür:id` varsa güncellenir (kopya üretilmez).
+     * - Aynı başlık + tür farklı bir kimlikle duruyorsa mevcut kayıt korunur:
+     *   böylece yedekten farklı id ile gelmiş kayıtlar ikinci kez eklenmez.
+     * - Web ile aynı davranış: kaydetmek, o yapımı gizli/ilgilenilmeyen
+     *   listelerinden çıkarır (tercih geri alınır).
+     */
+    suspend fun saveItem(
+        profileId: String,
+        mediaType: String,
+        mediaId: String,
+        title: String,
+        status: String,
+        payloadJson: String
+    ): SavedItemEntity {
+        require(mediaType == "movie" || mediaType == "tv") { "Desteklenmeyen içerik türü." }
+        require(status in WATCH_STATUSES) { "Desteklenmeyen izleme durumu." }
+        require(dao.getProfile(profileId) != null) { "Profil bulunamadı." }
+
+        val existing = dao.getSavedItem(profileId, mediaType, mediaId)
+            ?: dao.getSavedItemsForProfile(profileId).firstOrNull {
+                it.mediaType == mediaType && normalizeTitle(it.title) == normalizeTitle(title) &&
+                    normalizeTitle(title).isNotEmpty()
+            }
+
+        val incoming = runCatching { JSONObject(payloadJson) }.getOrDefault(JSONObject())
+        val merged = runCatching { JSONObject(existing?.payloadJson ?: "{}") }.getOrDefault(JSONObject())
+        val keys = incoming.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            merged.put(key, incoming.get(key))
+        }
+        val now = nowIso()
+        merged.put("status", status)
+        merged.put("status_changed_at", now)
+        merged.put("updatedAt", now)
+        if (merged.optString("added_at").isBlank()) merged.put("added_at", now)
+        if (existing?.personalRating != null) {
+            merged.put("personal_rating", existing.personalRating)
+        }
+
+        val saved = SavedItemEntity(
+            profileId = profileId,
+            mediaType = mediaType,
+            mediaId = existing?.mediaId ?: mediaId,
+            title = title.ifBlank { existing?.title ?: "Başlıksız içerik" },
+            status = status,
+            personalRating = existing?.personalRating,
+            updatedAt = now,
+            payloadJson = merged.toString()
+        )
+        dao.upsertSavedItems(listOf(saved))
+        updateSpecialKey(profileId, mediaType, saved.mediaId, null)
+        return saved
+    }
+
+    /** Kütüphaneden çıkarır; profil tercihlerine dokunmaz. */
+    suspend fun removeItem(profileId: String, mediaType: String, mediaId: String): Boolean {
+        val deleted = dao.deleteSavedItem(profileId, mediaType, mediaId) > 0
+        if (deleted) updateSpecialKey(profileId, mediaType, mediaId, null)
+        return deleted
+    }
+
+    suspend fun getSavedItems(profileId: String): List<SavedItemEntity> =
+        dao.getSavedItemsForProfile(profileId)
+
+    private fun normalizeTitle(value: String): String =
+        value.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
+
     private suspend fun updateSpecialKey(
         profileId: String,
         mediaType: String,

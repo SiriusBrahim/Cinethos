@@ -3,6 +3,8 @@ package app.cinethos.mobile.ui.store
 import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.data.repository.CinethosLocalRepository
+import app.cinethos.mobile.ui.model.MediaUi
+import app.cinethos.mobile.ui.model.toLibraryPayload
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -21,6 +23,12 @@ interface LocalStore {
     suspend fun setSpecialStatus(item: SavedItemEntity, status: String?)
     suspend fun setRating(item: SavedItemEntity, rating: Double?)
     suspend fun getSpecialStatuses(profileId: String): Map<String, String>
+
+    /** Arama/keşif sonucunu doğrudan seçilen listeye yazar (gerçek DB işlemi). */
+    suspend fun saveRemote(item: MediaUi, profileId: String, status: String): SavedItemEntity
+
+    /** Kaydı kütüphaneden çıkarır. */
+    suspend fun removeItem(item: SavedItemEntity): Boolean
 }
 
 class RepositoryLocalStore(
@@ -52,4 +60,17 @@ class RepositoryLocalStore(
 
     override suspend fun getSpecialStatuses(profileId: String): Map<String, String> =
         repository.getSpecialStatuses(profileId)
+
+    override suspend fun saveRemote(item: MediaUi, profileId: String, status: String): SavedItemEntity =
+        repository.saveItem(
+            profileId = profileId,
+            mediaType = item.mediaType,
+            mediaId = item.mediaId,
+            title = item.title,
+            status = status,
+            payloadJson = item.toLibraryPayload()
+        )
+
+    override suspend fun removeItem(item: SavedItemEntity): Boolean =
+        repository.removeItem(item.profileId, item.mediaType, item.mediaId)
 }

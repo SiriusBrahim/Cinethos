@@ -53,7 +53,9 @@ data class CandidateSignals(
     val popularity: Double? = null,
     val releaseDate: String? = null,
     val collectionId: Long? = null,
-    val poolSources: Int = 1
+    val poolSources: Int = 1,
+    /** Kartın posterini çizebilmek için taşınan TMDB yolu/URL'i. */
+    val posterUrl: String? = null
 ) {
     val mediaKey: String get() = "$mediaType:$id"
 }

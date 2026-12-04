@@ -196,11 +196,12 @@ class ScreenUiTest {
         }
 
         compose.onNodeWithTag("library_grid").assertIsDisplayed()
-        compose.onNodeWithText(LibraryFilter.COMPLETED.label).performClick()
+        // Kart üzerindeki durum etiketi de aynı metni taşır; filtre çipini hedefle.
+        compose.onAllNodesWithText(LibraryFilter.COMPLETED.label)[0].performClick()
         compose.waitForIdle()
         compose.onNodeWithText("1 kayıt").assertIsDisplayed()
 
-        compose.onNodeWithText(LibraryFilter.HIDDEN.label).performClick()
+        compose.onAllNodesWithText(LibraryFilter.HIDDEN.label)[0].performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("library_filtered_empty").assertIsDisplayed()
     }

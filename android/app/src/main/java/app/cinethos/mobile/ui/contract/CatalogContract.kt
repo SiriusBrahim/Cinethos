@@ -51,6 +51,36 @@ sealed interface SearchLoadState {
     data class Error(val message: String) : SearchLoadState
 }
 
+/** Kişiselleştirilmiş öneri satırı: yapım, uyum yüzdesi ve gerekçe. */
+data class RecommendationItem(
+    val media: MediaUi,
+    val score: Double,
+    val reasons: List<String>
+) {
+    val matchPercent: Int get() = (score * 100).toInt().coerceIn(0, 100)
+    val reasonText: String get() = reasons.joinToString(" · ")
+}
+
+/**
+ * "Sana Özel" yükleme durumu.
+ *
+ * `Unavailable`, bağlı bir öneri kaynağı olmadığını dürüstçe söyler; uydurma
+ * sonuç üretilmez. `Content.exhausted` havuzun tükendiğini bildirir, böylece
+ * "yenile" sonsuz boş çağrı yapmaz.
+ */
+sealed interface RecommendationLoadState {
+    data object Idle : RecommendationLoadState
+    data object NotConfigured : RecommendationLoadState
+    data object Unavailable : RecommendationLoadState
+    data object Loading : RecommendationLoadState
+    data class Content(
+        val items: List<RecommendationItem>,
+        val exhausted: Boolean = false
+    ) : RecommendationLoadState
+    data class Empty(val message: String = "Bu filtreyle öneri üretilemedi.") : RecommendationLoadState
+    data class Error(val message: String) : RecommendationLoadState
+}
+
 /**
  * Implemented by Agent A's TMDB source. Methods must be suspend-safe,
  * cancellation-aware and must never throw for expected network/configuration
@@ -73,6 +103,20 @@ interface CatalogGateway {
     ): Result<MediaUi> = Result.failure(
         UnsupportedOperationException("Uzak katalogdan kaydetme henüz bağlı değil.")
     )
+
+    /**
+     * Kişiselleştirilmiş öneriler. `seen`, önceki turlarda gösterilen
+     * anahtarlardır; tekrar getirilmezler.
+     */
+    suspend fun forYou(
+        profileId: String?,
+        type: CatalogMediaType?,
+        seen: Set<String> = emptySet(),
+        limit: Int = 20
+    ): RecommendationLoadState = RecommendationLoadState.Unavailable
+
+    /** Detay ekranındaki "Benzer yapımlar" satırı. */
+    suspend fun related(item: MediaUi, limit: Int = 10): List<MediaUi> = emptyList()
 }
 
 object UnconfiguredCatalogGateway : CatalogGateway {
