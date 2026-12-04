@@ -1,0 +1,914 @@
+# Cinethos HTML → Android Native Tam Aktarım Yol Haritası
+
+**Belge türü:** Uygulama ve dosya eşleme ana planı  
+**Hazırlanma tarihi:** 2026-12-04  
+**Kaynak depo:** `SiriusBrahim/Cinethos`  
+**HTML referansı:** `master` — `051a746068169f27ffad69e705b6c6e2ab81c59e`  
+**Android hedefi:** `ANDROID_NATIVE` — `3cefb3d34ffc0a84e62bd571aec60f3fc2d2e288`  
+**Kapsam:** HTML sürümündeki kullanıcıya dönük tüm modüllerin, iş kurallarının, veri sözleşmelerinin, tasarım sisteminin ve destekleyici işlevlerin Android Native sürümüne aktarılması.
+
+> Bu belge bir uygulama yol haritasıdır; kod değişikliği veya tamamlanma beyanı değildir. Durumlar kaynak kod envanteri ve mevcut parity raporuna göre başlangıç değerlendirmesidir. Her iş, Android'de gerçek veri akışı ve testle doğrulanmadan tamamlandı sayılmaz.
+
+---
+
+## 0. Değişmez çalışma kuralları
+
+1. Yalnızca `ANDROID_NATIVE` dalında çalış. `master` dalına commit, cherry-pick, reset veya force-push yapma.
+2. PR #71 açık/taslak kalmalı; kullanıcı ayrıca istemedikçe merge/close etme.
+3. Başlamadan önce uzak `ANDROID_NATIVE` HEAD'ini ve çalışma ağacını doğrula. Yerel/uzak dal farkını raporla; sessizce eski commit üzerine yazma.
+4. HTML sürümü davranış, veri sözleşmesi ve tasarım referansıdır. HTML/React dosyaları Android APK'ya kopyalanmayacak; işlevleri Kotlin/Compose ile yeniden uygulanacak.
+5. Android'in mevcut Kotlin + Compose + Room + Repository + UseCase mimarisini koru. WebView/Capacitor üzerinden HTML ekranı çalıştırarak aktarım yapılmış sayılmaz.
+6. Önce mevcut Android dosyasını genişlet; yeni dosya yalnızca sorumluluğu ayrışıyorsa aç. Her kaynak dosya için aşağıdaki eşleme tablosunu takip et.
+7. HTML kaynak dosyaları kanonik referans olarak korunur. Android karşılıkları tek doğruluk kaynağı olacak şekilde tasarlanır; aynı iş kuralı UI içinde kopyalanmaz.
+8. Mevcut JSON v1–v4 uyumluluğunu, Room verisini, profil kimliklerini, aktif profil davranışını ve tombstone/merge semantiğini bozma. Destructive migration kullanma.
+9. API anahtarı, token, imzalama anahtarı veya kişisel veri kaynak koda/loglara yazılmaz. TMDB anahtarının APK içindeki BuildConfig alanından çıkarılabileceğini kabul et; genel dağıtım öncesi backend proxy zorunludur.
+10. Canlı servis testlerini birim testlerinden ayrı raporla. Atlanan testleri geçen test gibi sayma.
+11. Her faz için: dosya listesi, değişiklik özeti, test komutları, geçen/başarısız/atlanan sayıları, cihaz testi, açık risk ve commit SHA raporla.
+12. Bir HTML özelliği Android'de karşılığı yoksa `EKSİK`; kısmi davranış varsa `YARIM`; mevcut kod var ama veri/etkileşim/test eksikse `EKSİK YAPILMIŞ`; tüm kullanıcı akışı ve testler geçerse `TAMAMLANDI` olarak işaretle.
+
+## 1. Durum sözlüğü ve mevcut genel fotoğraf
+
+- **TAMAMLANDI:** Aynı iş kuralı ve kullanıcı akışı Android'de mevcut; kalıcı veri işlemi, hata/boş/yükleme durumları ve testler doğrulanmış.
+- **YARIM:** Ana ekran/temel davranış mevcut fakat HTML'deki bazı alt özellikler, veriler veya etkileşimler eksik.
+- **EKSİK YAPILMIŞ:** Kodun bir bölümü var ancak bağlı değil, yanlış veriyle besleniyor, yalnızca statik/placeholder veya test edilmemiş.
+- **EKSİK:** Android'de işlevsel karşılık yok.
+- **DOĞRUDAN TAŞINMAZ:** Web tarayıcısı, DOM, CSS, IndexedDB, Express/Node veya PWA'ya özgü altyapı; Android'de aynı işlev yerel karşılıkla sağlanır.
+
+| Modül | Başlangıç durumu | Neden / kalan kapsam |
+|---|---|---|
+| Uygulama kabuğu ve gezinme | YARIM | 4 üst seviye sekme var; HTML modül envanterinin tümü ve daha fazla modülü yok |
+| Ana sayfa | YARIM | Hero, sayaç ve raflar var; dashboard, son etkinlik, bölüm ilerlemesi ve kişisel özet eksik |
+| Keşfet | YARIM | Genel katalog ve Sana Özel bağlandı; aday havuzu/veri zenginliği ve HTML alt akışları eşit değil |
+| Kütüphane | YARIM | Temel durum işlemleri var; kart bilgi yoğunluğu, filtre/işlem eşitliği ve sezon ilerlemesi eksik |
+| Arama | YARIM | Yerel/TMDB arama ve eşleştirme var; tüm filtre, sonuç birleştirme, kişi arama ve cihaz doğrulaması incelenecek |
+| İçerik detay | YARIM | Temel detay, durum, puan, oyuncu ve benzer yapım var; ekip, fragman, platform, sezon/bölüm ve koleksiyon eksik |
+| Profil / Sinema Kimliği | YARIM | Temel istatistik paneli var; HTML'deki profil kimliği, kanıt, karşılaştırma, gelişim ve yolculuk eksik |
+| Zevk Haritası | EKSİK | Profil sinyali, halkalı harita ve kanıt/yaşam döngüsü ekranının karşılığı değil |
+| İlişki Keşfi | EKSİK | Grafik, ilişki listesi, detay/kanıt ve semantik bağlar yok |
+| Oyuncu önerileri | EKSİK | HTML'de ayrı akış/servis var; Android UI ve tam aday kredileri yok |
+| Seriler ve Evrenler | EKSİK | Evren merkezi, izleme sırası, eksikler ve seri önerileri yok |
+| İşlem Merkezi | EKSİK | Görev kuyruğu, durum, retry/cancel ve içerik zekâsı paneli yok |
+| Sezon takvimi | EKSİK | Takvim ve yayın tarihi akışının Android ekranı yok |
+| Wrapped | EKSİK | Dönemsel özet/kart deneyimi yok |
+| Yedekleme | YARIM | JSON dışa/içe, önizleme/MERGE/REPLACE_ALL var; HTML'deki ek dışa aktarımlar/arşiv akışları incelenip eşlenecek |
+| Bulut/GitHub senkronizasyonu | EKSİK | Native adaptör ve UI yok; yerel kullanım buluta bağımlı yapılmayacak |
+| TVDB / stok yönetimi | EKSİK | TVDB ve katalog stok yönetimi Android'e taşınmamış |
+| Ayarlar | YARIM | Tema/profil/katalog/yedekleme var; HTML tercihleri, hatırlatıcılar, kaynaklar ve senkron ayarları eksik |
+| PWA / tarayıcı kurulum / klavye kısayolu | DOĞRUDAN TAŞINMAZ | Android install, sistem klavyesi ve native erişilebilirlik davranışları kullanılır |
+
+---
+
+## 2. Hedef Android paket ve dosya düzeni
+
+Mevcut paket kökü:
+
+`android/app/src/main/java/app/cinethos/mobile/`
+
+Yeni geliştirmelerde aşağıdaki düzeni esas al. Var olan dosyaları ikinci kez yaratma; ilgili mevcut dosyayı genişlet. Birden fazla sorumluluk taşıyan mevcut ekranları gerektiğinde küçük alt bileşenlere böl.
+
+```text
+app/cinethos/mobile/
+├── core/
+│   ├── network/                 # TMDB/TVDB/Supabase HTTP, DTO, mapper
+│   ├── time/                    # tarih/saat ve zaman dilimi yardımcıları
+│   ├── design/                  # Compose tokenları ve ortak görsel primitive'ler
+│   └── navigation/              # route, deep link ve navigation policy
+├── data/
+│   ├── local/
+│   │   ├── dao/ entity/         # Room tabloları ve sorgular
+│   │   ├── migration/           # sürümlü, testli Room migration
+│   │   └── backup/              # JSON codec, import/export, rollback
+│   ├── remote/
+│   │   ├── tmdb/                # TMDB kaynakları
+│   │   ├── tvdb/                # TVDB adaptörü
+│   │   └── cloud/               # isteğe bağlı Supabase/GitHub adaptörleri
+│   └── repository/              # local-first repository implementasyonları
+├── domain/
+│   ├── model/                   # UI'dan bağımsız kanonik modeller
+│   ├── repository/               # repository sözleşmeleri
+│   ├── library/                 # durum, kimlik, duplicate, effective state
+│   ├── profile/                 # profil istatistikleri, kimlik ve journey
+│   ├── taste/                   # taste feature, metric, evidence, evolution
+│   ├── recommendation/          # aday havuzu, skor, seçim, açıklama
+│   ├── relationship/            # graph, edge, semantics, evidence
+│   ├── series/                  # universe, franchise, watch order
+│   ├── operations/              # background task, queue, retry
+│   └── usecase/                 # ekranlardan çağrılan kullanım senaryoları
+└── ui/
+    ├── theme/                   # mevcut Theme.kt
+    ├── components/              # PosterCard, MediaGrid, charts, sheets
+    ├── model/                   # mevcut MediaUi/LibraryState ve UI state
+    ├── navigation/              # AppDestination ve Back policy
+    ├── screens/
+    │   ├── home/
+    │   ├── discover/
+    │   ├── library/
+    │   ├── search/
+    │   ├── detail/
+    │   ├── profile/
+    │   ├── taste/
+    │   ├── relationships/
+    │   ├── series/
+    │   ├── operations/
+    │   ├── calendar/
+    │   ├── backup/
+    │   └── settings/
+    └── state/                   # ViewModel/state holder
+```
+
+Bu ağaç hedef sorumluluk ayrımıdır; tüm klasörleri peşinen boş oluşturma. Her fazda gerçekten kullanılan dosyaları ekle. Mevcut `ui/screens/HomeScreen.kt` gibi dosyalar taşınacaksa aynı commit içinde import ve testler güncellenmeli; sırf isim standardı için geniş çaplı taşıma yapılmamalı.
+
+## 3. HTML kaynaklarının dosya bazında aktarım envanteri
+
+Aşağıdaki eşleme, HTML kaynak dosyalarının Android'de hangi dosya/sorumluluğa dönüşeceğini tanımlar. HTML dosyası APK içine kopyalanmayacak. Birden fazla HTML dosyası aynı Android domain/use-case dosyasına bağlanabilir; her dosyanın davranışı test kapsamına alınır.
+
+### 3.1 Uygulama kabuğu, modül kayıtları ve gezinme
+
+| HTML kaynak dosyası | Android hedef dosya(lar) | Durum | Aktarım / kabul ölçütü |
+|---|---|---|---|
+| `src/App.tsx` | `ui/CinethosApp.kt`, `ui/navigation/AppDestination.kt` | YARIM | Root shell, modül seçimi, dialog/sheet ve profil bağlamı; tüm modüller native route ile açılır |
+| `src/main.tsx` | `MainActivity.kt`, `CinethosApplication.kt` | DOĞRUDAN TAŞINMAZ | React bootstrap yerine native lifecycle; açılış, tema ve DI başlangıcı |
+| `src/app/module-ids.ts` | `ui/navigation/AppDestination.kt` | YARIM | HTML modül ID'leri için eşleme ve route testleri |
+| `src/app/module-registry.ts` | `ui/navigation/AppDestination.kt`, `ui/CinethosApp.kt` | YARIM | 7 ana modül ve alt modüller navigasyona dahil |
+| `src/app/runtime-module-registry.ts`, `src/shared/runtime/runtime-module-registry.ts` | `ui/navigation/AppDestination.kt`, `domain/usecase/ModuleAvailabilityUseCase.kt` | EKSİK | Özellik kullanılabilirliği, erişim ve modül kayıtları tek merkezden yönetilir |
+| `src/app/navigation.ts`, `src/app/useHashNavigation.ts` | `ui/navigation/AppDestination.kt`, `ui/CinethosApp.kt` | YARIM | Back stack, seçili sekme, deep link ve state restore |
+| `src/presentation/layouts/MobileLayout.tsx` | `ui/CinethosApp.kt`, `ui/components/AppScaffold.kt` | YARIM | Alt bar/rail, adaptive layout, inset ve mobil modül geçişi |
+| `src/app/shell-context.tsx`, `src/app/shell-events.ts`, `src/shared/runtime/shell-events.ts` | `ui/state/AppShellState.kt`, `ui/CinethosApp.kt` | EKSİK YAPILMIŞ | Seçili profil, modül, dialog ve shell event akışı |
+| `src/app/app-event-bus.ts`, `src/shared/runtime/app-event-bus.ts` | `domain/events/AppEvent.kt`, `domain/events/AppEventBus.kt` | EKSİK YAPILMIŞ | EventBus yalnızca gerçekten çapraz modül olayları için; Flow/SharedFlow, lifecycle testleri |
+| `src/app/ProfileContext.ts`, `src/shared/runtime/ProfileContext.ts` | `ui/state/ActiveProfileState.kt`, `data/local/dao/CinethosDao.kt` | YARIM | Aktif profil değişimi tüm ekran ve sorgulara aynı anda yansır |
+| `src/app/useToasts.ts`, `src/components/Toast.tsx` | `ui/components/AppSnackbarHost.kt` | YARIM | Başarı/hata/uyarı mesajları, süre ve erişilebilirlik |
+| `src/components/ErrorBoundary.tsx` | `ui/components/ScreenErrorBoundary.kt` | EKSİK YAPILMIŞ | Compose ekran hatası yalıtımı; kullanıcıya ham exception gösterilmez |
+| `src/components/OfflineIndicator.tsx` | `ui/components/ConnectivityBanner.kt` | EKSİK | Ağ durumu ve çevrimdışı yerel kullanım |
+| `src/components/ConflictBanner.tsx` | `ui/components/SyncConflictBanner.kt` | EKSİK | Bulut etkinse çatışma durumu, çözüm ve detay |
+| `src/components/CommandPalette.tsx` | `ui/screens/search/GlobalSearchScreen.kt` | EKSİK | Native global arama/komut girişi; klavye ve TalkBack desteği |
+| `src/components/PWAInstallButton.tsx` | Android karşılığı yok | DOĞRUDAN TAŞINMAZ | Android APK zaten native kurulur; ayarlarda sürüm/uygulama bilgisi yeterli |
+| `src/components/Header.tsx`, `src/components/Hero.tsx` | `ui/components/AppTopBar.kt`, `ui/components/HeroSection.kt` | YARIM | HTML marka/başlık/hero hiyerarşisi ve aksiyonları |
+
+### 3.2 Ana sayfa, keşfet, kütüphane, arama ve kartlar
+
+| HTML kaynak dosyası | Android hedef dosya(lar) | Durum | Aktarım / kabul ölçütü |
+|---|---|---|---|
+| `src/modules/home/HomeSection.tsx` | `ui/screens/HomeScreen.kt`, `ui/screens/home/HomeViewModel.kt` | YARIM | HTML dashboard bölümleri, tüm sayaçlar ve kişisel özet |
+| `src/modules/home/dashboard.ts` | `domain/profile/HomeDashboard.kt`, `domain/usecase/GetHomeDashboardUseCase.kt` | YARIM | İstatistik ve raf sıraları saf domain fonksiyonuyla üretilir |
+| `src/modules/discover/DiscoverSection.tsx`, `src/modules/discover/state.ts` | `ui/screens/DiscoverScreen.kt`, `ui/screens/discover/DiscoverViewModel.kt` | YARIM | Genel keşif + Sana Özel + filtreler + tüm loading/error/empty state |
+| `src/modules/list/ListSection.tsx` | `ui/screens/LibraryScreen.kt`, `ui/screens/library/LibraryViewModel.kt` | YARIM | Durum sekmeleri, tür filtreleri, sıralama, çoklu işlem |
+| `src/modules/library/client-service.ts`, `src/modules/library/service.ts`, `src/modules/library/ports.ts`, `src/modules/library/operations.ts` | `domain/library/LibraryRepository.kt`, `data/repository/CinethosLocalRepository.kt`, `domain/library/LibraryActions.kt` | YARIM | Effective state, duplicate, status, hidden/disliked, tombstone ve event kuralları birebir |
+| `src/components/MediaCard.tsx`, `src/components/MediaGrid.tsx` | `ui/components/PosterCard.kt`, `ui/components/MediaGrid.kt` | YARIM | Kart bilgi yoğunluğu, zevk halkası, süre/ilerleme, durum ve tüm aksiyonlar |
+| `src/components/Controls.tsx`, `src/components/MoodPillsBar.tsx`, `src/components/MoodSelectorBar.tsx` | `ui/components/FilterControls.kt`, `ui/components/MoodSelector.kt` | EKSİK YAPILMIŞ | Tür, ruh hali, platform, yıl, sıralama ve filtre temizleme |
+| `src/components/QuickSaveModal.tsx`, `src/components/AddCustomModal.tsx` | `ui/components/LibraryActions.kt`, `ui/screens/library/AddCustomMediaDialog.kt` | YARIM | Hızlı kayıt, özel içerik ve liste durumu seçimi |
+| `src/components/PaginatedMediaModal.tsx` | `ui/components/PaginatedMediaSheet.kt` | EKSİK | Sayfalı katalog/kişi içerik listeleri |
+| `src/components/DetailModal.tsx` | `ui/screens/DetailScreen.kt`, `ui/screens/detail/DetailViewModel.kt` | YARIM | Detay bölümlerinin tümü ve kayıt/puan/sezon işlemleri |
+| `src/components/PersonDrawer.tsx` | `ui/screens/detail/PersonDetailScreen.kt` | EKSİK | Oyuncu/yönetmen biyografi ve filmografi ekranı |
+| `src/components/SeasonCalendarSection.tsx` | `ui/screens/calendar/SeasonCalendarScreen.kt` | EKSİK | Takvim, sezon prömiyeri, yaklaşan yayın ve filtre |
+| `src/components/Stats.tsx` | `ui/screens/profile/ProfileOverview.kt`, `ui/components/MetricCard.kt` | YARIM | HTML istatistik kartları ve aynı hesaplama tanımları |
+| `src/components/ui-states.tsx` | `ui/components/ScreenStates.kt` | YARIM | Loading, empty, offline, error, not-configured, retry durumları |
+| `src/design-system/cards/DiscoveryCard.tsx` | `ui/components/DiscoveryCard.kt` | EKSİK | Keşif kartı düzeni ve CTA |
+| `src/design-system/cards/HeroCard.tsx` | `ui/components/HeroCard.kt` | YARIM | Hero kart ve responsive içerik |
+| `src/design-system/cards/MetricCard.tsx` | `ui/components/MetricCard.kt` | YARIM | Metrik kartı ve trend |
+| `src/design-system/cards/ProgressCard.tsx` | `ui/components/ProgressCard.kt` | EKSİK | Dizi/seri ilerleme kartı |
+| `src/design-system/cards/StackDeck.tsx` | `ui/components/StackDeck.kt` | EKSİK | Stack/deck içerik sunumu |
+| `src/components/ui/GlassCard.tsx`, `src/components/ui/primitives.tsx` | `ui/components/SurfaceCard.kt`, `ui/components/DesignPrimitives.kt` | YARIM | Ortak yüzey, chip, button, divider ve modal primitive'leri |
+| `src/components/Toast.tsx` | `ui/components/AppSnackbarHost.kt` | YARIM | Toast/snackbar davranış eşitliği |
+
+### 3.3 İçerik detayları, sezon/bölüm, oyuncu ve seri
+
+| HTML kaynak dosyası | Android hedef dosya(lar) | Durum | Aktarım / kabul ölçütü |
+|---|---|---|---|
+| `src/core/season-progress.ts`, `src/core/tv-progress.ts` | `domain/series/SeasonProgress.kt`, `domain/series/EpisodeProgress.kt` | EKSİK | Sezon/bölüm izleme durumu, toplam süre, devam et ve geri al |
+| `src/components/DetailModal.tsx` içindeki sezon bölümleri | `ui/screens/detail/SeasonEpisodeSection.kt` | EKSİK | Sezon seçimi, bölüm listesi, tek bölüm ilerletme |
+| `src/core/item-dates.ts`, `src/utils/release-window.ts` | `domain/model/ReleaseWindow.kt`, `domain/usecase/GetReleaseStatusUseCase.kt` | EKSİK | Yayında/yakında/tarihi geçmiş durumları ve saat dilimi |
+| `src/core/cinema-kunye.ts`, `src/app/catalog-titles.ts` | `domain/model/CinemaKunye.kt`, `data/local/dao/CinethosDao.kt` | YARIM | Sinema künyesi verisinin kayıpsız korunması ve detayda gösterilmesi |
+| `src/core/person-insights.ts` | `domain/profile/PersonInsights.kt` | EKSİK YAPILMIŞ | Oyuncu/yönetmen sinyali, güven ve filmografi |
+| `src/components/SeriesRecommendationsSection.tsx` | `ui/screens/series/SeriesRecommendationsSection.kt` | EKSİK | Seri içi ve franchise önerileri |
+| `src/core/series-types.ts`, `src/core/series-tv-seeds.ts` | `domain/series/SeriesModels.kt`, `data/repository/SeriesCatalogRepository.kt` | EKSİK | Evren/seri tipleri, seed ve doğrulanmış eşleme |
+| `src/app/series-universe.ts` | `domain/series/UniverseAssembler.kt` | EKSİK | Evren oluşturma, parça eşleme, eksik içerik ve sıra |
+| `src/modules/series/SeriesSection.tsx` | `ui/screens/series/SeriesScreen.kt` | EKSİK | Seriler ve Evrenler modülü |
+| `src/components/UniversesHub.tsx`, `src/components/UniversesView.tsx` | `ui/screens/series/UniversesScreen.kt`, `ui/screens/series/UniverseDetailScreen.kt` | EKSİK | Evren hub, detay, izleme sırası ve tamamlanma |
+| `src/components/WrappedCard.tsx`, `src/core/wrapped-summary.ts` | `domain/profile/WrappedSummary.kt`, `ui/screens/profile/WrappedScreen.kt` | EKSİK | Dönemsel özet, paylaşılabilir native kart ve hesaplama |
+| `src/core/duplicate-detector.ts` | `domain/library/DuplicateDetector.kt` | YARIM | Başlık/kimlik/tür üzerinden güvenli duplicate tespiti ve merge önizlemesi |
+| `src/components/DuplicateMergePanel.tsx` | `ui/screens/library/DuplicateMergeScreen.kt` | EKSİK | Alan bazlı birleştirme, kullanıcı onayı ve rollback |
+
+### 3.4 Öneri motoru ve katalog aday havuzu
+
+| HTML kaynak dosyası | Android hedef dosya(lar) | Durum | Aktarım / kabul ölçütü |
+|---|---|---|---|
+| `src/modules/recommendations/RecommendationEngine.ts` | `domain/recommendation/RecommendationEngineV3.kt` | YARIM | Aynı feature set, normalizasyon, ağırlıklar ve dışlama |
+| `src/modules/recommendations/RecommendationService.ts`, `index.ts` | `domain/usecase/LocalRecommendationUseCase.kt`, `domain/recommendation/RecommendationService.kt` | YARIM | UI yalnızca use case çağırır; servis katmanı tek |
+| `src/modules/recommendations/pipeline.ts` | `domain/recommendation/RecommendationPipeline.kt` | EKSİK YAPILMIŞ | Candidate → enrich → score → exclude → diversify → explain pipeline |
+| `src/modules/recommendations/CandidatePoolManager.ts` | `domain/recommendation/CandidatePoolManager.kt`, `data/local/dao/CatalogCacheDao.kt` | YARIM | Sayfalı, kalıcı, tekrar etmeyen, tür bazlı aday havuzu |
+| `src/modules/recommendations/RankingManager.ts` | `domain/recommendation/RankingManager.kt` | YARIM | Sıralama, tie-break ve deterministik sonuç |
+| `src/modules/recommendations/EvaluationManager.ts` | `domain/recommendation/RecommendationEvaluator.kt` | EKSİK | Kalite, coverage, novelty ve kullanıcı tepkisi ölçümü |
+| `src/modules/recommendations/ExplanationManager.ts` | `domain/recommendation/RecommendationExplainer.kt` | YARIM | Her öneri için gerçek sinyal/kanıt açıklaması |
+| `src/modules/recommendations/taste-signal.ts` | `domain/recommendation/TasteSignals.kt` | YARIM | Aynı sinyal tanımları ve normalize değerler |
+| `src/core/scoring.ts`, `src/core/genre-matching.ts`, `src/core/mood-affinity.ts`, `src/core/loved-similarity.ts`, `src/core/semantic-ranking.ts` | `domain/recommendation/RecommendationScoring.kt`, `domain/taste/TasteSimilarity.kt` | YARIM | Her HTML skor bileşeninin eşlenmesi; nötr placeholder kalmamalı |
+| `src/core/actor-recommendations.ts`, `src/services/actor-recommendations-engine.ts` | `domain/recommendation/ActorRecommendationEngine.kt`, `ui/screens/discover/ActorRecommendationsScreen.kt` | EKSİK | Favori oyuncu bazlı ayrı akış ve filmografi kredileri |
+| `src/core/recommendation-comparison.ts` | `domain/recommendation/RecommendationParityComparator.kt` | EKSİK | Aynı fixture'da web/native skor ve sıralama farkı raporu |
+| `src/core/saved-index.ts`, `src/core/item-effective-state.ts` | `domain/library/LibraryIndex.kt`, `domain/library/EffectiveLibraryState.kt` | YARIM | Film/dizi kimliği, profil, durum ve gizleme eşitliği |
+| `src/core/keys.ts`, `src/core/limits.ts`, `src/core/rating-math.ts` | `domain/model/MediaKeys.kt`, `domain/model/DomainLimits.kt`, `domain/profile/RatingMath.kt` | YARIM | Aynı key/limit/puan hesapları ve contract testleri |
+| `src/app/catalog-loader.ts`, `src/app/displayed-items.ts`, `src/app/list-counts.ts`, `src/app/stock-stats.ts` | `data/repository/TmdbCatalogRepository.kt`, `domain/usecase/GetDisplayedItemsUseCase.kt`, `domain/profile/LibraryCounts.kt` | YARIM | Katalog sayfalama, raf görünümü, liste sayaçları |
+| `src/services/discovery-storage.ts`, `src/services/stock-batch-fetcher.ts`, `src/services/stock-engine.ts`, `src/services/stock-filter.ts`, `src/services/stock-health-service.ts` | `data/local/dao/CatalogCacheDao.kt`, `data/repository/CatalogStockRepository.kt`, `domain/usecase/RefreshCatalogStockUseCase.kt` | EKSİK | Stok doldurma, kalan eşik, tekrar/çakışma kontrolü, sağlık raporu |
+| `src/services/stock-poster-utils.ts`, `src/services/poster-cache-manager.ts` | `data/cache/PosterCache.kt`, `ui/components/PosterImage.kt` | YARIM | Disk/bellek cache, hata placeholder ve LRU sınırı |
+| `src/services/idle-enrichment-service.ts`, `src/modules/content/content-feature-extractor.ts` | `domain/recommendation/CandidateEnricher.kt`, `data/repository/MediaMetadataRepository.kt` | EKSİK | Aday başına oyuncu, yönetmen, tür, keyword, franchise, runtime zenginleştirme |
+| `src/core/sources/*`, `src/types/tmdb.ts` | `core/network/TmdbApi.kt`, `core/network/TmdbDtos.kt`, `core/network/TmdbMapper.kt` | YARIM | Kaynak kimliği ve TMDB model eşitliği; eksik DTO alanları eklenir |
+
+**Öneri motoru zorunlu veri alanları:** TMDB ID + media type, genres, keywords, cast/crew (en az başrol ve yönetmen), collection/franchise, release date, runtime, original language, popularity/vote, providers (kaynak izin veriyorsa), overview/semantic features. Aday havuzunda bu alanlar yoksa ilgili skor bileşeni çalışıyor diye raporlanamaz. Özellikle `lovedSim` nötr sabit kalmamalı.
+
+### 3.5 Profil, Sinema Kimliği ve Zevk Haritası
+
+| HTML kaynak dosyası | Android hedef dosya(lar) | Durum | Aktarım / kabul ölçütü |
+|---|---|---|---|
+| `src/components/ProfileModal.tsx`, `src/components/ProfileStatsTab.tsx` | `ui/screens/ProfileScreen.kt`, `ui/screens/profile/ProfileStatsScreen.kt` | YARIM | HTML profil sekmeleri, tam istatistik, yolculuk ve profil yönetimi |
+| `src/components/profile/ProfileIdentityCard.tsx`, `src/components/IdentityView.tsx` | `ui/screens/profile/CinemaIdentityScreen.kt` | YARIM | Sinema kimliği görseli, kimlik etiketleri ve kanıt |
+| `src/components/taste/TasteProfileDashboard.tsx` | `ui/screens/taste/TasteDashboardScreen.kt` | YARIM | Kategori, metrik, güven, tercih ve profil özeti |
+| `src/components/taste/TasteCategoryDetail.tsx`, `TasteMetricDetail.tsx` | `ui/screens/taste/TasteCategoryScreen.kt`, `TasteMetricDetailScreen.kt` | EKSİK | Kategori ve metrik detayları |
+| `src/components/taste/TasteEvidenceList.tsx`, `src/components/EvidenceModal.tsx` | `ui/screens/taste/TasteEvidenceScreen.kt`, `ui/components/EvidenceBottomSheet.kt` | EKSİK | Her metriğin hangi içerik/eylemle oluştuğu |
+| `src/components/taste/TasteComparePanel.tsx` | `ui/screens/taste/TasteCompareScreen.kt` | EKSİK | Profil/zevk karşılaştırması |
+| `src/components/taste/TasteEvolutionPanel.tsx` | `ui/screens/taste/TasteEvolutionScreen.kt` | EKSİK | Zaman içindeki zevk değişimi |
+| `src/components/taste/TastePreferenceEditor.tsx` | `ui/screens/taste/TastePreferenceEditor.kt` | EKSİK | Manuel tercih ağırlığı düzenleme ve sıfırlama |
+| `src/components/taste/TasteProfileMinimal.tsx` | `ui/components/TasteSummaryCard.kt` | YARIM | Kompakt profil sinyali; dashboard ile aynı hesap |
+| `src/core/taste/*.ts` | `domain/taste/*.kt` | YARIM | Feature extraction, normalization, taxonomy, metric, confidence, evidence, aggregation, explain, temporal analysis ve migration |
+| `src/hooks/useTasteProfile.ts`, `src/services/taste-signal-service.ts` | `domain/usecase/BuildTasteProfileUseCase.kt`, `data/repository/TasteProfileRepository.kt` | YARIM | Tek profil üretim hattı, cache freshness ve invalidation |
+| `src/core/ring-lifecycle.ts` | `domain/taste/TasteRingLifecycle.kt` | EKSİK | Ring0/1/2 yaşam döngüsü, arşiv ve yenileme |
+| `src/components/TasteMapView.tsx`, `src/modules/taste-map/TasteMapSection.tsx` | `ui/screens/taste/TasteMapScreen.kt` | EKSİK | Halkalar, poster duvarı, filtre, sıralama, kimlik görünümü ve kalıcı durum |
+| `src/core/derived-profile-cache.ts`, `src/core/taste/taste-index-builder.ts` | `data/local/dao/TasteProfileDao.kt`, `domain/taste/TasteIndexBuilder.kt` | EKSİK YAPILMIŞ | Türetilmiş cache ve geçerlilik; kaynak veriyle karıştırılmaz |
+| `src/core/taste/evidence-ledger.ts`, `taste-event-projector.ts`, `taste-archaeology.ts` | `domain/taste/TasteEvidenceLedger.kt`, `TasteEventProjector.kt`, `TasteArchaeology.kt` | EKSİK | Olaydan kanıta ve tarihsel sinyale izlenebilir zincir |
+| `src/core/taste/temporal-analyzer.ts`, `behavioral-patterns.ts` | `domain/taste/TemporalTasteAnalyzer.kt` | EKSİK | Zaman penceresi ve davranış paterni |
+| `src/core/taste/tmdb-mappings.ts`, `feature-extractor.ts`, `feature-normalizer.ts` | `domain/taste/TmdbTasteMapper.kt`, `TasteFeatureExtractor.kt`, `TasteFeatureNormalizer.kt` | EKSİK YAPILMIŞ | Aynı feature sözlüğü ve normalize ölçek |
+| `src/core/taste/preference-calculator.ts`, `profile-aggregator.ts`, `profile-explainer.ts`, `confidence-calculator.ts` | `domain/taste/TastePreferenceCalculator.kt`, `TasteProfileAggregator.kt`, `TasteProfileExplainer.kt`, `TasteConfidenceCalculator.kt` | EKSİK | Ağırlık, güven ve açıklama eşitliği |
+| `src/core/taste/behavior-signals.ts`, `genre-metric.ts`, `taxonomy.ts`, `constants.ts`, `metric-labels.ts` | `domain/taste/TasteBehaviorSignals.kt`, `TasteGenreMetric.kt`, `TasteTaxonomy.kt`, `TasteConstants.kt`, `TasteMetricLabels.kt` | EKSİK YAPILMIŞ | Etiket/ID/taxonomy tek sözleşme |
+| `src/workers/taste-profile-worker.ts` | `domain/usecase/BuildTasteProfileUseCase.kt` + `WorkManager` (gerekiyorsa) | DOĞRUDAN TAŞINMAZ | Web Worker yerine coroutine/Dispatchers.Default; büyük işler gerekiyorsa WorkManager |
+
+### 3.6 İlişki Keşfi ve ilişki grafiği
+
+| HTML kaynak dosyası | Android hedef dosya(lar) | Durum | Aktarım / kabul ölçütü |
+|---|---|---|---|
+| `src/components/RelationshipExplorer.tsx`, `src/modules/relationships/RelationshipsSection.tsx` | `ui/screens/relationships/RelationshipExplorerScreen.kt` | EKSİK | Grafik/list görünümü, filtreler, seçili düğüm |
+| `src/components/RelationshipCanvas.ts` | `ui/screens/relationships/RelationshipGraphCanvas.kt` | EKSİK | Compose Canvas ile zoom/pan, düğüm seçimi ve erişilebilir liste alternatifi |
+| `src/components/RelationshipListView.tsx` | `ui/screens/relationships/RelationshipListScreen.kt` | EKSİK | Grafik yerine erişilebilir bağlantı listesi |
+| `src/components/RelationshipDetailsPanel.tsx` | `ui/screens/relationships/RelationshipDetailSheet.kt` | EKSİK | Edge türü, skor, güven ve kanıt |
+| `src/design-system/cards/RelationshipCard.tsx` | `ui/components/RelationshipCard.kt` | EKSİK | İlişki kartı ve bağlantı türü |
+| `src/core/relationship-explorer.ts`, `relationship-semantics.ts`, `relationship-types.ts`, `relationship-wordlists.ts` | `domain/relationship/RelationshipEngine.kt`, `RelationshipSemantics.kt`, `RelationshipModels.kt`, `RelationshipLexicon.kt` | EKSİK | Semantik/atmosfer/tema/karşıtlık ilişkisi |
+| `src/core/relationship-ports.ts`, `relationship-server-links.ts` | `domain/relationship/RelationshipRepository.kt`, `data/repository/RelationshipRepositoryImpl.kt` | EKSİK | Kaynak portu ve isteğe bağlı uzak bağlantı |
+| `src/services/relationship-cache.ts` | `data/local/dao/RelationshipCacheDao.kt` | EKSİK | Hesaplanmış graf cache, versioning ve invalidation |
+| `src/core/mood-affinity.ts`, `src/core/person-insights.ts` | `domain/relationship/RelationshipFeatureProviders.kt` | EKSİK YAPILMIŞ | Mood ve kişi bağlantı sinyalleri graf motoruna bağlanır |
+
+### 3.7 İşlem Merkezi, içerik zekâsı ve arka plan işleri
+
+| HTML kaynak dosyası | Android hedef dosya(lar) | Durum | Aktarım / kabul ölçütü |
+|---|---|---|---|
+| `src/modules/operations/OperationsSection.tsx` | `ui/screens/operations/OperationsScreen.kt` | EKSİK | Kuyruk, görev detayları, hata, yeniden dene ve iptal |
+| `src/modules/operations/task-actions.ts` | `domain/operations/TaskActions.kt` | EKSİK | İzinli retry/cancel ve durum geçişleri |
+| `src/modules/background/service.ts`, `handlers.ts`, `taste-handlers.ts`, `errors.ts`, `event-payload.ts` | `domain/operations/BackgroundTaskService.kt`, `domain/operations/TaskHandlers.kt`, `data/local/dao/BackgroundTaskDao.kt` | EKSİK | Native coroutine/WorkManager; idempotency, retry ve hata sınıfları |
+| `src/modules/content/content-intelligence-service.ts`, `content-feature-extractor.ts`, `content-metadata-processor.ts`, `content-semantic-analyzer.ts`, `metadata-detail.ts`, `ports.ts`, `service.ts`, `types.ts` | `domain/content/ContentIntelligenceService.kt`, `ContentFeatureExtractor.kt`, `ContentSemanticAnalyzer.kt`, `data/repository/ContentMetadataRepository.kt` | EKSİK | İçerik özellikleri, semantik etiketler ve metadata işleme |
+| `src/server/background-task-repository.ts`, `content-processing-queue.ts`, `content-processing-coordinator.ts`, `content-event-subscriber.ts` | Yerel: `data/local/dao/BackgroundTaskDao.kt`; işçi: `domain/operations/BackgroundTaskWorker.kt` | DOĞRUDAN TAŞINMAZ | Node server kuyruğu yerine WorkManager; sunucuya özel concurrency yerel iş akışına kopyalanmaz |
+| `src/services/operations-api.ts` | `data/repository/OperationsRepository.kt` | EKSİK | UI doğrudan HTTP/Room çağırmaz; yerel görev API'si |
+| `src/services/encoding-service.ts`, `src/core/encoding.ts`, `src/workers/encoding.worker.ts` | `domain/content/EncodingService.kt` | EKSİK / karar gerekli | Encoding/embedding lisans, model boyutu ve cihaz performansı incelendikten sonra; Worker coroutine olur |
+
+### 3.8 Yedekleme, veri bütünlüğü, bulut ve senkronizasyon
+
+| HTML kaynak dosyası | Android hedef dosya(lar) | Durum | Aktarım / kabul ölçütü |
+|---|---|---|---|
+| `src/app/profile-backup.ts`, `src/core/backup-file.ts`, `src/core/media/backup-parse.ts`, `document-types.ts`, `document-normalize.ts` | `data/local/backup/CinethosBackupCodec.kt`, `CinethosBackupRepository.kt` | YARIM | v1–v4 tam alan eşleme, normalize, limit ve round-trip fixture testleri |
+| `src/components/BackupRestorePanel.tsx`, `ArchiveRestorePreviewModal.tsx` | `ui/screens/BackupScreen.kt`, `ui/screens/backup/BackupPreviewScreen.kt` | YARIM | Preview, MERGE, REPLACE_ALL, snapshot, atomic commit, rollback |
+| `src/app/backup-preview.ts` | `domain/usecase/PreviewBackupUseCase.kt` | YARIM | Import öncesi profil/kayıt/tombstone/çakışma sayımı |
+| `src/core/user-data-merge.ts`, `src/cloud/merge.ts`, `src/server/hybrid-merge.ts` | `domain/library/DataMergePolicy.kt`, `data/local/backup/RoomMergeEngine.kt` | YARIM | Conflict policy, timestamp, tombstone, idempotent merge |
+| `src/core/exporters.ts`, `src/services/stock-import-export.ts`, `src/server/excel-import.ts`, `excel-profile-backup.ts`, `excel-taste-dna-sheet.ts` | `data/local/backup/ExportService.kt`, `ui/screens/backup/ExportOptionsScreen.kt` | EKSİK | JSON yanında CSV/XLSX yalnızca HTML'deki gerçek export alanlarıyla; SAF ve paylaşım |
+| `src/server/sqlite-archive.ts`, `archive-integrity.ts`, `restore-journal.ts` | `data/local/backup/DatabaseArchiveService.kt`, `BackupJournal.kt` | EKSİK | Güvenli arşiv, checksum, journal ve rollback; Room DB dosyasını kontrolsüz kopyalama yok |
+| `src/app/profile-storage.ts`, `src/services/storage-idb.ts`, `core-idb-store.ts`, `idb-schema-version.ts` | `data/local/dao/*`, `data/local/migration/*`, `ui/store/LocalStore.kt` | YARIM | IndexedDB key semantics Room/DataStore'a; web storage doğrudan taşınmaz |
+| `src/services/offline-queue.ts`, `src/hooks/useOfflineSync.ts` | `data/repository/OfflineMutationQueue.kt`, `domain/operations/OfflineSyncWorker.kt` | EKSİK | Yerel işlem önce; bulut etkinse idempotent outbox |
+| `src/cloud/*.ts`, `src/hooks/useCloudAccount.ts`, `cloud-account-context.tsx` | `core/network/cloud/*`, `data/remote/cloud/*`, `ui/screens/settings/CloudAccountScreen.kt` | EKSİK | İsteğe bağlı Supabase hesabı, token güvenliği ve sync durumu |
+| `src/server/github-bidirectional-sync.ts`, `github-sync/*.ts`, `github-routes.ts`, `github-token-refresh.ts`, `github-request.ts`, `github-response.ts`, `github-commit-store.ts` | `data/remote/cloud/GitHubSyncDataSource.kt`, `domain/usecase/SyncWithGitHubUseCase.kt` | EKSİK | GitHub yedek deposu için inspect/pull/push/reconcile; PAT Android Keystore/secure storage, log yok |
+| `src/app/server-sync.ts`, `src/hooks/useServerSyncCoordinator.ts`, `useProfileBackupCoordinator.ts` | `domain/usecase/SyncCoordinator.kt`, `ui/screens/settings/SyncSettingsScreen.kt` | EKSİK | Durum, sayaç, son sync, conflict, manuel/otomatik tetik |
+| `src/services/auto-backup-service.ts` | `domain/operations/AutoBackupWorker.kt` | EKSİK | Kullanıcı tercihi, pil/ağ koşulu ve geri yükleme güvenliği |
+
+### 3.9 TMDB/TVDB, servisler, yardımcılar ve stil
+
+| HTML kaynak dosyası | Android hedef dosya(lar) | Durum | Aktarım / kabul ölçütü |
+|---|---|---|---|
+| `src/services/api.ts`, `api-client.ts`, `http-retry.ts`, `src/app/api-origin.ts` | `core/network/TmdbApi.kt`, `core/network/NetworkPolicy.kt`, `data/remote/tmdb/TmdbDataSource.kt` | YARIM | Timeout, retry/backoff, 429, offline, error mapping |
+| `src/server/tmdb-proxy.ts`, `src/server/tvdb-proxy.ts` | `data/remote/tmdb/*`, `data/remote/tvdb/*` veya güvenli backend proxy | DOĞRUDAN TAŞINMAZ | Express route'ları Kotlin'e kopyalanmaz; public client endpoint ve gizli anahtar proxy ayrımı |
+| `src/services/tvdb-service.ts`, `src/components/TvdbStockModal.tsx` | `data/remote/tvdb/TvdbApi.kt`, `ui/screens/series/TvdbCatalogScreen.kt` | EKSİK | TVDB lisans/kimlik bilgisi, eşleme ve katalog UI |
+| `src/services/series-service.ts`, `series-tv-seeds.ts`, `series-wikidata-validator.ts` | `data/repository/SeriesCatalogRepository.kt`, `domain/series/SeriesValidator.kt` | EKSİK | Seri seed, kaynak doğrulama, insan onayı ve güncelleme |
+| `src/services/client-depots.ts`, `client-primary-repository.ts`, `core-adapters.ts` | `data/repository/CinethosLocalRepository.kt`, `data/local/dao/CinethosDao.kt` | YARIM | Local-first tek repository, test double ve transaction |
+| `src/services/content-intelligence-api.ts`, `taste-api.ts` | `data/repository/ContentIntelligenceRepository.kt`, `TasteProfileRepository.kt` | EKSİK | Uzak/yerel ayrımı ve error contract |
+| `src/services/relationship-cache.ts` | `data/local/dao/RelationshipCacheDao.kt` | EKSİK | İlişki cache |
+| `src/services/stock-health-service.ts`, `stock-filter.ts` | `domain/usecase/StockHealthUseCase.kt` | EKSİK | Stok sağlık/filtre |
+| `src/services/series-tv-seeds.ts` | `data/repository/SeriesSeedData.kt` | EKSİK | Seed veri kaynağı ve versiyon |
+| `src/services/encoding-service.ts` | `domain/content/EncodingService.kt` | KARAR GEREKLİ | Model lisansı/cihaz yükü sonrası karar |
+| `src/app/controls-state.ts`, `src/app/ui-copy.ts`, `src/i18n/index.ts` | `ui/state/UiPreferences.kt`, `ui/resources/strings.xml` | YARIM | Metinler resource'a, filtre/ayar durumu DataStore'a |
+| `src/utils/a11y.ts`, `tabListKeyboard.ts`, `overlay-guard.ts` | Compose semantics, focus, BackHandler ve modal policy | DOĞRUDAN TAŞINMAZ | TalkBack, focus traversal, escape/back ve modal önceliği |
+| `src/utils/helpers.ts`, `theme.ts` | `domain/model/*`, `ui/theme/Theme.kt` | YARIM | Saf ortak hesaplar ve theme token eşlemesi |
+| `src/styles/tokens.css`, `components.css`, `features.css`, `workspace.css`, `src/index.css` | `ui/theme/Theme.kt`, `ui/theme/Shape.kt`, `ui/theme/Type.kt`, Compose component'leri | YARIM | CSS tokenları renk/tipografi/boşluk/şekil/durum sözleşmesine çevrilir; CSS APK'ya taşınmaz |
+| `src/shared/brand.ts` | `ui/theme/Brand.kt`, `res/values/strings.xml` | YARIM | Marka adı, ikon/renk ve metin tutarlılığı |
+| `src/components/charts/ColumnChart.tsx`, `profile-chart-data.ts` | `ui/components/charts/ColumnChart.kt`, `domain/profile/ProfileChartData.kt` | YARIM | Grafik değerleri domain'de, çizim Compose Canvas/Charts |
+| `src/components/StockHealthPanel.tsx` | `ui/screens/operations/StockHealthPanel.kt` | EKSİK | Katalog stok sağlığı |
+| `src/components/CommandPalette.tsx` | `ui/screens/search/GlobalSearchScreen.kt` | EKSİK | Global arama |
+| `src/components/ArchiveRestorePreviewModal.tsx` | `ui/screens/backup/BackupPreviewScreen.kt` | YARIM | Arşiv restore önizleme |
+
+### 3.10 Profil, kişi, tema ve diğer ortak UI bileşenleri
+
+| HTML kaynak dosyası | Android hedef dosya(lar) | Durum | Aktarım / kabul ölçütü |
+|---|---|---|---|
+| `src/components/ProfileBackupTab.tsx` | `ui/screens/backup/BackupScreen.kt` | YARIM | Profil bazlı backup/export |
+| `src/components/ProfileGitHubSyncSection.tsx` | `ui/screens/settings/GitHubSyncScreen.kt` | EKSİK | GitHub bağlantı ve senkron |
+| `src/components/CloudAccountPanel.tsx`, `AuthTokenModal.tsx` | `ui/screens/settings/CloudAccountScreen.kt`, `ui/screens/settings/TokenEntryScreen.kt` | EKSİK | Oturum, token, izin ve güvenli saklama |
+| `src/components/CommandPalette.tsx` | `ui/screens/search/GlobalSearchScreen.kt` | EKSİK | Global komut/arama |
+| `src/components/ArchiveRestorePreviewModal.tsx` | `ui/screens/backup/BackupPreviewScreen.kt` | YARIM | Arşiv önizleme |
+| `src/components/IdentityView.tsx` | `ui/screens/profile/CinemaIdentityScreen.kt` | YARIM | Profil kimlik görünümü |
+| `src/components/RelationshipCanvas.ts` | `ui/screens/relationships/RelationshipGraphCanvas.kt` | EKSİK | Native graph renderer |
+| `src/components/SeasonCalendarSection.tsx` | `ui/screens/calendar/SeasonCalendarScreen.kt` | EKSİK | Yayın takvimi |
+| `src/components/OfflineIndicator.tsx` | `ui/components/ConnectivityBanner.kt` | EKSİK | Bağlantı durumu |
+| `src/components/PWAInstallButton.tsx` | Native karşılık yok | DOĞRUDAN TAŞINMAZ | PWA kurulumuna gerek yok |
+| `src/components/Toast.tsx`, `ui-states.tsx` | `ui/components/AppSnackbarHost.kt`, `ScreenStates.kt` | YARIM | Durum ve mesaj standardı |
+| `src/components/charts/*` | `ui/components/charts/*` | YARIM | Veri hesaplama ve çizim ayrımı |
+| `src/components/profile/*`, `src/components/taste/*` | `ui/screens/profile/*`, `ui/screens/taste/*` | YARIM/EKSİK | Alt bileşenlerin her biri yukarıdaki profil/taste eşlemesine göre |
+
+---
+
+## 4. HTML kaynaklarının Android'e taşınmayacak bölümleri
+
+Aşağıdaki kaynaklar işlev olarak incelenir, ancak kodu doğrudan Kotlin'e çevrilmez:
+
+| HTML kaynak alanı | Karar | Android karşılığı |
+|---|---|---|
+| `src/server/**` Node/Express route ve runtime | Sunucuya özel kod taşınmaz | İhtiyaç varsa açık API sözleşmesi + native remote datasource veya mevcut güvenli backend |
+| `src/cloud/**` TypeScript Supabase istemci kodu | Aynı kod taşınmaz | Kotlin HTTP adaptörü, güvenli oturum saklama, local-first sync |
+| `src/services/storage-idb.ts`, `core-idb-store.ts` | IndexedDB kodu taşınmaz | Room/DataStore |
+| `src/workers/*.ts` | Web Worker taşınmaz | Coroutine/Dispatchers.Default veya WorkManager |
+| `src/styles/*.css` | CSS taşınmaz | Compose theme token ve bileşenleri |
+| `src/utils/a11y.ts`, browser keyboard utilities | DOM event kodu taşınmaz | Compose semantics, focus, BackHandler |
+| `src/services/api-origin.ts` ve Vite env | Vite env taşınmaz | BuildConfig yalnız public config; secret backend'de |
+| PWA/service worker/browser install | Taşınmaz | Android lifecycle, cache ve native install |
+| DOM Canvas kodu | Canvas algoritması/etkileşimi analiz edilir | Compose Canvas veya erişilebilir liste alternatifi |
+
+Her `src/server/**` dosyası için önce "Android'de bu iş kullanıcıya hangi özelliği sağlıyor?" sorusu cevaplanmalı. Sunucuya özel veri deposu, HTTP route, Node stream, dosya sistemi veya token refresh kodu Android'de birebir çoğaltılmamalı. Aynı kullanıcı sonucu gerekiyorsa yerel repository, WorkManager veya güvenli servis adaptörü yazılmalı.
+
+---
+
+## 5. Tasarım sistemi aktarım sözleşmesi
+
+HTML stil kaynakları:
+- `src/styles/tokens.css`
+- `src/styles/components.css`
+- `src/styles/features.css`
+- `src/styles/workspace.css`
+- `src/index.css`
+- `src/utils/theme.ts`
+- `src/shared/brand.ts`
+- `src/design-system/cards/*`
+
+Android hedef:
+- Mevcut `ui/theme/Theme.kt`
+- `ui/theme/Color.kt` (yeni, gerekiyorsa)
+- `ui/theme/Type.kt` (yeni)
+- `ui/theme/Shape.kt` (yeni)
+- `ui/theme/Spacing.kt` (yeni)
+- `ui/components/DesignPrimitives.kt`
+- `ui/components/PosterCard.kt`
+- `ui/components/MetricCard.kt`
+- `ui/components/ProgressCard.kt`
+- `ui/components/RelationshipCard.kt`
+
+Kurallar:
+1. HTML CSS custom property'leri önce bir token envanterine çıkar: renk, yüzey, metin, vurgu, spacing, radius, shadow, border, typography, motion.
+2. Her token için Compose karşılığı ve kullanım yeri kaydedilir. Renk yalnız renk ile durum ifade etmez; ikon/metin de olmalı.
+3. Poster oranı 2:3; hero oranı, crop/focal point, gradient ve overlay ayrı tanımlanır.
+4. Buton, chip, sheet, dialog, kart, poster, chart ve empty state ortak bileşen kullanır.
+5. Küçük ekran (360dp), geniş ekran (≥840dp), yatay mod ve fontScale 1.3 test edilir.
+6. HTML hover/focus davranışları Android dokunma, uzun basma ve TalkBack erişilebilirliğiyle eşlenir.
+7. Görsel parity, aynı örnek veri ve ekran durumuyla ekran görüntüsü karşılaştırması yapılmadan tamamlandı sayılmaz.
+
+---
+
+## 6. Modül navigasyonu ve bilgi mimarisi
+
+HTML ana modülleri `src/app/module-registry.ts` ve `src/modules/**` içinden doğrulanır. Android'de önerilen ana navigasyon:
+
+1. Ana Sayfa
+2. Keşfet
+3. Kütüphane
+4. Zevkim
+5. Daha Fazla
+
+"Daha Fazla" altından:
+- İlişki Keşfi
+- Seriler ve Evrenler
+- Sezon Takvimi
+- İşlem Merkezi
+- Profil / Sinema Kimliği
+- Yedekleme
+- Ayarlar
+
+Arama üst bar/komut alanından global açılır. Detay ve kişi ekranları modal değil, uygun olduğunda tam ekran route olur. Mobilde 5'ten fazla alt sekme sıkıştırılmaz. Tablet/landscape için NavigationRail veya adaptive navigation kullanılır.
+
+Modül ID eşleme dosyası:
+- Kaynak: `src/app/module-ids.ts`, `src/app/module-registry.ts`
+- Hedef: `ui/navigation/AppDestination.kt`, `ui/navigation/ModuleRegistry.kt` (yeni)
+
+Modülün görünür olması için üç şart gerekir: route, ekran, repository/use-case. Sadece boş placeholder ekranı eklemek modül aktarımı sayılmaz.
+
+---
+
+## 7. Fazlara ayrılmış uygulama sırası
+
+### Faz 0 — Referans sabitleme ve parity baseline
+**Öncelik:** Bloklayıcı.  
+**Kod değişikliği:** Yok; dokümantasyon ve test fixture hazırlığı.
+
+İşler:
+- [ ] HTML ve Android HEAD SHA'lerini her çalışmada kaydet.
+- [ ] HTML module registry'den tüm modül/route/feature listesini çıkar.
+- [ ] HTML kaynak envanterindeki her dosyayı yukarıdaki eşleme tablosunda sınıflandır.
+- [ ] Android dosyalarının gerçek varlığını doğrula; hedef dosya henüz yoksa "yeni" olarak işaretle.
+- [ ] Aynı fixture veri seti için web çıktılarını kaydet: library state, profile metrics, recommendation scores, taste metrics, relationship edges.
+- [ ] JSON v1–v4, sezon/bölüm, favori kişi, tombstone, hidden/disliked ve çoklu profil fixture'ları oluştur.
+- [ ] Her modül için ekran görüntüsü ve davranış checklist'i oluştur.
+- [ ] Parity raporundaki tamamlandı etiketlerini bu baseline'a göre düzelt.
+
+Çıktılar:
+- `docs/ANDROID_NATIVE_HTML_PARITY.md` güncellenmiş durum tablosu.
+- `docs/ANDROID_NATIVE_HTML_FILE_MAP.md` bu dosyanın kaynak eşleme envanteri.
+- `android/app/src/test/resources/parity/*` web kaynaklı anonim fixture'lar.
+- `docs/ANDROID_NATIVE_PARITY_TEST_MATRIX.md`.
+
+Kabul: Her HTML modülünün Android hedefi, veri kaynağı, ekranı ve test sahibi belli.
+
+### Faz 1 — Ortak veri sözleşmeleri ve local-first temel
+**Öncelik:** Kritik.
+
+Kaynak HTML:
+- `src/core/media/types.ts`, `document-types.ts`, `document-normalize.ts`
+- `src/core/keys.ts`, `saved-index.ts`, `item-effective-state.ts`
+- `src/core/user-data-merge.ts`, `duplicate-detector.ts`
+- `src/app/profile-storage.ts`, `profile-id.ts`
+- `src/modules/library/operations.ts`, `client-service.ts`
+
+Android hedef:
+- Mevcut `data/local/entity/*`, `data/local/dao/CinethosDao.kt`, `data/repository/CinethosLocalRepository.kt`
+- `domain/model/*`, `domain/library/LibraryIndex.kt`, `EffectiveLibraryState.kt`, `DuplicateDetector.kt`, `DataMergePolicy.kt`
+- `data/local/migration/*`, `ui/model/LibraryPayload.kt`
+
+İşler:
+- [ ] Profil/mediaType/mediaId bileşik kimliğini sabitle.
+- [ ] ID normalize ve başlık fallback sırasını HTML ile aynı yap.
+- [ ] status, hidden, disliked, tombstone, rating, timestamp ve custom fields koru.
+- [ ] Web v1–v4 JSON round-trip fixture testleri.
+- [ ] Aktif profil değişiminde tüm Flow sorguları yenilensin.
+- [ ] MERGE/REPLACE_ALL transaction/rollback ve tekrar import idempotency.
+- [ ] Duplicate merge için kullanıcı önizlemesi.
+- [ ] Favori oyuncuların backup/restore ve profil kapsamı testleri.
+
+Kabul: Aynı JSON fixture web ve Android'de aynı etkin kütüphane durumunu üretir; veri kaybı yok.
+
+### Faz 2 — Kütüphane, arama ve kart etkileşimi
+**Öncelik:** Kritik; kullanıcı APK testinden önce cihaz doğrulaması.
+
+Kaynak HTML:
+- `src/modules/list/ListSection.tsx`, `src/modules/library/**`
+- `src/components/MediaCard.tsx`, `MediaGrid.tsx`, `QuickSaveModal.tsx`
+- `src/hooks/useItemActions.ts`, `useLibraryController.ts`
+- `src/core/item-effective-state.ts`, `saved-index.ts`
+
+Android hedef:
+- `ui/screens/LibraryScreen.kt`, `SearchScreen.kt`
+- `ui/components/LibraryActions.kt`, `Components.kt`, `PosterCard.kt`, `MediaGrid.kt`
+- `ui/model/LibraryState.kt`, `LibraryPayload.kt`
+- `data/repository/CinethosLocalRepository.kt`, `TmdbCatalogRepository.kt`
+
+İşler:
+- [ ] Dört liste ve hidden/disliked için aynı state geçişleri.
+- [ ] Arama sonuçlarında yerel/uzak birleştirme ve duplicate gizleme.
+- [ ] Kartta seçili durum, hızlı aksiyon, kişisel puan, uyum, tür, yayın tarihi, runtime ve progress.
+- [ ] Çoklu seçim ve toplu işlem HTML'de varsa native karşılığı.
+- [ ] Özel içerik ekleme, düzenleme ve kaldırma.
+- [ ] Film ve TV aynı ID çakışma testi.
+- [ ] Interstellar kütüphane eşleşmesi, Dark ekleme ve uygulama yeniden başlatma testi.
+- [ ] Liste işlemi hata verirse UI optimistic update rollback.
+
+Kabul: Arama → listeye ekle/değiştir/gizle/çıkar → yeniden aç akışı kalıcı ve tutarlı.
+
+### Faz 3 — Tasarım sistemi ve uygulama kabuğu
+**Öncelik:** Yüksek.
+
+Kaynak HTML:
+- `src/styles/*.css`, `src/index.css`, `src/utils/theme.ts`
+- `src/shared/brand.ts`, `src/design-system/cards/*`
+- `src/components/ui/*`, `Header.tsx`, `Hero.tsx`, `ui-states.tsx`
+
+Android hedef:
+- `ui/theme/Theme.kt` ve yeni Color/Type/Shape/Spacing token dosyaları
+- `ui/components/DesignPrimitives.kt`, `PosterCard.kt`, `HeroCard.kt`, `MetricCard.kt`, `ProgressCard.kt`
+- `ui/CinethosApp.kt`, `ui/navigation/AppDestination.kt`
+
+İşler:
+- [ ] CSS token envanteri ve Compose token map.
+- [ ] Navigasyon 5 ana hedef + More hub.
+- [ ] Tüm ekranlarda ortak poster, card, chip, button, dialog ve sheet.
+- [ ] Empty/loading/offline/error/not-configured durumları.
+- [ ] Küçük/geniş ekran, fontScale, açık/koyu tema screenshot karşılaştırması.
+- [ ] TalkBack, 48dp dokunma, sistem inset ve geri tuşu.
+
+Kabul: Ekran görüntüleri ve responsive checklist onaylanır; ekranlar aynı tasarım sistemini kullanır.
+
+### Faz 4 — Ana sayfa ve keşfet
+**Öncelik:** Yüksek.
+
+Kaynak HTML:
+- `src/modules/home/HomeSection.tsx`, `dashboard.ts`
+- `src/modules/discover/DiscoverSection.tsx`, `state.ts`
+- `src/app/displayed-items.ts`, `list-counts.ts`, `stock-stats.ts`
+
+Android hedef:
+- `ui/screens/HomeScreen.kt`, `ui/screens/DiscoverScreen.kt`
+- `ui/screens/home/HomeViewModel.kt`, `ui/screens/discover/DiscoverViewModel.kt`
+- `domain/profile/HomeDashboard.kt`, `domain/usecase/GetHomeDashboardUseCase.kt`
+
+İşler:
+- [ ] Selamlama, aktif profil, toplam/film/dizi/izlenen/izlenecek/izleniyor sayaçları.
+- [ ] Kişisel ortalama puan ve tahmini izleme süresi.
+- [ ] Devam eden dizi + bölüm ilerlemesi + tek dokunuş +1 bölüm.
+- [ ] Son eklenenler ve son aktiviteler zaman çizelgesi.
+- [ ] Sana Özel rafı ve genel keşif rafları.
+- [ ] Mood/genre/provider filtreleri ve filtre sıfırlama.
+- [ ] Pagination, loading skeleton, offline, empty, retry.
+- [ ] Kütüphanedeki içeriklerin keşifte tekrar önerilmemesi.
+
+Kabul: HTML dashboard'un her bölümü Android'de gerçek Room/remote data ile beslenir.
+
+### Faz 5 — Öneri motoru veri ve algoritma parity
+**Öncelik:** Kritik/Yüksek; ekran tasarımından önce domain eşitliği.
+
+Kaynak HTML:
+- `src/modules/recommendations/*.ts`
+- `src/core/scoring.ts`, `genre-matching.ts`, `mood-affinity.ts`, `loved-similarity.ts`, `semantic-ranking.ts`
+- `src/core/actor-recommendations.ts`, `src/services/actor-recommendations-engine.ts`
+- `src/core/recommendation-comparison.ts`, `src/app/catalog-loader.ts`
+
+Android hedef:
+- Mevcut `domain/recommendation/RecommendationEngineV3.kt`, `RecommendationSelector.kt`, `TasteProfileBuilder.kt`
+- Yeni `CandidatePoolManager.kt`, `CandidateEnricher.kt`, `RecommendationPipeline.kt`, `RecommendationExplainer.kt`, `ActorRecommendationEngine.kt`
+- `data/repository/TmdbCatalogRepository.kt`, `TmdbCatalogGateway.kt`
+- `ui/screens/DiscoverScreen.kt`, `ActorRecommendationsScreen.kt`
+
+İşler:
+- [ ] HTML 15 skor ağırlığını ve feature normalization formüllerini birebir dokümante et.
+- [ ] Candidate DTO cast, crew/director, keywords, collection, runtime, original language, release, vote, providers alanlarını taşısın.
+- [ ] Eksik aday metadata'sı için rate-limit uyumlu enrichment ve cache.
+- [ ] `lovedSim` ve diğer nötr placeholder bileşenleri gerçek veriye bağla.
+- [ ] Aday havuzunu sayfalı ve tür bazlı yönet; iki sayfa sabit limitini kaldır.
+- [ ] 20 sonuç hedefi, film/dizi ayrı kota, library/hidden/disliked dışlama.
+- [ ] Surfaced/cooldown geçmişini kalıcılaştır; refresh tekrarlarını önle.
+- [ ] Çeşitlilik/dedup ve açıklanabilir gerekçe.
+- [ ] Oyuncu bazlı ayrı öneri akışı.
+- [ ] Aynı fixture ile HTML ve Android skor farkı için tolerans belirle; top-N overlap, rank correlation raporu.
+
+Kabul: Her skor girdisi dolu veya açıkça "veri kaynağı yok" durumunda; skorlar deterministik ve parity raporu mevcut.
+
+### Faz 6 — İçerik detay, kişi, fragman ve yayın bilgileri
+**Öncelik:** Yüksek.
+
+Kaynak HTML:
+- `src/components/DetailModal.tsx`, `PersonDrawer.tsx`
+- `src/core/item-dates.ts`, `src/core/cinema-kunye.ts`
+- `src/core/season-progress.ts`, `tv-progress.ts`
+- TMDB types/API kaynakları.
+
+Android hedef:
+- `ui/screens/DetailScreen.kt`, `ui/screens/detail/DetailViewModel.kt`
+- `ui/screens/detail/SeasonEpisodeSection.kt`, `PersonDetailScreen.kt`
+- `core/network/TmdbDtos.kt`, `TmdbMapper.kt`, `TmdbApi.kt`
+- `domain/series/SeasonProgress.kt`, `EpisodeProgress.kt`
+
+İşler:
+- [ ] Yönetmen, ekip, oyuncu filmografi ve kişi detayı.
+- [ ] Fragman/video ve güvenli harici açma.
+- [ ] Türkiye yayın platformları/availability; bölge ve kaynak tarihi göster.
+- [ ] Koleksiyon/franchise bağlantısı.
+- [ ] Sezon/bölüm listesi, watched/next episode, sezon ilerleme.
+- [ ] Runtime, yayın tarihi, durum ve timezone doğruluğu.
+- [ ] Benzer yapımların gerçek içerikle yüklenmesi ve liste işlemleri.
+- [ ] Tüm detail alanları offline cache ile açılabilsin.
+
+Kabul: Film ve dizi detay sayfaları HTML'deki tüm desteklenen bilgi/aksiyonları karşılar.
+
+### Faz 7 — Profil, Sinema Kimliği ve Wrapped
+**Öncelik:** Yüksek.
+
+Kaynak HTML:
+- `ProfileModal.tsx`, `ProfileStatsTab.tsx`, `IdentityView.tsx`
+- `components/profile/*`, `components/charts/*`
+- `components/taste/TasteProfileDashboard.tsx` ve alt bileşenleri
+- `core/wrapped-summary.ts`
+
+Android hedef:
+- `ui/screens/ProfileScreen.kt`
+- `ui/screens/profile/*`, `ui/screens/taste/*`
+- `domain/profile/ProfileStats.kt`, `ProfileChartData.kt`, `WrappedSummary.kt`
+- `domain/taste/*`
+
+İşler:
+- [ ] HTML profil sekmeleri ve alt navigasyon.
+- [ ] Film/dizi, bölüm, süre, liste, puan histogramı, tamamlama ve etkinlik grafikleri.
+- [ ] Favori oyuncular, yönetmen ve tür tercihleri.
+- [ ] Profil kimlik kartı ve açıklanabilir kimlik.
+- [ ] Metrik listesi, kategori, güven, kanıt, karşılaştırma ve gelişim.
+- [ ] Profil düzenleme ve çoklu profil izolasyonu.
+- [ ] Wrapped dönemi, paylaşılabilir görsel ve export.
+- [ ] İstatistiklerin aynı fixture ile web/native eşitliği.
+
+Kabul: HTML profilinin tüm kullanıcıya dönük sekmeleri Android'de mevcuttur; metrikler gerçek ve izlenebilir.
+
+### Faz 8 — Zevk Haritası
+**Öncelik:** Yüksek; ayrı modül.
+
+Kaynak HTML:
+- `src/components/TasteMapView.tsx`
+- `src/modules/taste-map/TasteMapSection.tsx`
+- `src/core/ring-lifecycle.ts`
+- `src/core/taste/evidence-ledger.ts`, `taste-index-builder.ts`, `derived-profile-cache.ts`
+
+Android hedef:
+- `domain/taste/TasteRingLifecycle.kt`, `TasteIndexBuilder.kt`, `TasteEvidenceLedger.kt`
+- `data/local/dao/TasteMapDao.kt`
+- `ui/screens/taste/TasteMapScreen.kt`, `TasteRingSection.kt`, `TasteEvidenceBottomSheet.kt`
+
+İşler:
+- [ ] Ring0/1/2 lifecycle, active/archive and refresh.
+- [ ] Film/dizi, tür, puan, uyum ve durum filtreleri.
+- [ ] Poster wall, identity view, ring summary.
+- [ ] Kanıt paneli: hangi izleme/puan/eylem hangi metriği etkiledi.
+- [ ] Ring item state kalıcı ve profil kapsamlı.
+- [ ] Yenileme, arşivleme, geri alma ve tekrar üretme testleri.
+
+Kabul: HTML ring yaşam döngüsü ve içerik seti aynı fixture'da Android ile eşleşir.
+
+### Faz 9 — İlişki Keşfi
+**Öncelik:** Yüksek; ayrı modül.
+
+Kaynak HTML:
+- `RelationshipExplorer.tsx`, `RelationshipCanvas.ts`, `RelationshipListView.tsx`, `RelationshipDetailsPanel.tsx`
+- `core/relationship-explorer.ts`, `relationship-semantics.ts`, `relationship-types.ts`, `relationship-wordlists.ts`
+- `core/relationship-ports.ts`, `relationship-server-links.ts`, `services/relationship-cache.ts`
+
+Android hedef:
+- `domain/relationship/RelationshipEngine.kt`, `RelationshipModels.kt`, `RelationshipSemantics.kt`
+- `data/local/dao/RelationshipCacheDao.kt`
+- `ui/screens/relationships/RelationshipExplorerScreen.kt`, `RelationshipGraphCanvas.kt`, `RelationshipListScreen.kt`, `RelationshipDetailSheet.kt`
+
+İşler:
+- [ ] Node/edge veri modeli ve graph üretim kuralları.
+- [ ] Semantic, mood, genre, cast, director, franchise ve contrast edges.
+- [ ] Skor, confidence, provenance/evidence.
+- [ ] Canvas pan/zoom ve node selection.
+- [ ] Grafik için erişilebilir list view alternatifi.
+- [ ] Cache version, invalidation, incremental rebuild.
+- [ ] HTML/native graph fixture eşitliği.
+
+Kabul: Seçili içerikten ilişkiler, nedenleri ve kanıtları görülebilir; ekran performanslı ve erişilebilir.
+
+### Faz 10 — Seriler, Evrenler ve yayın takvimi
+**Öncelik:** Orta/Yüksek.
+
+Kaynak HTML:
+- `src/modules/series/SeriesSection.tsx`
+- `src/components/UniversesHub.tsx`, `UniversesView.tsx`, `SeriesRecommendationsSection.tsx`
+- `src/components/SeasonCalendarSection.tsx`
+- `src/core/series-types.ts`, `series-tv-seeds.ts`, `season-progress.ts`
+- `src/services/series-service.ts`, `series-wikidata-validator.ts`, `tvdb-service.ts`
+
+Android hedef:
+- `domain/series/*`, `data/repository/SeriesCatalogRepository.kt`
+- `ui/screens/series/SeriesScreen.kt`, `UniversesScreen.kt`, `UniverseDetailScreen.kt`
+- `ui/screens/calendar/SeasonCalendarScreen.kt`
+- `data/remote/tvdb/TvdbApi.kt`
+
+İşler:
+- [ ] Evren/seri katalog kaynağı ve güven puanı.
+- [ ] Kullanıcının izlediği, eksik ve sıradaki parçalar.
+- [ ] İzleme sırası (release/chronological/custom) ve açıklama.
+- [ ] Tamamlanma yüzdesi ve seri önerileri.
+- [ ] TVDB/Wikidata/TMDB kaynak uyuşmazlığı ve insan doğrulama.
+- [ ] Sezon prömiyerleri ve yayın takvimi.
+
+Kabul: Kaynağı belirsiz franchise eşleşmesi otomatik kesin bilgi olarak sunulmaz.
+
+### Faz 11 — İşlem Merkezi ve içerik zekâsı
+**Öncelik:** Orta.
+
+Kaynak HTML:
+- `src/modules/operations/OperationsSection.tsx`, `task-actions.ts`
+- `src/modules/background/*`
+- `src/modules/content/*`
+- `src/components/StockHealthPanel.tsx`
+- `src/services/operations-api.ts`, `stock-health-service.ts`
+
+Android hedef:
+- `domain/operations/*`, `domain/content/*`
+- `data/local/dao/BackgroundTaskDao.kt`
+- `ui/screens/operations/OperationsScreen.kt`, `StockHealthPanel.kt`
+- `WorkManager` worker sınıfları
+
+İşler:
+- [ ] İş kuyruğu, durum, başlangıç/sonuç, hata açıklaması.
+- [ ] Retry/cancel, idempotency, exponential backoff.
+- [ ] İçerik metadata ve semantic processing.
+- [ ] Katalog stok sayıları, stale data, eksik poster/metadata.
+- [ ] Uygulama kapanıp açıldığında görev durumu korunur.
+- [ ] Ağ/pil koşullarına göre iş zamanlama.
+
+Kabul: Kullanıcı arka plan işinin ne yaptığını ve sonucunu görür; başarısız görev güvenle yeniden denenebilir.
+
+### Faz 12 — Yedekleme, bulut ve GitHub senkronizasyonu
+**Öncelik:** Veri güvenliği kritik; bulut özellikleri opsiyonel.
+
+Kaynak HTML:
+- `src/components/BackupRestorePanel.tsx`, `ProfileBackupTab.tsx`, `ProfileGitHubSyncSection.tsx`
+- `src/app/profile-backup.ts`, `backup-preview.ts`, `server-sync.ts`
+- `src/cloud/*`, `src/server/github-*.ts`, `src/server/github-sync/*`
+- `src/services/auto-backup-service.ts`, `offline-queue.ts`
+- `src/server/sqlite-archive.ts`, `archive-integrity.ts`
+
+Android hedef:
+- Mevcut `data/local/backup/*`, `ui/screens/BackupScreen.kt`
+- `data/remote/cloud/*`, `domain/usecase/SyncWithGitHubUseCase.kt`
+- `ui/screens/settings/CloudAccountScreen.kt`, `GitHubSyncScreen.kt`
+- `domain/operations/AutoBackupWorker.kt`
+
+İşler:
+- [ ] JSON v1–v4 ve SAF akışı tam test.
+- [ ] CSV/XLSX/SQLite export kapsamı ve güvenlik kararı.
+- [ ] GitHub inspect/pull/push/reconcile semantiği.
+- [ ] Supabase opsiyonel hesap ve session.
+- [ ] Outbox/queue ve offline retry.
+- [ ] Conflict preview, tombstone, last-write policy ve rollback.
+- [ ] Token secure storage; log/redaction; revoke/logout.
+- [ ] Otomatik yedekleme için kullanıcı onayı ve koşul ayarları.
+
+Kabul: Yerel kullanım bulut olmadan çalışır; sync hiçbir zaman yerel veriyi sessizce ezmez.
+
+### Faz 13 — Son parity, performans ve release
+**Öncelik:** Release bloklayıcı.
+
+İşler:
+- [ ] Bütün HTML modül envanterini tekrar tara; eşlemesiz kaynak dosya kalmasın.
+- [ ] Her modül için HTML → Android davranış checklist'i.
+- [ ] Unit, Room, repository, ViewModel ve Compose UI testleri.
+- [ ] Offline, 429, timeout, malformed payload, empty, cache, process death.
+- [ ] Küçük ekran, tablet, yatay, fontScale 1.3, açık/koyu tema.
+- [ ] TalkBack ve dokunma hedefleri.
+- [ ] Öneri skor parity ve veri bütünlüğü raporu.
+- [ ] JSON round-trip ve eski yedek import testleri.
+- [ ] TMDB canlı testleri gerçekten çalıştı/atlandı ayrımı.
+- [ ] API anahtarını APK'ya gömmeden production mimarisi; backend proxy kararı.
+- [ ] APK build, artifact, SHA-256, versionCode/versionName.
+- [ ] Cihazda soğuk açılış, geri tuşu, liste yazma, import/export ve arka plan testi.
+
+Kabul: Kritik modüllerde açık parity açığı yok; kalan farklar belgelenmiş ve kullanıcı tarafından onaylanmış.
+
+---
+
+## 8. Test mimarisi ve kabul ölçütleri
+
+### 8.1 Test katmanları
+
+| Katman | Hedef | Örnek |
+|---|---|---|
+| Saf domain unit | HTML algoritmasıyla aynı girdide aynı çıktı | effective state, score, taste metrics, relationship edges |
+| Mapper/contract | JSON/DTO kayıpsız eşleme | web SavedItem ↔ Room payload |
+| Room integration | Transaction ve profil izolasyonu | save, update, tombstone, merge, rollback |
+| Repository | Local-first ve remote fallback | offline search, TMDB pagination |
+| ViewModel | State ve event akışı | loading/error/empty/success |
+| Compose UI | Kullanıcı etkileşimi | listeye ekle, filtre, navigation |
+| Screenshot | Görsel parity | 360dp, 840dp+, light/dark |
+| Live integration | Gerçek TMDB/TVDB/backend | 401, 429, timeout, valid response |
+| Device acceptance | Gerçek Android davranışı | Back, process death, SAF, offline |
+
+### 8.2 Zorunlu kabul senaryoları
+
+1. Interstellar araması kütüphanede `İzlendi` durumunu gösterir.
+2. Dark araması dört liste durumundan birine eklenebilir; yeniden başlatınca korunur.
+3. Film ve TV aynı numeric ID'ye sahip olsa bile birbirine karışmaz.
+4. Gizle/ilgilenmiyorum tercihleri kayıt ve öneri dışlama semantiğini korur.
+5. Profil değiştirildiğinde diğer profilin verisi görünmez/değişmez.
+6. Film filtresi TV sonucu döndürmez; TV azlığı film kotasını azaltmaz.
+7. Kütüphanedeki, gizlenen ve surfaced cooldown içindeki içerikler kurallara göre dışlanır.
+8. Recommendation score her aktif sinyal için gerçek feature verisi kullanır; placeholder yok.
+9. Dizi sezon/bölüm ilerlemesi kaydedilir, toplam süre ve dashboard güncellenir.
+10. Profil metrikleri kanıt listesine kadar izlenebilir.
+11. Taste ring refresh/archive/restore kalıcıdır.
+12. Relationship graph edge'leri kaynak ve kanıt gösterir.
+13. Universe eksik içerikleri ve izleme sırasını kaynakla açıklar.
+14. İşlem kuyruğu retry/cancel ve process death sonrası tutarlıdır.
+15. JSON v1–v4 import/export round-trip kayıpsızdır.
+16. MERGE ve REPLACE_ALL hata anında rollback yapar.
+17. Bulut/GitHub sync yerel veriyi sessizce silmez/ezmez.
+18. Geri tuşu ve navigation stack beklenen sözleşmeyi uygular.
+19. Erişilebilirlik ve responsive ekran testleri geçer.
+20. Canlı test raporu skipped/failed/passed ayrımını verir.
+
+### 8.3 Parity test fixture kuralı
+
+HTML tarafında gerçek kullanıcı verisi kullanılmaz. Anonim, sabit fixture hazırlanır:
+- 2 profil
+- 6 film, 4 dizi
+- aynı ID farklı media type
+- completed/watching/watchlist/hidden/disliked
+- kişisel puanlar ve tarih
+- favori oyuncular
+- sezon/bölüm ilerlemesi
+- collection/franchise ve cast/crew
+- birkaç mood/taste signal
+- surfaced recommendation geçmişi
+
+Aynı fixture web core ve Kotlin domain testlerine verilir. Beklenen sonuçlar HTML'den bir kez üretilip JSON golden dosyası olarak saklanır. Kotlin testleri bu golden çıktılarla karşılaştırılır.
+
+---
+
+## 9. HTML kaynak envanterinin eksiksizliği için denetim komutu
+
+Her faz öncesi HTML kaynak ağacını yeniden listele; yeni eklenmiş dosyaları bu belgeye dahil et. Aşağıdaki kapsamlar gözden kaçırılmamalı:
+
+- `src/app/**`
+- `src/cloud/**`
+- `src/components/**`
+- `src/contracts/**`
+- `src/core/**`
+- `src/design-system/**`
+- `src/features/**`
+- `src/hooks/**`
+- `src/i18n/**`
+- `src/modules/**`
+- `src/presentation/**`
+- `src/server/**`
+- `src/services/**`
+- `src/shared/**`
+- `src/styles/**`
+- `src/types/**`
+- `src/utils/**`
+- `src/workers/**`
+- `src/App.tsx`, `src/main.tsx`, `src/index.css`
+
+Her dosya şu sınıflardan birine atanmalı:
+1. Android'e doğrudan davranış/iş kuralı aktarılır.
+2. Birden çok kaynak dosya tek native bileşen/domain serviste birleşir.
+3. Browser/server özel olduğu için taşınmaz; native eşdeğeri tanımlanır.
+4. Kullanılmıyor/legacy olduğu kanıtlanır ve gerekçesi yazılır.
+
+"Dosya eşlemesi yok" veya "muhtemelen kullanılmıyor" durumları kabul edilmez. Kaynak dosyanın import/reference taraması yapılır.
+
+---
+
+## 10. Her fazın teslim raporu şablonu
+
+Her faz tamamlandığında bu formatla raporla:
+
+```markdown
+## Faz N — [Ad]
+
+- HTML referans SHA:
+- Android başlangıç SHA:
+- Android bitiş commit:
+- Durum: TAMAMLANDI / KISMİ / BLOKE
+
+### HTML kaynak dosyaları
+- ...
+
+### Android eklenen/değiştirilen dosyalar
+- ...
+
+### Özellik bazında durum
+| Özellik | Önce | Sonra | Kanıt |
+|---|---|---|---|
+
+### Test sonuçları
+- Unit: passed / failed / skipped
+- Room/integration: passed / failed / skipped
+- Compose UI: passed / failed / skipped
+- Live: passed / failed / skipped
+- Device: passed / failed / not run
+
+### Açık işler ve riskler
+- ...
+
+### Build/artifact
+- Workflow run:
+- APK artifact:
+- SHA-256:
+```
+
+---
+
+## 11. İlk uygulama emri
+
+Bu planı uygulayacak ajan için ilk görev:
+
+1. Önce uzak `ANDROID_NATIVE` HEAD'ini yeniden oku; plan dosyasının ekleneceği commit ile aynı başlangıçtan çalış.
+2. Bu belgeyi ve mevcut `ANDROID_NATIVE_HTML_PARITY.md`, `ANDROID_NATIVE_SCREEN_MAP.md`, `ANDROID_NATIVE_DATA_MAPPING.md` dosyalarını birlikte oku.
+3. HTML `master` dosya ağacını tekrar tara; bu belgede listelenmeyen yeni kaynakları bul ve eşleme tablosuna ekle.
+4. Bu planın her satırındaki Android hedef dosyasının gerçekten var olup olmadığını doğrula. Var olmayan hedefleri "yeni dosya" olarak belirt.
+5. Mevcut parity raporundaki aşırı iyimser TAMAMLANDI etiketlerini düzelt; test/kanıt yoksa YARIM veya EKSİK YAPILMIŞ yap.
+6. **Bu ilk görevde özellik kodunu değiştirme.** Önce dosya haritası, durum matrisi ve faz kapsamını doğrula.
+7. Sonraki uygulama fazı için yalnızca Faz 1 ve Faz 2'yi küçük PR/commit gruplarına ayır; kullanıcı verisi ve Room migration riski nedeniyle test planı olmadan değişiklik yapma.
+8. Tüm kod değişiklikleri `ANDROID_NATIVE` dalında; `master` ve PR #71 durumu değiştirilmeden yapılır.
+
+**Nihai hedef:** HTML sürümündeki bütün kullanıcıya dönük modüller, davranışlar, veri kuralları ve tasarım sistemi Android Native sürümünde karşılanacak. Web'e özel teknikler native eşdeğerleriyle uygulanacak. Bir modül yalnızca ekranı çizildiği için değil; verisi, iş kuralları, etkileşimi, hata durumları, erişilebilirliği ve testleri tamamlandığında aktarılmış sayılacak.
