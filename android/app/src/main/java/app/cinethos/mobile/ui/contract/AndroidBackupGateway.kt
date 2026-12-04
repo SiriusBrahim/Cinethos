@@ -1,10 +1,13 @@
 package app.cinethos.mobile.ui.contract
 
 import android.content.Context
+import android.content.SharedPreferences
 import app.cinethos.mobile.data.backup.AndroidBackupFileGateway
+import app.cinethos.mobile.data.backup.BackupFileGateway
 import app.cinethos.mobile.data.backup.JsonBackupService
 import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.backup.CinethosBackupRepository
+import app.cinethos.mobile.data.repository.CinethosLocalRepository
 
 /**
  * SAF-facing adapter around the N-04 backup service.
@@ -16,14 +19,26 @@ import app.cinethos.mobile.data.local.backup.CinethosBackupRepository
  */
 class AndroidBackupGateway(
     context: Context,
-    database: CinethosDatabase
+    database: CinethosDatabase,
+    files: BackupFileGateway = AndroidBackupFileGateway(context),
+    preferences: SharedPreferences = context.applicationContext.getSharedPreferences(
+        CinethosLocalRepository.PREFERENCES_NAME,
+        Context.MODE_PRIVATE
+    )
 ) : BackupGateway {
     private val dao = database.cinethosDao()
     private val service = JsonBackupService(
         database = database,
         dao = dao,
-        files = AndroidBackupFileGateway(context)
+        files = files
     )
+
+    /**
+     * Room metadata and SharedPreferences must never disagree about the active
+     * profile: the next cold start reads the preference while the screens read
+     * Room, so a stale id shows an empty app and can point at a deleted profile.
+     */
+    private val local = CinethosLocalRepository(dao, preferences)
 
     override val isAvailable: Boolean = true
 
@@ -61,6 +76,7 @@ class AndroidBackupGateway(
         // the destructive confirmation dialog.
         val summary = service.import(uri, importMode, confirmed = true)
             .getOrElse { throw IllegalStateException(it.message ?: "Yedek geri yüklenemedi.", it) }
+        synchroniseActiveProfile(importMode, summary.activeProfileId)
         return BackupOutcome(
             message = if (mode == BackupRestoreMode.REPLACE_ALL) {
                 "Yedek geri yüklendi; mevcut profil verisi değiştirildi."
@@ -70,6 +86,31 @@ class AndroidBackupGateway(
             profileCount = summary.profileCount,
             itemCount = summary.itemCount
         )
+    }
+
+    /**
+     * REPLACE_ALL adopts the document's active profile (the previous one no
+     * longer exists); MERGE keeps the profile the user is currently using. Both
+     * the Room metadata row and the SharedPreferences entry are written so a
+     * restart cannot land on a profile that is not in the database.
+     */
+    private suspend fun synchroniseActiveProfile(
+        mode: CinethosBackupRepository.ImportMode,
+        importedActiveProfileId: String
+    ) {
+        val persisted = local.activeProfileId()
+        val target = if (
+            mode == CinethosBackupRepository.ImportMode.MERGE &&
+            persisted != null &&
+            dao.getProfile(persisted) != null
+        ) {
+            persisted
+        } else {
+            importedActiveProfileId
+        }
+        if (dao.getProfile(target) != null) {
+            local.selectProfile(target)
+        }
     }
 
     private fun fileName(uri: String): String =

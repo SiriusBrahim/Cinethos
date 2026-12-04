@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- TMDB catalog and poster loading are the only network users. Without this
+         permission every live catalog request fails on a real device. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:name=".CinethosApplication"
         android:allowBackup="true"

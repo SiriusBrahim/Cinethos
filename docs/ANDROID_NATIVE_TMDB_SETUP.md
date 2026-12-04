@@ -53,3 +53,28 @@ tasarım gereği istemci anahtarıdır ve gizli sunucu sırrı sayılmaz. Yine d
 
 Bu adımlar gerçek anahtarla **bu ortamda çalıştırılmadı** (anahtar yok). Canlı TMDB doğrulaması
 "yapılmadı" olarak raporlanır; birim testleri MockWebServer ile çalışır.
+
+## 5. Canlı TMDB testi (CI)
+
+`TmdbLiveIntegrationTest` gerçek TMDB API'sine gider ve kimlik bilgisi yoksa atlanır.
+
+1. GitHub deposunda **Settings → Secrets and variables → Actions** üzerinden
+   `TMDB_API_KEY` (veya `TMDB_READ_TOKEN`) secret'ını tanımlayın.
+2. `.github/workflows/android.yml` içindeki **Live TMDB integration test** adımı bu
+   secret'ı yalnızca test JVM'ine verir (`tmdb.apiKey` sistem özelliği).
+3. APK adımı secret'sız çalışır ve ardından `BuildConfig.TMDB_API_KEY = ""` olduğu
+   doğrulanır — anahtar APK'ya, kaynak koda, loga veya commit'e girmez.
+4. Adım sonucu: `live TMDB: tests=8 failures=0 skipped=0` beklenir. Secret yoksa adım
+   `::warning::` ile atlanır ve özet satırına `SKIPPED (no secret)` yazar.
+
+Yerelde aynı testi anahtarla çalıştırmak için (anahtar komut geçmişine yazılmasın diye
+ortam değişkeni kullanın):
+
+```bash
+cd android
+TMDB_API_KEY=... ./gradlew :app:testDebugUnitTest \
+  --tests 'app.cinethos.mobile.core.network.TmdbLiveIntegrationTest'
+```
+
+Not: `assembleDebug` ile aynı kabukta `TMDB_API_KEY` tanımlıysa anahtar `BuildConfig`
+üzerinden APK'ya gömülür. CI bu yüzden APK derlemesini secret'sız ayrı bir adımda yapar.

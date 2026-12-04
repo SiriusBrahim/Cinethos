@@ -189,6 +189,8 @@ class CinethosLocalRepository(
         const val SPECIAL_DISLIKED = "disliked"
         const val SPECIAL_HIDDEN = "hidden"
         val WATCH_STATUSES = setOf("watchlist", "watching", "completed")
+        /** Shared preference file shared with the backup gateway and the UI theme. */
+        const val PREFERENCES_NAME = "cinethos-local-settings"
         private const val KEY_ACTIVE_PROFILE = "activeProfileId"
         private const val EMPTY_PREFERENCES = """{"disliked":[],"hidden":[],"providers":[],"mood":"","reminders":false,"notified":[]}"""
 
@@ -197,10 +199,14 @@ class CinethosLocalRepository(
                 context.applicationContext,
                 CinethosDatabase::class.java,
                 CinethosDatabase.DATABASE_NAME
-            ).build()
+            )
+                // Opening an existing v1 database without the migration used to
+                // throw on start-up; the canonical builder ships the same migrations.
+                .addMigrations(CinethosDatabase.MIGRATION_1_2)
+                .build()
             return CinethosLocalRepository(
                 database.cinethosDao(),
-                context.getSharedPreferences("cinethos-local-settings", Context.MODE_PRIVATE)
+                context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
             )
         }
     }

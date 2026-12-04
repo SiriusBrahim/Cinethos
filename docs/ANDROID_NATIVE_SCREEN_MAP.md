@@ -142,8 +142,10 @@ Ekranlarda sabit sayı yerine bu token'lar kullanılır.
 
 ## 6. Doğrulama
 
-- `:app:testDebugUnitTest` → N-04/N-05 veri katmanları birleştirildikten sonra 57 test
-  (navigasyon, ekran durumları, sözleşme, yedekleme/rollback, TMDB sayfalama, öneri).
+- `:app:testDebugUnitTest` → 85 test (8 canlı TMDB testi kimlik bilgisi yokken atlanır),
+  0 başarısız: navigasyon, ekran durumları, sözleşme, yedekleme/rollback, gerçek v3
+  yedek içe aktarma ve yeniden açılış, TMDB sayfalama/çevrimdışı/429, öneri.
+  Ayrıntı: `docs/ANDROID_NATIVE_IMPORT_CRASH_FIX.md`.
 - `:app:assembleDebug` → `app-debug.apk`.
 - Veri köprüleri: `ui/contract/AndroidBackupGateway` → `JsonBackupService`,
   `ui/contract/TmdbCatalogGateway` → `TmdbCatalogRepository`. Ekranlar hâlâ yalnızca

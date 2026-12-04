@@ -60,9 +60,15 @@ jobs:
 
       - name: Verify Room schema export
         run: |
-          SCHEMA=android/app/schemas/app.cinethos.mobile.data.local.CinethosDatabase/1.json
+          SCHEMA=android/app/schemas/app.cinethos.mobile.data.local.CinethosDatabase/2.json
           test -s "$SCHEMA"
           echo "Room schema exported: $SCHEMA"
+
+      - name: Record the commit this APK was built from
+        run: |
+          git rev-parse HEAD | tee android/app/build/outputs/apk/debug/commit-sha.txt
+          echo "APK commit: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo "APK: android/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_STEP_SUMMARY"
 
       # Publish the APK as soon as the build and identity checks pass.
       # Unit-test infrastructure failures must not hide an otherwise valid APK.
@@ -82,10 +88,49 @@ jobs:
           name: cinethos-native-debug
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/commit-sha.txt
             android/app/schemas/**
           if-no-files-found: error
           retention-days: 14
 
-      - name: Run Room and backup tests with Robolectric
+      # No TMDB credential is present for this step on purpose: the debug APK must
+      # never embed the API key. The live suite runs in the step below instead.
+      - name: Run Room, backup and resilience tests with Robolectric
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
+
+      - name: Verify the debug APK does not embed a TMDB credential
+        run: |
+          BUILD_CONFIG=$(find android/app/build/generated -name BuildConfig.java | head -1)
+          test -n "$BUILD_CONFIG"
+          grep -Eq 'TMDB_API_KEY = ""' "$BUILD_CONFIG"
+          grep -Eq 'TMDB_READ_TOKEN = ""' "$BUILD_CONFIG"
+          echo "BuildConfig carries no TMDB credential: $BUILD_CONFIG"
+
+      # Live TMDB validation. The secret is available to this step only, so it is
+      # used by the test JVM and never by the APK build above.
+      - name: Live TMDB integration test
+        working-directory: android
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          if [ -z "$TMDB_API_KEY" ]; then
+            echo "::warning::TMDB_API_KEY secret is not set; live TMDB verification was skipped."
+            echo "Live TMDB verification: SKIPPED (no secret)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain \
+            --tests 'app.cinethos.mobile.core.network.TmdbLiveIntegrationTest'
+          python3 - <<'PY'
+          import glob, re, sys
+          files = glob.glob('app/build/test-results/testDebugUnitTest/*TmdbLiveIntegrationTest.xml')
+          if not files:
+              sys.exit('live TMDB test produced no result file')
+          xml = open(files[0]).read()
+          tests = int(re.search(r'tests="(\d+)"', xml).group(1))
+          failures = int(re.search(r'failures="(\d+)"', xml).group(1))
+          skipped = int(re.search(r'skipped="(\d+)"', xml).group(1))
+          print(f'live TMDB: tests={tests} failures={failures} skipped={skipped}')
+          if failures or tests == 0 or skipped:
+              sys.exit('live TMDB verification did not run successfully')
+          PY

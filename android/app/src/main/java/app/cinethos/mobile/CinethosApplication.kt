@@ -44,7 +44,10 @@ class CinethosApplication : Application() {
             .build()
         localRepository = CinethosLocalRepository(
             database.cinethosDao(),
-            getSharedPreferences("cinethos-local-settings", Context.MODE_PRIVATE)
+            getSharedPreferences(
+                app.cinethos.mobile.data.repository.CinethosLocalRepository.PREFERENCES_NAME,
+                Context.MODE_PRIVATE
+            )
         )
         localStore = RepositoryLocalStore(localRepository)
         backupGateway = AndroidBackupGateway(applicationContext, database)

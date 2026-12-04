@@ -65,6 +65,14 @@ android {
         unitTests.includeAndroidResources = true
     }
 
+    // The live TMDB integration test reads its credentials from the test JVM only.
+    // They are forwarded as system properties so the test can run with a GitHub
+    // Actions secret without the value ever reaching BuildConfig or the APK.
+    tasks.withType(Test).configureEach {
+        systemProperty 'tmdb.apiKey', System.getenv('TMDB_API_KEY') ?: ''
+        systemProperty 'tmdb.readToken', System.getenv('TMDB_READ_TOKEN') ?: ''
+    }
+
     packaging {
         resources.excludes += ['META-INF/AL2.0', 'META-INF/LGPL2.1', 'META-INF/LICENSE*', 'META-INF/NOTICE*']
     }

@@ -93,9 +93,9 @@ class TmdbCatalogRepository(
             remember(cacheKey, raw, mediaType, mediaId)
             CatalogResult.Success(page)
         } catch (error: CatalogException) {
-            fallbackPage(cacheKey, error)
+            fallbackPage(cacheKey, mediaType, error)
         } catch (error: IOException) {
-            fallbackPage(cacheKey, CatalogException(CatalogError.Network(offline = true), error))
+            fallbackPage(cacheKey, mediaType, CatalogException(CatalogError.Network(offline = true), error))
         } catch (error: Exception) {
             CatalogResult.Failure(CatalogError.Parse)
         }
@@ -123,7 +123,11 @@ class TmdbCatalogRepository(
         }
     }
 
-    private suspend fun fallbackPage(cacheKey: String, error: CatalogException): CatalogResult<CatalogPage> {
+    private suspend fun fallbackPage(
+        cacheKey: String,
+        mediaType: String?,
+        error: CatalogException
+    ): CatalogResult<CatalogPage> {
         if (error.error !is CatalogError.Network && error.error !is CatalogError.Server) {
             return CatalogResult.Failure(error.error)
         }
@@ -131,7 +135,14 @@ class TmdbCatalogRepository(
             ?: return CatalogResult.Failure(error.error)
         return try {
             val dto = json.decodeFromString(TmdbPageDto.serializer(), cached.payloadJson)
-            CatalogResult.Success(mapper.page(dto), fromCache = true, staleReason = error.error)
+            // `/discover/{type}` responses carry no `media_type`; without the
+            // fallback every cached row is dropped and the offline catalog would
+            // render as an empty page even though the data is on the device.
+            CatalogResult.Success(
+                mapper.page(dto, mediaType),
+                fromCache = true,
+                staleReason = error.error
+            )
         } catch (_: Exception) {
             CatalogResult.Failure(error.error)
         }

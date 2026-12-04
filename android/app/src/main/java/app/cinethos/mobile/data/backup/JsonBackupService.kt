@@ -11,6 +11,7 @@ import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.data.local.entity.TombstoneEntity
 import androidx.room.withTransaction
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
@@ -187,6 +188,9 @@ class JsonBackupService(
 
             try {
                 repository.importJson(text, mode)
+            } catch (cancellation: CancellationException) {
+                // Room already rolled the transaction back; never report a fake failure.
+                throw cancellation
             } catch (error: Exception) {
                 val restored = restore(before)
                 throw BackupFailure(
@@ -316,6 +320,9 @@ class JsonBackupService(
         "$profileId|$mediaType|$mediaId"
 
     private fun asBackupFailure(error: Throwable, fallback: BackupFailureCode, message: String): BackupFailure {
+        // runCatching also catches CancellationException; swallow it would keep a
+        // cancelled import alive and surface a misleading error to the user.
+        if (error is CancellationException) throw error
         if (error is BackupFailure) return error
         return when (error) {
             is JSONException -> BackupFailure(BackupFailureCode.INVALID_DOCUMENT, message, error)
