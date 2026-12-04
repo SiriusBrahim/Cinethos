@@ -10,7 +10,7 @@ function profile(id, overrides = {}) {
     preferences: { disliked: [`movie:9${id.length}`], hidden: [], providers: [], mood: '', reminders: false, notified: [] },
     items: [{ id: 1, media_type: 'movie', title: 'Profil ' + id, status: 'watchlist', personal_rating: '' }],
     favoriteActors: [{ id: 1, name: 'Oyuncu ' + id }],
-    deleted_keys: { 'movie:77': '2026-11-01T00:00:00.000Z' },
+    deleted_keys: { 'movie:77': new Date().toISOString() },
     ...overrides,
   };
 }

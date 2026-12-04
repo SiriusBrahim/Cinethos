@@ -1,0 +1,299 @@
+package app.cinethos.mobile.ui.contract
+
+import app.cinethos.mobile.core.network.CatalogError
+import app.cinethos.mobile.core.network.CatalogResult
+import app.cinethos.mobile.data.local.dao.CinethosDao
+import app.cinethos.mobile.data.repository.CinethosLocalRepository
+import app.cinethos.mobile.data.repository.TmdbCatalogRepository
+import app.cinethos.mobile.domain.model.CatalogPage
+import app.cinethos.mobile.domain.model.MediaSummary
+import app.cinethos.mobile.domain.recommendation.CandidateSignals
+import app.cinethos.mobile.domain.recommendation.RecommendationSelector
+import app.cinethos.mobile.domain.recommendation.TasteProfileBuilder
+import app.cinethos.mobile.ui.model.MediaUi
+import app.cinethos.mobile.ui.model.toLibraryPayload
+import java.util.Calendar
+import java.util.TimeZone
+
+/**
+ * N-05 data source behind the UX catalog contract.
+ *
+ * Screens only ever see [CatalogLoadState]/[SearchLoadState]; HTTP, paging and
+ * the offline cache stay in [TmdbCatalogRepository].
+ *
+ * The optional [localRepository]/[dao] are what make the write path real:
+ *  - [addToLibrary] persists the remote preview into the active profile,
+ *  - [forYou] scores a live candidate pool against the profile's taste signals,
+ *  - [related] replays TMDB's own similar list for the detail screen.
+ * Without them the gateway stays read-only and says so honestly.
+ */
+class TmdbCatalogGateway(
+    private val repository: TmdbCatalogRepository,
+    private val localRepository: CinethosLocalRepository? = null,
+    private val dao: CinethosDao? = null
+) : CatalogGateway {
+    override val isConfigured: Boolean = repository.isConfigured
+
+    override suspend fun discover(
+        type: CatalogMediaType,
+        filter: CatalogFilter
+    ): CatalogLoadState {
+        if (!repository.isConfigured) return CatalogLoadState.NotConfigured()
+        return when (val result = repository.discover(type.value, sortBy = sortFor(type, filter))) {
+            is CatalogResult.Failure -> stateFor(result)
+            is CatalogResult.Success -> pageState(result.data, result.fromCache)
+        }
+    }
+
+    override suspend fun search(query: String, type: CatalogMediaType?): SearchLoadState {
+        if (!repository.isConfigured) return SearchLoadState.NotConfigured
+        if (query.isBlank()) return SearchLoadState.Idle
+        return when (val result = repository.search(query)) {
+            is CatalogResult.Failure -> when (val error = result.error) {
+                is CatalogError.Network -> SearchLoadState.Offline
+                is CatalogError.NotConfigured -> SearchLoadState.NotConfigured
+                else -> SearchLoadState.Error(error.userMessage)
+            }
+            is CatalogResult.Success -> {
+                val items = result.data.items
+                    .filter { type == null || it.mediaType == type.value }
+                    .map { it.toMediaUi() }
+                if (result.fromCache) SearchLoadState.Offline else SearchLoadState.Content(items)
+            }
+        }
+    }
+
+    override suspend fun addToLibrary(
+        item: MediaUi,
+        profileId: String,
+        status: String
+    ): Result<MediaUi> {
+        val repository = localRepository
+            ?: return Result.failure(
+                UnsupportedOperationException("Yerel kütüphane bu katalogla bağlı değil.")
+            )
+        if (profileId.isBlank()) {
+            return Result.failure(IllegalStateException("Önce bir profil seç."))
+        }
+        if (item.mediaType != "movie" && item.mediaType != "tv") {
+            return Result.failure(IllegalArgumentException("Desteklenmeyen içerik türü."))
+        }
+        return runCatching {
+            val saved = repository.saveItem(
+                profileId = profileId,
+                mediaType = item.mediaType,
+                mediaId = item.mediaId,
+                title = item.title,
+                status = status,
+                payloadJson = item.toLibraryPayload()
+            )
+            item.copy(
+                key = "${saved.mediaType}:${saved.mediaId}",
+                mediaId = saved.mediaId,
+                mediaType = saved.mediaType,
+                watchStatus = saved.status,
+                profileId = profileId
+            )
+        }
+    }
+
+    override suspend fun forYou(
+        profileId: String?,
+        type: CatalogMediaType?,
+        seen: Set<String>,
+        limit: Int
+    ): RecommendationLoadState {
+        if (!repository.isConfigured) return RecommendationLoadState.NotConfigured
+        val profile = profileId?.takeIf { it.isNotBlank() }
+            ?: return RecommendationLoadState.Unavailable
+        val dao = dao ?: return RecommendationLoadState.Unavailable
+
+        val saved = runCatching { dao.getSavedItems(profile) }.getOrDefault(emptyList())
+        val profileEntity = runCatching { dao.getProfile(profile) }.getOrNull()
+        val preferences = TasteProfileBuilder.preferencesFromJson(profileEntity?.preferencesJson)
+        val tombstones = runCatching { dao.getTombstones(profile) }.getOrDefault(emptyList())
+            .map { it.mediaKey }
+
+        val pool = candidatePool(type)
+        if (pool.isEmpty()) {
+            return RecommendationLoadState.Error("Aday havuzu alınamadı. Bağlantını kontrol edip yeniden dene.")
+        }
+
+        // Nothing that already exists in any list, is hidden, disliked or
+        // deleted may be suggested again.
+        val excluded = buildSet {
+            addAll(preferences.hidden)
+            addAll(preferences.disliked)
+            addAll(tombstones)
+            saved.forEach { add("${it.mediaType}:${it.mediaId}") }
+        }
+
+        val taste = TasteProfileBuilder.build(saved, preferences)
+        val picks = RecommendationSelector.select(
+            candidates = pool,
+            taste = taste,
+            excludedKeys = excluded,
+            mediaType = type?.value,
+            seen = seen,
+            limit = limit,
+            currentYear = Calendar.getInstance(TimeZone.getTimeZone("UTC")).get(Calendar.YEAR)
+        )
+
+        if (picks.isEmpty()) {
+            return RecommendationLoadState.Empty(
+                if (seen.isEmpty()) {
+                    "Zevk profilin oluştu ama yeni öneri kalmadı. Birkaç yapım ekleyip yeniden dene."
+                } else {
+                    "Yeni öneri kalmadı. Yenilemek için listeyi sıfırla."
+                }
+            )
+        }
+
+        return RecommendationLoadState.Content(
+            items = picks.map {
+                RecommendationItem(
+                    media = it.candidate.toMediaUi(),
+                    score = it.score,
+                    reasons = it.reasons
+                )
+            },
+            exhausted = picks.size < limit
+        )
+    }
+
+    override suspend fun related(item: MediaUi, limit: Int): List<MediaUi> {
+        val id = item.mediaId.toLongOrNull() ?: return emptyList()
+        if (!repository.isConfigured) return emptyList()
+        val result = repository.details(item.mediaType, id)
+        val details = (result as? CatalogResult.Success)?.data ?: return emptyList()
+        return details.similar
+            .filter { it.id != id }
+            .distinctBy { it.mediaType + ":" + it.id }
+            .take(limit)
+            .map { it.toMediaUi() }
+    }
+
+    /**
+     * Live candidate pool. Fetch failures are skipped page by page so a single
+     * bad page cannot blank the whole recommendation row.
+     */
+    private suspend fun candidatePool(type: CatalogMediaType?): List<CandidateSignals> {
+        val collected = linkedMapOf<String, CandidateSignals>()
+        fun add(page: CatalogPage) {
+            page.items.forEach { summary ->
+                val key = "${summary.mediaType}:${summary.id}"
+                collected.putIfAbsent(key, summary.toSignals())
+            }
+        }
+        for (page in 1..POOL_PAGES) {
+            (repository.trending(page) as? CatalogResult.Success)?.let { add(it.data) }
+        }
+        val types = when (type) {
+            CatalogMediaType.MOVIE -> listOf(CatalogMediaType.MOVIE)
+            CatalogMediaType.TV -> listOf(CatalogMediaType.TV)
+            null -> CatalogMediaType.entries
+        }
+        for (mediaType in types) {
+            for (page in 1..POOL_PAGES) {
+                (repository.discover(mediaType.value, page = page) as? CatalogResult.Success)
+                    ?.let { add(it.data) }
+            }
+        }
+        return collected.values
+            .filter { type == null || it.mediaType == type.value }
+            .toList()
+    }
+
+    private fun pageState(page: CatalogPage, fromCache: Boolean): CatalogLoadState {
+        val items = page.items.map { it.toMediaUi() }
+        if (fromCache) return CatalogLoadState.Offline
+        if (items.isEmpty()) return CatalogLoadState.Empty()
+        return CatalogLoadState.Content(items = items, page = page.page, hasMore = page.page < page.totalPages)
+    }
+
+    private fun stateFor(result: CatalogResult.Failure): CatalogLoadState =
+        when (val error = result.error) {
+            is CatalogError.Network -> CatalogLoadState.Offline
+            is CatalogError.NotConfigured -> CatalogLoadState.NotConfigured()
+            else -> CatalogLoadState.Error(error.userMessage)
+        }
+
+    private fun sortFor(type: CatalogMediaType, filter: CatalogFilter): String {
+        val movie = type == CatalogMediaType.MOVIE
+        return when (filter.id) {
+            "top_rated" -> "vote_average.desc"
+            "now_playing", "airing_today" ->
+                if (movie) "primary_release_date.desc" else "first_air_date.desc"
+            "upcoming" -> if (movie) "primary_release_date.asc" else "first_air_date.asc"
+            else -> "popularity.desc"
+        }
+    }
+
+    /** Remote rows are previews until the write path saves them. */
+    private fun MediaSummary.toMediaUi(): MediaUi = MediaUi(
+        key = "$mediaType:$id",
+        profileId = "",
+        mediaType = mediaType,
+        mediaId = id.toString(),
+        title = title,
+        originalTitle = null,
+        year = year?.toString(),
+        overview = overview,
+        tagline = null,
+        posterPath = posterUrl,
+        backdropPath = null,
+        voteAverage = voteAverage,
+        genres = emptyList(),
+        cast = emptyList(),
+        runtimeMinutes = null,
+        seasonCount = null,
+        watchStatus = "",
+        personalRating = null,
+        specialStatus = null,
+        updatedAt = null,
+        releaseStatus = null,
+        genreIds = genreIds
+    )
+
+    private fun MediaSummary.toSignals(): CandidateSignals = CandidateSignals(
+        id = id,
+        mediaType = mediaType,
+        title = title,
+        overview = overview,
+        genreIds = genreIds,
+        voteAverage = voteAverage,
+        voteCount = voteCount,
+        popularity = popularity,
+        releaseDate = releaseDate,
+        posterUrl = posterUrl
+    )
+
+    private fun CandidateSignals.toMediaUi(): MediaUi = MediaUi(
+        key = mediaKey,
+        profileId = "",
+        mediaType = mediaType,
+        mediaId = id.toString(),
+        title = title,
+        originalTitle = null,
+        year = releaseDate?.take(4),
+        overview = overview,
+        tagline = null,
+        posterPath = posterUrl,
+        backdropPath = null,
+        voteAverage = voteAverage,
+        genres = emptyList(),
+        cast = emptyList(),
+        runtimeMinutes = null,
+        seasonCount = null,
+        watchStatus = "",
+        personalRating = null,
+        specialStatus = null,
+        updatedAt = null,
+        releaseStatus = null,
+        genreIds = genreIds
+    )
+
+    private companion object {
+        const val POOL_PAGES = 2
+    }
+}

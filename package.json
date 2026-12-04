@@ -20,8 +20,7 @@
     "test:e2e:ui": "playwright test --ui",
     "security:audit": "npm audit --omit=dev --audit-level=high",
     "check:privacy": "node scripts/check-personal-data-leak.mjs",
-    "android:sync": "npm run build && npx cap sync android",
-    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug --no-daemon"
+    "android:apk": "cd android && ./gradlew :app:assembleDebug --no-daemon"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",
