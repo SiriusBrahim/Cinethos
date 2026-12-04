@@ -771,6 +771,122 @@ Kabul: Yerel kullanım bulut olmadan çalışır; sync hiçbir zaman yerel veriy
 
 **Kabul ölçütü:** Aynı dağıtım kanalından gelen ardışık iki APK, aynı `applicationId` ve imza sertifikasıyla, artan `versionCode` kullanarak Android cihazda mevcut uygulamanın üzerine yüklenir; uygulama verisi ve oturum/profil durumu korunur. Sadece temiz kurulum testi yeterli değildir.
 
+### Bağımsız Ajan 1 denetimi — çapraz doğrulanmış ek bulgular
+
+Bu alt bölüm, 4 Aralık 2026 tarihli “Cinethos — HTML → Android Native Bağımsız Denetim ve Nihai Yol Haritası” PDF raporundaki bulguların mevcut `ANDROID_NATIVE` kaynak kodu ve HTML referans commit'i (`051a746068169f27ffad69e705b6c6e2ab81c59e`) ile yeniden karşılaştırılması sonucunda eklendi. PDF'nin incelediği Android HEAD'i (`496dc20`) ile bu belgenin kaynak aldığı Android HEAD'i aynı değildir. Bu nedenle rapordaki her iddia güncel gerçek kabul edilmemiştir.
+
+#### A1. P0 — Eski WebView/Capacitor verisinin Room'a güvenli göçü
+
+**Çapraz kanıt:**
+- HTML tarafında profil ve kullanıcı listesi depoları IndexedDB tabanlıdır: `src/services/storage-idb.ts`; aynı dosyada `ct_profile` ve `ct_user_lists` depoları tanımlıdır. Bazı depolar için localStorage geri dönüşleri de vardır.
+- Android tarafında kullanıcı kayıtlarının kalıcı kaynağı Room `saved_items` / `profiles` tablolarıdır; `SavedItemEntity.payloadJson` eski/yeni alanları ham JSON olarak korur.
+- Mevcut APK kimliği aynı kalsa dahi WebView IndexedDB/localStorage verisinin Room'a kendiliğinden taşındığına dair bir göç akışı bu incelemede doğrulanmadı.
+
+**İşler:**
+- [ ] Eski Capacitor/WebView sürümünde hangi anahtarların IndexedDB, localStorage ve diğer WebView depolarında tutulduğunu envanterle; profil, listeler, tercihler, favori oyuncular, zevk/öneri havuzları ve zaman damgalarını ayır.
+- [ ] Güncelleme sonrası eski WebView depolarına erişimin aynı uygulama kimliği/imza koşullarında gerçekten mümkün olup olmadığını gerçek cihazda kanıtla. Erişim garanti değilse kullanıcıya eski sürümden JSON dışa aktarma adımı sun.
+- [ ] Sürüm kontrollü, idempotent bir `LegacyWebViewDataMigration` akışı tasarla: önce oku ve doğrula, sonra Room'a tek transaction/partiler halinde yaz, sayım ve checksum karşılaştır, başarıyı metadata ile işaretle.
+- [ ] Göç tamamlanmadan eski depoyu silme; başarısızlıkta tekrar çalıştırılabilir olmalı. Çakışma/duplicate ve silinmiş kayıt (tombstone) semantiği korunmalı.
+- [ ] Eski uygulama verisi bulunmadığında temiz kurulum akışı etkilenmemeli; kullanıcıya göç sonucu (taşınan profil/kayıt sayısı, atlanan/çakışan kayıtlar) gösterilmeli.
+
+**Kabul:** Önceden kurulu WebView sürümündeki anonim test profilleri, listeler, durumlar, puanlar ve tercihler yeni native sürüme yükseltildikten sonra Room'da eksiksiz görünür; ikinci açılışta aynı kayıtlar çoğalmaz; göç kesintiye uğratılıp yeniden başlatıldığında veri kaybı oluşmaz. Göçün teknik olarak mümkün olmadığı cihaz/kurulum senaryosu açıkça belgelenir ve güvenli dışa/içe aktarma alternatifi sunulur.
+
+#### A2. P0 — İzleme durumu ile gizle/ilgilenmiyorum tercihlerinin bağımsızlığı
+
+**Çapraz kanıt:**
+- HTML `src/core/item-effective-state.ts`, `disliked` ve `hidden` tercihlerinin kütüphane kaydını silmediğini; etkin durum önceliğinin `disliked > hidden > saved > available` olduğunu açıkça tanımlar.
+- Android `data/repository/CinethosLocalRepository.kt` içindeki `setWatchStatus`, yeni izleme durumu yazarken profil tercihlerindeki `disliked` ve `hidden` anahtarlarını da kaldırır. Bu, HTML'deki bağımsız tercih semantiğiyle uyumlu değildir.
+
+**İşler:**
+- [ ] `setWatchStatus` yalnızca izleme durumunu değiştirsin; `hidden` ve `disliked` tercihlerine otomatik müdahale etmesin.
+- [ ] İstisna/tercih kaldırma işlemleri ayrı, açık kullanıcı aksiyonları olsun.
+- [ ] HTML ile ortak fixture üzerinden durum önceliği, kütüphane üyeliği ve öneri dışlama sonuçlarını karşılaştır.
+
+**Kabul:** İzleme durumu değiştirildiğinde gizle/ilgilenmiyorum tercihi korunur; tercih kaldırılmadan içerik öneri havuzuna dönmez. Kayıt silinmez ve JSON yedek round-trip sonucu değişmez.
+
+#### A3. P0 — Aktif profil için tek doğruluk kaynağı ve tutarlı geri yükleme
+
+**Çapraz kanıt:**
+- Android `data/repository/CinethosLocalRepository.kt` aktif profil kimliğini hem SharedPreferences (`KEY_ACTIVE_PROFILE`) hem Room `document_metadata.activeProfileId` alanına yazıyor.
+- Bu çift yazımın yedek geri yükleme, uygulama yeniden başlatma ve profil silme/değiştirme senaryolarında hangi kaynağın üstün olduğu açık bir sözleşmeyle tanımlanmalı. PDF'nin “restore sonrası bir depodaki değerin diğerini ezmesi” uyarısı, iki ayrı depoya yazımın doğurduğu gerçek tutarlılık riskine işaret ediyor; geri yükleme sırasındaki somut ezilme davranışı ayrıca test edilmelidir.
+
+**İşler:**
+- [ ] Aktif profil için tek kanonik kaynak seç (tercihen Room/DataStore); diğer kopyayı kaldır veya yalnızca geçiş uyumluluğu için kullan.
+- [ ] Eski SharedPreferences değerinden yeni kaynağa tek seferlik, idempotent geçiş tanımla.
+- [ ] Import/restore, profil silme, aktif profil değiştirme ve process death sonrası seçim tutarlılığını test et.
+
+**Kabul:** Aktif profil tek kaynaktan okunur; yedek geri yükleme ve yeniden başlatma sonrasında seçili profil deterministiktir, başka profilin verisi görünmez.
+
+#### A4. P1 — Kütüphane sıralaması ve gerçek etkinlik zaman damgaları
+
+**Çapraz kanıt:**
+- HTML `src/modules/home/dashboard.ts` son etkinliği `completedAt → watchedAt → ratedAt → addedAt → firstAddedAt → updatedAt` önceliğiyle hesaplar.
+- Android `CinethosDao.observeSavedItems` ve `getSavedItemsForProfile` sorguları `title COLLATE NOCASE` ile sıralıdır. Android `MediaUi` görünüm modelinde `updatedAt` var; HTML'in ayrı tamamlanma/izleme/puan/eklenme zaman damgaları görünüm modeline aktarılmıyor.
+- Bu nedenle alfabetik DAO sıralaması “son eklenen/son etkinlik” olarak kullanılmamalı; ilgili ekranın sıralama sözleşmesi ayrıca uygulanmalı.
+
+**İşler:**
+- [ ] HTML'deki etkinlik zaman damgası önceliğini Kotlin domain fonksiyonuna taşı.
+- [ ] `completedAt`, `watchedAt`, `ratedAt`, `addedAt`, `firstAddedAt` alanlarını payload'dan kayıpsız oku; eksik tarih için deterministik fallback uygula.
+- [ ] Kütüphane sıralamasını açık kullanıcı seçeneği yap (başlık, son eklenen, son etkinlik, yıl vb.); varsayılanı ürün kararına göre belirle.
+- [ ] “Son eklenenler”/“Son etkinlik” başlıklarının gerçek sıralama ile tutarlı olduğunu UI testinde doğrula.
+
+**Kabul:** Sabit HTML fixture'ında web ve Android son etkinlik sırası aynıdır; not düzenleme `updatedAt` değeri eski bir izleme/puan etkileşimini yanlışlıkla en yeni etkinlik yapmaz.
+
+#### A5. P1 — MediaUi/Room veri izdüşümünün öneri ve zevk motoruna hazır hale getirilmesi
+
+**Çapraz kanıt:**
+- Android `SavedItemEntity.payloadJson` ham JSON'u saklıyor; dolayısıyla PDF'deki “alanlar tamamen kayboluyor” ifadesi kalıcılık katmanı için doğru değil.
+- Buna karşılık Android `ui/model/MediaUi.kt` şu anda `genreIds`, tür adları ve yalnızca oyuncu adı/karakter bilgisini UI modeline çıkarıyor. Oyuncu kimliği, ekip/yönetmen, anahtar kelimeler, koleksiyon/franchise, sezon-bölüm ilerlemesi ve ayrı etkinlik zaman damgaları bu modele aktarılmıyor.
+- Bu, ham yedek verisinin korunması ile algoritmaların kullanabileceği yapılandırılmış domain verisinin mevcut olması arasındaki farktır.
+
+**İşler:**
+- [ ] UI modelini şişirmek yerine algoritmaların ihtiyaç duyduğu alanları UI'dan bağımsız `domain/model/MediaFeatures.kt` ve mapper katmanına çıkar.
+- [ ] En azından genre IDs, keyword IDs/names, cast/crew person IDs ve görevleri, collection/franchise ID, episode/season progress ve etkinlik timestamp'lerini tipli hale getir.
+- [ ] Alan yoksa uydurma değer üretme; null/empty ve güven seviyesi semantiğini koru.
+- [ ] JSON v1–v4 round-trip ve eski payload fixture'larıyla mapper testleri ekle.
+
+**Kabul:** HTML algoritmalarının kullandığı her sinyal Kotlin domain katmanında gerçek kaynaktan üretilebilir; eksik metadata placeholder skor üretmez; ham payload ve yedek uyumluluğu korunur.
+
+#### A6. P1 — Android instrumented test kalıntısının düzeltilmesi
+
+**Çapraz kanıt:**
+- `android/app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java` dosyası halen `com.getcapacitor.app` paket adını bekliyor.
+- Android uygulamasının gerçek `applicationId` değeri `app.cinethos.mobile`. Bu nedenle test cihazda çalıştırıldığında paket adı assertion'ı başarısız olur.
+
+**İşler:**
+- [ ] Testi `app.cinethos.mobile` kimliğine göre düzelt veya artık kullanılmıyorsa kaldır.
+- [ ] En az bir gerçek emulator/device instrumented test job'u CI'a ekle; JVM/Robolectric testleriyle karıştırmadan raporla.
+
+**Kabul:** Instrumented test gerçek uygulama kimliğiyle cihaz/emulator üzerinde çalışır; eski Capacitor paket referansı kalmaz.
+
+#### A7. P1 — Yedek geri yüklemede emniyet snapshot'ı ve dosya doğrulaması
+
+**Kaynak rapor önerisi; uygulama kabul testine eklenecek:** PDF, geri yükleme öncesi otomatik snapshot ve dosya imza/biçim doğrulamasının SAF MIME kontrolünden daha güçlü olmasını öneriyor. Mevcut plan JSON v1–v4 ve rollback'i kapsıyor; ancak restore öncesi snapshot'ın gerçek cihazda kanıtlanması ayrı kabul koşulu olmalı.
+
+**İşler:**
+- [ ] MERGE/REPLACE_ALL öncesi mevcut Room verisinin geri yüklenebilir snapshot'ını üret.
+- [ ] JSON boyut/şema/sürüm/alan tipi ve dosya içeriğini doğrula; MIME/uzantıya tek başına güvenme.
+- [ ] Import yarıda kesilirse snapshot'tan geri dönme akışını test et.
+
+**Kabul:** Bozuk, yanlış uzantılı, desteklenmeyen sürümlü veya yarıda kesilen yedek mevcut kullanıcı verisini değiştirmez; restore öncesi snapshot'tan geri dönüş cihaz testinde doğrulanır.
+
+#### A8. P2 — “Son eklenen” sıralama ve arşiv/duplicate/operasyon alt özellikleri
+
+- [ ] PDF'nin işaretlediği “son eklenenler alfabetik görünüyor” bulgusu, DAO'nun alfabetik sorgusuyla tutarlı; ancak ilgili etiketi kullanan güncel ekran/çağrı yolu ayrıca izlenmeden kesin UI bug'ı sayılmayacak. A4'teki açık sıralama sözleşmesi kapsamında doğrula.
+- [ ] Duplicate detection/merge, alan bazlı kayıpsız birleştirme ve kullanıcı onayıyla Android'e taşınmalı; mevcut HTML referansı `src/core/duplicate-detector.ts` ve `src/core/user-data-merge.ts`.
+- [ ] HTML'deki background/offline queue, retry/backoff ve çevrimdışı durumları Android WorkManager/yerel kuyruk eşdeğeriyle ele alınmalı; yalnızca bağımlılık eklenmiş olması özellik tamamlandı anlamına gelmez.
+
+#### Ajan 1 raporundan doğrudan kopyalanmayan / yeniden doğrulama gerektiren iddialar
+
+- PDF'nin “Android'de HTTP istemcisi hiç yok” tespiti mevcut hedef dal için geçerli kabul edilmedi: Gradle yapılandırmasında OkHttp bağımlılığı ve TMDB yapılandırma alanları mevcut; ayrıca mevcut yol haritası katalog/TMDB işlerini ve Sana Özel akışını zaten kapsıyor. Ağ istemcisinin tüm uçtan uca işlevleri tamamladığı da buradan çıkarılamaz; endpoint, retry, cache, hata ve gerçek cihaz akışları ayrı test edilmelidir.
+- PDF'nin “öneri/zevk/ilişki kodu sıfır” ve “TMDB/katalog hiç yok” genellemeleri mevcut yol haritasının daha yeni durumuyla çelişiyor. Bunlar sıfırdan var edilecek işler olarak değil, mevcut N-05/Sana Özel uygulamasının HTML algoritmalarıyla davranışsal parity denetimi olarak ele alınmalıdır.
+- PDF'deki ölçüm sayıları (Kotlin satır sayısı, test sayısı, parite yüzdesi ve test tarihleri) raporun incelediği `496dc20` commit'ine aittir; güncel HEAD için yeniden ölçülmeden güncel durum göstergesi olarak kullanılmamalıdır.
+- PDF'nin “roadmap dosyası depoda yok” bulgusu güncel çalışma için geçerli değildir; bu ana plan `ANDROID_NATIVE` dalında mevcuttur. Denetim, PDF'nin farklı çalışma alanı/commit bağlamında yapılmıştır.
+
+**Öncelik sırası:** A1–A3 P0 veri/kurulum bütünlüğü; A4–A7 P1 ürün doğruluğu ve test güvenilirliği; A8 P2 kapsam genişletme. A1–A3 tamamlanmadan geniş kapsamlı algoritma portuna geçilmemelidir.
+
+---
+
 ### Faz 13 — Son parity, performans ve release
 **Öncelik:** Release bloklayıcı.
 
