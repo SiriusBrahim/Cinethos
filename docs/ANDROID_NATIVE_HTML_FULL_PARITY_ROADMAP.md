@@ -747,9 +747,10 @@ Android hedef:
 #### Faz 12-S — Supabase e-posta hesabı ve profil yedeği (ilk sürüm)
 
 **Kapsam ve kararlar**
-- İlk kullanım tek kullanıcı/test cihazı olsa da kimlik doğrulama gerçek Supabase Auth e-posta/şifre hesabıyla yapılır; ayrı bir kullanıcı sunucusu kurulmaz.
-- Room tek yerel doğruluk kaynağıdır. Supabase yalnızca isteğe bağlı bulut yedeği/hedefidir; internet veya Supabase yokken uygulamanın yerel işlevleri çalışmaya devam eder.
-- İlk sürümde yalnızca kullanıcı tarafından başlatılan **Şimdi buluta yedekle** ve **Buluttan geri yükle** işlemleri bulunur. Sürekli/arka plan otomatik senkronizasyon, outbox ve çok cihazlı anlık çatışma çözümü bu ilk kapsamın dışındadır.
+- Supabase hesabı ve uygulama profili **zorunlu değildir**. İlk açılışta kayıt/giriş ekranı gösterilmez; oturumsuz kullanıcı ana sayfa, keşfet, katalog, arama ve içerik detaylarını görüntüleyebilir.
+- Kişisel veri oluşturan/değiştiren işlemler (izleme listesine ekleme, izleniyor/izlendi işaretleme, puan verme, gizleme/ilgilenmiyorum, favori kişi ve benzeri profil sinyalleri) için profil/hesap gerekir. Oturum yoksa kullanıcı işlem anında açıklayıcı bir kayıt/giriş akışına yönlendirilir; giriş/kayıt tamamlanınca başlatmak istediği işlem kaybolmadan devam ettirilir.
+- Room tek yerel doğruluk kaynağıdır. Supabase hesabı açmayan kullanıcı katalog deneyimini sürdürebilir; Supabase yalnızca hesap ve isteğe bağlı bulut yedeği/veri senkronizasyonu katmanıdır.
+- İlk sürümde buluta yükleme kullanıcı tarafından başlatılır ve kullanıcı onayına tabidir. Sürekli/arka plan otomatik senkronizasyon, outbox ve çok cihazlı anlık çatışma çözümü bu ilk kapsamın dışındadır.
 - Profil kimliği yedeğin hangi yerel profile ait olduğunu belirleyen anahtardır; kimlik doğrulama veya gizli parola değildir. Bulut satırının sahipliği her zaman doğrulanmış auth.uid() ile belirlenir.
 - Var olan supabase/schema.sql içindeki cloud_records, web sürümünün kayıt-bazlı senkronizasyon şemasıdır. Android'in JSON profil yedeği akışı için bu tabloyu doğrudan kullanma veya mevcut web akışını değiştirme. Native için ayrı, eklemeli bir profile_backups tablosu/migration tasarla; web tablosu ve politikaları bozulmamalıdır.
 - Mevcut HTML CLOUD_SETUP.md otomatik/debounce tabanlı web sync anlatır; bu davranış native ilk sürüme otomatik olarak taşınmayacaktır.
@@ -766,18 +767,24 @@ Android hedef:
 - [ ] Kayıt, e-posta doğrulama, giriş, çıkış, oturum yenileme ve şifre sıfırlama akışlarını uygula.
 - [ ] Supabase session/token verisini Android güvenli depolamasında sakla; parolayı kalıcı olarak saklama. Token'ları loglama; logout'ta oturumu temizle.
 - [ ] Uygulama deep link/redirect dönüşünü ve Supabase Auth URL yapılandırmasını tanımla; e-posta doğrulaması ve şifre sıfırlama gerçek cihazda test edilir.
-- [ ] Bulut hesabı yok/oturum yok/expired/offline/hatalı parola/e-posta doğrulanmamış durumları için anlaşılır UI ve test ekle.
-- [ ] Profil hesabı ile yerel Cinethos profili ilişkisini açıkça göster; hesap değişimi yanlış profile yedek yazmamalı.
+- [ ] Uygulama ilk açılışında ve salt-okunur gezinme akışlarında kayıt/giriş zorunluluğu bulunmadığını test et.
+- [ ] Profil gerektiren her mutasyon aksiyonunda oturum kontrolü yap; oturum yoksa işlem bağlamını koruyarak kayıt/giriş ekranına yönlendir ve başarılı girişten sonra bekleyen işlemi güvenli biçimde devam ettir.
+- [ ] Kayıt/giriş iptal edilirse kullanıcıyı geldiği ekrana döndür; salt-okunur gezinme ve katalog deneyimi kesintisiz sürsün.
+- [ ] Oturum expired/offline/hatalı parola/e-posta doğrulanmamış durumları için anlaşılır UI ve test ekle.
+- [ ] Supabase hesabı ile yerel Cinethos profili ilişkisini açıkça göster; hesap değişimi yanlış profile yedek yazmamalı.
 
-**Adım 3 — Manuel profil yedeği yükleme ve geri yükleme**
-- [ ] Mevcut CinethosBackupCodec / BackupGateway dışa aktarma ve doğrulama hattını yeniden kullan; buluta ayrı ve ikinci bir JSON formatı üretme.
-- [ ] Yedek yüklemede aktif yerel profilin kimliğiyle kayıt oluştur/güncelle; işlem tamamlanınca son başarılı bulut yedek zamanı ve profil bilgisi göster.
-- [ ] Geri yüklemede önce bulut kaydını indir, JSON şema/kimlik/bozulma kontrolü yap ve mevcut Preview + MERGE / REPLACE_ALL onay akışını kullan.
-- [ ] REPLACE_ALL öncesi yerel emniyet snapshot'ı al; başarısız importta Room transaction/rollback ile yerel veriyi koru.
-- [ ] Bulut yedeği bulunamadı, daha yeni/eski şema, bozuk JSON, timeout, 401/403, kota/limit ve yarıda kesilen işlem senaryolarını ele al.
-- [ ] Varsayılan davranışta buluttan indirme yerel veriyi otomatik ezmez; kullanıcı önizleme ve geri yükleme stratejisini onaylar.
-- [ ] İki ayrı test hesabıyla RLS izolasyonu; aynı hesapla ikinci cihazda geri yükleme; upload→download round-trip; yerel veri korunumu ve çevrimdışı kullanım testleri.
-- [ ] Ayarlar/Yedekleme ekranına hesap durumu, giriş/çıkış, manuel yükle/indir, son başarılı yedek zamanı ve hata durumu ekle.
+**Adım 3 — İsteğe bağlı profil yedeği ve Excel dışa aktarma**
+- [ ] Mevcut CinethosBackupCodec / BackupGateway doğrulama hattını yeniden kullan; buluta gönderilen makine-içi yedek için mevcut kanonik veri sözleşmesini koru.
+- [ ] Buluta yedek yükleme zorunlu olmasın; yalnızca oturum açmış kullanıcı açıkça **Şimdi buluta yedekle** dediğinde ve gerekli bilgilendirmeyi gördüğünde çalışsın.
+- [ ] Yedek yüklemede doğrulanmış auth.uid() ile aktif yerel profil kimliğini ilişkilendir; işlem sonunda son başarılı yedek zamanını ve profil bilgisini göster.
+- [ ] Kullanıcıya sunulan profil yedeği indirme/dışa aktarma formatı **yalnızca Excel (.xlsx)** olsun. JSON yedeği kullanıcıya indirilebilir dosya seçeneği olarak sunulmasın.
+- [ ] Daha önce oluşturulan Cinethos Excel yedek şablonunu/çalışma kitabını yeniden kullan; mevcut özet sayfası ve profil listeleri/sayfaları, içerik türü etiketleri ve poster yerleşimini koru. Şablonun güncel kod karşılığını ve kolon eşlemesini uygulama öncesi doğrula.
+- [ ] Excel dışa aktarmada kişisel verilerin hangi alanlarının dosyaya yazıldığı kullanıcıya açıklansın; paylaşım öncesi hassas alanlar ve dosya metadata'sı gözden geçirilsin.
+- [ ] Buluttan uygulama içine geri yükleme, Excel dosyası indirme ile karıştırılmasın: varsa bu işlem ayrı, açıkça adlandırılmış bir **Uygulama profiline geri yükle** akışı olsun; JSON yalnızca dahili taşıma/işleme formatı olabilir ve mevcut Preview + MERGE / REPLACE_ALL onayını kullanır.
+- [ ] Uygulama profiline geri yüklemede REPLACE_ALL öncesi yerel emniyet snapshot'ı al; başarısız importta Room transaction/rollback ile yerel veriyi koru.
+- [ ] Bulut yedeği bulunamadı, eski/yeni şema, bozuk payload, timeout, 401/403, kota/limit ve yarıda kesilen işlem senaryolarını ele al.
+- [ ] İki ayrı test hesabıyla RLS izolasyonu; aynı hesapla ikinci cihazda geri yükleme; upload→download round-trip; Excel dosyasının açılabilirliği/kolon bütünlüğü ve çevrimdışı kullanım testleri.
+- [ ] Ayarlar/Yedekleme ekranında hesap durumu, giriş/çıkış, isteğe bağlı buluta yükleme, Excel indir, son başarılı bulut yedeği ve hata durumu gösterilsin.
 
 **Yapılandırma ve canlı kurulum**
 - [ ] Supabase Project URL ve publishable key'i local.properties/Gradle property veya CI environment üzerinden al; kaynak dosyaya değer gömme. Bu iki değer public istemci yapılandırmasıdır, ancak admin secret değildir.
@@ -787,7 +794,34 @@ Android hedef:
 
 **İlk sürüm dışında (sonraki faz):** otomatik/WorkManager sync, sürekli iki yönlü senkronizasyon, kayıt-bazlı merge, conflict resolution UI, tombstone/outbox ve GitHub bulut yedeğini kaldırma. Bunlar ancak manuel yedekleme güvenilirliği doğrulandıktan ve ayrıca onaylandıktan sonra ele alınır.
 
-Kabul: Yerel kullanım bulut olmadan çalışır; Supabase hesabı olmayan kullanıcı uygulamayı kullanabilir; kullanıcı yalnızca kendi profil yedeğini okuyup yazabilir; yükleme/geri yükleme açık kullanıcı eylemi ve önizleme/onay gerektirir; bulut işlemi hiçbir koşulda yerel veriyi sessizce ezmez.
+Kabul: Supabase hesabı olmayan kullanıcı kayıt/giriş engeli görmeden katalogda gezinir ve detayları inceler. Kişisel bir işlem başlatınca kayıt/giriş istenir; iptal ederse gezinmeye devam eder. Bulut hesabı ve yükleme isteğe bağlıdır; kullanıcıya indirilen profil yedeği yalnızca XLSX'tir. Dahili uygulama geri yüklemesi varsa ayrı ve onaylı akıştır; bulut işlemi hiçbir koşulda yerel veriyi sessizce ezmez.
+
+#### Faz 12-S ek gereksinimleri — Misafir gezinme, işlem anında kimlik ve veri kullanımı
+
+**Misafir / oturumsuz deneyim**
+- [ ] İlk açılışta zorunlu onboarding, e-posta, parola veya profil ID ekranı gösterme.
+- [ ] Giriş yapmadan ana sayfa, keşfet, katalog, arama, filtreleme ve içerik detayları salt-okunur olarak kullanılabilsin.
+- [ ] Profil gerektiren aksiyonları tek bir merkezi RequireProfile/RequireAuth politikasıyla koru; her ekranda farklı/atlanan kontrol yazma.
+- [ ] Kayıt/giriş ekranı, hangi özelliğin neden profil istediğini açıklasın; kullanıcıya geri dönme/iptal seçeneği ver.
+- [ ] Kullanıcı işlem niyeti (ör. puan vermek istediği içerik ve seçtiği puan) doğrulama sırasında korunmalı; başarılı kayıt/giriş sonrası tekrar aynı ekrana ve işleme dönmeli.
+- [ ] Guest durumda kişisel liste/puan/gizleme işlemlerinin kalıcı olarak yazılmasına izin verme. Geçici taslak tutulacaksa açıkça geçici olduğu belirtilsin ve hesap oluşturma sonrası aktarım için ayrıca test edilsin.
+- [ ] Deep link, uygulama yeniden başlatma ve oturum süresi dolması durumlarında yönlendirme döngüsü veya kayıp işlem oluşmadığını doğrula.
+
+**Kullanıcı verisi, karşılaştırma ve gizlilik**
+- [ ] İzlenen içerikler, puanlar, izleme listeleri, gizleme/ilgisizlik tercihleri ve favori kişiler ileride toplu istatistik, kullanıcılar arası benzerlik/karşılaştırma ve öneri kalitesi için kullanılabilecek veri alanları olarak modellenmeli.
+- [ ] Bu amaçla veri toplama/kullanma, salt kayıt olmanın örtük sonucu sayılmamalı. Kullanıcıya anlaşılır gizlilik açıklaması ve ayrı, açık, geri alınabilir analiz/karşılaştırma izni sunulmalı; izin vermeyen kullanıcı temel kişisel özellikleri kullanabilmeli.
+- [ ] Hesap kimliği, e-posta ve doğrudan tanımlayıcılar analitik karşılaştırma veri setine dahil edilmemeli. Analiz mümkün olduğunca pseudonymous/aggregated verilerle yapılmalı; yeniden kimliklendirme riskleri değerlendirilmelidir.
+- [ ] Amaç, veri kategorileri, saklama süresi, silme/izin geri çekme süreci ve kullanıcı verisi dışa aktarma/silme hakları belgelenmeli; KVKK ve uygulanabilir veri koruma yükümlülükleri için yayın öncesi inceleme yapılmalı.
+- [ ] İzin durumu, sürüm/tarih ve amaç kapsamı kaydedilmeli; izin geri çekildiğinde gelecekteki analitik kullanımı durdurulmalı ve ilgili veri yaşam döngüsü uygulanmalı.
+- [ ] Karşılaştırma özellikleri yeterli örneklem oluşmadan kullanıcıya kesin/yanıltıcı sıralama veya hassas çıkarım sunmamalı.
+
+**Excel yedek kabul testleri**
+- [ ] Excel çıktısı daha önceki çalışma kitabıyla kolon/sayfa uyumunu korur ve Excel/LibreOffice'te açılır.
+- [ ] Film/dizi ayrımı, listeler, puanlar, tarih alanları ve varsa poster görselleri doğru aktarılır.
+- [ ] Büyük kütüphane, boş profil, Türkçe karakterler, eksik poster ve bozuk/eksik metadata senaryoları test edilir.
+- [ ] XLSX üretimi bulut hesabı gerektirmeyen yerel dışa aktarma olarak da çalışır; kullanıcı kendi verisini dışa aktarmak için Supabase'e giriş yapmak zorunda kalmaz.
+
+
 
 
 
