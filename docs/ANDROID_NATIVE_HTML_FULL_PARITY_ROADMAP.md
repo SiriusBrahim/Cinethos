@@ -25,6 +25,11 @@
 10. Canlı servis testlerini birim testlerinden ayrı raporla. Atlanan testleri geçen test gibi sayma.
 11. Her faz için: dosya listesi, değişiklik özeti, test komutları, geçen/başarısız/atlanan sayıları, cihaz testi, açık risk ve commit SHA raporla.
 12. Bir HTML özelliği Android'de karşılığı yoksa `EKSİK`; kısmi davranış varsa `YARIM`; mevcut kod var ama veri/etkileşim/test eksikse `EKSİK YAPILMIŞ`; tüm kullanıcı akışı ve testler geçerse `TAMAMLANDI` olarak işaretle.
+13. Denetim raporunda planlanmış ancak henüz uygulanmamış Supabase özelliklerini güvenlik açığı olarak sınıflandırma; bunları plan durumu olarak raporla.
+14. R8/ProGuard, obfuscation veya NDK kullanımını APK içine gömülen TMDB anahtarını güvenli hale getiren çözüm olarak kabul etme.
+15. A1–A14 bulgularını yeni görevler olarak çoğaltma; her bulguyu bu belgedeki mevcut A1–A14 ve faz maddelerine eşleştir, yalnızca eksik kabul ölçütlerini ilgili maddeye ekle.
+16. HTML–Android Native parity durumunu kaynak kod ve davranış testi kanıtı olmadan TAMAMLANDI olarak işaretleme.
+17. Kaynak dosyalarına erişim eksikse veya inceleme kapsamı sınırlıysa denetimi tamamlanmış ilan etme; doğrulanmış, rapordan aktarılan ve doğrulanamayan iddiaları ayrı belirt.
 
 ## 1. Durum sözlüğü ve mevcut genel fotoğraf
 
@@ -1073,6 +1078,50 @@ Bu bölüm, Ajan 2'nin `ANDROID_NATIVE@2430885` üzerinde hazırladığı “HTM
 
 ---
 
+### 2026-12-04 bağımsız denetim raporu — ana planla uzlaştırma
+
+Bu raporun önerileri mevcut fazlar ve A1–A14 bulgularıyla karşılaştırıldı. Aşağıdaki eşleştirme, rapordaki önerileri ikinci kez görevleştirmemek ve kanıt seviyesini doğru tutmak için bağlayıcıdır.
+
+#### Tekrarsız eşleştirme
+
+| Denetim raporu maddesi | Bu belgedeki mevcut karşılık | Entegrasyon kararı |
+|---|---|---|
+| A1–A8 | Bağımsız Ajan 1 denetimi altındaki A1–A8; Faz 1, Faz 2 ve test/release kabul maddeleri | Mevcut maddeler korunur; yeni A1–A8 kopyası açılmaz. |
+| A9–A14 | Bağımsız Ajan 2 denetimi altındaki A9–A14 | Mevcut maddeler korunur; yeni A9–A14 kopyası açılmaz. |
+| N-GUEST-01 | Faz 12-S ek gereksinimleri — Misafir / oturumsuz deneyim | Zaten mevcut; yalnızca durum ve kabul testi takip edilir. |
+| N-EXCEL-01 | Faz 12-S dışa aktarma gereksinimleri ve yedekleme fazı | Zaten mevcut; XLSX kullanıcı dışa aktarımı ayrı, dahili JSON restore ayrı tutulur. |
+| N-SUPA-01 | Faz 12-S — Supabase e-posta hesabı ve profil yedeği | Zaten mevcut; yeni görev açılmaz. |
+| N-PRIVACY-01 | Faz 12-S ek gereksinimleri — Kullanıcı verisi, karşılaştırma ve gizlilik | Zaten mevcut; açık, ayrı ve geri alınabilir onay şartları korunur. |
+
+#### Son rapordan plana eklenen doğrulama ve öncelik kararları
+
+- **Supabase önceliği:** Supabase Auth/bulut yedeğinin henüz uygulanmamış olması planlanmış bir özelliğin tamamlanmadığını gösterir; tek başına güvenlik açığı değildir. Yerel Room kullanımı, misafir gezinme ve XLSX dışa aktarma Supabase olmadan çalışabilmelidir. Supabase işi Faz 12 kapsamında kalır; yalnızca bulut özelliği için P0 güvenlik etiketi kullanılmaz.
+- **TMDB anahtarı:** APK içindeki BuildConfig anahtarının çıkarılabilir olduğu A9 kapsamındadır. R8/ProGuard, obfuscation veya NDK bu sorunu çözmüş sayılmaz. Dağıtım güvenliği için anahtar istemciden çıkarılmalı ve backend proxy/BFF yaklaşımı uygulanmalıdır.
+- **A2 semantik doğrulaması:** setWatchStatus kodunun hidden/disliked tercihlerini temizlediği ve HTML effective-state sözleşmesinin bu tercihleri bağımsız tuttuğu karşılaştırılmalıdır. Kod davranışı tek başına niyet kanıtı değildir; ancak HTML sözleşmesiyle çelişki doğrulanırsa A2 kabul kriteri geçerlidir. Tercih kaldırma ayrı, açık kullanıcı aksiyonu olmalıdır.
+- **A3 ve A10–A14:** Son kaynak incelemesinde çift aktif profil kaynağı, removeItem() içinde tombstone yazılmaması, öneri sinyallerinin bir kısmının nötr kalması, POOL_PAGES = 2, başlık tabanlı otomatik birleştirme riski ve ana Compose akışında ViewModel eksikliği raporlanmıştır. Bunlar ilgili A3 ve A10–A14 maddelerinin mevcut kapsamıdır; yeniden görevleştirilmez.
+- **Parite tablosu:** Rapordaki 17 özelliklik karşılaştırma, tek başına tamamlanma kanıtı değildir. Her özellik bu belgedeki HTML kaynak eşlemesi, Android uygulama kodu, veri akışı ve test kabul ölçütleriyle doğrulanmalıdır.
+- **Test sayıları:** 2430885 commit'inde bildirilen 116 başarılı, 0 başarısız, 8 atlanan test sonucu tarihsel sonuçtur. Güncel ANDROID_NATIVE HEAD üzerinde yeniden çalıştırılmadan güncel test durumu olarak kullanılamaz.
+- **Dal/commit referansı:** Raporda geçen 3cefb3d... Android SHA'sı güncel HEAD olduğu doğrulanmadan güncel dal başı olarak yazılmamalıdır. Her uygulama öncesi gerçek uzak ANDROID_NATIVE HEAD'i alınmalı ve faz raporuna tam SHA eklenmelidir.
+- **Denetim kapsamı:** Rapor, bazı Kotlin kaynaklarına erişim kısıtı nedeniyle her dosyada satır düzeyinde inceleme yapamadığını belirtmiştir. Bu nedenle rapor, bağımsız teknik bulgu ve kontrol listesi girdisi olarak kullanılır; tam kaynak kod denetimi tamamlandı beyanı değildir. Erişilemeyen kaynaklar, doğrulanamayan iddialar ve cihazda çalıştırılmamış testler açıkça işaretlenmelidir.
+
+#### Güncel kanıt durumu — tekrar kontrol edilmesi gerekenler
+
+| Alan | Raporda/önceki kaynak incelemesinde görülen durum | Tamamlanma için gereken kanıt |
+|---|---|---|
+| A1 eski WebView verisi göçü | Kod incelemesiyle kesinleştirilemedi | Gerçek eski sürümden native sürüme cihaz yükseltme testi |
+| A2 tercih semantiği | Kod ve HTML sözleşmesi arasında olası/raporlanmış uyumsuzluk | Ortak fixture ile durum geçişi ve öneri dışlama testi |
+| A3 aktif profil | Room + SharedPreferences çift yazımı raporlandı | Tek kaynak tasarımı ve restore/process-death testleri |
+| A9 TMDB anahtarı | BuildConfig'e aktarım doğrulandı | APK taraması ve proxy üzerinden gerçek istek testi |
+| A10 tombstone | Silme yolunda tombstone yazılmadığı raporlandı | Room transaction ve silme/yeniden ekleme/sync round-trip testleri |
+| A11 öneri sinyalleri | Bazı sinyaller sabit/nötr veya mapper'da eksik | Gerçek fixture'larda skor bileşenlerinin değiştiğini gösteren golden test |
+| A12 aday havuzu | İki sayfa sınırı raporlandı | Sayfalama, kota, tür kotası ve hedef aday sayısı testleri |
+| A13 duplicate | Başlık eşleşmesine dayalı otomatik birleştirme riski raporlandı | Remake/aynı adlı farklı yapım fixture'ları ve kullanıcı onaylı merge testi |
+| A14 ViewModel | Ana Compose akışında yerel state kullanımı raporlandı | ViewModel/SavedStateHandle ve process recreation testleri |
+| Misafir, XLSX, Supabase, gizlilik | Plan maddeleri mevcut; uygulama durumu raporla tek başına kanıtlanmıyor | Her mevcut Faz 12-S kabul kriterinin kod ve cihaz testiyle doğrulanması |
+
+Bu uzlaştırma yeni bir geliştirme fazı oluşturmaz; mevcut Faz 1–13 ve A1–A14 maddelerinin doğru öncelik, kanıt ve tekrar etmeme kurallarıyla yürütülmesini sağlar.
+
+---
 ### Faz 13 — Son parity, performans ve release
 **Öncelik:** Release bloklayıcı.
 
