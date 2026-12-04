@@ -4,7 +4,7 @@
 **Hazırlanma tarihi:** 2026-12-04  
 **Kaynak depo:** `SiriusBrahim/Cinethos`  
 **HTML referansı:** `master` — `051a746068169f27ffad69e705b6c6e2ab81c59e`  
-**Android hedefi:** `ANDROID_NATIVE` — `3cefb3d34ffc0a84e62bd571aec60f3fc2d2e288`  
+**Android hedefi:** `ANDROID_NATIVE` (hareketli dal referansı; sabit HEAD SHA aşağıdaki denetim kayıtlarında tarihsel kaynak bazına göre tutulur)  
 **Kapsam:** HTML sürümündeki kullanıcıya dönük tüm modüllerin, iş kurallarının, veri sözleşmelerinin, tasarım sisteminin ve destekleyici işlevlerin Android Native sürümüne aktarılması.
 
 > Bu belge bir uygulama yol haritasıdır; kod değişikliği veya tamamlanma beyanı değildir. Durumlar kaynak kod envanteri ve mevcut parity raporuna göre başlangıç değerlendirmesidir. Her iş, Android'de gerçek veri akışı ve testle doğrulanmadan tamamlandı sayılmaz.
@@ -1120,6 +1120,47 @@ Bu raporun önerileri mevcut fazlar ve A1–A14 bulgularıyla karşılaştırıl
 | Misafir, XLSX, Supabase, gizlilik | Plan maddeleri mevcut; uygulama durumu raporla tek başına kanıtlanmıyor | Her mevcut Faz 12-S kabul kriterinin kod ve cihaz testiyle doğrulanması |
 
 Bu uzlaştırma yeni bir geliştirme fazı oluşturmaz; mevcut Faz 1–13 ve A1–A14 maddelerinin doğru öncelik, kanıt ve tekrar etmeme kurallarıyla yürütülmesini sağlar.
+
+### 2026-12-04 ikinci bağımsız rapor — kontrollü çapraz doğrulama
+
+Bu rapor yalnızca GitHub API meta verisi, `android/app/build.gradle` ve bu yol haritası üzerinden hazırlanmıştır. Bu nedenle yapılandırma satırları doğrudan doğrulanmış; Kotlin/TypeScript davranışı, gerçek test sonuçları ve HTML–Android paritesi ise kaynak kod incelemesi yapılmadığı için doğrulanmış sayılmamıştır. Bu bölüm yeni bir faz veya A1–A14 kopyası değildir.
+
+#### Dal ve commit uzlaştırması
+
+- Raporun incelediği kaynak kod bazında `ANDROID_NATIVE` HEAD `59ac7f5a5dc56cda59319ac17b46cd309c8b39c3`, HTML `master` referansı `051a746068169f27ffad69e705b6c6e2ab81c59e` olarak bildirilmiştir. Dal API'sinde `59ac7f5...` commit'inin, önceki yol haritası güncelleme commit'i `12996752eca30a3111ebb2955d34bb4fc133edcf` için parent olduğu doğrulanmıştır. Dolayısıyla raporun `59ac7f5...` değeri, önceki dokümantasyon commit'inden önceki kaynak kod bazını ifade eder; önceki raporun alındığı anda hatalı olduğu anlamına gelmez.
+- Yol haritası başlığındaki eski `3cefb3d...` sabit Android SHA'sı güncel olmayan bir referanstı; başlık artık sabit HEAD iddiası yerine `ANDROID_NATIVE` dalını gösterir. SHA değerleri denetim kaydında tarihsel baz olarak tutulur. Belgeye kendi commit'ini güncel HEAD diye yazmak, her doküman commit'inde yeniden eskime yaratacağından yapılmaz.
+- Bu güncellemenin başlangıç dal HEAD'i `12996752eca30a3111ebb2955d34bb4fc133edcf` olarak doğrulanmıştır. Güncelleme commit'i oluştuğunda yeni dal HEAD'i GitHub'dan ayrıca doğrulanmalıdır.
+
+#### Yeni ve benzersiz bulguların mevcut plana eşleştirilmesi
+
+| Rapor bulgusu | Kanıt seviyesi | Mevcut yol haritasındaki karşılık | Kontrollü entegrasyon kararı |
+|---|---|---|---|
+| Release `minifyEnabled false` | `android/app/build.gradle` satırında doğrudan doğrulandı | Faz 13/release doğrulama ve A9 güvenlik kabulü | Yeni bir güvenlik açığı veya ayrı P0 görevi açma. Release küçültme/optimizasyon kararını, aşağıdaki koşullu değerlendirme maddesiyle mevcut release kontrolüne ekle. |
+| TMDB `TMDB_API_KEY` ve `TMDB_READ_TOKEN` BuildConfig alanlarına aktarılıyor | `build.gradle` içindeki `buildConfigField` satırları doğrudan doğrulandı; değerler bu raporda açığa çıkarılmadı | A9 — TMDB kimlik bilgisini APK'dan çıkar | A9 kapsamını her iki credential türünü de kapsayacak şekilde netleştir. R8/ProGuard/NDK ile gizleme çözüm kabul edilmez; istemci içindeki anahtar/token güvenli hale gelmiş sayılmaz. |
+| Yol haritasındaki sabit Android SHA eski | GitHub branch API ve commit parent ilişkisiyle uzlaştırıldı | Değişmez çalışma kuralları 3 ve faz teslim raporu şablonu | Başlıktaki sabit SHA kaldırıldı; tarihsel kaynak bazları denetim kayıtlarında tutulur. Güncel HEAD her iş başlangıcında API'den okunur. |
+| Misafir giriş/kayıt iptalinde önceki ekrana dönme | Yol haritasında zaten açıkça mevcut | Faz 12-S, Adım 2, madde 777; ek gereksinimler 810–813 | Yeni görev açma; mevcut madde ve kabul kriteriyle takip et. |
+| Excel yedekleme / Zevk Haritası | Yol haritasında zaten mevcut; raporun durum iddiası yol haritası metninden türetilmiş | Excel: Faz 12-S, Adım 3 ve 823–827; Zevk Haritası: modül envanteri ve ilgili eşleme/faz maddeleri | Yeni görev açma; mevcut işlerin uygulama durumunu kaynak kod ve testle doğrula. |
+| Mimari Clean Architecture + MVVM, DataStore, WorkManager | Yalnızca build yapılandırması ve dizin yapısına dayalı çıkarım | Hedef paket mimarisi ve A14 | Mimari tamamlandı iddiası olarak kabul etme. Bağımlılık/dizin varlığı, gerçek ViewModel veya katman sınırlarının kullanıldığını kanıtlamaz. A14 kendi kabul ölçütleriyle kalır. |
+| Test kütüphanelerinin Gradle'da tanımlı olması | `build.gradle` bağımlılıklarıyla yapısal olarak doğrulandı | A6 ve Faz 13 test doğrulaması | Testlerin gerçekten çalıştığını veya kapsama sahip olduğunu göstermez. Güncel CI/Gradle sonuçları ayrıca alınmalı; eski 116/8 sonucu güncel sayılmamalı. |
+| İzleme listesi, gizle, Zevk Haritası ve parite durumları | Raporun kendi beyanına göre satır satır kaynak incelemesi yapılmadı | A2, A4, A5, A11 ve mevcut modül/faz maddeleri | Rapor tablosundaki 'kısmen/eksik' etiketleri yol haritası beyanı olarak tutulur; yeni kod doğrulaması veya tamamlanma kararı sayılmaz. |
+
+#### Release küçültme ve TMDB credential kabul ölçütleri
+
+- [ ] `minifyEnabled false` ayarının release APK boyutu, başlatma/çalışma performansı ve dağıtım gereksinimleri açısından etkisini ölç; R8/minification etkinleştirilmesinin gerekli olup olmadığına ölçüm ve release hedefleriyle karar ver.
+- [ ] R8/minification etkinleştirilecekse Room, serialization, reflection, Compose ve kullanılan diğer runtime davranışları için keep kurallarını yalnızca gerçek kullanım ve test gereksinimlerine göre tanımla; `assembleRelease`, kritik unit/instrumented testler ve gerçek cihaz smoke testlerini çalıştır.
+- [ ] `minifyEnabled true` kararını TMDB anahtarını koruma tedbiri olarak sunma. Minification/obfuscation yalnızca kod küçültme ve tersine mühendisliği zorlaştırma amacıyla değerlendirilebilir; APK içindeki sabit sırları güvenli saklamaz.
+- [ ] A9 kapsamında `TMDB_API_KEY` yanında `TMDB_READ_TOKEN` ve uygulama paketine/BuildConfig'e gömülen diğer gizli credential'ları da envantere al. Dağıtım için TMDB credential'larını istemciden çıkaran proxy/BFF tasarımını uygula; APK analizinde credential bulunmaması ve isteklerin proxy üzerinden çalışmasıyla doğrula.
+- [ ] APK decompile edilince anahtarın 'obfuscate edilmiş/okunamaz' olması A9 için kabul kriteri değildir. Kabul kriteri, dağıtılan APK'da kullanılabilir TMDB secret bulunmaması ve servis erişiminin kontrollü backend üzerinden yapılmasıdır.
+
+#### Yanlış eşleştirme ve kanıt sınırları
+
+- Raporun bölüm 3'ünde A7 olarak anılan başlığa dayalı yanlış eşleştirme, bu ana plandaki A7 ile aynı bulgu değildir. Bu planda A7 yedek geri yükleme emniyet snapshot'ı/dosya doğrulamasıdır; başlığa göre otomatik kayıt birleştirme mevcut A13 kapsamındadır. Yeni A7 görevi açılmaz ve A13 zaten mevcutken kopyalanmaz.
+- Raporun `minifyEnabled false` bulgusu yapılandırma düzeyinde doğrudur; ancak tek başına TMDB credential sızıntısının nedeni minification kapalı olması değildir. Credential BuildConfig'e derleme sırasında aktarılıyorsa minification açılsa da APK'dan çıkarılabilir. Asıl çözüm A9'daki istemciden çıkarma/proxy yaklaşımıdır.
+- `build.gradle` bağımlılıklarının JUnit, Robolectric, MockWebServer, Room Testing veya Compose UI Test içermesi yalnızca test araçlarının projeye tanımlandığını gösterir. Testlerin yazıldığı, keşfedildiği, CI'da çalıştığı veya başarılı olduğu anlamına gelmez.
+- Raporun 17 özelliklik tablosu ve tamamlanan/kısmen/eksik sınıflandırmaları, kaynak dosyaları satır satır incelenmediği için bağımsız kod doğrulaması değildir. Bu etiketler yol haritası beyanı veya doğrulanamayan durum olarak kalır.
+- Raporun 'A1–A4 yeni uygulama sırası' ve 'Excel/Zevk Haritası yeni geliştirme' önerileri, bu ana planda zaten tanımlanmış işleri tekrar açmaz. İlgili A maddeleri ve modül/faz kayıtları üzerinden takip edilir.
+
+Bu çapraz doğrulama mevcut Faz 1–13, A1–A14 ve Faz 12-S maddelerini çoğaltmaz. Yalnızca release minification kararını, A9 credential kapsamını ve commit referanslarının tarihsel baz olarak tutulmasını netleştirir.
 
 ---
 ### Faz 13 — Son parity, performans ve release
