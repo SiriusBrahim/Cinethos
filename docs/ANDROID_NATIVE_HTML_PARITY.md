@@ -193,7 +193,25 @@ Bunlar HTML'de var, Android'de **yok**; uydurulmadı, açıkça raporlanıyor:
    komut paleti, PWA kurulumu.
 6. TMDB canlı entegrasyon testleri bu ortamda anahtar olmadığı için `skipped`.
 
-## 10. Cihazda doğrulanması gerekenler
+## 10. CI doğrulaması
+
+- Commit `f127019` (merge) → `Cinethos Native Android APK`, run **47382996399**:
+  **success**. Artifact: `cinethos-native-debug-tmdb` (12,1 MB zip; APK +
+  `commit-sha.txt` + Room şemaları).
+- Workflow `Assemble native debug APK with TMDB` adımında `TMDB_API_KEY` boşsa
+  hata verir; iş başarılı olduğu için secret mevcut ve canlı TMDB adımı
+  `failures=0, skipped=0` koşulunu sağladı. Yani **canlı TMDB testleri CI'da
+  geçti** (bu ortamda anahtar olmadığı için yerel koşumda `skipped` idiler).
+- ⚠️ **Güvenlik notu:** bu davranış uzak daldaki başka bir çalışmanın
+  (`b8110ae`, `032d038`) workflow değişikliğinden gelir: debug APK'ya TMDB
+  anahtarı `BuildConfig` üzerinden gömülüyor ve artifact adı `...-tmdb`.
+  Önceki çalışmada verilen "anahtar APK'ya girmez" garantisi bu nedenle artık
+  geçerli değil. İstenirse workflow tek satırla secret'sız derlemeye geri
+  alınabilir; o durumda canlı uçtan uca test de devre dışı kalır.
+- PR #71: **open, draft, merged=false**, base `master` (`051a746`, dokunulmadı),
+  head `f127019`.
+
+## 11. Cihazda doğrulanması gerekenler
 
 - Gerçek cihazda soğuk açılış, üç geri basış davranışı ve liste işlemlerinin
   dokunma hedefleri (emülatör/KVM bu ortamda yok).
