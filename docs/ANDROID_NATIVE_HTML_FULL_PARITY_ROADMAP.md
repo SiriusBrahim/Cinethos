@@ -1163,6 +1163,55 @@ Bu rapor yalnızca GitHub API meta verisi, `android/app/build.gradle` ve bu yol 
 Bu çapraz doğrulama mevcut Faz 1–13, A1–A14 ve Faz 12-S maddelerini çoğaltmaz. Yalnızca release minification kararını, A9 credential kapsamını ve commit referanslarının tarihsel baz olarak tutulmasını netleştirir.
 
 ---
+### Bağımsız Ajan 3 denetimi — 2026-12-04 çapraz doğrulama
+
+**Raporun kaynak anlık görüntüsü**
+- Raporun bildirdiği Android başlangıç HEAD'i: `687b4d3c566c79cb243ddb188d136b5ae6549b72`.
+- Entegrasyon öncesinde GitHub API'den okunan `ANDROID_NATIVE` HEAD'i de aynı SHA'dır. Raporun `master` referansı `051a746068169f27ffad69e705b6c6e2ab81c59e` ile mevcut HTML referansı eşleşir.
+- Rapor yalnızca README, dosya ağacı, PR #71 açıklaması ve bu yol haritasını incelemiştir; Kotlin/TypeScript dosyalarının tam içerik denetimi ve test çalıştırması yapılmamıştır. Bu nedenle PR açıklamasındaki N-01/N-02/N-03 tamamlanma beyanları bağımsız davranış doğrulaması değildir. Raporun 35 test beyanı da testlerin yazıldığını veya geçtiğini kanıtlamaz.
+- Raporun denetim sırasında yazma işlemi yapmadığı beyanı kayda alınmıştır; bu raporun kendi kapsam notudur.
+
+#### Bulguların mevcut işlere tekil eşlemesi
+
+| Rapor bulgusu | Mevcut yol haritasındaki karşılık | Kontrollü karar |
+|---|---|---|
+| B-01 APK imza sürekliliği / güncelleme riski | `APK güncelleme ve kurulum uyumluluğu (release bloklayıcı)`, Faz 13, kabul senaryoları 21–22 | Yeni P0 güvenlik açığı açma. İmza, keystore, versionCode ve kurulu APK üzerine veri korumalı güncelleme henüz doğrulanmamış release bloklayıcı kabul koşullarıdır. |
+| B-02 TMDB anahtarının APK'da bulunması | A9 | Yeni görev yok. A9 zaten `TMDB_API_KEY` ve `TMDB_READ_TOKEN` dahil istemci credential'larının proxy/BFF arkasına alınmasını gerektirir. |
+| B-03 lovedSim sabitliği | A11 ve Faz 5 öneri motoru | Yeni görev yok. Mevcut skor/veri aktarımı bulgusu ve parity testleri üzerinden yürüt. |
+| B-04 başlıkla otomatik birleştirme | A13 | Yeni görev yok. Aynı başlıklı farklı yapım fixture'ları ve TMDB ID/tür/yıl doğrulaması A13 kapsamındadır. |
+| B-05 tombstone | A10 | Yeni görev yok. Silme işleminin transaction içinde tombstone yazması ve round-trip doğrulaması A10 kabul ölçütüdür. |
+| B-06 sezon/bölüm süresi | `SeasonProgress.kt`, `EpisodeProgress.kt`; Faz 8.2 senaryo 9 | Yeni özellik kaydı açma. Eksik sezon/bölüm ilerlemesi ve toplam süre, mevcut parity işi; film ve dizi süreleri için ayrı unit fixture'ları ek kabul kanıtı olarak kullanılacak. |
+| B-07 isLoved mantık hatası | A11 | Rapor doğrudan kod kanıtı sunmuyor. Ayrı hata veya görev olarak kaydetme; gerçek girdi aralığı ve skor çıktısı testle incelensin. |
+| B-08 ViewModel/state mimarisi | A14 ve hedef paket düzeni | Yeni görev yok. Ekran bazında ViewModel/UiState kullanımı kaynak koddan doğrulanmalı. |
+| B-09 instrumentation ve Room migration testleri | Faz 13 ve Test mimarisi | Mevcut genel test hedeflerini somutlaştır: her Room migration için `MigrationTestHelper` testi ve temel kullanıcı akışları için `connectedAndroidTest`/cihaz testi raporu istenir. Bu, yeni özellik fazı değil mevcut test kabul ölçütünün netleştirilmesidir. |
+| B-10 aday havuzu boyutu/tür ayrımı | A12, Faz 5 ve Faz 8.2 senaryo 6 | Yeni görev yok. 500 film + 500 dizi hedefi HTML referansıdır; Android'de gerçek havuz büyüklüğü, sayfalama ve tür izolasyonu test edilmeden tamamlandı sayılmaz. |
+| B-11 oyuncu/yönetmen/franchise sinyalleri | A11, `PersonInsights.kt`, Faz 5 ve Faz 10 | Yeni görev yok. Cast/crew/collection alanlarının aday sinyallerine taşınması ve skora etkisi mevcut iş kapsamıdır. |
+| B-12 Snackbar/toast | `AppSnackbarHost.kt` eşleme satırı ve Faz 13 UI parity | Yeni görev yok. Başarı/hata/uyarı, süre ve erişilebilirlik davranışları mevcut bileşen kabulüne dahil. |
+| B-13 tasarım sistemi bileşenleri | DiscoveryCard, ProgressCard, StackDeck eşlemeleri | Yeni görev yok. Mevcut tasarım sistemi envanterindeki EKSİK bileşenler üzerinden takip et. |
+| B-14 Sinema künyesi | `CinemaKunye.kt` eşlemesi | Yeni görev yok. Mevcut YARIM durumunu veri kaybı ve detay ekranı kanıtıyla doğrula. |
+| Misafir gezinme, XLSX, Supabase Auth, bulut yedekleme ve ayrı gizlilik onayı | Faz 12-S ve N-GUEST-01 / N-EXCEL-01 / N-SUPA-01 / N-PRIVACY-01 eşlemeleri | Zaten mevcut. Yeni görev açma; kod ve kullanıcı akışı testleriyle durumunu kanıtla. |
+
+#### Bu raporla netleştirilen ek kabul kanıtları
+
+- [ ] **Room migration:** Her mevcut migration için eski şemadan yeni şemaya veri korunumunu doğrulayan `MigrationTestHelper` testi bulunmalı; yalnızca şema dosyasının veya test bağımlılığının varlığı yeterli değil.
+- [ ] **Instrumentation / cihaz:** En azından uygulama açılışı, profil seçimi, katalogda gezinme, listeye kayıt, yeniden başlatma ve çevrimdışı yerel kullanım akışları emülatör/cihaz üzerinde çalıştırılmalı. `connectedAndroidTest` sonucu yoksa bu durum açıkça “çalıştırılmadı” yazılmalı.
+- [ ] **Navigasyon alt akışları:** Uygulama kabuğu YARIM durumundan çıkarılmadan önce her HTML modülü ve alt modül için route eşlemesi; geri tuşu, back stack, deep link (varsa) ve ekran durumu geri yükleme davranışı ayrı ayrı kontrol edilmeli.
+- [ ] **TMDB katalog kanıtı:** Dosya ağacında API/gateway/repository dosyalarının bulunması; cache, pagination, retry, 429/timeout ve gerçek uzak katalog akışının çalıştığını kanıtlamaz. Her davranış repository testi ve uygun canlı/cihaz testiyle raporlanmalı.
+- [ ] **Test raporu:** “35 test” gibi sabit sayılar raporlar arasında taşınmamalı. Her doğrulamada commit SHA, çalıştırılan komut, test toplamı, passed/failed/skipped ve çalıştırılmayan cihaz/canlı testleri tarihli olarak kaydedilmeli.
+
+#### Kanıt seviyesi ve yanlış pozitiflerin önlenmesi
+
+- APK imza anahtarı/keystore sürekliliği raporda doğrulanamamıştır; bu nedenle “kanıtlanmış P0 güvenlik açığı” değil, mevcut release bloklayıcı doğrulama işidir.
+- TMDB BuildConfig credential riski A9 kapsamında zaten doğrudan ele alınmıştır; R8/ProGuard/NDK ile çözülmüş sayılmaz.
+- Supabase kodunun ağaçta görünmemesi, planlanmış Supabase özelliğini güvenlik açığı yapmaz. Service-role/secret key istemciye konulmaması, entegrasyon uygulanırken mevcut Faz 12-S güvenlik kabulüdür.
+- `isLoved` koşulunun mantık hatası olduğu, yalnızca `lovedSim` sabitliği veya rapordaki çıkarımla kanıtlanamaz. Matematiksel girdi aralığı ve test çıktısı görülmeden hata olarak etiketlenmez.
+- Raporun “misafir kullanım maddesi yok”, “Excel desteği yok” ve “Zevk Haritası hiç planlanmamış” çıkarımları mevcut yol haritasıyla uyuşmuyor; ilgili işler zaten Faz 12-S ve modül/faz envanterinde kayıtlıdır.
+- N-01/N-02'nin PR açıklamasında tamamlandı yazması, bu denetimde kaynak kod ve test sonucu bağımsız doğrulanmış anlamına gelmez. N-03 gerçek cihaz/çevrimdışı/yeniden başlatma kanıtı olmadan tamamlandıya yükseltilmez.
+
+Bu çapraz doğrulama yeni bir faz veya B-01–B-14 görev listesi oluşturmaz. Yalnızca mevcut A1–A14, Faz 5, Faz 8, Faz 12-S ve Faz 13 maddelerine kanıt ve kabul testi ayrıntısı ekler.
+
+---
+
 ### Faz 13 — Son parity, performans ve release
 **Öncelik:** Release bloklayıcı.
 
@@ -1170,7 +1219,10 @@ Bu çapraz doğrulama mevcut Faz 1–13, A1–A14 ve Faz 12-S maddelerini çoğa
 - [ ] Bütün HTML modül envanterini tekrar tara; eşlemesiz kaynak dosya kalmasın.
 - [ ] Her modül için HTML → Android davranış checklist'i.
 - [ ] Unit, Room, repository, ViewModel ve Compose UI testleri.
+- [ ] Her Room migration için MigrationTestHelper tabanlı şema/veri korunumu testi; migration yoksa bu durum açıkça raporlanır.
+- [ ] Temel kullanıcı akışları için connectedAndroidTest ve gerçek cihaz/emülatör sonuçları; çalıştırılmayan testler skipped/not run olarak ayrı raporlanır.
 - [ ] Offline, 429, timeout, malformed payload, empty, cache, process death.
+- [ ] Ana ekran ve modül alt akışları için route/back stack/deep link/state restore kontrol listesi.
 - [ ] Küçük ekran, tablet, yatay, fontScale 1.3, açık/koyu tema.
 - [ ] TalkBack ve dokunma hedefleri.
 - [ ] Öneri skor parity ve veri bütünlüğü raporu.
