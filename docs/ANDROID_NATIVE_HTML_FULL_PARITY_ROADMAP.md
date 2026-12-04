@@ -424,6 +424,8 @@ Modülün görünür olması için üç şart gerekir: route, ekran, repository/
 - [ ] HTML ve Android HEAD SHA'lerini her çalışmada kaydet.
 - [ ] HTML module registry'den tüm modül/route/feature listesini çıkar.
 - [ ] HTML kaynak envanterindeki her dosyayı yukarıdaki eşleme tablosunda sınıflandır.
+- [ ] Önceki denetimde eşlemesiz kaldığı bildirilen istemci dosyalarını tek tek yeniden kontrol et ve mevcut FILE_MAP sınıflarından birine ata: src/app/persistence/local-write-scheduler.ts, src/app/persistence/persistence-plan.ts, src/app/persistence/remote-document-merge.ts, src/app/persistence/use-app-persistence.ts, src/app/profile/profile-coordinator.ts, src/core/ports/api-port.ts, src/core/ports/encoding-port.ts, src/core/ports/kv-store-port.ts, src/core/ports/series-catalog-port.ts. Dosya yolu/isim değişmişse gerçek HEAD'deki karşılığını kaydet.
+- [ ] src/server/persistence/** ve src/server/persistent-store/** gibi server-only dosyaları native Android'e taşınacak istemci modülü gibi sınıflandırma; Bölüm 9'daki kapsam dışı sınıflandırmasını koru.
 - [ ] Android dosyalarının gerçek varlığını doğrula; hedef dosya henüz yoksa "yeni" olarak işaretle.
 - [ ] Aynı fixture veri seti için web çıktılarını kaydet: library state, profile metrics, recommendation scores, taste metrics, relationship edges.
 - [ ] JSON v1–v4, sezon/bölüm, favori kişi, tombstone, hidden/disliked ve çoklu profil fixture'ları oluştur.
@@ -881,10 +883,12 @@ Bu alt bölüm, 4 Aralık 2026 tarihli “Cinethos — HTML → Android Native B
 
 **İşler:**
 - [ ] `setWatchStatus` yalnızca izleme durumunu değiştirsin; `hidden` ve `disliked` tercihlerine otomatik müdahale etmesin.
+- [ ] `saveItem` (arama/keşiften kütüphaneye ekleme) ve puan verme akışları da `hidden` / `disliked` tercihlerini kendiliğinden temizlemesin. Tercih yalnızca açık kullanıcı aksiyonuyla kaldırılabilsin.
 - [ ] İstisna/tercih kaldırma işlemleri ayrı, açık kullanıcı aksiyonları olsun.
 - [ ] HTML ile ortak fixture üzerinden durum önceliği, kütüphane üyeliği ve öneri dışlama sonuçlarını karşılaştır.
+- [ ] `hidden` ve `disliked` durumundaki içerikte `saveItem` + `setWatchStatus` çağrılarını ayrı ayrı test et; tercihlerin korunduğunu ve içerik öneri dışlamasının sürdüğünü doğrula.
 
-**Kabul:** İzleme durumu değiştirildiğinde gizle/ilgilenmiyorum tercihi korunur; tercih kaldırılmadan içerik öneri havuzuna dönmez. Kayıt silinmez ve JSON yedek round-trip sonucu değişmez.
+**Kabul:** İzleme durumu değiştirme, arama/keşiften kaydetme veya puan verme gizle/ilgilenmiyorum tercihini otomatik kaldırmaz; tercih yalnızca açık kullanıcı aksiyonuyla kaldırılır. Tercih kaldırılmadan içerik öneri havuzuna dönmez. Kayıt silinmez ve JSON yedek round-trip sonucu değişmez.
 
 #### A3. P0 — Aktif profil için tek doğruluk kaynağı ve tutarlı geri yükleme
 
@@ -937,9 +941,11 @@ Bu alt bölüm, 4 Aralık 2026 tarihli “Cinethos — HTML → Android Native B
 
 **İşler:**
 - [ ] Testi `app.cinethos.mobile` kimliğine göre düzelt veya artık kullanılmıyorsa kaldır.
+- [ ] `src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java` eski Capacitor paket kalıntısını kaldır veya neden tutulduğunu belgele.
+- [ ] `res/xml/file_paths.xml` dosyasını Manifest'te bağlı bir `FileProvider` bulunmadığı için kullanım amacına göre doğrula; kullanılmıyorsa kaldır, gerekiyorsa gerçek provider bağlantısını ve kullanımını belgele.
 - [ ] En az bir gerçek emulator/device instrumented test job'u CI'a ekle; JVM/Robolectric testleriyle karıştırmadan raporla.
 
-**Kabul:** Instrumented test gerçek uygulama kimliğiyle cihaz/emulator üzerinde çalışır; eski Capacitor paket referansı kalmaz.
+**Kabul:** Instrumented test gerçek uygulama kimliğiyle cihaz/emulator üzerinde çalışır; eski Capacitor paket referansı kalmaz. Kullanılmayan `ExampleUnitTest.java` ve `file_paths.xml` kalıntıları kaldırılır veya açık teknik gerekçeyle belgelenir.
 
 #### A7. P1 — Yedek geri yüklemede emniyet snapshot'ı ve dosya doğrulaması
 
@@ -985,8 +991,10 @@ Bu bölüm, Ajan 2'nin `ANDROID_NATIVE@2430885` üzerinde hazırladığı “HTM
 - [ ] TMDB kullanım politikası, kota, rate limit, abuse koruması ve proxy kimlik doğrulamasını belirle.
 - [ ] Yerel geliştirici akışında kişisel anahtar kullanımını açıkça ayır; hiçbir anahtar log, crash raporu veya artifact metadata'sına yazılmasın.
 - [ ] CI'daki BuildConfig anahtar varlığı kontrolünü kaldır; bunun yerine APK içinde anahtar bulunmadığını doğrulayan güvenlik kontrolü ekle.
+- [ ] .github/workflows/android.yml içinde secret yokluğunda akışın erken adımda hata verip daha sonraki canlı test adımının SKIPPED dalına hiç ulaşmaması çelişkisini gider. Derleme ve secret gerektirmeyen testler secret yokken de çalışabilmeli; yalnızca gerçek canlı TMDB testi SKIPPED olarak raporlanmalı.
+- [ ] Proxy geçişi sonrasında CI, istemci secret'ı beklememeli; canlı entegrasyon testinin PASSED / FAILED / SKIPPED sonucu ve atlama nedeni GITHUB_STEP_SUMMARY içinde açıkça gösterilmeli.
 
-**Kabul:** Dağıtılan APK'dan TMDB secret çıkarılamaz; katalog/arama/öneri özellikleri proxy üzerinden çalışır; rate limit ve hata davranışları test edilir. Bu geçiş yapılana kadar mevcut APK yalnızca sınırlı, güvenilir test dağıtımı olarak kabul edilir.
+**Kabul:** Dağıtılan APK'dan TMDB secret çıkarılamaz; katalog/arama/öneri özellikleri proxy üzerinden çalışır; rate limit ve hata davranışları test edilir. CI, secret yokluğunda tüm işi yanıltıcı biçimde fail etmez veya çalıştırılmamış canlı testi geçmiş gibi göstermez. Bu geçiş yapılana kadar mevcut APK yalnızca sınırlı, güvenilir test dağıtımı olarak kabul edilir.
 
 #### A10. P0 — Silme işlemini tombstone ile atomik kaydet
 
@@ -998,6 +1006,8 @@ Bu bölüm, Ajan 2'nin `ANDROID_NATIVE@2430885` üzerinde hazırladığı “HTM
 
 **İşler:**
 - [ ] `removeItem` işlemini Room transaction içinde kayıt silme + `TombstoneEntity(profileId, mediaKey, deletedAt)` yazma şeklinde uygula.
+- [ ] `saveItem` içindeki kayıt ekleme/güncelleme, tombstone çözme ve özel tercih güncellemesini tek Room transaction'ında yürüt; `removeItem` içindeki kayıt silme + tombstone yazma + gerekli tercih güncellemesi de tek transaction olsun.
+- [ ] DAO çağrılarının ortasında hata enjekte edilen testlerde kayıt, tercih ve tombstone'un kısmen yazılıp kısmen silinmediğini doğrula (rollback/atomiklik).
 - [ ] Kullanıcı aynı içeriği bilinçli olarak yeniden eklerse tombstone'un hangi işlemde ve hangi zaman damgası kuralıyla kaldırılacağını belirle.
 - [ ] JSON export/import, MERGE/REPLACE_ALL ve gelecekteki GitHub sync akışlarında tombstone'ları koru.
 - [ ] Aynı içeriğin silinmesi, yeniden eklenmesi, iki cihazda eşzamanlı değişmesi ve öneri havuzuna girmemesi için test ekle.
@@ -1077,6 +1087,22 @@ Bu bölüm, Ajan 2'nin `ANDROID_NATIVE@2430885` üzerinde hazırladığı “HTM
 
 **Kabul:** Compose ekranları iş kurallarını ve repository orkestrasyonunu doğrudan yürütmez; ekran state'i lifecycle/process recreation senaryolarında tanımlı davranır; testler ViewModel üzerinden deterministik çalışır. Process recreation sonrası SavedStateHandle ve Room kaynaklı state ayrımı testle kanıtlanır.
 
+#### A15. P2 — Android işletim sistemi Auto Backup politikasını bilinçli belirle
+
+**Kaynak ve kanıt sınırı:**
+- android/app/src/main/AndroidManifest.xml içinde android:allowBackup="true" tanımlı; uygulama targetSdk 35 kullanıyor.
+- Manifest'te android:dataExtractionRules veya android:fullBackupContent tanımı bulunmuyor; res/xml/file_paths.xml tek başına Auto Backup kuralı değildir ve ayrıca A6 kapsamında kullanım amacı doğrulanmalıdır.
+- Bu ayar, Android platformunun uygulama verisini yedekleme/geri yükleme mekanizmasına dahil edebilmesine izin verir. Room veritabanı ve SharedPreferences içeriğinin gerçek cihaz/Android sürümü/backup transport üzerindeki fiili kapsamı bu statik incelemeyle kesinleşmiş sayılmaz.
+- Bu konu uygulama içi JSON/XLSX dışa aktarma, gelecekteki Supabase yedeği veya analitik rızasıyla aynı mekanizma değildir; Android işletim sistemi seviyesinde ayrı bir veri yaşam döngüsü kararıdır.
+
+**İşler:**
+- [ ] Ürün/gizlilik kararı ver: Android Auto Backup tamamen kapatılacak mı (allowBackup=false), yoksa dataExtractionRules / gerekiyorsa eski sürümler için fullBackupContent ile seçici ve tutarlı yedekleme mi yapılacak? Kararı ve kullanıcıya etkisini belgele; otomatik olarak bir seçeneği varsayma.
+- [ ] Yedekleme açık kalacaksa Room, SharedPreferences ve aktif profil bilgisinin aynı geri yükleme sözleşmesine tabi olduğunu doğrula; A3'teki tek kanonik aktif profil kaynağı kararıyla çelişme.
+- [ ] Kimlik doğrulama token'ları, gelecekteki Supabase oturum sırları, geçici cache ve catalog_cache gibi yeniden üretilebilir katalog verilerinin yedek kapsamı dışında kaldığını açıkça tanımla ve statik kuralla doğrula.
+- [ ] Kullanıcıya ait kütüphane/puan/profil verisini yedek dışında bırakma kararı verilirse bunun veri kaybı ve cihaz değiştirme deneyimine etkisini açıkça belgele; uygulama içi dışa aktarma alternatifiyle karıştırma.
+- [ ] Gerçek cihazda adb shell bmgr ile yedekleme/geri yükleme denemesi yap; Room verisi, aktif profil ve SharedPreferences tutarlılığını uygulama yeniden açılışı sonrasında doğrula. Cihaz/transport nedeniyle test edilemiyorsa NOT RUN olarak kaydet.
+
+**Kabul:** Auto Backup politikası açıkça seçilmiş ve belgelenmiştir; token/secret ve yeniden üretilebilir cache verileri yedek kapsamına girmez; seçilen kullanıcı verisi kapsamı A3'ün aktif profil sözleşmesiyle tutarlıdır. Gerçek cihaz backup/restore sonucu veya çalıştırılamama nedeni SHA/komut/tarih ile raporlanır. Bu madde uygulama içi JSON/XLSX veya Supabase yedeğinin yerine geçmez.
 #### Ajan 2 raporundan eklenmeyen veya koşullu tutulan iddialar
 
 - **“İzleme süresinin yalnız filmleri sayması”** iddiası bu çapraz kontrolde ilgili Android hesaplama fonksiyonunun tamamı ve HTML karşılığıyla kesinleştirilemedi. Bu nedenle doğrulanmış bug olarak değil, Faz 13'te film + dizi sezon/bölüm süreleriyle karşılaştırmalı test gereksinimi olarak tutulmalıdır.
@@ -1264,6 +1290,42 @@ Bu çapraz doğrulama yeni bir faz veya B-01–B-14 görev listesi oluşturmaz. 
 Bu denetim mevcut A1–A14, Faz 1–13 ve Faz 12-S yapısını değiştirmez; yalnızca mevcut işlerin doğrulanabilir test kanıtını güçlendirir.
 
 ---
+### Bağımsız Ajan 5 denetimi — 2026-12-05 HTML–Android / veri bütünlüğü ve platform yedekleme çapraz incelemesi
+
+**Kaynak anlık görüntüsü ve kapsam**
+- Raporun bildirdiği HTML master HEAD'i: 051a746068169f27ffad69e705b6c6e2ab81c59e.
+- Raporun bildirdiği Android ANDROID_NATIVE HEAD'i: e44a12e6228839b78d702c194090ca2ec4dfde30; rapor, son Android kaynak kodu değişikliğinin bc02312 olduğunu ve sonraki commit'lerin dokümantasyon olduğunu bildirir.
+- Rapor, ana yol haritasını tam okuduğunu; Android ve HTML tarafında belirli repository, manifest, Gradle, CI, DAO, öneri ve kütüphane dosyalarını incelediğini bildirir. Ancak Compose ekranlarının, backup codec iç mantığının ve HTML öneri ağırlıklarının tamamının satır satır incelenmediğini; hiçbir test çalıştırılmadığını açıkça belirtir.
+- Bu entegrasyon sırasında ayrıca güncel ANDROID_NATIVE dosyalarından AndroidManifest.xml, CinethosLocalRepository.kt, CinethosApplication.kt, app/build.gradle, .github/workflows/android.yml, Capacitor kalıntısı dosyaları ve HTML library/service.ts kontrol edildi. Bu kontroller statik kaynak kanıtıdır; cihaz/CI davranış testi değildir.
+
+#### Bulguların tekil eşlemesi
+
+| Rapor bulgusu | Mevcut karşılık | Kontrollü entegrasyon |
+|---|---|---|
+| saveItem hidden/disliked tercihlerini temizliyor | A2 | Yeni görev yok. A2'ye saveItem, setWatchStatus ve puanlama akışlarının tercihleri koruması; yalnızca açık kullanıcı aksiyonunun temizleyebilmesi eklendi. |
+| saveItem / removeItem birden çok DAO çağrısıyla atomik değil; silme/yeniden ekleme tombstone semantiği | A10 | Yeni görev yok. Her iki işlem için tek Room transaction, tombstone çözme ve hata enjeksiyonlu rollback kabulü eklendi. |
+| Aktif profil Room + SharedPreferences çift yazımı | A3 | Zaten var. A3'ün tek kanonik kaynak ve restore tutarlılığı kararı korunur; Auto Backup restore testi A15'e bağımlı kılındı. |
+| Eski Capacitor unit test ve kullanılmayan FileProvider path XML kalıntıları | A6 | Yeni görev yok. ExampleUnitTest.java ve file_paths.xml kaldırma veya kullanım gerekçesi belgeleme kapsamına eklendi. |
+| Room builder tekrarı ve CI'ın yalnızca 2.json şemasını kontrol etmesi | Faz 13 / Test mimarisi 8 | Yeni görev yok. Tek CinethosDatabase.build(context) fabrikası, dinamik şema kontrolü ve migration öncesi test kabulü eklendi. |
+| Faz 0 FILE_MAP içinde raporun eşlemesiz bulduğu istemci dosyaları | Faz 0 | Yeni görev yok. Dokuz açık istemci yolu yeniden kontrol edilip mevcut sınıflara atanacak; server-only persistence kodu taşınmayacak. |
+| CI'da TMDB secret yokluğu için erken fail ve sonradan erişilemeyen SKIPPED dalı | A9 / Faz 13 | Yeni görev yok. Secret gerektirmeyen build/unit akışları ile canlı test ayrılacak; PASSED/FAILED/SKIPPED sonucu doğru raporlanacak. |
+| android:allowBackup=true, Auto Backup kural dosyası yok | A15 (yeni, P2) | Raporun yeni ve mevcut kapsamda bulunmayan platform yedekleme kararı olarak kaydedildi. Varsayılan olarak backup kapatılmadı; önce ürün/gizlilik kararı, ardından statik ve cihaz doğrulaması istenir. |
+
+#### A15 için karar ve kanıt sınırı
+- Güncel manifestte android:allowBackup=true ve targetSdk 35 doğrulandı; dataExtractionRules / fullBackupContent tanımı bulunmuyor.
+- Bu, Auto Backup'ın cihaz/Android sürümü/transport üzerindeki gerçek veri kapsamını tek başına kanıtlamaz. Room, SharedPreferences, aktif profil veya token'ların fiilen hangi koşulda taşındığı gerçek cihazda doğrulanmadan “kişisel veriler kesin yedekleniyor” denmeyecek.
+- A15, uygulama içi JSON/XLSX yedekleme, Supabase ve analitik rızasıyla birleştirilmez. Ürün kararı allowBackup=false veya seçici dataExtractionRules olabilir; seçim kullanıcı verisi kurtarma deneyimini dikkate alarak belgelenmelidir.
+
+#### Yeni görev olarak açılmayan bulgular
+- A3, A6, A9, A10, A11, A12, A13 ve A14 zaten mevcut kapsamlardır; yeni numaralarla kopyalanmadı.
+- B1–B6 ve Faz 0/13 maddeleri kabul kriteri veya kanıt şartı güçlendirmesidir; yeni görev değildir.
+- src/server/persistence/** ve src/server/persistent-store/** HTML tarafı server-only kapsamdır; Android'e taşınacak modül olarak açılmaz.
+- Supabase'in henüz uygulanmamış olması güvenlik açığı değildir. TMDB credential güvenliği yalnızca A9 proxy/BFF kabulüyle sağlanır; R8/ProGuard/NDK çözüm sayılmaz.
+- Test çalıştırılmadı; test sayısı veya runtime başarı iddiası üretilmedi.
+
+**Entegrasyon sonucu:** Bu raporla yalnızca bir yeni iş maddesi (A15) eklendi. Diğer bulgular mevcut A2/A3/A6/A9/A10 ve Faz 0/13/Test mimarisi kabul kriterlerine dağıtıldı. A1–A14 ve Faz 1–13/Faz 12-S yapısı korunmuştur.
+
+---
 ### Faz 13 — Son parity, performans ve release
 **Öncelik:** Release bloklayıcı.
 
@@ -1280,8 +1342,12 @@ Bu denetim mevcut A1–A14, Faz 1–13 ve Faz 12-S yapısını değiştirmez; ya
 - [ ] TalkBack ve dokunma hedefleri.
 - [ ] Öneri skor parity ve veri bütünlüğü raporu.
 - [ ] JSON round-trip ve eski yedek import testleri.
-- [ ] TMDB canlı testleri gerçekten çalıştı/atlandı ayrımı.
+- [ ] TMDB canlı testleri gerçekten çalıştı/atlandı ayrımı; secret bulunmadığında CI'ın erken fail adımı nedeniyle SKIPPED dalının erişilemez kalmadığını doğrula.
 - [ ] API anahtarını APK'ya gömmeden production mimarisi; backend proxy kararı.
+- [ ] Room database oluşturma/migration yapılandırması için tek CinethosDatabase.build(context) fabrikası kullanıldığını doğrula; CinethosApplication ve repository/test yollarında ayrı Room.databaseBuilder(...).addMigrations(...) kopyaları kalmasın.
+- [ ] CI şema kontrolü sabit 2.json yoluna bağlı kalmasın; Room schema export çıktısını mevcut DB sürümünden dinamik belirlesin ve beklenen dosya/şema ile karşılaştırsın.
+- [ ] Yeni Room sürüm artışından önce her migration için MigrationTestHelper veri korunumu testi ve üretim/test DB factory eşitliği kanıtı zorunlu olsun.
+- [ ] Android Auto Backup kararı A15'e göre manifest ve kural dosyalarında statik kontrol edilsin; gerçek cihaz backup/restore testi sonucu ayrıca raporlansın.
 - [ ] APK build, artifact, SHA-256, versionCode/versionName.
 - [ ] APK güncelleme zinciri: applicationId sabitliği, versionCode artışı, imza sertifikası sürekliliği ve kurulu sürüm üzerine veri korumalı upgrade testi.
 - [ ] Cihazda soğuk açılış, geri tuşu, liste yazma, import/export ve arka plan testi.
@@ -1298,13 +1364,13 @@ Kabul: Kritik modüllerde açık parity açığı yok; kalan farklar belgelenmi�
 |---|---|---|
 | Saf domain unit | HTML algoritmasıyla aynı girdide aynı çıktı | effective state, score, taste metrics, relationship edges |
 | Mapper/contract | JSON/DTO kayıpsız eşleme | web SavedItem ↔ Room payload |
-| Room integration | Transaction ve profil izolasyonu | save, update, tombstone, merge, rollback |
+| Room integration | Transaction ve profil izolasyonu | save, update, tombstone, merge, rollback; tek DB factory ve migration |
 | Repository | Local-first ve remote fallback | offline search, TMDB pagination |
 | ViewModel | State ve event akışı | loading/error/empty/success |
 | Compose UI | Kullanıcı etkileşimi | listeye ekle, filtre, navigation |
 | Screenshot | Görsel parity | 360dp, 840dp+, light/dark |
 | Live integration | Gerçek TMDB/TVDB/backend | 401, 429, timeout, valid response |
-| Device acceptance | Gerçek Android davranışı | Back, process death, SAF, offline |
+| Device acceptance | Gerçek Android davranışı | Back, process death, SAF, offline, Auto Backup/restore (A15) |
 
 ### 8.2 Zorunlu kabul senaryoları
 
@@ -1327,9 +1393,12 @@ Kabul: Kritik modüllerde açık parity açığı yok; kalan farklar belgelenmi�
 17. Bulut/GitHub sync yerel veriyi sessizce silmez/ezmez.
 18. Geri tuşu ve navigation stack beklenen sözleşmeyi uygular.
 19. Erişilebilirlik ve responsive ekran testleri geçer.
-20. Canlı test raporu skipped/failed/passed ayrımını verir.
+20. Canlı test raporu skipped/failed/passed ayrımını verir; secret yokluğu nedeniyle atlanan canlı test, önceki zorunlu-secret adımı tarafından erişilemez hâle getirilmez.
 21. Kurulu eski APK, aynı applicationId ve aynı imza sertifikasına sahip daha yüksek versionCode'lu APK ile doğrudan güncellenir; uygulama/Room verisi korunur.
 22. CI artifact'ı versionCode, versionName, build variant ve imza sertifikası SHA-256 bilgisini secret sızdırmadan raporlar.
+23. hidden / disliked içerikte saveItem, setWatchStatus ve puan verme akışları tercihi korur; yalnızca açık kullanıcı aksiyonu tercihi kaldırır.
+24. saveItem ve removeItem işlem ortasında hata aldığında Room transaction rollback yapar; kayıt/tercih/tombstone kısmi durumda kalmaz.
+25. A15'e göre Auto Backup kapalıysa cihaz davranışı; seçici yedek açıksa Room/SharedPreferences/aktif profil restore tutarlılığı gerçek cihazda doğrulanır.
 
 ### 8.3 Parity test fixture kuralı
 
