@@ -1001,8 +1001,11 @@ Bu bölüm, Ajan 2'nin `ANDROID_NATIVE@2430885` üzerinde hazırladığı “HTM
 - [ ] Kullanıcı aynı içeriği bilinçli olarak yeniden eklerse tombstone'un hangi işlemde ve hangi zaman damgası kuralıyla kaldırılacağını belirle.
 - [ ] JSON export/import, MERGE/REPLACE_ALL ve gelecekteki GitHub sync akışlarında tombstone'ları koru.
 - [ ] Aynı içeriğin silinmesi, yeniden eklenmesi, iki cihazda eşzamanlı değişmesi ve öneri havuzuna girmemesi için test ekle.
+- [ ] Tek bir sabit fixture ile silme → tombstone yazımı → JSON export/import → MERGE → REPLACE_ALL → öneri havuzunda dışlanma zincirini doğrula; her adımda profil, mediaType/mediaId anahtarı ve deletedAt korunmalı.
+- [ ] Kullanıcının aynı içeriği açıkça yeniden eklemesi durumunda tombstone atomik ve deterministik biçimde çözülmeli; yeni kayıt doğru profilde ve öneri kurallarına göre yeniden uygun olmalı.
+- [ ] Film ve dizi aynı numeric ID'yi kullandığında tombstone anahtarlarının birbirini etkilemediğini ve profil izolasyonunu doğrula.
 
-**Kabul:** Kütüphaneden çıkarılan içerik yeniden önerilmez; silme tombstone'u yedek ve sync round-trip'inde korunur; açık yeniden ekleme işlemi tombstone'u deterministik biçimde çözer.
+**Kabul:** Kütüphaneden çıkarılan içerik yeniden önerilmez; silme tombstone'u yedek ve sync round-trip'inde korunur; açık yeniden ekleme işlemi tombstone'u deterministik biçimde çözer. Tek fixture, silme/yeniden ekleme/öneri dışlama zincirini ve JSON + MERGE/REPLACE_ALL round-trip'ini kanıtlar.
 
 #### A11. P1 — Öneri skorunda sabit kalan ağırlıkları gerçek sinyale bağla
 
@@ -1018,8 +1021,11 @@ Bu bölüm, Ajan 2'nin `ANDROID_NATIVE@2430885` üzerinde hazırladığı “HTM
 - [ ] HTML loved-item feature vector ve çok boyutlu benzerlik (genre/story/cast/atmosphere/era vb.) semantiğini Kotlin domain katmanına port et.
 - [ ] Sinyal bulunmadığında nötr değer kullanıldığını skor açıklamasında belirt; eksik veriyi olumlu/olumsuz kişisel tercih gibi yorumlama.
 - [ ] Aynı anonim fixture ile web ve Kotlin skor bileşenlerini ve sıralamayı karşılaştıran golden testler ekle.
+- [ ] Golden fixture içinde cast, director ve collection/franchise verisi dolu en az iki farklı aday bulundur; actor, genreActor, castHarmony, director ve franchise bileşenlerinin uygun adaylar arasında beklenen şekilde değiştiğini assert et.
+- [ ] Loved-item verisi bulunan fixture'da lovedSim çıktısının her adaya sabit 0.5 dönmediğini; sevilen içerik sinyali olmayan fixture'da nötr davranışın korunduğunu test et.
+- [ ] Web ve Kotlin karşılaştırmasında yalnızca toplam skoru değil, 15 bileşenin her birini, nihai sıralamayı ve tolerans dışı farkları raporla.
 
-**Kabul:** 15 skor bileşeninin her biri gerçek ve izlenebilir kaynaktan beslenir veya neden nötr kaldığı açıklanır; cast/director/franchise/loved-sim sinyali bulunan fixture'larda bileşenler adaydan adaya değişir ve web parity toleransı içinde kalır.
+**Kabul:** 15 skor bileşeninin her biri gerçek ve izlenebilir kaynaktan beslenir veya neden nötr kaldığı açıklanır; cast/director/franchise/loved-sim sinyali bulunan fixture'larda bileşenler adaydan adaya değişir ve web parity toleransı içinde kalır. Golden testler dolu sinyalli adaylar arasında bileşen farkını ve web parity sonucunu ayrı ayrı kanıtlar.
 
 #### A12. P1 — Öneri aday havuzunu iki sayfalık sabit pencereye hapsetme
 
@@ -1032,8 +1038,11 @@ Bu bölüm, Ajan 2'nin `ANDROID_NATIVE@2430885` üzerinde hazırladığı “HTM
 - [ ] Sayfa/filtre bazında cache ve incremental refresh uygula; yinelenen `mediaType:id` kayıtlarını tekilleştir.
 - [ ] Film-only/TV-only/karma isteklerde tür kotası ve eksik tür telafisini koru.
 - [ ] Havuz büyüklüğü, benzersiz aday sayısı, dışlama sayısı ve tükenme nedenlerini ölçümle.
+- [ ] HTML referansındaki hedefi esas alarak film ve dizi havuzlarını ayrı ayrı 500 benzersiz aday hedefiyle ölç; hedefe ulaşılamazsa erişilen sayı, sayfalama sınırı, rate-limit veya katalog tükenme nedeni ayrı raporlansın.
+- [ ] Film-only, TV-only ve karma senaryolarda istenen tür kotasının karşılandığını; bir türdeki eksikliğin diğer türün kotasını azaltmadığını golden/repository testleriyle doğrula.
+- [ ] Duplicate, kütüphanede kayıtlı, gizlenmiş/ilgilenilmeyen, tombstone ve cooldown nedeniyle elenen aday sayılarını ayrı sayaçlarla raporla; sayfa birleştirme sonrasında benzersiz mediaType:id sayısını assert et.
 
-**Kabul:** İstenen öneri adedi, iki sayfalık ilk pencere küçük kaldığında ek sayfalarla tamamlanır; API kota sınırları aşılmaz; film/TV filtresi ve duplicate dışlama kuralları bozulmaz.
+**Kabul:** İstenen öneri adedi, iki sayfalık ilk pencere küçük kaldığında ek sayfalarla tamamlanır; API kota sınırları aşılmaz; film/TV filtresi ve duplicate dışlama kuralları bozulmaz. 500 film + 500 dizi hedefi, ulaşılan benzersiz aday sayısı ve varsa eksik kalma nedeni ile ölçülebilir biçimde raporlanır.
 
 #### A13. P1 — Başlık eşitliğine dayalı otomatik kayıt birleştirmesini güvenli hale getir
 
@@ -1063,8 +1072,10 @@ Bu bölüm, Ajan 2'nin `ANDROID_NATIVE@2430885` üzerinde hazırladığı “HTM
 - [ ] Repository çağrıları, hata/empty/loading state ve tek seferlik UI event'lerini ViewModel üzerinden yönet.
 - [ ] Navigation argümanları ve process recreation sonrası geri yüklenmesi gereken state için `SavedStateHandle` kullan.
 - [ ] ViewModel unit testleri ve Compose UI state testleri ekle.
+- [ ] Süreç öldürülüp uygulama yeniden oluşturulduğunda SavedStateHandle ile korunması gereken hafif UI state'lerinin (seçili sekme/filtre, arama sorgusu, seçili içerik veya navigation argümanı gibi) geri yüklendiğini; kalıcı verinin Room'dan yeniden yüklendiğini ayrı test et.
+- [ ] Process-death testinde geçici Compose remember state'inin kalıcı veri gibi kabul edilmediğini; sözleşmede olmayan geçici dialog/animasyon state'lerinin yeniden açılmadığını doğrula.
 
-**Kabul:** Compose ekranları iş kurallarını ve repository orkestrasyonunu doğrudan yürütmez; ekran state'i lifecycle/process recreation senaryolarında tanımlı davranır; testler ViewModel üzerinden deterministik çalışır.
+**Kabul:** Compose ekranları iş kurallarını ve repository orkestrasyonunu doğrudan yürütmez; ekran state'i lifecycle/process recreation senaryolarında tanımlı davranır; testler ViewModel üzerinden deterministik çalışır. Process recreation sonrası SavedStateHandle ve Room kaynaklı state ayrımı testle kanıtlanır.
 
 #### Ajan 2 raporundan eklenmeyen veya koşullu tutulan iddialar
 
@@ -1212,6 +1223,47 @@ Bu çapraz doğrulama yeni bir faz veya B-01–B-14 görev listesi oluşturmaz. 
 
 ---
 
+### Bağımsız Ajan 4 denetimi — 2026-12-05 HTML–Android çapraz inceleme
+
+**Raporun bildirdiği kaynak anlık görüntüsü ve kapsam**
+- Raporun bildirdiği HTML master HEAD'i: 051a746068169f27ffad69e705b6c6e2ab81c59e; mevcut HTML referansıyla eşleşir.
+- Raporun bildirdiği Android ANDROID_NATIVE HEAD'i: 24c692584c7d6eb23fae1f0abd36a737418cf04a. Bu SHA, önceki üçüncü denetim entegrasyon commit'i olarak GitHub'da mevcuttur.
+- Rapor; roadmap, HTML src envanteri ve belirtilen Android öneri motoru, gateway, Room, ekran ve test alanlarını incelediğini bildirir. Ancak tüm Kotlin dosyalarının satır satır incelenmediğini, gerçek cihaz/emülatör, canlı TMDB, migration runtime, process-death ve APK binary testlerinin çalıştırılmadığını açıkça belirtir.
+- Bu nedenle kod gözlemleri denetçi tarafından raporlanan bulgular olarak kaydedilir; bu entegrasyon tek başına yeni bir bağımsız kod denetimi veya test çalıştırması değildir. Çalıştırılan test sayısı: 0 (rapor beyanı).
+
+#### Bulguların mevcut yol haritasıyla tekil eşlemesi
+
+| Rapor bulgusu | Mevcut karşılık | Kontrollü entegrasyon kararı |
+|---|---|---|
+| Home/Hero/raflar, Discover, Library, Search, Detail ve Profile kısmi parity | Bölüm 1 modül envanteri; 3.x HTML kaynak eşleme tabloları; ilgili Faz 3/5/8 | Yeni görev yok. Mevcut YARIM durumları ve eşleme satırları üzerinden sürdür. |
+| Zevk Haritası, İlişki Keşfi, Seriler/Evrenler, Operations, Calendar, Wrapped eksikleri | Bölüm 1 modül envanteri ve ilgili Faz 5/8/10/11 | Yeni modül/faz kaydı açma; mevcut EKSİK durumlarını ve native eşlemeleri kullan. |
+| lovedSim sabit 0.5; cast/director/collection mapper verisi eksik | A11, Faz 5 ve CandidateSignals/mapper eşlemeleri | Yeni görev yok. A11 golden fixture kabulünü dolu gerçek sinyallerle adaydan adaya bileşen farkını kanıtlayacak şekilde netleştir. |
+| POOL_PAGES = 2, 500 film + 500 dizi havuz hedefi, tür kotası ve duplicate dışlama | A12, Faz 5 ve Faz 8.2 senaryo 6 | Yeni görev yok. A12'de hedef havuz sayısı, benzersiz aday, tür kotası, duplicate ve diğer dışlama sayaçlarının ölçümünü zorunlu kıl. |
+| Tombstone entity/DAO var; silme yolunda tombstone yazılmadığı raporlanıyor | A10 | Yeni görev yok. Silme → tombstone → JSON/merge/replace round-trip → öneri dışlama ve açık yeniden ekleme zincirini tekil fixture ile doğrula. |
+| ViewModel/UiState eksikliği ve process-death riski | A14 | Yeni görev yok. SavedStateHandle ile geri yüklenecek hafif UI state'i ve Room'dan yeniden yüklenecek kalıcı veriyi ayır; process recreation testi ekle. |
+| Room migration, cihaz akışları ve connectedAndroidTest eksikliği | Faz 13 ve test mimarisi 8 | Yeni test fazı yok. MigrationTestHelper, connectedAndroidTest ve temel açılış/profil/katalog/kayıt/restart/offline akışlarını mevcut release kabulüne bağla. |
+| XLSX, Guest, Supabase, Privacy ve TMDB credential | Faz 12-S / N-EXCEL-01 / N-GUEST-01 / N-SUPA-01 / N-PRIVACY-01; A9 | Zaten kayıtlı. Supabase planlı olduğundan güvenlik açığı diye sınıflandırma; TMDB istemci credential'ı yalnızca A9 proxy kabulüyle ele alınır. |
+
+#### Bu raporla netleştirilen kabul kanıtları
+
+- [ ] A10: Silme, tombstone yazımı, JSON dışa/içe aktarma, MERGE/REPLACE_ALL, öneri dışlama ve açık yeniden ekleme tek fixture üzerinde round-trip testinden geçmeli; profil ve film/dizi kimliği izolasyonu korunmalı.
+- [ ] A11: Cast/director/collection alanları dolu aday fixture'larında ilgili skor bileşenleri adaydan adaya değişmeli; lovedSim dolu loved-item verisinde sabit 0.5 olmamalı; eksik sinyal nötr kalmalı. Bileşen bazlı web/Kotlin golden karşılaştırması raporlanmalı.
+- [ ] A12: HTML referans hedefi olan 500 film + 500 dizi havuzu ayrı ayrı ölçülmeli; tür kotası, benzersiz mediaType:id, duplicate/kütüphane/hidden/tombstone/cooldown dışlamaları ve havuz tükenme nedeni sayaçlarla raporlanmalı.
+- [ ] A14: Process death/process recreation sonrası SavedStateHandle ile korunacak UI state'i geri yüklenmeli; kalıcı profil/kütüphane verisi Room'dan tekrar okunmalı. İkisi aynı mekanizma gibi ele alınmamalı.
+- [ ] Faz 13: Her Room migration için MigrationTestHelper ve temel kullanıcı akışları için connectedAndroidTest/cihaz testi sonuçları raporlanmalı. Açılış → profil → katalog → kayıt → restart → offline akışı; process death ve navigasyon state restore ile birlikte doğrulanmalı. Çalıştırılmayan testler açıkça not run olarak kalmalı.
+
+#### Kanıt sınırları ve yanlış pozitiflerin önlenmesi
+
+- Bu rapor gerçek cihaz, emülatör, canlı TMDB, Room migration runtime veya APK binary taraması çalıştırmadığını belirtiyor. Bu başlıklar tamamlandı olarak işaretlenmez.
+- TombstoneEntity, DAO, test sınıfı veya ekran dosyasının varlığı davranışın çalıştığını tek başına kanıtlamaz.
+- 500 + 500 aday hedefi bir HTML referans hedefidir; gerçek Android erişimi ve rate-limit koşulları ölçülmeden başarı iddiası yapılmaz.
+- BuildConfig içindeki TMDB credential riski A9 kapsamındadır; R8/ProGuard/NDK çözüm kabul edilmez.
+- Supabase kodunun henüz bulunmaması planlanmış özelliği güvenlik açığına dönüştürmez.
+- Bu raporda yeni görev veya faz önerisi yoktur. Yalnızca A10/A11/A12/A14 ve Faz 13 kabul kriterleri somutlaştırılmıştır.
+
+Bu denetim mevcut A1–A14, Faz 1–13 ve Faz 12-S yapısını değiştirmez; yalnızca mevcut işlerin doğrulanabilir test kanıtını güçlendirir.
+
+---
 ### Faz 13 — Son parity, performans ve release
 **Öncelik:** Release bloklayıcı.
 
@@ -1223,6 +1275,7 @@ Bu çapraz doğrulama yeni bir faz veya B-01–B-14 görev listesi oluşturmaz. 
 - [ ] Temel kullanıcı akışları için connectedAndroidTest ve gerçek cihaz/emülatör sonuçları; çalıştırılmayan testler skipped/not run olarak ayrı raporlanır.
 - [ ] Offline, 429, timeout, malformed payload, empty, cache, process death.
 - [ ] Ana ekran ve modül alt akışları için route/back stack/deep link/state restore kontrol listesi.
+- [ ] Process-death kabulü: SavedStateHandle ile geri yüklenecek UI state'i ve Room'dan yeniden yüklenecek kalıcı veriyi ayıran gerçek cihaz/emülatör testi.
 - [ ] Küçük ekran, tablet, yatay, fontScale 1.3, açık/koyu tema.
 - [ ] TalkBack ve dokunma hedefleri.
 - [ ] Öneri skor parity ve veri bütünlüğü raporu.
