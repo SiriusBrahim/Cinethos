@@ -887,6 +887,115 @@ Bu alt bölüm, 4 Aralık 2026 tarihli “Cinethos — HTML → Android Native B
 
 ---
 
+### Bağımsız Ajan 2 denetimi — çapraz doğrulanmış ek bulgular
+
+Bu bölüm, Ajan 2'nin `ANDROID_NATIVE@2430885` üzerinde hazırladığı “HTML Parity Bağımsız Denetim ve Nihai Yol Haritası” raporunun güncel kaynak kodla yeniden kontrol edilen benzersiz bulgularını içerir. Bu ana belge daha sonraki bir commit'te Ajan 1 eklerini de içerdiğinden, Ajan 2'nin sayısal ölçümleri ve durum etiketleri güncel HEAD'e otomatik taşınmamıştır.
+
+#### A9. P0 — TMDB kimlik bilgisini APK'dan çıkar
+
+**Çapraz kanıt:**
+- `android/app/build.gradle` `TMDB_API_KEY` ve `TMDB_READ_TOKEN` değerlerini `BuildConfig` sabit alanlarına yazıyor.
+- `.github/workflows/android.yml` APK oluşturduktan sonra üretilen `BuildConfig.java` içinde `TMDB_API_KEY` değerinin boş olmadığını özellikle doğruluyor.
+- Bu nedenle secret'ın GitHub Secrets'tan gelmesi, değerin APK'da gizli kaldığı anlamına gelmez. APK içindeki sabit değer tersine mühendislikle elde edilebilir.
+
+**İşler:**
+- [ ] Üretim ve dağıtılan test APK'sı için TMDB erişimini backend proxy/BFF üzerinden yürütme seçeneğini tasarla; anahtar APK'ya konmamalı.
+- [ ] TMDB kullanım politikası, kota, rate limit, abuse koruması ve proxy kimlik doğrulamasını belirle.
+- [ ] Yerel geliştirici akışında kişisel anahtar kullanımını açıkça ayır; hiçbir anahtar log, crash raporu veya artifact metadata'sına yazılmasın.
+- [ ] CI'daki BuildConfig anahtar varlığı kontrolünü kaldır; bunun yerine APK içinde anahtar bulunmadığını doğrulayan güvenlik kontrolü ekle.
+
+**Kabul:** Dağıtılan APK'dan TMDB secret çıkarılamaz; katalog/arama/öneri özellikleri proxy üzerinden çalışır; rate limit ve hata davranışları test edilir. Bu geçiş yapılana kadar mevcut APK yalnızca sınırlı, güvenilir test dağıtımı olarak kabul edilir.
+
+#### A10. P0 — Silme işlemini tombstone ile atomik kaydet
+
+**Çapraz kanıt:**
+- Android'de `TombstoneEntity`, DAO tombstone okuma/yazma metotları ve öneri akışında tombstone dışlama kontrolü mevcut.
+- Ancak `CinethosLocalRepository.removeItem()` yalnızca `saved_items` kaydını siliyor ve özel durum anahtarını temizliyor; tombstone eklemiyor.
+- `TmdbCatalogGateway.forYou()` tombstone listesini aday dışlama kümesine ekliyor. Bu nedenle silme sırasında tombstone yazılmaması, silinen içeriğin sonraki önerilerde tekrar görünmesine yol açabilir.
+- HTML `user-data-merge.ts` `deleted_keys` tombstone semantiğini iki yönlü birleştirmede kullanıyor.
+
+**İşler:**
+- [ ] `removeItem` işlemini Room transaction içinde kayıt silme + `TombstoneEntity(profileId, mediaKey, deletedAt)` yazma şeklinde uygula.
+- [ ] Kullanıcı aynı içeriği bilinçli olarak yeniden eklerse tombstone'un hangi işlemde ve hangi zaman damgası kuralıyla kaldırılacağını belirle.
+- [ ] JSON export/import, MERGE/REPLACE_ALL ve gelecekteki GitHub sync akışlarında tombstone'ları koru.
+- [ ] Aynı içeriğin silinmesi, yeniden eklenmesi, iki cihazda eşzamanlı değişmesi ve öneri havuzuna girmemesi için test ekle.
+
+**Kabul:** Kütüphaneden çıkarılan içerik yeniden önerilmez; silme tombstone'u yedek ve sync round-trip'inde korunur; açık yeniden ekleme işlemi tombstone'u deterministik biçimde çözer.
+
+#### A11. P1 — Öneri skorunda sabit kalan ağırlıkları gerçek sinyale bağla
+
+**Çapraz kanıt:**
+- Android `RecommendationEngineV3.kt` içinde `lovedSimScore` açıkça sabit `0.5`.
+- Aynı dosyanın `CandidateSignals` modeli cast, director ve collection alanlarını desteklese de `ui/contract/TmdbCatalogGateway.kt` içindeki `MediaSummary.toSignals()` yalnızca id, tür, başlık, özet, genre IDs, oy ortalaması/sayısı, popularity, release date ve poster taşır. Cast, director ve collection alanları doldurulmaz.
+- Dolayısıyla `actor (0.12) + genreActor (0.08) + castHarmony (0.04) + director (0.04) + franchise (0.01) + lovedSim (0.09)` olmak üzere skor ağırlığının **%38'i** mevcut aday sinyali aktarımında kişiselleştirici veri alamıyor; bu bileşenler nötr varsayılanlarda kalıyor.
+- HTML `cinetrack-core.ts` ve `loved-similarity.ts` çok boyutlu sevilen içerik benzerliği hesaplarını dışa aktarıyor; native tarafta henüz aynı özellik indeksi yok.
+
+**İşler:**
+- [ ] TMDB adayları için gerekli credits/cast, director/crew ve collection detaylarını kontrollü biçimde al; gereksiz N+1 isteklerden kaçınmak için batch/cache stratejisi tasarla.
+- [ ] `toSignals()` mapper'ını gerçek cast ID/sırası, director ID ve collection ID ile besle.
+- [ ] HTML loved-item feature vector ve çok boyutlu benzerlik (genre/story/cast/atmosphere/era vb.) semantiğini Kotlin domain katmanına port et.
+- [ ] Sinyal bulunmadığında nötr değer kullanıldığını skor açıklamasında belirt; eksik veriyi olumlu/olumsuz kişisel tercih gibi yorumlama.
+- [ ] Aynı anonim fixture ile web ve Kotlin skor bileşenlerini ve sıralamayı karşılaştıran golden testler ekle.
+
+**Kabul:** 15 skor bileşeninin her biri gerçek ve izlenebilir kaynaktan beslenir veya neden nötr kaldığı açıklanır; cast/director/franchise/loved-sim sinyali bulunan fixture'larda bileşenler adaydan adaya değişir ve web parity toleransı içinde kalır.
+
+#### A12. P1 — Öneri aday havuzunu iki sayfalık sabit pencereye hapsetme
+
+**Çapraz kanıt:**
+- Android `TmdbCatalogGateway.candidatePool()` trending ve discover kaynaklarında `1..POOL_PAGES` aralığını kullanıyor; mevcut sabit `POOL_PAGES = 2`.
+- HTML tarafındaki aday havuzu ve keşif geçmişi daha geniş/kalıcı havuz semantiğine sahip. İki sayfalık native pencere, katalogdaki aday çeşitliliğini ve kişiselleştirilmiş öneri kapsamını sınırlar.
+
+**İşler:**
+- [ ] Aday havuzunu sayfa sayısı yerine hedef aday adedi, tür kotası, sayfalama devam koşulu ve rate-limit bütçesiyle yönet.
+- [ ] Sayfa/filtre bazında cache ve incremental refresh uygula; yinelenen `mediaType:id` kayıtlarını tekilleştir.
+- [ ] Film-only/TV-only/karma isteklerde tür kotası ve eksik tür telafisini koru.
+- [ ] Havuz büyüklüğü, benzersiz aday sayısı, dışlama sayısı ve tükenme nedenlerini ölçümle.
+
+**Kabul:** İstenen öneri adedi, iki sayfalık ilk pencere küçük kaldığında ek sayfalarla tamamlanır; API kota sınırları aşılmaz; film/TV filtresi ve duplicate dışlama kuralları bozulmaz.
+
+#### A13. P1 — Başlık eşitliğine dayalı otomatik kayıt birleştirmesini güvenli hale getir
+
+**Çapraz kanıt:**
+- Android `CinethosLocalRepository.saveItem()` aynı `mediaType` ve normalize edilmiş başlık eşleştiğinde farklı `mediaId` kayıtlarından birini otomatik mevcut kayıt kabul ediyor.
+- HTML `duplicate-detector.ts` yalnızca başlık eşitliğine dayanmaz; yıl farkı, farklı seri bölümleri ve içerik özellik vektörü benzerliğini değerlendirir, eşleşmeyi kullanıcı onayıyla birleştirir.
+- Başlık eşitliği tek başına farklı yapımları (ör. yeniden çevrimler veya aynı adlı farklı içerikler) birleştirmek için yeterli kanıt değildir.
+
+**İşler:**
+- [ ] Farklı ID'lerde aynı başlık eşleşmesini otomatik birleştirme yerine olası duplicate olarak işaretle.
+- [ ] Tür, yıl, orijinal başlık, dil, TMDB ID ve mümkünse içerik feature similarity sinyallerini değerlendir.
+- [ ] Kullanıcıya iki kaydın puan, izleme durumu, bölüm ilerlemesi ve metadata farklarını göster; birleştirme açık onayla yapılsın.
+- [ ] Gerçek aynı yapım / remake / aynı isimli farklı yapım / seri parçası fixture'ları ekle.
+
+**Kabul:** Yalnızca normalize başlık eşleşmesi farklı ID'li iki kaydı sessizce birleştirmez; duplicate tespiti HTML ile aynı veya belgelenmiş toleranslı kararı verir; birleştirme kayıpsız ve kullanıcı onaylıdır.
+
+#### A14. P1 — Compose ekran durumunu ViewModel katmanına taşı
+
+**Çapraz kanıt:**
+- Android `ui/CinethosApp.kt` aktif profil, medya listesi, özel durumlar, yükleme anahtarı ve aksiyon öğesi gibi uygulama durumlarını doğrudan Compose `remember` / `mutableStateOf` ile yönetiyor; aynı dosyada coroutine ve navigation akışları da koordine ediliyor.
+- Gradle'da Lifecycle ViewModel Compose bağımlılığı mevcut; ancak ana uygulama akışında ViewModel tabanlı state holder kullanımı görünmüyor.
+- Bu durum tek başına işlev hatası kanıtı değildir; fakat process death, SavedStateHandle, test edilebilirlik ve ekranlar arası sorumluluk ayrımı açısından mimari borçtur.
+
+**İşler:**
+- [ ] Her ana ekran için gerekli state/event sözleşmesini belirle; tüm Compose ağacını tek seferde yeniden yazma.
+- [ ] Profil/kütüphane/arama/keşif/öneri state'lerini ekran veya feature ViewModel'lerine kademeli taşı.
+- [ ] Repository çağrıları, hata/empty/loading state ve tek seferlik UI event'lerini ViewModel üzerinden yönet.
+- [ ] Navigation argümanları ve process recreation sonrası geri yüklenmesi gereken state için `SavedStateHandle` kullan.
+- [ ] ViewModel unit testleri ve Compose UI state testleri ekle.
+
+**Kabul:** Compose ekranları iş kurallarını ve repository orkestrasyonunu doğrudan yürütmez; ekran state'i lifecycle/process recreation senaryolarında tanımlı davranır; testler ViewModel üzerinden deterministik çalışır.
+
+#### Ajan 2 raporundan eklenmeyen veya koşullu tutulan iddialar
+
+- **“İzleme süresinin yalnız filmleri sayması”** iddiası bu çapraz kontrolde ilgili Android hesaplama fonksiyonunun tamamı ve HTML karşılığıyla kesinleştirilemedi. Bu nedenle doğrulanmış bug olarak değil, Faz 13'te film + dizi sezon/bölüm süreleriyle karşılaştırmalı test gereksinimi olarak tutulmalıdır.
+- **“isLoved koşulu totoloji”** iddiası tek başına `u >= 0.4` satırından kanıtlanamaz; `u` değerinin tüm olası girdilerdeki aralığı ve `getUserSignalV3` önkoşulları birlikte incelenmelidir. Kod değişikliği öncesi ayrı matematiksel/test doğrulaması gerekir.
+- **“Hiç ViewModel yok”** bulgusu mevcut ana Compose kökünde doğrulandı; ancak bunu kullanıcıya dönük işlevin çalışmadığı şeklinde yorumlamıyorum. Mimari ve test edilebilirlik iyileştirmesi olarak P1'e alındı.
+- **“116 test, 0 başarısız, 8 atlandı”** sonucu Ajan 2'nin `2430885` commit'inde çalıştırdığını bildirdiği sonuçtur. Bu konuşmada aynı komut güncel HEAD üzerinde yeniden çalıştırılmadı; güncel CI/test sonucu olarak gösterilmemelidir.
+- **“Öneri motoru yok”** sonucu geçerli değildir: `RecommendationEngineV3`, `TmdbCatalogGateway`, `TasteProfileBuilder` ve `RecommendationSelector` mevcut. Doğru bulgu, skorun bir bölümünün aday veri aktarımı nedeniyle nötr kalması ve aday havuzunun sınırlı olmasıdır.
+
+**Öncelik sırası:** A9–A10 P0 güvenlik/veri bütünlüğü; A11–A13 P1 öneri doğruluğu ve veri kalitesi; A14 P1 mimari sürdürülebilirlik. A9 için proxy kararı, A10 için tombstone transaction tasarımı netleşmeden release adayı üretilmemelidir.
+
+---
+
 ### Faz 13 — Son parity, performans ve release
 **Öncelik:** Release bloklayıcı.
 
