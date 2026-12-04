@@ -13,8 +13,10 @@ on:
       - 'android/**'
       - '.github/workflows/android.yml'
 
+# The event name is part of the group: a push and a pull_request run for the same
+# branch used to cancel each other, so the APK artifact was never produced.
 concurrency:
-  group: native-android-${{ github.head_ref || github.ref_name }}
+  group: native-android-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
