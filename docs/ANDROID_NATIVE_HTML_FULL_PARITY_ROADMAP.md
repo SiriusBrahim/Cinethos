@@ -421,22 +421,23 @@ Modülün görünür olması için üç şart gerekir: route, ekran, repository/
 **Kod değişikliği:** Yok; dokümantasyon ve test fixture hazırlığı.
 
 İşler:
-- [ ] HTML ve Android HEAD SHA'lerini her çalışmada kaydet.
-- [ ] HTML module registry'den tüm modül/route/feature listesini çıkar.
-- [ ] HTML kaynak envanterindeki her dosyayı yukarıdaki eşleme tablosunda sınıflandır.
-- [ ] Önceki denetimde eşlemesiz kaldığı bildirilen istemci dosyalarını tek tek yeniden kontrol et ve mevcut FILE_MAP sınıflarından birine ata: src/app/persistence/local-write-scheduler.ts, src/app/persistence/persistence-plan.ts, src/app/persistence/remote-document-merge.ts, src/app/persistence/use-app-persistence.ts, src/app/profile/profile-coordinator.ts, src/core/ports/api-port.ts, src/core/ports/encoding-port.ts, src/core/ports/kv-store-port.ts, src/core/ports/series-catalog-port.ts. Dosya yolu/isim değişmişse gerçek HEAD'deki karşılığını kaydet.
+- [x] HTML ve Android HEAD SHA'lerini 2026-12-05 baseline çalışmasında kaydet (baseline kaynak HEAD'leri: master `051a746068169f27ffad69e705b6c6e2ab81c59e`, ANDROID_NATIVE `8307233bc9a9e55de013fb5b81af1a8e3fb3c31a`; sonraki doküman commit'leri kaynak baseline'ını değiştirmez).
+- [x] HTML module registry'den yedi birincil modül/route kimliğini çıkar; Android dört top-level hedefiyle eşle (ayrıntı FILE_MAP).
+- [x] HTML kaynak envanterinin recursive tree listesini çıkar; tam dosya bazlı eşleme FILE_MAP'te sürdürülür.
+- [x] Önceki denetimde eşlemesiz kaldığı bildirilen istemci dosyalarını tek tek yeniden kontrol et ve mevcut FILE_MAP sınıflarından birine ata: src/app/persistence/local-write-scheduler.ts, src/app/persistence/persistence-plan.ts, src/app/persistence/remote-document-merge.ts, src/app/persistence/use-app-persistence.ts, src/app/profile/profile-coordinator.ts, src/core/ports/api-port.ts, src/core/ports/encoding-port.ts, src/core/ports/kv-store-port.ts, src/core/ports/series-catalog-port.ts. Dosya yolu/isim değişmişse gerçek HEAD'deki karşılığını kaydet.
 - [ ] src/server/persistence/** ve src/server/persistent-store/** gibi server-only dosyaları native Android'e taşınacak istemci modülü gibi sınıflandırma; Bölüm 9'daki kapsam dışı sınıflandırmasını koru.
-- [ ] Android dosyalarının gerçek varlığını doğrula; hedef dosya henüz yoksa "yeni" olarak işaretle.
+- [x] Android kaynak ağacındaki gerçek dosya varlığını doğrula; mevcut olmayan modül karşılıklarını FILE_MAP'te EKSİK olarak kaydet.
 - [ ] Aynı fixture veri seti için web çıktılarını kaydet: library state, profile metrics, recommendation scores, taste metrics, relationship edges.
 - [ ] JSON v1–v4, sezon/bölüm, favori kişi, tombstone, hidden/disliked ve çoklu profil fixture'ları oluştur.
 - [ ] Her modül için ekran görüntüsü ve davranış checklist'i oluştur.
 - [ ] Parity raporundaki tamamlandı etiketlerini bu baseline'a göre düzelt.
 
 Çıktılar:
-- `docs/ANDROID_NATIVE_HTML_PARITY.md` güncellenmiş durum tablosu.
-- `docs/ANDROID_NATIVE_HTML_FILE_MAP.md` bu dosyanın kaynak eşleme envanteri.
-- `android/app/src/test/resources/parity/*` web kaynaklı anonim fixture'lar.
-- `docs/ANDROID_NATIVE_PARITY_TEST_MATRIX.md`.
+- `docs/ANDROID_NATIVE_HTML_PARITY.md` önceki rapor; bu baseline ile çelişen tarihsel iddialar yeni baseline'a göre yeniden doğrulanacaktır.
+- `docs/ANDROID_NATIVE_HTML_PARITY_BASELINE.md` — 2026-12-05 kaynak HEAD, statik modül karşılaştırması ve kanıt sınırı.
+- `docs/ANDROID_NATIVE_HTML_FILE_MAP.md` — dokuz istemci dosyası dahil kaynak eşleme envanteri.
+- `docs/ANDROID_NATIVE_PARITY_TEST_MATRIX.md` — parity fixture/test ve faz kapıları.
+- `android/app/src/test/resources/parity/*` — HTML kaynaklı anonim fixture'lar; henüz üretilmedi.
 
 Kabul: Her HTML modülünün Android hedefi, veri kaynağı, ekranı ve test sahibi belli.
 
