@@ -1554,3 +1554,11 @@ Bu planı uygulayacak ajan için ilk görev:
 - Testler: `Phase1DataContractTest` 21/21, `DuplicateMergeTest` 7/7, `DuplicateMergeUiTest` 4/4, `RealWebBackupImportTest` 12/12; tam paket **163 test / 0 failure / 0 error / 8 skipped**. HTML `npm test` 1085/1083/2 (bilinen B0-10/B0-11, baseline ile aynı), data guard OK.
 - Diferansiyel: iki yeni politika eski davranışa döndürüldüğünde 4 test kırıldı; üç dosya md5 ile birebir geri yüklendi.
 - **Kabul notu:** Faz 1 maddeleri kod + otomatik test kanıtıyla tamam; yalnız duplicate merge'in fiziksel cihaz/emülatör görsel doğrulaması ortam yokluğu nedeniyle yapılmadı.
+
+
+### Faz 1 — GitHub aktarım ve CI doğrulaması (Oturum 12)
+- Kabul edilen Faz 0–Faz 1 çalışmaları `ANDROID_NATIVE` dalına üç commit ile aktarıldı: `37249a9`, `8143416`, `9330805`.
+- Push sonrası remote HEAD: `9330805537281588bb26e806362e5699ade6e861`; `master` HEAD değişmedi (`051a746068169f27ffad69e705b6c6e2ab81c59e`).
+- Android APK/build, Room şema doğrulaması, Robolectric unit paketi ve canlı TMDB testi GitHub Actions'ta başarılı. Native Android workflow PR #71 üzerinde de başarılı.
+- Genel Node CI ve Maintenance Analysis, aynı iki mevcut HTML testi nedeniyle başarısız: `tests/f7-3-cloud-sync-retry.test.mjs` ve `tests/user-data-payload.test.mjs`. Playwright E2E başarılı. HTML kaynak/test dosyaları bu aktarım commit'lerinde değiştirilmedi.
+- PR #71 açık ve draft; merge edilmedi. Faz 2 başlamadı.
