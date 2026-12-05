@@ -1562,3 +1562,8 @@ Bu planı uygulayacak ajan için ilk görev:
 - Android APK/build, Room şema doğrulaması, Robolectric unit paketi ve canlı TMDB testi GitHub Actions'ta başarılı. Native Android workflow PR #71 üzerinde de başarılı.
 - Genel Node CI ve Maintenance Analysis, aynı iki mevcut HTML testi nedeniyle başarısız: `tests/f7-3-cloud-sync-retry.test.mjs` ve `tests/user-data-payload.test.mjs`. Playwright E2E başarılı. HTML kaynak/test dosyaları bu aktarım commit'lerinde değiştirilmedi.
 - PR #71 açık ve draft; merge edilmedi. Faz 2 başlamadı.
+
+
+## CI bakım notu — 2026-12-06
+
+Faz 1 sonrası HTML CI'da izlenen iki tarih-bağımlı Node.js testi, tombstone saklama süresini aşan sabit fixture tarihleri nedeniyle başarısız oluyordu. Test fixture'ları güncel tarihe bağlandı; üretim kodu ve 30 günlük saklama politikası değiştirilmedi. Değişiklikler `ANDROID_NATIVE` dalında `f67a448836a686323e8ef0e89ad600b48d9f41b2` ve `39e06f3c6d0e38b6ca0a2393b77b259e805e024e` commitleriyle yayımlandı. CI sonucu bekleniyor.
