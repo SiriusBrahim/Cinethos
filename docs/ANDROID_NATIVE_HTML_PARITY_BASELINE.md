@@ -46,7 +46,7 @@ Bu sayım yalnızca birincil modül/route sayımıdır. Arama, ayarlar, yedeklem
 | ID | Alan | HTML referansı | Android HEAD kanıtı | İlk durum |
 |---|---|---|---|---|
 | B0-01 | Ana modül kapsamı | Registry 7 çalışma alanı modülü tanımlıyor | TopLevelDestination 4 hedef tanımlıyor; taste-map, relationships, series, operations native top-level route değil | EKSİK / route eşlemesi yapılmalı |
-| B0-02 | Gizli/ilgilenilmeyen tercih semantiği | HTML kütüphane servisinin gerçek davranışıyla ayrıca fixture alınmalı | `saveItem()` özel durum anahtarını temizliyor; `setWatchStatus()` hidden/disliked anahtarlarını kaldırıyor | Kaynak karşılaştırmasıyla Faz 1 kabul kapısı |
+| B0-02 | Gizli/ilgilenilmeyen tercih semantiği | HTML `ClientLibraryService.saveItem()` ve sunucu `LibraryService.addItem()` kütüphane kaydını/tombstone'u güncelliyor; preferences.hidden/disliked üzerinde yazma yapmıyor | Android `saveItem()` ve `setWatchStatus()` hidden/disliked anahtarlarını kaldırıyor | HTML ile davranış farkı doğrulandı; Faz 1/A2 düzeltme + differential fixture zorunlu |
 | B0-03 | Silme atomikliği | HTML tombstone/effective-state sözleşmesi | `removeItem()` delete sonrası `updateSpecialKey()` çağırıyor; bu iki adım repository seviyesinde tek transaction değil | Faz 1 / A10 |
 | B0-04 | Kaydetme atomikliği | HTML save/merge semantiği | `saveItem()` upsert ve özel tercih güncellemesini ayrı DAO çağrılarıyla yapıyor | Faz 1 / A10 |
 | B0-05 | Room DB factory | Native tek DB örneği hedefi | `CinethosApplication` içinde doğrudan Room.databaseBuilder çağrısı; `CinethosDatabase.build(context)` merkezi factory yok | Faz 13 kabul maddesi |
@@ -72,9 +72,10 @@ Bu sayım yalnızca birincil modül/route sayımıdır. Arama, ayarlar, yedeklem
 
 1. Faz 1 başlamadan önce JSON v1–v4 web backup fixture'ları gerçek HTML codec çıktısından alınmalı; uydurma örnek kullanılmamalı.
 2. Hidden/disliked, tombstone, duplicate ve aktif profil semantiği için aynı girdiyle HTML referans sonucu ve Android sonucu yan yana doğrulanmalı.
-3. Öneri motoru parity'si yalnızca sınıf/dosya varlığıyla kabul edilmemeli; aynı aday havuzu ve profil fixture'ında feature values, score components, rank ve top-N overlap karşılaştırılmalı.
-4. HTML Taste Map, Relationship Explorer, Series/Universe ve Operations modülleri için native karşılıkların yokluğu açıkça tutulmalı; profil özetini tam Zevk Haritası eşdeğeri sayma.
-5. Server-only persistence/sync kodu otomatik olarak Android istemciye taşınmamalı. Yerel Room veri sahipliği ve gelecekteki bulut adaptörü ayrıştırılmalı.
+3. HTML kütüphane kaydetme/durum değiştirme akışında hidden/disliked tercihler ayrı profil tercihleri olarak kalıyor; Android bu anahtarları otomatik temizliyor. Android repository içindeki “Web ile aynı davranış” yorumu bu kaynak incelemesiyle doğrulanmıyor ve A2 kapsamında düzeltilmeli.
+4. Öneri motoru parity'si yalnızca sınıf/dosya varlığıyla kabul edilmemeli; aynı aday havuzu ve profil fixture'ında feature values, score components, rank ve top-N overlap karşılaştırılmalı.
+5. HTML Taste Map, Relationship Explorer, Series/Universe ve Operations modülleri için native karşılıkların yokluğu açıkça tutulmalı; profil özetini tam Zevk Haritası eşdeğeri sayma.
+6. Server-only persistence/sync kodu otomatik olarak Android istemciye taşınmamalı. Yerel Room veri sahipliği ve gelecekteki bulut adaptörü ayrıştırılmalı.
 
 ## 6. Faz 0 tamamlanma durumu
 
