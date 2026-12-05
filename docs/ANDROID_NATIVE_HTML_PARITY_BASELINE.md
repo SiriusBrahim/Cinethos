@@ -508,3 +508,8 @@ Diferansiyel: DAO tombstone filtresi, çakışma raporlaması ve legacy scoped R
 - HTML uygulama ve test kaynakları bu Faz 1 aktarımında değiştirilmedi. Bu iki test mevcut HTML baseline hatası olarak izlenir; Android CI başarısına dahil edilmez.
 - `master` HEAD `051a746068169f27ffad69e705b6c6e2ab81c59e` olarak kaldı. PR #71 açık/draft ve merge edilmedi.
 - Duplicate merge fiziksel cihaz/emülatörde doğrulanmadı; yalnız Robolectric + Compose UI testleri çalıştı.
+
+
+## 18. HTML CI tarih-bağımlı test hatalarının giderilmesi — 2026-12-06
+
+Önceki §17'de izlenen iki Node.js testi, üretim kodundaki bir hata nedeniyle değil, 30 günlük tombstone saklama penceresinden daha eski sabit test tarihleri nedeniyle başarısız oluyordu. `tests/f7-3-cloud-sync-retry.test.mjs` ve `tests/user-data-payload.test.mjs` fixture tarihleri çalışma anına göre 60 saniye önce üretilecek şekilde değiştirildi. Üretim tombstone saklama davranışı değiştirilmedi. Düzeltme commitleri: `f67a448836a686323e8ef0e89ad600b48d9f41b2`, `39e06f3c6d0e38b6ca0a2393b77b259e805e024e`. GitHub Actions doğrulaması henüz bekleniyor.
