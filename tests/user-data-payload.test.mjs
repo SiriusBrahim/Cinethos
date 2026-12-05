@@ -23,7 +23,7 @@ test('aktif profil canlı veriden, diğer profiller kendi verisinden yazılır',
     preferences: { disliked: ['tv:5'], hidden: [], providers: [], mood: 'dark', reminders: false, notified: [] },
     savedItems: [{ id: 42, media_type: 'tv', title: 'Canlı', status: 'watching', personal_rating: 8 }],
     favoriteActors: [{ id: 7, name: 'Canlı Oyuncu' }],
-    deletedKeys: { 'movie:88': '2026-11-02T00:00:00.000Z' },
+    deletedKeys: { 'movie:88': new Date(Date.now() - 60_000).toISOString() },
   });
 
   assert.equal(doc.version, 3);
