@@ -964,3 +964,9 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Fiziksel cihaz/emülatör testi yapılmadı; duplicate merge Compose akışı Robolectric üzerinde doğrulandı.
 - İki Node testi mevcut HTML baseline hatası olarak izleniyor; bu aktarımda HTML `src/` veya `tests/` dosyaları değiştirilmedi.
 - Faz 2 başlatılmadı.
+
+
+### Oturum 12 ek düzeltme kaydı
+- Kaynak UI metnindeki çelişkili ifade düzeltildi: çakışmada yerel kayıt korunur ve yedekteki silme işareti uygulanmaz. Commit: `04efe56e057588131c47b279f3f387a8b3328606`.
+- Roadmap, baseline ve bu Worklog'a GitHub aktarımı/CI kanıtı eklendi. Commit'ler: `ace2dafb7507c3328583841a163ceb8e09b069d0`, `0146561561a50682b0882997d97aa28895dbe437`, `9dcc19fa0f632f34ce8d3ec83cdf969aa2f99d2a`.
+- Son kaynak metni düzeltmesinin Android workflow koşusu `47583948845` push sonrası başlatıldı; son kontrol anında hâlâ `in_progress` idi. Bu koşunun sonucu tamamlanmadan başarılı olarak raporlanmayacaktır.
