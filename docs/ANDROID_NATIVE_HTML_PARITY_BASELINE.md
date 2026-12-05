@@ -497,3 +497,14 @@ Diferansiyel: DAO tombstone filtresi, çakışma raporlaması ve legacy scoped R
 - 30 günlük tombstone budaması uygulanmıyor (§14.4).
 - Duplicate merge'de tam dense encoding yerine genre/cast sinyali kullanılıyor (§15.5).
 - Duplicate merge UI'ın fiziksel cihaz/emülatör görsel doğrulaması yapılmadı.
+
+
+## 17. Faz 1 GitHub aktarımı ve CI kanıtı — 2026-12-06
+
+- `ANDROID_NATIVE` remote HEAD: `9330805537281588bb26e806362e5699ade6e861` (önceki `6b85eaa` üzerine 3 commit, fast-forward).
+- Aktarım commit'leri: `37249a92c839f4298b11bd4217963343e3af6480`, `81434166d9a04638cf7fac0ed96ad03a538eb807`, `9330805537281588bb26e806362e5699ade6e861`.
+- GitHub Actions `Cinethos Native Android APK`: push ve PR #71 koşuları başarılı; APK üretimi, Room schema kontrolü, `:app:testDebugUnitTest` ve canlı TMDB testi başarılı.
+- `Cinethos CI` ve `Maintenance Analysis`, aynı iki HTML/Node testi yüzünden başarısız: `tests/f7-3-cloud-sync-retry.test.mjs:490` ve `tests/user-data-payload.test.mjs:18`. CI loglarında Node paketi 1085 test / 1083 pass / 2 fail. Lint/typecheck, privacy/secret gate ve Playwright E2E başarılı.
+- HTML uygulama ve test kaynakları bu Faz 1 aktarımında değiştirilmedi. Bu iki test mevcut HTML baseline hatası olarak izlenir; Android CI başarısına dahil edilmez.
+- `master` HEAD `051a746068169f27ffad69e705b6c6e2ab81c59e` olarak kaldı. PR #71 açık/draft ve merge edilmedi.
+- Duplicate merge fiziksel cihaz/emülatörde doğrulanmadı; yalnız Robolectric + Compose UI testleri çalıştı.
