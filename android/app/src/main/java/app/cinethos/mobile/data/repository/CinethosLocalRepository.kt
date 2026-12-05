@@ -7,6 +7,10 @@ import app.cinethos.mobile.data.local.dao.CinethosDao
 import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
+import app.cinethos.mobile.data.local.entity.TombstoneEntity
+import app.cinethos.mobile.domain.library.DuplicateCandidate
+import app.cinethos.mobile.domain.library.DuplicateDetector
+import app.cinethos.mobile.domain.library.MediaKeys
 import kotlinx.coroutines.flow.Flow
 import org.json.JSONArray
 import org.json.JSONObject
@@ -84,14 +88,9 @@ class CinethosLocalRepository(
             updatedAt = payload.optString("updatedAt"),
             payloadJson = payload.toString()
         )
-        val profile = dao.getProfile(item.profileId) ?: error("Profil bulunamadı.")
-        val prefs = JSONObject(profile.preferencesJson)
-        val key = mediaKey(item.mediaType, item.mediaId)
-        val disliked = prefs.optJSONArray("disliked").toStringSet().apply { remove(key) }
-        val hidden = prefs.optJSONArray("hidden").toStringSet().apply { remove(key) }
-        prefs.put("disliked", JSONArray(disliked.sorted()))
-        prefs.put("hidden", JSONArray(hidden.sorted()))
-        dao.updateSavedItemAndProfile(updated, profile.copy(preferencesJson = prefs.toString()))
+        // HTML `setItemStatus` yalnızca kaydı günceller; hidden/disliked tercihlerine
+        // dokunmaz (P-003). Tek DAO yazımı kendi başına atomiktir.
+        dao.upsertSavedItems(listOf(updated))
     }
 
     suspend fun setSpecialStatus(item: SavedItemEntity, status: String?) {
@@ -148,8 +147,8 @@ class CinethosLocalRepository(
      * - Aynı `tür:id` varsa güncellenir (kopya üretilmez).
      * - Aynı başlık + tür farklı bir kimlikle duruyorsa mevcut kayıt korunur:
      *   böylece yedekten farklı id ile gelmiş kayıtlar ikinci kez eklenmez.
-     * - Web ile aynı davranış: kaydetmek, o yapımı gizli/ilgilenilmeyen
-     *   listelerinden çıkarır (tercih geri alınır).
+     * - Web ile aynı davranış: kaydetmek hidden/disliked tercihlerine dokunmaz
+     *   (P-003). Tercih değişikliği yalnızca `setSpecialStatus` ile yapılır.
      */
     suspend fun saveItem(
         profileId: String,
@@ -195,20 +194,65 @@ class CinethosLocalRepository(
             updatedAt = now,
             payloadJson = merged.toString()
         )
-        dao.upsertSavedItems(listOf(saved))
-        updateSpecialKey(profileId, mediaType, saved.mediaId, null)
+        // B0-19: HTML `save`/`addItem` bilinçli yeniden eklemede `deleted_keys`
+        // girdisini kaldırır; aynı profil+anahtar tombstone'u çözülür, diğerleri korunur.
+        dao.upsertSavedItemAndClearTombstone(saved, mediaKey(mediaType, mediaId))
         return saved
     }
 
-    /** Kütüphaneden çıkarır; profil tercihlerine dokunmaz. */
-    suspend fun removeItem(profileId: String, mediaType: String, mediaId: String): Boolean {
-        val deleted = dao.deleteSavedItem(profileId, mediaType, mediaId) > 0
-        if (deleted) updateSpecialKey(profileId, mediaType, mediaId, null)
-        return deleted
-    }
+    /**
+     * Kütüphaneden çıkarır. HTML `ClientLibraryService.removeItem` gibi yalnızca
+     * kaydı ve tombstone'u yazar; hidden/disliked tercihlerine dokunmaz.
+     * Silme + tombstone tek Room transaction'ındadır (A10/B0-18).
+     */
+    suspend fun removeItem(profileId: String, mediaType: String, mediaId: String): Boolean =
+        dao.deleteSavedItemWithTombstone(
+            profileId,
+            mediaType,
+            mediaId,
+            TombstoneEntity(profileId, mediaKey(mediaType, mediaId), nowIso())
+        ) > 0
 
     suspend fun getSavedItems(profileId: String): List<SavedItemEntity> =
         dao.getSavedItemsForProfile(profileId)
+
+    /**
+     * Kullanıcıya gösterilecek olası çift kayıtlar. Yalnızca okuma yapar;
+     * birleştirme kullanıcı onayı olmadan asla çağrılmaz.
+     */
+    suspend fun duplicateCandidates(profileId: String): List<DuplicateCandidate> =
+        DuplicateDetector.detect(dao.getSavedItemsForProfile(profileId))
+
+    /**
+     * Kullanıcının onayladığı çift kayıt birleştirmesi. Kayıpsız birleşik kayıt
+     * yazılır, düşen anahtar tombstone'lanır; aynı istek ikinci kez geldiğinde
+     * düşen kayıt artık olmadığı için hiçbir değişiklik yapılmaz (idempotent).
+     */
+    suspend fun mergeDuplicate(
+        profileId: String,
+        keepMediaType: String,
+        keepMediaId: String,
+        dropMediaType: String,
+        dropMediaId: String
+    ): SavedItemEntity? {
+        if (keepMediaType != dropMediaType || keepMediaId == dropMediaId) return null
+        val keepKey = MediaKeys.of(keepMediaType, keepMediaId) ?: return null
+        val dropKey = MediaKeys.of(dropMediaType, dropMediaId) ?: return null
+        val keep = dao.getSavedItem(profileId, keepMediaType, keepMediaId) ?: return null
+        val drop = dao.getSavedItem(profileId, dropMediaType, dropMediaId) ?: return null
+        val now = nowIso()
+        val merged = DuplicateDetector.merge(keep, drop, now)
+        val written = dao.mergeDuplicateItems(
+            merged = merged,
+            dropMediaType = dropMediaType,
+            dropMediaId = dropMediaId,
+            dropTombstone = TombstoneEntity(profileId, dropKey, now)
+        )
+        if (!written) return null
+        // keepKey yalnızca doğrulama içindir; birleşik kaydın anahtarı değişmez.
+        check(merged.mediaType + ":" + merged.mediaId == keepKey)
+        return merged
+    }
 
     private fun normalizeTitle(value: String): String =
         value.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")

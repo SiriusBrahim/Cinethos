@@ -10,11 +10,15 @@ import app.cinethos.mobile.data.local.entity.FavoriteActorEntity
 import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.data.local.entity.TombstoneEntity
+import app.cinethos.mobile.core.time.IsoTime
+import app.cinethos.mobile.domain.library.ItemTimestamps
 import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONException
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -53,6 +57,18 @@ class JsonBackupService(
 ) {
     data class ExportSummary(val profileCount: Int, val itemCount: Int, val fileName: String)
 
+    /**
+     * MERGE sırasında yerel canlı kayıt ile yedekteki daha yeni tombstone
+     * çakışması. Veri kaybını önlemek için yerel kayıt korunur ve tombstone
+     * uygulanmaz; karar kullanıcıya açıkça gösterilir.
+     */
+    data class LiveTombstoneConflict(
+        val profileId: String,
+        val mediaKey: String,
+        val localUpdatedAt: String?,
+        val tombstoneDeletedAt: String
+    )
+
     data class FilePreview(
         val fileName: String,
         val version: Int,
@@ -68,7 +84,8 @@ class JsonBackupService(
         val updated: Int,
         val unchanged: Int,
         val removed: Int,
-        val mode: CinethosBackupRepository.ImportMode
+        val mode: CinethosBackupRepository.ImportMode,
+        val conflicts: List<LiveTombstoneConflict>
     )
 
     data class ImportSummary(
@@ -77,7 +94,8 @@ class JsonBackupService(
         val itemCount: Int,
         val favoriteActorCount: Int,
         val tombstoneCount: Int,
-        val activeProfileId: String
+        val activeProfileId: String,
+        val conflicts: List<LiveTombstoneConflict>
     )
 
     suspend fun exportTo(uri: String): Result<ExportSummary> = withContext(Dispatchers.IO) {
@@ -120,6 +138,11 @@ class JsonBackupService(
         runCatching {
             val decoded = decode(readText(uri))
             val currentItems = dao.getAllSavedItems()
+            val conflicts = if (mode == CinethosBackupRepository.ImportMode.MERGE) {
+                liveTombstoneConflicts(decoded)
+            } else {
+                emptyList()
+            }
             val incomingItems = decoded.profiles.flatMap { it.items }
             val currentByKey = currentItems.associateBy { key(it.profileId, it.mediaType, it.mediaId) }
             val incomingKeys = incomingItems.map { key(it.profileId, it.mediaType, it.mediaId) }.toSet()
@@ -131,7 +154,10 @@ class JsonBackupService(
                 val existing = currentByKey[key(item.profileId, item.mediaType, item.mediaId)]
                 when {
                     existing == null -> added += 1
-                    existing.payloadJson == item.payloadJson -> unchanged += 1
+                    // Export, zorunlu alanları Room kolonlarından tamamlar. Aynı
+                    // belgenin yeniden incelenmesi "değişmedi" kalmalı; bu yüzden
+                    // karşılaştırma kolonlarla zenginleştirilmiş kanonik JSON üzerindedir.
+                    fingerprint(existing) == fingerprint(item) -> unchanged += 1
                     else -> updated += 1
                 }
             }
@@ -156,7 +182,8 @@ class JsonBackupService(
                 updated = updated,
                 unchanged = unchanged,
                 removed = removed,
-                mode = mode
+                mode = mode,
+                conflicts = conflicts
             )
         }.recoverCatching { error ->
             throw asBackupFailure(error, BackupFailureCode.INVALID_DOCUMENT, "Yedek dosyası okunamadı.")
@@ -185,6 +212,11 @@ class JsonBackupService(
             val text = readText(uri)
             val decoded = decode(text)
             val before = snapshot()
+            val conflicts = if (mode == CinethosBackupRepository.ImportMode.MERGE) {
+                liveTombstoneConflicts(decoded)
+            } else {
+                emptyList()
+            }
 
             try {
                 repository.importJson(text, mode)
@@ -226,7 +258,8 @@ class JsonBackupService(
                 itemCount = items.size,
                 favoriteActorCount = decoded.profiles.sumOf { it.favoriteActors.size },
                 tombstoneCount = decoded.profiles.sumOf { it.tombstones.size },
-                activeProfileId = decoded.activeProfileId
+                activeProfileId = decoded.activeProfileId,
+                conflicts = conflicts
             )
         }.recoverCatching { error ->
             throw asBackupFailure(error, BackupFailureCode.INVALID_DOCUMENT, "İçe aktarma tamamlanamadı.")
@@ -316,8 +349,68 @@ class JsonBackupService(
         false
     }
 
+    /**
+     * Yalnız MERGE için anlamlıdır: yerel canlı kayıt varken yedekte aynı
+     * profil+anahtar için **daha yeni** bir tombstone varsa çakışma listelenir.
+     * Canlı kayıt daha yeniyse tombstone zaten uygulanmaz ve kullanıcı kararı
+     * gerekmez (deterministik güvenli sonuç).
+     */
+    private suspend fun liveTombstoneConflicts(
+        decoded: CinethosBackupCodec.DecodedBackup
+    ): List<LiveTombstoneConflict> {
+        val conflicts = mutableListOf<LiveTombstoneConflict>()
+        for (bundle in decoded.profiles) {
+            val live = dao.getSavedItemsForProfile(bundle.profile.profileId)
+                .associateBy { it.mediaType + ":" + it.mediaId }
+            for (tombstone in bundle.tombstones) {
+                val item = live[tombstone.mediaKey] ?: continue
+                val itemMs = ItemTimestamps.effectiveMs(item)
+                val deletedMs = IsoTime.parseIso(tombstone.deletedAt) ?: continue
+                if (itemMs == null || deletedMs > itemMs) {
+                    conflicts += LiveTombstoneConflict(
+                        profileId = bundle.profile.profileId,
+                        mediaKey = tombstone.mediaKey,
+                        localUpdatedAt = item.updatedAt,
+                        tombstoneDeletedAt = tombstone.deletedAt
+                    )
+                }
+            }
+        }
+        return conflicts
+    }
+
     private fun key(profileId: String, mediaType: String, mediaId: String) =
         "$profileId|$mediaType|$mediaId"
+
+    private fun fingerprint(item: SavedItemEntity): String {
+        val json = runCatching { JSONObject(item.payloadJson) }.getOrDefault(JSONObject())
+        json.put("id", item.mediaId.toLongOrNull() ?: item.mediaId)
+        json.put("media_type", item.mediaType)
+        json.put("title", item.title)
+        json.put("status", item.status)
+        if (item.personalRating != null || !json.has("personal_rating")) {
+            json.put("personal_rating", item.personalRating ?: JSONObject.NULL)
+        }
+        if (!item.updatedAt.isNullOrBlank()) json.put("updatedAt", item.updatedAt)
+        return canonicalJson(json)
+    }
+
+    private fun canonicalJson(value: Any?): String = when (value) {
+        null, JSONObject.NULL -> "null"
+        is JSONObject -> {
+            val keys = mutableListOf<String>()
+            val iterator = value.keys()
+            while (iterator.hasNext()) keys += iterator.next()
+            keys.sorted().joinToString(prefix = "{", postfix = "}") { key ->
+                JSONObject.quote(key) + ":" + canonicalJson(value.get(key))
+            }
+        }
+        is JSONArray -> (0 until value.length()).joinToString(prefix = "[", postfix = "]") {
+            canonicalJson(value.get(it))
+        }
+        is String -> JSONObject.quote(value)
+        else -> value.toString()
+    }
 
     private fun asBackupFailure(error: Throwable, fallback: BackupFailureCode, message: String): BackupFailure {
         // runCatching also catches CancellationException; swallow it would keep a

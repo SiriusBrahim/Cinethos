@@ -161,9 +161,13 @@ class RealWebBackupImportTest {
 
         gateway.restore("content://backup/real.json", BackupRestoreMode.REPLACE_ALL)
 
-        val profiles = dao.getAllProfiles().map { it.profileId }
-        assertEquals(listOf("PROFILE-DEFAULT"), profiles)
-        assertEquals(140, dao.countAllSavedItems())
+        // Eski tek profilli (v1–v3 düz) yedek yalnız temsil ettiği profili
+        // değiştirir; diğer yerel profiller ve kayıtları korunur (HTML sözleşmesi).
+        val profiles = dao.getAllProfiles().map { it.profileId }.toSet()
+        assertEquals(setOf("PROFILE-NATIVE", "PROFILE-DEFAULT"), profiles)
+        assertEquals(141, dao.countAllSavedItems())
+        assertEquals(1, dao.countSavedItems("PROFILE-NATIVE"))
+        assertEquals(140, dao.countSavedItems("PROFILE-DEFAULT"))
         assertEquals("PROFILE-DEFAULT", dao.getMetadata("activeProfileId"))
         assertEquals(
             "SharedPreferences must follow the imported active profile.",
@@ -297,6 +301,27 @@ class RealWebBackupImportTest {
 
         assertEquals(BackupFailureCode.CONFIRMATION_REQUIRED, (result.exceptionOrNull() as BackupFailure).code)
         assertEquals(1, dao.countAllSavedItems())
+    }
+
+    @Test
+    fun previewSurfacesLiveTombstoneConflictBeforeMergeAndKeepsTheRecord() = runBlocking {
+        seedNativeProfile()
+        local.selectProfile("PROFILE-NATIVE")
+        files.content = """{"version":4,"profiles":[{"id":"PROFILE-NATIVE","items":[],
+            "deleted_keys":{"movie:555":"2026-12-01T00:00:00.000Z"}}]}"""
+        val gateway = AndroidBackupGateway(context, database, files)
+
+        val preview = gateway.inspect("content://backup/conflict.json", BackupRestoreMode.MERGE)
+        assertEquals(1, preview.conflicts.size)
+        assertEquals("movie:555", preview.conflicts.single().mediaKey)
+        assertEquals("Yerel", preview.conflicts.single().profileName)
+        assertEquals("2026-12-01T00:00:00.000Z", preview.conflicts.single().tombstoneDeletedAt)
+
+        val outcome = gateway.restore("content://backup/conflict.json", BackupRestoreMode.MERGE)
+        assertEquals(1, outcome.conflictCount)
+        assertTrue("Çakışma sonuç mesajında görünmeli.", outcome.message.contains("çakışma"))
+        assertNotNull("Yerel canlı kayıt korunmalı.", dao.getSavedItem("PROFILE-NATIVE", "movie", "555"))
+        assertEquals(0, dao.getTombstones("PROFILE-NATIVE").size)
     }
 
     private suspend fun seedNativeProfile() {

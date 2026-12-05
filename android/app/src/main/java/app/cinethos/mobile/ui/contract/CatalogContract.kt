@@ -138,6 +138,17 @@ enum class BackupRestoreMode(val label: String) {
     REPLACE_ALL("Tümünü değiştir")
 }
 
+/**
+ * MERGE önizlemesinde gösterilen çakışma: yerel canlı kayıt ile yedekteki
+ * daha yeni tombstone. Yerel kayıt korunur; silme işareti uygulanmaz.
+ */
+data class BackupConflictInfo(
+    val profileName: String?,
+    val mediaKey: String,
+    val localUpdatedAt: String?,
+    val tombstoneDeletedAt: String
+)
+
 data class BackupPreview(
     val schemaVersion: Int,
     val profileCount: Int,
@@ -145,18 +156,20 @@ data class BackupPreview(
     val favoriteActorCount: Int,
     val tombstoneCount: Int,
     val activeProfileName: String?,
-    val exportedAt: String?
+    val exportedAt: String?,
+    val conflicts: List<BackupConflictInfo> = emptyList()
 )
 
 data class BackupOutcome(
     val message: String,
     val profileCount: Int = 0,
-    val itemCount: Int = 0
+    val itemCount: Int = 0,
+    val conflictCount: Int = 0
 )
 
 interface BackupGateway {
     val isAvailable: Boolean
-    suspend fun inspect(uri: String): BackupPreview
+    suspend fun inspect(uri: String, mode: BackupRestoreMode): BackupPreview
     suspend fun export(uri: String): BackupOutcome
     suspend fun restore(uri: String, mode: BackupRestoreMode): BackupOutcome
 }

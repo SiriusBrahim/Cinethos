@@ -2,6 +2,8 @@ package app.cinethos.mobile.ui
 
 import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
+import app.cinethos.mobile.domain.library.DuplicateCandidate
+import app.cinethos.mobile.domain.library.DuplicateDetector
 import app.cinethos.mobile.ui.store.LocalStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +17,9 @@ class FakeLocalStore(
     private val itemsFlow = MutableStateFlow(initialItems)
     private val specialFlow = MutableStateFlow<Map<String, String>>(emptyMap())
     private var activeId: String? = initialProfiles.firstOrNull()?.profileId
+
+    /** Testlerin gerçek durumu okuması için (yalnız test yardımcısı). */
+    fun itemsSnapshot(): List<SavedItemEntity> = itemsFlow.value
 
     override fun observeProfiles(): Flow<List<ProfileEntity>> = profilesFlow
 
@@ -113,6 +118,30 @@ class FakeLocalStore(
             it.profileId == item.profileId && it.mediaType == item.mediaType && it.mediaId == item.mediaId
         }
         return itemsFlow.value.size != before.size
+    }
+
+    override suspend fun duplicateCandidates(profileId: String): List<DuplicateCandidate> =
+        DuplicateDetector.detect(itemsFlow.value.filter { it.profileId == profileId })
+
+    override suspend fun mergeDuplicate(
+        profileId: String,
+        keepMediaType: String,
+        keepMediaId: String,
+        dropMediaType: String,
+        dropMediaId: String
+    ): SavedItemEntity? {
+        if (keepMediaType != dropMediaType || keepMediaId == dropMediaId) return null
+        val keep = itemsFlow.value.firstOrNull {
+            it.profileId == profileId && it.mediaType == keepMediaType && it.mediaId == keepMediaId
+        } ?: return null
+        val drop = itemsFlow.value.firstOrNull {
+            it.profileId == profileId && it.mediaType == dropMediaType && it.mediaId == dropMediaId
+        } ?: return null
+        val merged = DuplicateDetector.merge(keep, drop, "2026-12-05T00:00:00.000Z")
+        itemsFlow.value = itemsFlow.value.filterNot {
+            it.profileId == profileId && it.mediaType == dropMediaType && it.mediaId == dropMediaId
+        }.map { if (it == keep) merged else it }
+        return merged
     }
 
     private fun app.cinethos.mobile.ui.model.MediaUi.payloadJsonForTest(): String =

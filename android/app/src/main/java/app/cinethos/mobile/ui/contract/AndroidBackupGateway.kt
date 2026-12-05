@@ -42,8 +42,13 @@ class AndroidBackupGateway(
 
     override val isAvailable: Boolean = true
 
-    override suspend fun inspect(uri: String): BackupPreview {
-        val preview = service.inspect(uri, fileName(uri), CinethosBackupRepository.ImportMode.MERGE)
+    override suspend fun inspect(uri: String, mode: BackupRestoreMode): BackupPreview {
+        val importMode = if (mode == BackupRestoreMode.REPLACE_ALL) {
+            CinethosBackupRepository.ImportMode.REPLACE_ALL
+        } else {
+            CinethosBackupRepository.ImportMode.MERGE
+        }
+        val preview = service.inspect(uri, fileName(uri), importMode)
             .getOrElse { throw IllegalArgumentException(it.message ?: "Yedek dosyası doğrulanamadı.", it) }
         return BackupPreview(
             schemaVersion = preview.version,
@@ -52,7 +57,15 @@ class AndroidBackupGateway(
             favoriteActorCount = preview.favoriteActorCount,
             tombstoneCount = preview.tombstoneCount,
             activeProfileName = dao.getProfile(preview.activeProfileId)?.name,
-            exportedAt = preview.exportedAt
+            exportedAt = preview.exportedAt,
+            conflicts = preview.conflicts.map { conflict ->
+                BackupConflictInfo(
+                    profileName = dao.getProfile(conflict.profileId)?.name,
+                    mediaKey = conflict.mediaKey,
+                    localUpdatedAt = conflict.localUpdatedAt,
+                    tombstoneDeletedAt = conflict.tombstoneDeletedAt
+                )
+            }
         )
     }
 
@@ -77,14 +90,18 @@ class AndroidBackupGateway(
         val summary = service.import(uri, importMode, confirmed = true)
             .getOrElse { throw IllegalStateException(it.message ?: "Yedek geri yüklenemedi.", it) }
         synchroniseActiveProfile(importMode, summary.activeProfileId)
+        val conflictNote = if (summary.conflicts.isNotEmpty()) {
+            " ${summary.conflicts.size} canlı kayıt/silme işareti çakışması: yerel kayıtlar korundu, silme işaretleri uygulanmadı."
+        } else ""
         return BackupOutcome(
             message = if (mode == BackupRestoreMode.REPLACE_ALL) {
                 "Yedek geri yüklendi; mevcut profil verisi değiştirildi."
             } else {
                 "Yedek birleştirildi; mevcut kayıtlar korundu."
-            },
+            } + conflictNote,
             profileCount = summary.profileCount,
-            itemCount = summary.itemCount
+            itemCount = summary.itemCount,
+            conflictCount = summary.conflicts.size
         )
     }
 
@@ -122,7 +139,8 @@ class UnavailableBackupGateway(
 ) : BackupGateway {
     override val isAvailable: Boolean = false
 
-    override suspend fun inspect(uri: String): BackupPreview = throw BackupUnavailableException(reason)
+    override suspend fun inspect(uri: String, mode: BackupRestoreMode): BackupPreview =
+        throw BackupUnavailableException(reason)
 
     override suspend fun export(uri: String): BackupOutcome = throw BackupUnavailableException(reason)
 

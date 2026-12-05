@@ -3,6 +3,7 @@ package app.cinethos.mobile.ui.store
 import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.data.repository.CinethosLocalRepository
+import app.cinethos.mobile.domain.library.DuplicateCandidate
 import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.toLibraryPayload
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +30,18 @@ interface LocalStore {
 
     /** Kaydı kütüphaneden çıkarır. */
     suspend fun removeItem(item: SavedItemEntity): Boolean
+
+    /** Kullanıcıya gösterilecek olası çift kayıtlar (salt okuma). */
+    suspend fun duplicateCandidates(profileId: String): List<DuplicateCandidate>
+
+    /** Kullanıcı onaylı çift kayıt birleştirmesi; onay yoksa çağrılmaz. */
+    suspend fun mergeDuplicate(
+        profileId: String,
+        keepMediaType: String,
+        keepMediaId: String,
+        dropMediaType: String,
+        dropMediaId: String
+    ): SavedItemEntity?
 }
 
 class RepositoryLocalStore(
@@ -73,4 +86,17 @@ class RepositoryLocalStore(
 
     override suspend fun removeItem(item: SavedItemEntity): Boolean =
         repository.removeItem(item.profileId, item.mediaType, item.mediaId)
+
+    override suspend fun duplicateCandidates(profileId: String): List<DuplicateCandidate> =
+        repository.duplicateCandidates(profileId)
+
+    override suspend fun mergeDuplicate(
+        profileId: String,
+        keepMediaType: String,
+        keepMediaId: String,
+        dropMediaType: String,
+        dropMediaId: String
+    ): SavedItemEntity? = repository.mergeDuplicate(
+        profileId, keepMediaType, keepMediaId, dropMediaType, dropMediaId
+    )
 }

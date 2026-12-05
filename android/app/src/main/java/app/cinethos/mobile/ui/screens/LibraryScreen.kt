@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import app.cinethos.mobile.ui.components.FilterPill
 import app.cinethos.mobile.ui.components.MediaPosterGrid
 import app.cinethos.mobile.ui.components.StatePanel
+import app.cinethos.mobile.domain.library.DuplicateCandidate
 import app.cinethos.mobile.ui.model.LibraryFilter
 import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.filterLibrary
@@ -39,7 +42,10 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = Space.lg,
     catalogConfigured: Boolean = false,
-    onActions: (MediaUi) -> Unit = {}
+    onActions: (MediaUi) -> Unit = {},
+    duplicateCandidates: List<DuplicateCandidate> = emptyList(),
+    onMergeDuplicate: (DuplicateCandidate) -> Unit = {},
+    onDismissDuplicate: (DuplicateCandidate) -> Unit = {}
 ) {
     var filter by remember { mutableStateOf(LibraryFilter.ALL) }
     var mediaType by remember { mutableStateOf<String?>(null) }
@@ -64,6 +70,14 @@ fun LibraryScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(Space.lg))
+            if (duplicateCandidates.isNotEmpty()) {
+                DuplicateMergePanel(
+                    candidates = duplicateCandidates,
+                    onMerge = onMergeDuplicate,
+                    onDismiss = onDismissDuplicate
+                )
+                Spacer(Modifier.height(Space.lg))
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 FilterPill("Tümü", mediaType == null, onClick = { mediaType = null })
                 FilterPill("Film", mediaType == "movie", onClick = { mediaType = "movie" })
@@ -131,6 +145,64 @@ fun LibraryScreen(
                     ),
                     modifier = Modifier.testTag("library_grid")
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Web `DuplicateMergePanel` karşılığı: olası çift kayıtları kaynak/hedef
+ * bilgisiyle gösterir. Birleştirme yalnızca "Birleştir" düğmesiyle ve
+ * [onMerge] üzerinden kullanıcı onayıyla başlar; "Yoksay" hiçbir veri yazmaz.
+ */
+@Composable
+private fun DuplicateMergePanel(
+    candidates: List<DuplicateCandidate>,
+    onMerge: (DuplicateCandidate) -> Unit,
+    onDismiss: (DuplicateCandidate) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("duplicate_merge_panel"),
+        verticalArrangement = Arrangement.spacedBy(Space.sm)
+    ) {
+        Text(
+            "Olası Çift Kayıt Algılandı (${candidates.size})",
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(
+            "Farklı ID veya başlıkla kaydedilmiş aynı yapımlar bulundu. Onayınla puan, durum ve ilerleme kayıpsız birleştirilir.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        candidates.take(5).forEach { candidate ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("duplicate_pair_${candidate.pairId}"),
+                verticalArrangement = Arrangement.spacedBy(Space.xs)
+            ) {
+                Text(
+                    "${candidate.primary.title} (#${candidate.primary.mediaId}) ↔ " +
+                        "${candidate.secondary.title} (#${candidate.secondary.mediaId})",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    candidate.reason,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    Button(
+                        onClick = { onMerge(candidate) },
+                        modifier = Modifier.testTag("duplicate_merge_action_${candidate.pairId}")
+                    ) { Text("Birleştir") }
+                    TextButton(
+                        onClick = { onDismiss(candidate) },
+                        modifier = Modifier.testTag("duplicate_dismiss_action_${candidate.pairId}")
+                    ) { Text("Yoksay") }
+                }
             }
         }
     }

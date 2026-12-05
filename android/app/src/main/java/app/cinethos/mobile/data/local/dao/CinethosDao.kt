@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
+import app.cinethos.mobile.core.time.IsoTime
 import app.cinethos.mobile.data.local.entity.CatalogCacheEntity
 import app.cinethos.mobile.data.local.entity.CinemaKunyeEntity
 import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
@@ -13,6 +14,7 @@ import app.cinethos.mobile.data.local.entity.FavoriteActorEntity
 import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.data.local.entity.TombstoneEntity
+import app.cinethos.mobile.domain.library.ItemTimestamps
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -55,6 +57,62 @@ interface CinethosDao {
 
     @Query("DELETE FROM saved_items WHERE profileId = :profileId AND mediaType = :mediaType AND mediaId = :mediaId")
     suspend fun deleteSavedItem(profileId: String, mediaType: String, mediaId: String): Int
+
+    /**
+     * HTML `removeItem` sözleşmesi: kaydı siler ve yalnızca gerçekten silinen
+     * kayıt için tombstone yazar. İki adım tek Room transaction'ında çalışır;
+     * kayıt yoksa tombstone yazılmaz.
+     */
+    @Transaction
+    suspend fun deleteSavedItemWithTombstone(
+        profileId: String,
+        mediaType: String,
+        mediaId: String,
+        tombstone: TombstoneEntity
+    ): Int {
+        val deleted = deleteSavedItem(profileId, mediaType, mediaId)
+        if (deleted > 0) upsertTombstones(listOf(tombstone))
+        return deleted
+    }
+
+    /**
+     * HTML `save`/`addItem` sözleşmesi: kaydı yazar ve aynı profil+medya anahtarı
+     * için varsa eski tombstone'u çözer (bilinçli yeniden ekleme). Tek Room
+     * transaction'ı; tombstone yoksa DELETE 0 satır etkiler ve başka anahtarlara
+     * dokunmaz.
+     */
+    @Transaction
+    suspend fun upsertSavedItemAndClearTombstone(
+        item: SavedItemEntity,
+        tombstoneMediaKey: String
+    ) {
+        upsertSavedItems(listOf(item))
+        deleteTombstone(item.profileId, tombstoneMediaKey)
+    }
+
+    @Query("DELETE FROM tombstones WHERE profileId = :profileId AND mediaKey = :mediaKey")
+    suspend fun deleteTombstone(profileId: String, mediaKey: String): Int
+
+    /**
+     * HTML `mergeDuplicates` sözleşmesi: kullanıcı onaylı çift kayıt
+     * birleştirmesi tek transaction'da yapılır. Düşen kayıt silinir ve anahtarı
+     * tombstone'lanır; kalan kaydın canlı kaydı varsa tombstone'u düşürülür.
+     * Düşen kayıt yoksa hiçbir yazma yapılmaz.
+     */
+    @Transaction
+    suspend fun mergeDuplicateItems(
+        merged: SavedItemEntity,
+        dropMediaType: String,
+        dropMediaId: String,
+        dropTombstone: TombstoneEntity
+    ): Boolean {
+        if (getSavedItem(merged.profileId, dropMediaType, dropMediaId) == null) return false
+        deleteTombstone(merged.profileId, merged.mediaType + ":" + merged.mediaId)
+        deleteSavedItem(merged.profileId, dropMediaType, dropMediaId)
+        upsertSavedItems(listOf(merged))
+        upsertTombstones(listOf(dropTombstone))
+        return true
+    }
 
     @Transaction
     suspend fun updateSavedItemAndProfile(item: SavedItemEntity, profile: ProfileEntity) {
@@ -112,6 +170,15 @@ interface CinethosDao {
 
     @Query("DELETE FROM document_metadata")
     suspend fun deleteAllMetadata()
+
+    @Query("DELETE FROM saved_items WHERE profileId = :profileId")
+    suspend fun deleteSavedItemsForProfile(profileId: String)
+
+    @Query("DELETE FROM favorite_actors WHERE profileId = :profileId")
+    suspend fun deleteFavoriteActorsForProfile(profileId: String)
+
+    @Query("DELETE FROM tombstones WHERE profileId = :profileId")
+    suspend fun deleteTombstonesForProfile(profileId: String)
 
     @Query("DELETE FROM cinema_kunye")
     suspend fun deleteAllCinemaKunye()
@@ -185,12 +252,96 @@ interface CinethosDao {
             if (metadata.isNotEmpty()) insertMetadata(metadata)
         } else {
             upsertProfiles(profiles)
-            if (items.isNotEmpty()) upsertSavedItems(items)
+            if (items.isNotEmpty()) {
+                // HTML `reconcileUserDataDocumentsLossless` çapraz kaynak kuralı:
+                // eski bir yedeğin canlı kaydı, daha yeni yerel tombstone'u canlandıramaz;
+                // canlı kayıt tombstone'dan yeniyse tombstone çözülür.
+                val existingTombstones = getAllTombstones().associateBy { it.profileId to it.mediaKey }
+                val accepted = items.filter { incoming ->
+                    val key = incoming.mediaType + ":" + incoming.mediaId
+                    val tombstone = existingTombstones[incoming.profileId to key] ?: return@filter true
+                    val itemMs = ItemTimestamps.effectiveMs(incoming)
+                    val deletedMs = IsoTime.parseIso(tombstone.deletedAt)
+                    itemMs != null && deletedMs != null && itemMs > deletedMs
+                }
+                if (accepted.isNotEmpty()) upsertSavedItems(accepted)
+                accepted.forEach { item ->
+                    val key = item.mediaType + ":" + item.mediaId
+                    if (existingTombstones.containsKey(item.profileId to key)) {
+                        deleteTombstone(item.profileId, key)
+                    }
+                }
+            }
             if (actors.isNotEmpty()) upsertFavoriteActors(actors)
-            if (tombstones.isNotEmpty()) upsertTombstones(tombstones)
+            if (tombstones.isNotEmpty()) {
+                // Aynı profil+anahtar için en yeni `deletedAt` korunur. Yerelde daha
+                // yeni bir canlı kayıt varsa gelen tombstone yazılmaz (veri kaybı yok).
+                val existing = getAllTombstones().associateBy { it.profileId to it.mediaKey }
+                val liveItems = getAllSavedItems().associateBy {
+                    Triple(it.profileId, it.mediaType, it.mediaId)
+                }
+                // Yerelde canlı kaydı olan anahtar için gelen tombstone yazılmaz.
+                // Daha yeni tombstone veri kaybı riski taşıdığı için otomatik
+                // uygulanmaz; çakışma import önizlemesinde/sonucunda raporlanır.
+                val accepted = tombstones.filterNot { incoming ->
+                    tripleOf(incoming.profileId, incoming.mediaKey)
+                        ?.let { liveItems[it] } != null
+                }
+                if (accepted.isNotEmpty()) {
+                    upsertTombstones(accepted.map { incoming ->
+                        val prior = existing[incoming.profileId to incoming.mediaKey]
+                        if (prior != null && isOlderIso(incoming.deletedAt, prior.deletedAt)) prior
+                        else incoming
+                    })
+                }
+            }
             if (cinemaKunye.isNotEmpty()) upsertCinemaKunye(cinemaKunye)
             if (metadata.isNotEmpty()) putMetadata(metadata)
         }
     }
 
+    /**
+     * Eski (v1–v3) tek profilli yedek + REPLACE_ALL: HTML yalnız yedeğin
+     * temsil ettiği profili değiştirir, diğer profilleri korur. Bu yüzden
+     * yalnız yedekteki profil kimliklerinin kayıtları/tombstone'ları/favorileri
+     * temizlenir; diğer profillere ve global CinemaKunye kayıtlarına
+     * dokunulmaz. Tek Room transaction'ı içinde çalışır.
+     */
+    @Transaction
+    suspend fun applyLegacyBackupAtomically(
+        profiles: List<ProfileEntity>,
+        items: List<SavedItemEntity>,
+        actors: List<FavoriteActorEntity>,
+        tombstones: List<TombstoneEntity>,
+        cinemaKunye: List<CinemaKunyeEntity>,
+        metadata: List<DocumentMetadataEntity>
+    ) {
+        require(profiles.isNotEmpty()) { "Backup must contain at least one profile." }
+        for (profile in profiles) {
+            deleteSavedItemsForProfile(profile.profileId)
+            deleteFavoriteActorsForProfile(profile.profileId)
+            deleteTombstonesForProfile(profile.profileId)
+            upsertProfile(profile)
+        }
+        if (items.isNotEmpty()) insertSavedItems(items)
+        if (actors.isNotEmpty()) insertFavoriteActors(actors)
+        if (tombstones.isNotEmpty()) insertTombstones(tombstones)
+        if (cinemaKunye.isNotEmpty()) upsertCinemaKunye(cinemaKunye)
+        if (metadata.isNotEmpty()) putMetadata(metadata)
+    }
+
+}
+
+/** `mediaKey` ("movie:42") → Room birincil anahtar üçlüsü. */
+private fun tripleOf(profileId: String, mediaKey: String): Triple<String, String, String>? {
+    val separator = mediaKey.indexOf(':')
+    if (separator <= 0) return null
+    return Triple(profileId, mediaKey.substring(0, separator), mediaKey.substring(separator + 1))
+}
+
+/** Gelen ISO damga, eldeki damgadan kesin olarak eskiyse true. */
+private fun isOlderIso(candidate: String, reference: String): Boolean {
+    val candidateMs = IsoTime.parseIso(candidate) ?: return false
+    val referenceMs = IsoTime.parseIso(reference) ?: return false
+    return candidateMs < referenceMs
 }

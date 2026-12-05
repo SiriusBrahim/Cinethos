@@ -44,15 +44,28 @@ class CinethosBackupRepository(
         val tombstones = decoded.profiles.flatMap { it.tombstones }
         val metadata = decoded.metadata
 
-        dao.applyBackupAtomically(
-            profiles = profiles,
-            items = items,
-            actors = actors,
-            tombstones = tombstones,
-            cinemaKunye = decoded.cinemaKunye,
-            metadata = metadata,
-            replaceAll = mode == ImportMode.REPLACE_ALL
-        )
+        if (mode == ImportMode.REPLACE_ALL && !decoded.fullDocument) {
+            // HTML eski tek profilli yedekte yalnız temsil edilen profili
+            // değiştirir; diğer profiller ve verileri korunur.
+            dao.applyLegacyBackupAtomically(
+                profiles = profiles,
+                items = items,
+                actors = actors,
+                tombstones = tombstones,
+                cinemaKunye = decoded.cinemaKunye,
+                metadata = metadata
+            )
+        } else {
+            dao.applyBackupAtomically(
+                profiles = profiles,
+                items = items,
+                actors = actors,
+                tombstones = tombstones,
+                cinemaKunye = decoded.cinemaKunye,
+                metadata = metadata,
+                replaceAll = mode == ImportMode.REPLACE_ALL
+            )
+        }
 
         return ImportResult(
             backupVersion = decoded.backupVersion,

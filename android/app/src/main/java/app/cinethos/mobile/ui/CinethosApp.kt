@@ -3,6 +3,7 @@ package app.cinethos.mobile.ui
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +25,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -45,6 +48,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
+import app.cinethos.mobile.domain.library.DuplicateCandidate
+import app.cinethos.mobile.domain.library.DuplicateDetector
 import app.cinethos.mobile.ui.components.BrandMark
 import app.cinethos.mobile.ui.components.CinethosTopBar
 import app.cinethos.mobile.ui.components.LibraryActionsSheet
@@ -106,6 +111,11 @@ fun CinethosApp(
     val remoteCache = remember { mutableStateMapOf<String, MediaUi>() }
     var addingKey by remember { mutableStateOf<String?>(null) }
     var actionItem by remember { mutableStateOf<MediaUi?>(null) }
+    var dismissedDuplicates by remember(activeProfileId) { mutableStateOf(setOf<String>()) }
+    var pendingDuplicateMerge by remember { mutableStateOf<DuplicateCandidate?>(null) }
+    val duplicateCandidates = remember(saved, dismissedDuplicates) {
+        DuplicateDetector.detect(saved).filterNot { it.pairId in dismissedDuplicates }
+    }
     val exitHandler = remember { BackPressExitHandler() }
     val hostActivity = LocalContext.current as? Activity
 
@@ -342,7 +352,12 @@ fun CinethosApp(
                             onOpenBackup = { navController.navigate(Routes.BACKUP) },
                             onOpenDiscover = { navigateTopLevel(TopLevelDestination.DISCOVER) },
                             catalogConfigured = catalog.isConfigured,
-                            onActions = ::openActions
+                            onActions = ::openActions,
+                            duplicateCandidates = duplicateCandidates,
+                            onMergeDuplicate = { pendingDuplicateMerge = it },
+                            onDismissDuplicate = { candidate ->
+                                dismissedDuplicates = dismissedDuplicates + candidate.pairId
+                            }
                         )
                     }
 
@@ -464,6 +479,57 @@ fun CinethosApp(
                 }
             }
         }
+    }
+
+    pendingDuplicateMerge?.let { candidate ->
+        AlertDialog(
+            onDismissRequest = { pendingDuplicateMerge = null },
+            title = { Text("Kayıtları birleştir") },
+            text = {
+                Column {
+                    Text(
+                        "Korunacak: ${candidate.primary.title} " +
+                            "(#${candidate.primary.mediaId} · ${candidate.primary.status})"
+                    )
+                    Text(
+                        "Kaldırılacak: ${candidate.secondary.title} " +
+                            "(#${candidate.secondary.mediaId} · ${candidate.secondary.status})"
+                    )
+                    Text(
+                        "Puan, en yüksek izleme durumu, sezon ilerlemesi, tarihler ve özel alanlar korunur. " +
+                            "Kaldırılan anahtar tombstone olarak saklanır."
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingDuplicateMerge = null
+                        val profileId = activeProfileId ?: return@TextButton
+                        report {
+                            val merged = store.mergeDuplicate(
+                                profileId,
+                                candidate.primary.mediaType,
+                                candidate.primary.mediaId,
+                                candidate.secondary.mediaType,
+                                candidate.secondary.mediaId
+                            )
+                            snackbar.showSnackbar(
+                                if (merged != null) "Kayıtlar birleştirildi."
+                                else "Birleştirilecek kayıt bulunamadı."
+                            )
+                        }
+                    },
+                    modifier = Modifier.testTag("duplicate_merge_confirm")
+                ) { Text("Birleştir") }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { pendingDuplicateMerge = null },
+                    modifier = Modifier.testTag("duplicate_merge_cancel")
+                ) { Text("Vazgeç") }
+            }
+        )
     }
 
     actionItem?.let { item ->

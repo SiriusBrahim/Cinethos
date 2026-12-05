@@ -64,14 +64,14 @@ fun BackupScreen(
     var confirmReplace by remember { mutableStateOf(false) }
     var selectedFileName by remember { mutableStateOf<String?>(null) }
 
-    fun inspect(uri: String) {
+    fun inspect(uri: String, restoreMode: BackupRestoreMode = mode) {
         pendingUri = uri
         preview = null
         error = null
         message = null
         scope.launch {
             busy = true
-            runCatching { gateway.inspect(uri) }
+            runCatching { gateway.inspect(uri, restoreMode) }
                 .onSuccess { preview = it }
                 .onFailure { error = it.message ?: "Yedek dosyası okunamadı." }
             busy = false
@@ -238,7 +238,11 @@ fun BackupScreen(
                         FilterPill(
                             label = entry.label,
                             selected = mode == entry,
-                            onClick = { mode = entry }
+                            onClick = {
+                                mode = entry
+                                // Çakışma raporu moda bağlıdır (yalnız MERGE).
+                                pendingUri?.let { inspect(it, entry) }
+                            }
                         )
                     }
                 }
@@ -269,6 +273,29 @@ fun BackupScreen(
                         }
                         current.activeProfileName?.let { PreviewRow("Aktif profil", it) }
                         current.exportedAt?.let { PreviewRow("Dışa aktarma", it.take(10)) }
+                        if (current.conflicts.isNotEmpty()) {
+                            Spacer(Modifier.height(Space.sm))
+                            Text(
+                                "Çakışmalar (${current.conflicts.size})",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.testTag("backup_conflicts")
+                            )
+                            Text(
+                                "Yedekte bu kayıtlar için yerel kayıttan daha yeni silme işareti var. " +
+                                    "Yerel kayıtlar korunur, silme uygulanmaz; otomatik karar verilmez.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            current.conflicts.take(5).forEach { conflict ->
+                                Text(
+                                    "${conflict.profileName ?: "Profil"} · ${conflict.mediaKey} · " +
+                                        "yerel: ${conflict.localUpdatedAt ?: "—"} · " +
+                                        "yedek silme: ${conflict.tombstoneDeletedAt}",
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                        }
                         Spacer(Modifier.height(Space.md))
                         Button(
                             onClick = {

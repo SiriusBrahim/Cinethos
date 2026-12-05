@@ -6,6 +6,7 @@ import app.cinethos.mobile.data.local.entity.FavoriteActorEntity
 import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.data.local.entity.TombstoneEntity
+import app.cinethos.mobile.domain.library.MediaKeys
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -43,7 +44,9 @@ object CinethosBackupCodec {
         val cinemaKunye: List<CinemaKunyeEntity>,
         val cinemaKunyeUpdatedAt: String,
         val metadata: List<DocumentMetadataEntity>,
-        val exportedAt: String
+        val exportedAt: String,
+        /** v4 veya `profiles` dizisi içeren belge; false ise eski düz tek profil yedeği. */
+        val fullDocument: Boolean
     )
 
     fun decode(text: String): DecodedBackup {
@@ -151,15 +154,14 @@ object CinethosBackupCodec {
                 )
             }
 
-            val preferences = rawProfile.optJSONObject("preferences") ?: JSONObject()
+            val preferences = canonicalPreferences(rawProfile.optJSONObject("preferences"))
             val profile = ProfileEntity(
                 profileId = profileId,
                 name = rawProfile.optString("name", "Profilim").trim().ifBlank { "Profilim" }.take(40),
                 createdAt = rawProfile.optString("createdAt", "").take(40),
                 preferencesJson = preferences.toString(),
                 isDemo = rawProfile.optBoolean("isDemo", false),
-                sourceSchemaVersion = root.optInt("schemaVersion", CURRENT_SCHEMA_VERSION)
-                    .takeIf { it > 0 } ?: CURRENT_SCHEMA_VERSION
+                sourceSchemaVersion = documentSchemaVersion(root, backupVersion)
             )
 
             val actors = mutableListOf<FavoriteActorEntity>()
@@ -175,12 +177,17 @@ object CinethosBackupCodec {
 
             val tombstones = mutableListOf<TombstoneEntity>()
             val deleted = rawProfile.optJSONObject("deleted_keys") ?: JSONObject()
+            // HTML `normalizeProfile`: aynı profilde canlı kaydı olan `deleted_keys`
+            // girdisi düşürülür; kayıt ve tombstone aynı anda yaşamaz.
+            val liveKeys = profileItems.mapTo(mutableSetOf()) { it.mediaType + ":" + it.mediaId }
             val deletedKeys = deleted.keys()
             while (deletedKeys.hasNext() && tombstones.size < MAX_TOMBSTONES) {
-                val key = deletedKeys.next()
-                val timestamp = deleted.optString(key, "")
-                if (!key.matches(Regex("(movie|tv):( [1-9][0-9]{0,11}|custom-[A-Za-z0-9_-]{1,80})".replace(" ", "")))) continue
+                val rawKey = deletedKeys.next()
+                val timestamp = deleted.optString(rawKey, "")
+                // HTML `parseMediaKey`: eski tire ayracı da kanonik `type:id`e çevrilir.
+                val key = MediaKeys.canonicalize(rawKey) ?: continue
                 if (timestamp.isBlank()) continue
+                if (key in liveKeys) continue
                 tombstones += TombstoneEntity(profileId, key, timestamp)
             }
             profiles += ProfileBundle(profile, profileItems, actors, tombstones)
@@ -241,7 +248,7 @@ object CinethosBackupCodec {
 
         val metadata = mutableListOf<DocumentMetadataEntity>()
         metadata += DocumentMetadataEntity("backupVersion", backupVersion.toString())
-        metadata += DocumentMetadataEntity("schemaVersion", root.optInt("schemaVersion", CURRENT_SCHEMA_VERSION).toString())
+        metadata += DocumentMetadataEntity("schemaVersion", documentSchemaVersion(root, backupVersion).toString())
         metadata += DocumentMetadataEntity("engineVersion", root.optString("engineVersion", ""))
         metadata += DocumentMetadataEntity("activeProfileId", activeProfileId)
         metadata += DocumentMetadataEntity("revision", root.opt("revision")?.toString() ?: "1")
@@ -251,15 +258,15 @@ object CinethosBackupCodec {
 
         return DecodedBackup(
             backupVersion = backupVersion,
-            schemaVersion = root.optInt("schemaVersion", CURRENT_SCHEMA_VERSION).takeIf { it > 0 }
-                ?: CURRENT_SCHEMA_VERSION,
+            schemaVersion = documentSchemaVersion(root, backupVersion),
             engineVersion = root.optString("engineVersion", ""),
             activeProfileId = activeProfileId,
             profiles = profiles,
             cinemaKunye = entries,
             cinemaKunyeUpdatedAt = kunyeDoc.optString("updatedAt", ""),
             metadata = metadata,
-            exportedAt = root.optString("exportedAt", "")
+            exportedAt = root.optString("exportedAt", ""),
+            fullDocument = fullDocument
         )
     }
 
@@ -282,7 +289,7 @@ object CinethosBackupCodec {
                 .put("createdAt", profile.createdAt)
                 .put("preferences", parseObject(profile.preferencesJson))
                 .put("items", JSONArray().also { array ->
-                    bundle.items.forEach { array.put(parseObject(it.payloadJson)) }
+                    bundle.items.forEach { array.put(encodeSavedItem(it)) }
                 })
                 .put("favoriteActors", JSONArray().also { array ->
                     bundle.favoriteActors.forEach { array.put(parseObject(it.payloadJson)) }
@@ -313,7 +320,7 @@ object CinethosBackupCodec {
             .put("profiles", profileArray)
             .put("profileId", active.profile.profileId)
             .put("profileName", active.profile.name)
-            .put("items", JSONArray().also { array -> active.items.forEach { array.put(parseObject(it.payloadJson)) } })
+            .put("items", JSONArray().also { array -> active.items.forEach { array.put(encodeSavedItem(it)) } })
             .put("preferences", parseObject(active.profile.preferencesJson))
             .put("favoriteActors", JSONArray().also { array -> active.favoriteActors.forEach { array.put(parseObject(it.payloadJson)) } })
             .put("isDemo", active.profile.isDemo)
@@ -325,6 +332,52 @@ object CinethosBackupCodec {
         require(json.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) {
             "Oluşturulan yedek 25 MiB sınırını aşıyor."
         }
+        return json
+    }
+
+    /**
+     * HTML `normalizeDataDocument`: `schemaVersion` yoksa belge sürümü kullanılır.
+     * v1/v2 yedekleri bu yüzden 1/2 olarak okunur; sabit 3 varsayılmaz.
+     */
+    private fun documentSchemaVersion(root: JSONObject, backupVersion: Int): Int =
+        root.optInt("schemaVersion", backupVersion).takeIf { it > 0 } ?: backupVersion
+
+    /**
+     * HTML `normalizePreferences`: disliked/hidden anahtarları kanonikleştirilir,
+     * geçersizler düşürülür ve son 500 kayıt tutulur. Bilinmeyen tercih alanları
+     * aynen korunur (round-trip kayıpsızdır).
+     */
+    private fun canonicalPreferences(raw: JSONObject?): JSONObject {
+        val preferences = raw?.let { JSONObject(it.toString()) } ?: JSONObject()
+        for (name in arrayOf("disliked", "hidden")) {
+            val source = preferences.optJSONArray(name) ?: continue
+            val seen = linkedSetOf<String>()
+            for (index in 0 until source.length()) {
+                val key = MediaKeys.canonicalize(source.optString(index)) ?: continue
+                seen.add(key)
+            }
+            val limited = seen.toList().takeLast(500)
+            preferences.put(name, JSONArray().also { array -> limited.forEach(array::put) })
+        }
+        return preferences
+    }
+
+    /**
+     * Room satırı yedek sözleşmesinin tek doğruluk kaynağıdır: payload'da
+     * bulunmayan zorunlu alanlar (id/media_type/status/title) kolonlardan
+     * tamamlanır. Böylece yerel bir kayıt, payload'ı eksik olsa bile
+     * export→import döngüsünde okunabilir kalır; bilinmeyen alanlar korunur.
+     */
+    private fun encodeSavedItem(item: SavedItemEntity): JSONObject {
+        val json = parseObject(item.payloadJson)
+        json.put("id", item.mediaId.toLongOrNull() ?: item.mediaId)
+        json.put("media_type", item.mediaType)
+        json.put("title", item.title)
+        json.put("status", item.status)
+        if (item.personalRating != null || !json.has("personal_rating")) {
+            json.put("personal_rating", item.personalRating ?: JSONObject.NULL)
+        }
+        if (!item.updatedAt.isNullOrBlank()) json.put("updatedAt", item.updatedAt)
         return json
     }
 
