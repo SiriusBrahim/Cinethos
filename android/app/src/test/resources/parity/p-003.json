@@ -1,0 +1,91 @@
+{
+  "fixtureId": "P-003",
+  "title": "A2 referansı: kaydetme/durum değiştirme hidden ve disliked tercihini temizlemez",
+  "htmlRef": "051a746068169f27ffad69e705b6c6e2ab81c59e",
+  "generatedBy": "scripts/generate-parity-fixtures.ts",
+  "sourceFiles": [
+    "src/modules/library/client-service.ts",
+    "src/core/item-effective-state.ts",
+    "src/core/keys.ts"
+  ],
+  "sourceFunctions": [
+    "ClientLibraryService.saveItem",
+    "ClientLibraryService.setItemStatus",
+    "ClientLibraryService.rateItem",
+    "ClientLibraryService.removeItem",
+    "resolveEffectiveItemState"
+  ],
+  "notes": "Aynı profil üzerinde hidden+disliked işaretli içerik kaydedilir, durumu değiştirilir, puanlanır; tercihler korunur. Kayıt silinince tombstone yazılır, tercihe dokunulmaz.",
+  "input": {
+    "initialPreferences": {
+      "disliked": [
+        "tv:1399"
+      ],
+      "hidden": [
+        "movie:680"
+      ],
+      "providers": [],
+      "mood": "",
+      "reminders": false,
+      "notified": []
+    },
+    "initialSavedKeys": [
+      "movie:680",
+      "tv:1399"
+    ],
+    "now": "2026-12-05T09:00:00.000Z"
+  },
+  "expected": {
+    "preferencesAfterOperations": {
+      "disliked": [
+        "tv:1399"
+      ],
+      "hidden": [
+        "movie:680"
+      ],
+      "providers": [],
+      "mood": "",
+      "reminders": false,
+      "notified": []
+    },
+    "savedAfterOperations": [
+      {
+        "mediaKey": "tv:1399",
+        "status": "watching",
+        "personal_rating": ""
+      }
+    ],
+    "saveResult": {
+      "mediaKey": "movie:680",
+      "status": "completed",
+      "rating": 9
+    },
+    "setStatusResult": {
+      "mediaKey": "tv:1399",
+      "status": "watching"
+    },
+    "rateResult": {
+      "mediaKey": "movie:680",
+      "status": "completed",
+      "rating": 10
+    },
+    "removedKey": "movie:680",
+    "tombstones": {
+      "movie:680": "2026-12-05T09:00:00.000Z"
+    },
+    "effectiveStateAfter": {
+      "hiddenContent": {
+        "state": "hidden",
+        "inLibrary": false,
+        "disliked": false,
+        "hidden": true
+      },
+      "dislikedContent": {
+        "state": "disliked",
+        "inLibrary": true,
+        "disliked": true,
+        "hidden": false
+      }
+    }
+  }
+}

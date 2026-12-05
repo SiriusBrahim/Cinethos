@@ -7,6 +7,8 @@ karşılaştırmalı denetimini, aktarılan özellikleri ve bilinçli olarak kap
 bırakılanları kaydeder. Bir özellik yalnızca **gerçek veri akışı ve testi** varsa
 "tamamlandı" sayılmıştır.
 
+> **Etiket düzeltmesi (2026-12-05, Faz 0 baseline):** Bu rapor tarihsel bir çalışma kaydıdır. Aşağıdaki "Yapılan" sütunları o tarihteki ilerlemeyi anlatır; güncel parity sınıflandırması `docs/ANDROID_NATIVE_HTML_PARITY_BASELINE.md` §4'tedir. Baseline'a göre Ana Sayfa, Keşfet, Kütüphane, Arama, İçerik Detayı ve Profil **YARIM**; Zevk Haritası, İlişki Keşfi, Seriler/Evrenler, Oyuncu Önerileri, Sezon Takvimi, Wrapped, Bulut/GitHub ve İşlem Merkezi **EKSİK**; yalnızca gerçek veri akışı + test kanıtı olan alanlar TAMAMLANDI sayılır. Bu raporda "korundu" veya "portlandı" yazan bir madde tek başına TAMAMLANDI kanıtı değildir.
+
 ---
 
 ## 1. Aşama A — Karşılaştırmalı denetim
