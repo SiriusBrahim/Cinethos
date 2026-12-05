@@ -283,7 +283,7 @@ fun BackupScreen(
                             )
                             Text(
                                 "Yedekte bu kayıtlar için yerel kayıttan daha yeni silme işareti var. " +
-                                    "Yerel kayıtlar korunur, silme uygulanmaz; otomatik karar verilmez.",
+                                    "Yerel kayıtlar korunur; yedekteki silme işaretleri uygulanmaz.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
