@@ -425,21 +425,37 @@ Modülün görünür olması için üç şart gerekir: route, ekran, repository/
 - [x] HTML module registry'den yedi birincil modül/route kimliğini çıkar; Android dört top-level hedefiyle eşle (ayrıntı FILE_MAP).
 - [x] HTML kaynak envanterinin recursive tree listesini çıkar; tam dosya bazlı eşleme FILE_MAP'te sürdürülür.
 - [x] Önceki denetimde eşlemesiz kaldığı bildirilen istemci dosyalarını tek tek yeniden kontrol et ve mevcut FILE_MAP sınıflarından birine ata: src/app/persistence/local-write-scheduler.ts, src/app/persistence/persistence-plan.ts, src/app/persistence/remote-document-merge.ts, src/app/persistence/use-app-persistence.ts, src/app/profile/profile-coordinator.ts, src/core/ports/api-port.ts, src/core/ports/encoding-port.ts, src/core/ports/kv-store-port.ts, src/core/ports/series-catalog-port.ts. Dosya yolu/isim değişmişse gerçek HEAD'deki karşılığını kaydet.
-- [ ] src/server/persistence/** ve src/server/persistent-store/** gibi server-only dosyaları native Android'e taşınacak istemci modülü gibi sınıflandırma; Bölüm 9'daki kapsam dışı sınıflandırmasını koru.
+- [x] src/server/persistence/** ve src/server/persistent-store/** gibi server-only dosyaları native Android'e taşınacak istemci modülü gibi sınıflandırma; Bölüm 9'daki kapsam dışı sınıflandırmasını koru. (Kanıt: `docs/ANDROID_NATIVE_HTML_FILE_MAP.md` §47–48 ve §67; roadmap §1323. Oturum 1'de işaretlendi.)
 - [x] Android kaynak ağacındaki gerçek dosya varlığını doğrula; mevcut olmayan modül karşılıklarını FILE_MAP'te EKSİK olarak kaydet.
-- [ ] Aynı fixture veri seti için web çıktılarını kaydet: library state, profile metrics, recommendation scores, taste metrics, relationship edges.
-- [ ] JSON v1–v4, sezon/bölüm, favori kişi, tombstone, hidden/disliked ve çoklu profil fixture'ları oluştur.
-- [ ] Her modül için ekran görüntüsü ve davranış checklist'i oluştur.
-- [ ] Parity raporundaki tamamlandı etiketlerini bu baseline'a göre düzelt.
+- [x] Aynı fixture veri seti için web çıktılarını kaydet: library state, profile metrics, recommendation scores, taste metrics, relationship edges. — **TAMAM (2026-12-05, Oturum 3):** library/effective state (P-001), bileşen skorları (P-010), taste metrics (P-011, 35/35), relationship edges (P-012), **profile metrics (P-013 — `Stats` bileşeni SSR ile render edildi, hesaplama yeniden yazılmadı)** ve **top-N öneri sıralaması (P-014 — sabit çevrimdışı 12 aday havuzu, canlı TMDB gerekmedi)** gerçek HTML fonksiyonlarıyla üretildi.
+- [x] JSON v1–v4, sezon/bölüm, favori kişi, tombstone, hidden/disliked ve çoklu profil fixture'ları oluştur. (Kanıt: P-008 v1–v4 + 5 hata senaryosu; P-009 sezon/bölüm; P-007 favori kişi; P-004 tombstone; P-001/P-003 hidden-disliked; P-006 çoklu profil. Üretici: `scripts/generate-parity-fixtures.ts`, çıktı: `android/app/src/test/resources/parity/`.)
+- [x] Her modül için ekran görüntüsü ve davranış checklist'i oluştur. — **TAMAM (2026-12-05, Oturum 3):** davranış kontrol listesi `docs/ANDROID_NATIVE_MODULE_BEHAVIOR_CHECKLIST.md`; yedi modül için 23 ekran görüntüsü `docs/parity-reference/` altında (masaüstü tam sayfa çıktı 1016 px genişlik; üç görüntü viewport yakalaması — ayrıntılı ölçüler checklist §9'da; mobil 390×844; boş, dolu, filtre/sekme ve hata durumları). Açık tema, ≥840dp ve fontScale 1.3 görüntüleri **üretilmedi** ve checklist §9'da açıkça belgelendi.
+- [x] Parity raporundaki tamamlandı etiketlerini bu baseline'a göre düzelt. — **TAMAM (2026-12-05, Oturum 3):** `docs/ANDROID_NATIVE_HTML_PARITY.md` başına etiket düzeltme notu eklendi; tarihsel "Yapılan" sütunları korundu, güncel sınıflandırma baseline §4'e bağlandı. Rapordaki "korundu/portlandı" ifadeleri tek başına TAMAMLANDI sayılmıyor.
 
 Çıktılar:
 - `docs/ANDROID_NATIVE_HTML_PARITY.md` önceki rapor; bu baseline ile çelişen tarihsel iddialar yeni baseline'a göre yeniden doğrulanacaktır.
 - `docs/ANDROID_NATIVE_HTML_PARITY_BASELINE.md` — 2026-12-05 kaynak HEAD, statik modül karşılaştırması ve kanıt sınırı.
 - `docs/ANDROID_NATIVE_HTML_FILE_MAP.md` — dokuz istemci dosyası dahil kaynak eşleme envanteri.
 - `docs/ANDROID_NATIVE_PARITY_TEST_MATRIX.md` — parity fixture/test ve faz kapıları.
-- `android/app/src/test/resources/parity/*` — HTML kaynaklı anonim fixture'lar; henüz üretilmedi.
+- `android/app/src/test/resources/parity/*` — HTML kaynaklı anonim fixture'lar; **14 fixture + manifest üretildi** (P-001…P-014, `p000-fixture-manifest.json`).
 
 Kabul: Her HTML modülünün Android hedefi, veri kaynağı, ekranı ve test sahibi belli.
+
+**Faz 0 — 2026-12-05 tamamlama oturumu kanıtı (Oturum 2):**
+- Referans fonksiyon haritası: `docs/ANDROID_NATIVE_HTML_REFERENCE_FUNCTIONS.md` (11 alan, dosya+fonksiyon+test eşlemesi, kanıt düzeyi).
+- Gerçek HTML fonksiyonlarıyla üretilen 12 fixture: `docs/ANDROID_NATIVE_PARITY_FIXTURES.md` + `android/app/src/test/resources/parity/p-001…p-012` + `p000-fixture-manifest.json`. Üretim komutu: `node_modules/.bin/tsx scripts/generate-parity-fixtures.ts` (12/12 başarılı). *Oturum 3'te P-013/P-014 eklendi → 14/14; güncel kanıt aşağıdadır.*
+- HTML birim test koşusu: `npm test` → 1085 test, 1083 pass, **2 fail** (`tests/f7-3-cloud-sync-retry.test.mjs:490`, `tests/user-data-payload.test.mjs:18`), 0 skipped. `data/` guard OK.
+- Modül davranış kontrol listesi: `docs/ANDROID_NATIVE_MODULE_BEHAVIOR_CHECKLIST.md` (ekran görüntüsü yok).
+- A2 (hidden/disliked korunumu) referans fixture'ı P-003 olarak üretildi; **Android kodu değiştirilmedi**, düzeltme Faz 1'e aktarıldı.
+- **Faz 0 kabul kararı (Oturum 2 sonu): BEKLİYOR.** Statik envanter, fixture'lar ve test altyapısı kanıtı tamam; ekran görüntüleri ve profile-metrics/top-N fixture'ları eksik olduğu için kapı açılmadı. Faz 1'e geçilmedi.
+
+**Faz 0 — 2026-12-05 Oturum 3 tamamlama kanıtı:**
+- **İki başarısız HTML testinin kök nedeni:** 30 günlük tombstone saklama penceresi + sabit Kasım 2026 damgaları. Saat dondurulduğunda iki test de geçiyor; kod regresyonu değil, zamana bağlı test kırılganlığı (B0-14). Testler değiştirilmedi/devre dışı bırakılmadı.
+- **Ekran görüntüleri:** `docs/parity-reference/` — 23 PNG, 7 modül, masaüstü+mobil, boş/dolu/etkileşim/hata durumları. Katalog: `docs/ANDROID_NATIVE_MODULE_BEHAVIOR_CHECKLIST.md` §9.
+- **Profil metrikleri:** P-013 (`Stats` SSR render; 4 kart + Zevk İmzası). **Top-N:** P-014 (12 aday, `all`/`movie`/`tv`, eşit puan, dışlamalar).
+- **Fixture bütünlüğü:** 14/14 üretildi, 15 JSON geçerli, manifest eşleşiyor, iki koşuda md5 farkı 0. P-011 1/35'ten **35/35**'e genişletildi (B0-16).
+- **Yeni bulgular:** B0-15 (`targetTotal` sert üst sınır değil: 5 → 9 seçim), B0-17 (`Sinema Kimliğim` sunucu profili ister, demo profilde "Profil bulunamadı").
+- **Faz 0 kabul kararı: KABUL (2026-12-05, Oturum 3).** Zorunlu referanslar ve test kanıtı tamam. **Faz 1'e geçilmedi; Android uygulama kaynak kodu değiştirilmedi.**
 
 ### Faz 1 — Ortak veri sözleşmeleri ve local-first temel
 **Öncelik:** Kritik.
@@ -457,16 +473,24 @@ Android hedef:
 - `data/local/migration/*`, `ui/model/LibraryPayload.kt`
 
 İşler:
-- [ ] Profil/mediaType/mediaId bileşik kimliğini sabitle.
-- [ ] ID normalize ve başlık fallback sırasını HTML ile aynı yap.
-- [ ] status, hidden, disliked, tombstone, rating, timestamp ve custom fields koru.
-- [ ] Web v1–v4 JSON round-trip fixture testleri.
-- [ ] Aktif profil değişiminde tüm Flow sorguları yenilensin.
-- [ ] MERGE/REPLACE_ALL transaction/rollback ve tekrar import idempotency.
-- [ ] Duplicate merge için kullanıcı önizlemesi.
-- [ ] Favori oyuncuların backup/restore ve profil kapsamı testleri.
+- [x] Profil/mediaType/mediaId bileşik kimliğini sabitle. — **Oturum 10:** `domain/library/MediaKeys.kt` tek kanonik anahtar kaynağı (`movie:603` ≠ `tv:603`); `Phase1DataContractTest.movieAndTvWithTheSameNumericIdStaySeparateRows`, `sameMediaKeyIsIsolatedPerProfile`.
+- [x] ID normalize ve başlık fallback sırasını HTML ile aynı yap. — **Oturum 10:** eski tire ayracı (`movie-603`) tombstone ve tercihlerde kanonikleştirilir; geçersiz kimlik reddedilir; `saveItem` yalnız aynı türde **birebir normalize başlık** ile birleştirir, benzer başlık birleştirmez. `customIdsAndLegacyHyphenKeysAreCanonicalized`, `invalidAndDuplicateIdsAreRejected`, `saveItemMergesOnlyExactTitlesWithinTheSameMediaType`.
+- [x] status, hidden, disliked, tombstone, rating, timestamp ve custom fields koru. — **Oturum 10:** payload JSON + Room kolonları birlikte korunur; export zorunlu alanları kolonlardan tamamlar, bilinmeyen alanlar aynen döner. `allUserFieldsAndUnknownFieldsSurviveRoomExportRoundTrip`, `deletedTombstoneAndPreferenceStayIndependent`.
+- [x] Web v1–v4 JSON round-trip fixture testleri. — **Oturum 10:** P-008 v1–v4 decode → beklenen etkin kütüphane durumu (aktif profil, kayıt anahtarları, hidden/disliked, favori oyuncular, tombstone'lar, schemaVersion, revision) birebir. `p008EveryVersionProducesTheWebEffectiveLibraryState`, `p008EveryErrorPayloadIsRejectedBeforeAnyWrite`, `emptyListsAndBoundaryValuesRoundTrip`.
+- [x] Aktif profil değişiminde tüm Flow sorguları yenilensin. — **Oturum 10:** profil bazlı Flow'lar yeni profile geçer, diğer profil verisi sızmaz, soğuk açılışta `ensureDefaultProfile` aktif profili geri yükler. `activeProfileSwitchRedirectsEveryFlowQuery`, `activeProfileIsRestoredByEnsureDefaultProfileOnColdStart`, `userDataOfOtherProfilesNeverLeaksAfterMerge`.
+- [x] MERGE/REPLACE_ALL transaction/rollback ve tekrar import idempotency. — **Oturum 10:** A10/B0-19/B0-20/B0-21 korundu; silme→yeniden ekleme→export→import zinciri tek kayıt ve temiz tombstone üretir; çapraz kaynak canlı kayıt ↔ tombstone çakışması etkin damgayla çözülür (canlandırma engellenir, daha yeni canlı kayıt tombstone'u çözer). `deleteThenReAddThenExportImportChainKeepsOneRecordAndNoStaleTombstone`, `mergeResolvesLiveRecordAndTombstoneConflictsByEffectiveTimestamp`.
+- [x] Duplicate merge için kullanıcı önizlemesi. — **Oturum 10:** `domain/library/DuplicateDetector.kt` (web başlık normalizasyonu, seri parçası ayrımı, benzerlik eşikleri, kayıpsız birleştirme), `CinethosDao.mergeDuplicateItems` tek transaction, `LibraryScreen` paneli + onay diyaloğu; önizleme ve iptal hiçbir veri yazmaz. `DuplicateMergeTest` 7 test.
+- [x] Favori oyuncuların backup/restore ve profil kapsamı testleri. — **Oturum 10:** oyuncu payload'ı bilinmeyen alanlarıyla korunur; aynı `actorId` farklı profillerde ayrı, aynı profilde tekil. `favoriteActorsSurviveMergeReplaceAllAndProfileIsolation`.
 
 Kabul: Aynı JSON fixture web ve Android'de aynı etkin kütüphane durumunu üretir; veri kaybı yok.
+
+**Faz 1 — 2026-12-05 Oturum 10 tamamlama kanıtı:**
+- P-008 v1–v4 için web'in ürettiği etkin kütüphane durumu Android decode çıktısıyla birebir eşleşiyor (15+7 yeni test).
+- Düzeltilen üç sözleşme farkı: (1) `schemaVersion` yoksa belge sürümü kullanılır (v1→1, v2→2; sabit 3 değil), (2) `deleted_keys` ve `preferences.disliked/hidden` eski tire ayracını kanonikleştirir ve geçersizleri düşürür, (3) export, Room kolonlarını payload'a yansıtır ve önizleme karşılaştırması kanonik JSON üzerindedir.
+- Diferansiyel: bu üç düzeltme geri alındığında `Phase1DataContractTest` 2 failure verdi; dosya md5 ile birebir geri yüklendi (`1e050de6c2b7975ab50c900b01e25852`).
+- Testler: yeni `Phase1DataContractTest` 16/16, `DuplicateMergeTest` 7/7; tam paket **153 test / 0 failure / 0 error / 8 skipped** (8 skipped yalnız canlı TMDB anahtarı olmayan `TmdbLiveIntegrationTest`). HTML `npm test` 1085 test / 1083 pass / 2 fail (bilinen B0-10/B0-11 zaman bağımlı testler), data guard OK.
+- Bilinçli açık fark: 30 günlük tombstone budaması kopyalanmadı; yedekteki daha yeni tombstone'un yerel canlı kaydı **silmesi** (HTML `updatedItems++` dalı) veri kaybı riski nedeniyle uygulanmadı — Android yerel kaydı korur ve tombstone'u yazmaz. Ürün kararı bekliyor (baseline §15.4).
+- Instrumented (`connectedDebugAndroidTest`) çalıştırılmadı: emülatör/cihaz yok.
 
 ### Faz 2 — Kütüphane, arama ve kart etkileşimi
 **Öncelik:** Kritik; kullanıcı APK testinden önce cihaz doğrulaması.
@@ -883,11 +907,18 @@ Bu alt bölüm, 4 Aralık 2026 tarihli “Cinethos — HTML → Android Native B
 - Android `data/repository/CinethosLocalRepository.kt` içindeki `setWatchStatus`, yeni izleme durumu yazarken profil tercihlerindeki `disliked` ve `hidden` anahtarlarını da kaldırır. Bu, HTML'deki bağımsız tercih semantiğiyle uyumlu değildir.
 
 **İşler:**
-- [ ] `setWatchStatus` yalnızca izleme durumunu değiştirsin; `hidden` ve `disliked` tercihlerine otomatik müdahale etmesin.
-- [ ] `saveItem` (arama/keşiften kütüphaneye ekleme) ve puan verme akışları da `hidden` / `disliked` tercihlerini kendiliğinden temizlemesin. Tercih yalnızca açık kullanıcı aksiyonuyla kaldırılabilsin.
-- [ ] İstisna/tercih kaldırma işlemleri ayrı, açık kullanıcı aksiyonları olsun.
-- [ ] HTML ile ortak fixture üzerinden durum önceliği, kütüphane üyeliği ve öneri dışlama sonuçlarını karşılaştır.
-- [ ] `hidden` ve `disliked` durumundaki içerikte `saveItem` + `setWatchStatus` çağrılarını ayrı ayrı test et; tercihlerin korunduğunu ve içerik öneri dışlamasının sürdüğünü doğrula.
+- [x] `setWatchStatus` yalnızca izleme durumunu değiştirsin; `hidden` ve `disliked` tercihlerine otomatik müdahale etmesin. — **TAMAM (2026-12-05, Oturum 5):** tercih temizleyen blok kaldırıldı; güncelleme tek `dao.upsertSavedItems` yazımıyla yapılıyor.
+- [x] `saveItem` (arama/keşiften kütüphaneye ekleme) ve puan verme akışları da `hidden` / `disliked` tercihlerini kendiliğinden temizlemesin. Tercih yalnızca açık kullanıcı aksiyonuyla kaldırılabilsin. — **TAMAM (Oturum 5):** `saveItem` içindeki `updateSpecialKey(..., null)` çağrısı kaldırıldı; puanlama zaten tercihlere dokunmuyordu.
+- [x] İstisna/tercih kaldırma işlemleri ayrı, açık kullanıcı aksiyonları olsun. — **TAMAM (Oturum 5):** tercih yazımı yalnız `setSpecialStatus` üzerinden yapılıyor.
+- [ ] HTML ile ortak fixture üzerinden durum önceliği, kütüphane üyeliği ve öneri dışlama sonuçlarını karşılaştır. — **KISMİ (Oturum 5):** P-003 ile tercih/kütüphane üyeliği karşılaştırıldı; durum önceliği ve öneri dışlaması Faz 5 kapsamında.
+- [ ] `hidden` ve `disliked` durumundaki içerikte `saveItem` + `setWatchStatus` çağrılarını ayrı ayrı test et; tercihlerin korunduğunu ve içerik öneri dışlamasının sürdüğünü doğrula. — **KISMİ (Oturum 5):** `ParityP003Test` iki durumu da ve durum değişimini kapsıyor; öneri havuzu dışlaması test edilmedi (Faz 5).
+
+**A2 tamamlanma kanıtı (2026-12-05, Oturum 5):**
+- Kod: `CinethosLocalRepository.saveItem` içindeki `updateSpecialKey(profileId, mediaType, saved.mediaId, null)` çağrısı ve `setWatchStatus` içindeki hidden/disliked temizleme bloğu kaldırıldı (5 ekleme / 11 silme). `removeItem` A2 kapsamı dışında olduğu için değiştirilmedi.
+- Test: `android/app/src/test/java/app/cinethos/mobile/data/repository/ParityP003Test.kt` fixture'ı `parity/p-003.json` dosyasından okur; beklenen tercihleri Android çıktısıyla karşılaştırır. Sonuç **2/2 pass**.
+- Diferansiyel: eski davranış geçici olarak geri konduğunda aynı test **1 failure** (`expected:<hidden> but was:<null>`); düzeltme geri yüklenince tekrar **2/2 pass**.
+- Tam Android unit paketi: **118 test / 0 failure / 0 error / 8 skipped**.
+- Kalan fark: `removeItem` hâlâ hidden/disliked temizliyor (B0-18, A10); P-003'ün silme/tombstone ayağı bu nedenle test edilmedi.
 
 **Kabul:** İzleme durumu değiştirme, arama/keşiften kaydetme veya puan verme gizle/ilgilenmiyorum tercihini otomatik kaldırmaz; tercih yalnızca açık kullanıcı aksiyonuyla kaldırılır. Tercih kaldırılmadan içerik öneri havuzuna dönmez. Kayıt silinmez ve JSON yedek round-trip sonucu değişmez.
 
@@ -1006,15 +1037,23 @@ Bu bölüm, Ajan 2'nin `ANDROID_NATIVE@2430885` üzerinde hazırladığı “HTM
 - HTML `user-data-merge.ts` `deleted_keys` tombstone semantiğini iki yönlü birleştirmede kullanıyor.
 
 **İşler:**
-- [ ] `removeItem` işlemini Room transaction içinde kayıt silme + `TombstoneEntity(profileId, mediaKey, deletedAt)` yazma şeklinde uygula.
-- [ ] `saveItem` içindeki kayıt ekleme/güncelleme, tombstone çözme ve özel tercih güncellemesini tek Room transaction'ında yürüt; `removeItem` içindeki kayıt silme + tombstone yazma + gerekli tercih güncellemesi de tek transaction olsun.
-- [ ] DAO çağrılarının ortasında hata enjekte edilen testlerde kayıt, tercih ve tombstone'un kısmen yazılıp kısmen silinmediğini doğrula (rollback/atomiklik).
-- [ ] Kullanıcı aynı içeriği bilinçli olarak yeniden eklerse tombstone'un hangi işlemde ve hangi zaman damgası kuralıyla kaldırılacağını belirle.
-- [ ] JSON export/import, MERGE/REPLACE_ALL ve gelecekteki GitHub sync akışlarında tombstone'ları koru.
+- [x] `removeItem` işlemini Room transaction içinde kayıt silme + `TombstoneEntity(profileId, mediaKey, deletedAt)` yazma şeklinde uygula. — **TAMAM (2026-12-05, Oturum 6):** yeni `CinethosDao.deleteSavedItemWithTombstone` (`@Transaction`) eklendi; `removeItem` bunu çağırıyor, hidden/disliked temizliği kaldırıldı (B0-18 kapandı).
+- [x] `saveItem` içindeki kayıt ekleme/güncelleme ve tombstone çözme tek Room transaction'ında yürüsün. — **TAMAM (2026-12-05, Oturum 8, B0-19):** `CinethosDao.upsertSavedItemAndClearTombstone` (`@Transaction`) kaydı yazar + aynı profil/`mediaKey` tombstone'unu siler; `removeItem` zaten tek transaction (Oturum 6). Özel tercih güncellemesi A2 ile kaldırıldığı için bu adım yok.
+- [x] DAO çağrılarının ortasında hata enjekte edilen testlerde kayıt, tercih ve tombstone'un kısmen yazılıp kısmen silinmediğini doğrula (rollback/atomiklik). — **TAMAM (2026-12-05, Oturum 7):** gerçek Room + SQLite trigger (`RAISE(ABORT)`) ile tombstone INSERT'i kırıldı; `RemoveItemRollbackTest` silmenin geri alındığını doğruluyor. `@Transaction` geçici kaldırıldığında test kırmızıya düşüyor.
+- [x] Kullanıcı aynı içeriği bilinçli olarak yeniden eklerse tombstone'un hangi işlemde kaldırılacağını belirle. — **TAMAM (2026-12-05, Oturum 8):** `saveItem` transaction'ı içinde, gelen `mediaType:mediaId` anahtarı ve yalnız o profil için `DELETE`; HTML `addItem` → `withoutTombstone(deleted_keys, mediaKey)` ve `handleSave` → `deletedKeys[mediaKey]` silme davranışıyla aynı. Zaman damgası kuralı yok — tombstone tamamen kaldırılır; diğer anahtarlar/profiller korunur.
+- [x] JSON export/import, MERGE/REPLACE_ALL ve gelecekteki GitHub sync akışlarında tombstone'ları koru. — **TAMAM (2026-12-05, Oturum 9):** `deleted_keys` profil bazlı `tombstones` tablosuna yazılıp geri okunuyor; export→import→export zincirinde profil/anahtar/`deletedAt` birebir korunuyor. MERGE'de aynı anahtar için en yeni `deletedAt` kazanıyor (HTML `reconcileUserDataDocumentsLossless`); canlı kaydı olan tombstone import sırasında düşürülüyor (HTML `normalizeProfile`). `JsonBackupTombstoneParityTest` 7/7.
 - [ ] Aynı içeriğin silinmesi, yeniden eklenmesi, iki cihazda eşzamanlı değişmesi ve öneri havuzuna girmemesi için test ekle.
-- [ ] Tek bir sabit fixture ile silme → tombstone yazımı → JSON export/import → MERGE → REPLACE_ALL → öneri havuzunda dışlanma zincirini doğrula; her adımda profil, mediaType/mediaId anahtarı ve deletedAt korunmalı.
+- [ ] Tek bir sabit fixture ile silme → tombstone yazımı → JSON export/import → MERGE → REPLACE_ALL → öneri havuzunda dışlanma zincirini doğrula; her adımda profil, mediaType/mediaId anahtarı ve deletedAt korunmalı. — **KISMİ (Oturum 9):** P-008 v3/v4 `deleted_keys` → decode → REPLACE_ALL import adımı kanıtlandı (`p008FixtureTombstonesDecodeAndImportWithProfileIsolation`); export/import round-trip, MERGE ve REPLACE_ALL ayrı senaryolarla kanıtlandı. Eksik: tek fixture üzerinde silme→öneri dışlama uçtan uca zinciri.
 - [ ] Kullanıcının aynı içeriği açıkça yeniden eklemesi durumunda tombstone atomik ve deterministik biçimde çözülmeli; yeni kayıt doğru profilde ve öneri kurallarına göre yeniden uygun olmalı.
 - [ ] Film ve dizi aynı numeric ID'yi kullandığında tombstone anahtarlarının birbirini etkilemediğini ve profil izolasyonunu doğrula.
+
+**A10 ara kanıtı (2026-12-05, Oturum 6):**
+- Kod: `removeItem` artık `deleteSavedItemWithTombstone` ile tek Room transaction'ında kaydı siler ve tombstone yazar; tercihlere dokunmaz. `saveItem` A2'de tek yazıma indirildiği için "saveItem tek transaction" maddesinin kayıt yazımı tarafı karşılanıyor; tombstone çözme henüz yok.
+- Test: `ParityP003Test.removeWritesTombstoneAndKeepsPreferences` — P-003 fixture'ındaki `tombstones` anahtarı (`movie:680`) ve tercihlerin korunumu doğrulanır. Sonuç **3/3 pass**. Diferansiyel: eski silme davranışıyla **1 failure** (`expected:<[movie:680]> but was:<[]>`).
+- **Rollback/atomiklik (Oturum 7):** `android/app/src/test/java/app/cinethos/mobile/data/repository/RemoveItemRollbackTest.kt` — hata enjeksiyonu `tombstones` tablosuna `BEFORE INSERT ... RAISE(ABORT)` trigger'ı ile yapılır. Kanıt: hata fırlar, saved item DB'de kalır, tombstone oluşmaz, hidden/disliked ve diğer profil verileri değişmez; trigger kaldırılınca aynı çağrı başarılı olur ve tek tombstone yazar. Test **1/1 pass**; `@Transaction` geçici kaldırıldığında **1 failure** ("Transaction geri alınmadı: saved item silinmiş"). Tam paket: **120 test / 0 failure / 8 skipped**.
+- **Yeniden eklemede tombstone çözme (Oturum 8, B0-19):** `SaveItemTombstoneResolutionTest` (3 test) — sil→yeniden ekle sonrası tombstone kalkıyor; `movie:99`, aynı ID'li `tv:680` ve diğer profilin `movie:680` tombstone'u korunuyor; tombstone'suz ekleme mevcut tombstone'lara dokunmuyor; 3 kez sil/ekle döngüsü tutarlı. Testler **3/3 pass**; tombstone çözmeyen eski kodda **2 failure**. Tam paket: **123 test / 0 failure / 8 skipped**.
+- **JSON export/import + MERGE/REPLACE_ALL (Oturum 9):** `JsonBackupTombstoneParityTest` (7 test, gerçek Room in-memory DB) — export/import round-trip'te profil, `mediaType:mediaId` anahtarı ve `deletedAt` birebir korunuyor; MERGE yerel tombstone'ları silmiyor, gelenleri ekliyor ve aynı anahtarda en yeni damgayı tutuyor; REPLACE_ALL yedekteki tombstone'ları eksiksiz geri getiriyor, yedekte olmayanları kaldırıyor; profil izolasyonu ve `movie:680`/`tv:680` ayrımı korunuyor; `tombstones` INSERT'i gerçek SQLite trigger ile kırıldığında hem MERGE hem REPLACE_ALL tamamen geri alınıyor. **7/7 pass**; düzeltme öncesi **2 failure** (`MERGE'de aynı anahtar için en yeni deletedAt korunmalı`, `Canlı kaydın tombstone'u düşürülmeli`). Tam paket: **130 test / 0 failure / 8 skipped**.
+- Açık kalan A10 işleri: öneri havuzunda tombstone dışlamasının uçtan uca doğrulanması, çapraz kaynak (yerel kayıt ↔ yedek tombstone) çakışmasının HTML'deki kayıt zaman damgası kuralıyla çözülmesi (kaynaktan okundu, test edilmedi) ve tek fixture'lı silme→öneri zinciri.
 
 **Kabul:** Kütüphaneden çıkarılan içerik yeniden önerilmez; silme tombstone'u yedek ve sync round-trip'inde korunur; açık yeniden ekleme işlemi tombstone'u deterministik biçimde çözer. Tek fixture, silme/yeniden ekleme/öneri dışlama zincirini ve JSON + MERGE/REPLACE_ALL round-trip'ini kanıtlar.
 
@@ -1507,3 +1546,11 @@ Bu planı uygulayacak ajan için ilk görev:
 8. Tüm kod değişiklikleri `ANDROID_NATIVE` dalında; `master` ve PR #71 durumu değiştirilmeden yapılır.
 
 **Nihai hedef:** HTML sürümündeki bütün kullanıcıya dönük modüller, davranışlar, veri kuralları ve tasarım sistemi Android Native sürümünde karşılanacak. Web'e özel teknikler native eşdeğerleriyle uygulanacak. Bir modül yalnızca ekranı çizildiği için değil; verisi, iş kuralları, etkileşimi, hata durumları, erişilebilirliği ve testleri tamamlandığında aktarılmış sayılacak.
+
+**Faz 1 — 2026-12-05 Oturum 11 son kabul ve doğrulama kanıtı:**
+- **Canlı kayıt ↔ tombstone çakışması:** MERGE'de yerel canlı kayıt varken yedekte aynı profil+anahtar için daha yeni `deletedAt` varsa yerel kayıt **silinmez** ve tombstone **yazılmaz**; çakışma import önizlemesinde ve sonuç mesajında açıkça listelenir (`JsonBackupService.LiveTombstoneConflict`, `BackupPreview.conflicts`, `BackupOutcome.conflictCount`). Daha yeni canlı kayıt durumunda tombstone sessizce uygulanmaz ve çakışma üretilmez. REPLACE_ALL bu kuraldan etkilenmez.
+- **Eski tek profilli yedek + REPLACE_ALL:** `decoded.fullDocument == false` (v1–v3 düz yedek) olduğunda yalnız yedeğin temsil ettiği profilin kayıtları/tombstone'ları/favori oyuncuları değiştirilir; diğer profiller, tercihleri ve verileri korunur (`CinethosDao.applyLegacyBackupAtomically`). Gerçek v4 çok profilli belge REPLACE_ALL davranışı web `overwrite` ile aynı kalır (yedekte olmayan profiller kalkar).
+- **Duplicate merge arayüzü:** Panel, kaynak/hedef başlık-kimlik-durum ve gerekçeyi gösteriyor; "Birleştir" onay diyaloğu korunacak/kaldırılacak kaydı ve korunan alanları yazıyor; "Vazgeç" ve "Yoksay" hiçbir veri yazmıyor. Bu akış Robolectric üzerinde gerçek Compose ağacıyla 4 UI testiyle doğrulandı (`DuplicateMergeUiTest`). **Fiziksel cihaz/emülatör doğrulaması yapılmadı** (ortamda adb/emülatör/system image yok); görsel ekran görüntüsü alınmadı.
+- Testler: `Phase1DataContractTest` 21/21, `DuplicateMergeTest` 7/7, `DuplicateMergeUiTest` 4/4, `RealWebBackupImportTest` 12/12; tam paket **163 test / 0 failure / 0 error / 8 skipped**. HTML `npm test` 1085/1083/2 (bilinen B0-10/B0-11, baseline ile aynı), data guard OK.
+- Diferansiyel: iki yeni politika eski davranışa döndürüldüğünde 4 test kırıldı; üç dosya md5 ile birebir geri yüklendi.
+- **Kabul notu:** Faz 1 maddeleri kod + otomatik test kanıtıyla tamam; yalnız duplicate merge'in fiziksel cihaz/emülatör görsel doğrulaması ortam yokluğu nedeniyle yapılmadı.

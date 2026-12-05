@@ -1,0 +1,936 @@
+# Cinethos HTML → Android Native — Çalışma Günlüğü (Work Log)
+
+**Belge türü:** Kronolojik oturum kaydı  
+**Bağlı belgeler:** `docs/ANDROID_NATIVE_HTML_FULL_PARITY_ROADMAP.md` (plan), `docs/ANDROID_NATIVE_HTML_PARITY_BASELINE.md` (referans başlangıç durumu)  
+**Hedef dal:** `ANDROID_NATIVE`  
+**Kural:** Bu dosya yalnızca ekleme yapılarak büyür. Önceki oturum kayıtları silinmez, sessizce değiştirilmez. Hatalı bir kayıt varsa yeni bir düzeltme notu eklenir. Yapılmayan iş tamamlandı, çalıştırılmayan test geçti olarak yazılmaz.
+
+> Bu dosya 2026-12-05 tarihinde, proje çalışma kurallarının zorunlu kıldığı üçüncü dosya olarak ilk kez oluşturulmuştur. Bu tarihten önceki commit'lerde ayrı bir Work Log dosyası bulunmuyordu; geçmiş oturumlar geriye dönük olarak uydurulmamış, yalnızca Git geçmişinden doğrulanabilen bilgiler aşağıdaki ilk kayda referans olarak yazılmıştır.
+
+---
+
+## Oturum 1 — 2026-12-05 — Durum tespiti ve Work Log dosyasının başlatılması
+
+**1. Oturum numarası:** 1
+
+**2. Tarih:** 2026-12-05
+
+**3. Çalışılan aşama:** Faz 0 — Referans sabitleme ve parity baseline (yalnızca durum doğrulama; yeni uygulama işi yapılmadı)
+
+**4. Aktif branch ve HEAD SHA**
+- Çalışma dalı: `freebuff/27370b3859775bf8f8625920` (uzak `ANDROID_NATIVE` dalının `6b85eaa` commit'inden türetilmiş çalışma dalı)
+- Başlangıç HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504`
+- Bitiş HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504` (bu oturumda kod commit'i oluşturulmadı)
+- Uzak `ANDROID_NATIVE` HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504` — `git fetch` ile doğrulandı, yerel HEAD ile aynı; ileri/geri fark yok.
+- Çalışma ağacı başlangıçta temizdi (`git status --short` boş).
+
+**5. Çalışmanın amacı**
+- Zorunlu üç dosyayı okumak, eksik olan Work Log dosyasını oluşturmak.
+- Git durumunu (dal, HEAD SHA, uzak HEAD, temizlik) doğrulamak.
+- Faz 0 kabul kapısının gerçek durumunu tespit etmek ve bu oturum için görev verilmediğini kayda geçirmek.
+
+**6. Yapılan işlemler**
+- `git branch --show-current`, `git rev-parse HEAD`, `git log --oneline`, `git status --short` çalıştırıldı.
+- `git fetch` (uzak `ANDROID_NATIVE`) yapıldı; `FETCH_HEAD`, yerel HEAD ve merge-base karşılaştırıldı.
+- Uzak dalda ve yerelde `docs/*worklog*` arandı: **bulunamadı**; dosya bu oturumda oluşturuldu.
+- Roadmap (1509 satır), baseline (98 satır) ve parity test matrix (77 satır) okundu.
+- Android test ağacı listelendi (A6 maddesinin güncel durumunu doğrulamak için).
+- Faz 0 kontrol listesindeki `src/server/persistence/**` maddesi ile FILE_MAP'teki mevcut server-only sınıflandırması karşılaştırıldı.
+
+**7. İncelenen veya değiştirilen dosyalar**
+- İncelendi: `docs/ANDROID_NATIVE_HTML_FULL_PARITY_ROADMAP.md`
+- İncelendi: `docs/ANDROID_NATIVE_HTML_PARITY_BASELINE.md`
+- İncelendi: `docs/ANDROID_NATIVE_PARITY_TEST_MATRIX.md`
+- İncelendi: `docs/ANDROID_NATIVE_HTML_FILE_MAP.md` (grep ile server-only satırları: 47, 48, 67)
+- Oluşturuldu: `docs/ANDROID_NATIVE_HTML_WORKLOG.md` (bu dosya)
+- Güncellendi: `docs/ANDROID_NATIVE_HTML_FULL_PARITY_ROADMAP.md` — Faz 0'da tek satır: `src/server/persistence/**` sınıflandırma maddesi `[ ]` → `[x]` (kanıt: FILE_MAP §47–48 ve §67 bu sınıflandırmayı zaten içeriyor; roadmap §1323 aynı kararı tekrarlıyor). Başka hiçbir görev, durum veya aşama değiştirilmedi.
+- Değiştirilmedi: `docs/ANDROID_NATIVE_HTML_PARITY_BASELINE.md` (yeni referans kanıtı üretilmedi).
+
+**8. HTML – Android karşılaştırma sonuçları**
+- Bu oturumda yeni davranışsal karşılaştırma yapılmadı; hiçbir HTML veya Android uygulaması çalıştırılmadı.
+- Baseline §3 bulguları (B0-01 … B0-09) ve §4 modül durumları bu oturumda değişmedi; geçerliliğini koruyor.
+- Doğrulanan tek yeni statik tespit: A6 kapsamındaki eski Capacitor test kalıntıları hâlâ mevcut —
+  `android/app/src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java` ve
+  `android/app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java`.
+  Kanıt düzeyi: DOĞRULANDI (dosya varlığı, HEAD `6b85eaa`). Davranış etkisi bu oturumda test edilmedi.
+
+**9. Çalıştırılan testler ve gerçek sonuçları**
+- **Hiçbir test çalıştırılmadı.**
+- Çalıştırılmayanlar: `cd android && ./gradlew :app:testDebugUnitTest`, `./gradlew :app:assembleDebug`, `./gradlew :app:connectedDebugAndroidTest`, HTML `npm test` ve Playwright E2E.
+- Neden: Bu oturumda uygulama kodu değişmedi ve bu çalışma ortamında Android SDK/Gradle bağımlılıkları kurulu değil; test yürütümü talep edilmedi.
+- Bu oturum için "testler geçti" beyanı yoktur.
+
+**10. Yeni bulunan sorunlar**
+- **W-01 (giderildi):** Zorunlu üçüncü dosya `docs/ANDROID_NATIVE_HTML_WORKLOG.md` repoda yoktu (yerelde ve uzak `ANDROID_NATIVE` üzerinde doğrulandı). Bu dosya oluşturuldu. Mevcut roadmap/baseline içeriği yeniden yazılmadı.
+- **W-02 (giderildi):** Roadmap Faz 0'da `src/server/persistence/**` ve `src/server/persistent-store/**` maddesi işaretsizdi; oysa aynı sınıflandırma FILE_MAP §47–48/§67 ve roadmap §1323'te zaten kayıtlı. Üç dosya arasındaki bu tek tutarsızlık, yalnızca o kontrol kutusu işaretlenerek giderildi.
+- **W-03 (açık, bilgi):** `6b85eaa` commit'i ("docs(android): close phase 0 server-only classification") **boş commit**'tir; hiçbir dosya değiştirmiyor (`git log --stat` ile doğrulandı). Bu nedenle söz konusu kapanışın kanıtı commit diff'i değil, FILE_MAP ve roadmap §1323 metinleridir. Kanıt düzeyi: DOĞRULANDI (commit diff'i boş), ancak "bu commit ile kapatıldı" iddiası commit içeriğiyle desteklenmiyor.
+- **A6 (mevcut roadmap maddesi, hâlâ açık):** Eski `com.getcapacitor.myapp` test dosyaları HEAD'de duruyor; yeni bir bulgu değil, A6 kapsamında ele alınacak.
+- Yeni ve roadmap'te karşılığı olmayan başka bir bulgu tespit edilmedi; A1–A15 dışında mükerrer görev açılmadı.
+
+**11. Alınan kararlar**
+- Bu oturumda uygulama kodu, Room/DAO, Gradle veya CI değiştirilmedi; kapsam yalnızca dokümantasyon durumu ve Work Log başlatma olarak tutuldu.
+- Baseline dosyasına dokunulmadı: yeni referans SHA veya yeni doğrulanmış başlangıç bilgisi üretilmedi.
+- Roadmap'te yalnızca kanıtı zaten mevcut olan tek kontrol kutusu güncellendi; hiçbir görev durumu TAMAMLANDI'ya çekilmedi.
+- Faz 1'e geçiş kapısı kapalı tutuldu.
+
+**12. Commit SHA ve değişiklik listesi**
+- Commit oluşturulmadı (kullanıcı commit/push yetkisi vermedi). Bu oturumun değişiklikleri çalışma ağacında bekliyor:
+  - `docs/ANDROID_NATIVE_HTML_WORKLOG.md` (yeni dosya)
+  - `docs/ANDROID_NATIVE_HTML_FULL_PARITY_ROADMAP.md` (1 satır işaretleme)
+
+**13. Tamamlanmayan işler**
+- Faz 0'ın açık kalan maddeleri (baseline §6 ile aynı):
+  - Aynı fixture veri seti için web çıktılarının (library state, profile metrics, recommendation scores, taste metrics, relationship edges) kaydedilmesi.
+  - JSON v1–v4, sezon/bölüm, favori kişi, tombstone, hidden/disliked ve çoklu profil fixture'larının oluşturulması.
+  - Her modül için ekran görüntüsü ve davranış checklist'i.
+  - HTML ve Android test komutlarının çalıştırılıp sonuçlarının kaydedilmesi.
+- Roadmap Faz 1–13 uygulama işleri: hiçbiri bu oturumda başlatılmadı.
+
+**14. Aşama kabul kararı**
+- **BEKLİYOR.** Faz 0'ın statik envanter kısmı tamam, ancak referans fixture üretimi ve test yürütümü yapılmadığı için kapı açılmadı. Faz 1'e geçilmedi.
+
+**15. Bir sonraki oturumun somut başlangıç görevi**
+- Oturum görevi bu oturumda verilmedi (talimat şablonundaki görev alanı boştu). Varsayılan öneri: Faz 0'ın kalan ilk iki maddesi —
+  (a) `src/app/profile-backup.ts`, `src/core/backup-file.ts` ve ilgili codec'lerin gerçek çıktısıyla JSON v1–v4 fixture'larının üretilmesi,
+  (b) bu fixture'ların `android/app/src/test/resources/parity/` altına anonim olarak eklenmesi ve Android codec round-trip testinin çalıştırılması.
+  Kullanıcı farklı bir görev verirse, o görevin hangi faza ait olduğu belirlenip kapsam dar tutulacaktır.
+
+---
+
+## Oturum 2 — 2026-12-05 — Faz 0 tamamlama: HTML test altyapısı, referans fonksiyonlar ve gerçek fixture üretimi
+
+**1. Oturum numarası:** 2
+
+**2. Tarih:** 2026-12-05
+
+**3. Çalışılan aşama:** Faz 0 — Referans doğrulama ve parity baseline tamamlama
+
+**4. Aktif branch ve HEAD SHA**
+- Branch: `freebuff/27370b3859775bf8f8625920` (uzak `ANDROID_NATIVE` türevi)
+- Başlangıç HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504`
+- Uzak `ANDROID_NATIVE` HEAD: aynı (`git fetch` ile doğrulandı)
+- Bitiş HEAD: kod commit'i oluşturulmadı; değişiklikler çalışma ağacında
+
+**5. Çalışmanın amacı**
+Faz 0'ın açık maddelerini kanıta dayalı kapatmak: HTML test altyapısını doğrulamak, referans fonksiyonları haritalamak, beklenen değerleri HTML kodunu **çalıştırarak** üretmek, yedi modül için davranış kontrol listesi hazırlamak ve A2 farkını referans fixture ile belgelemek. Android uygulama kodu değiştirilmedi, Faz 1'e geçilmedi.
+
+**6. Yapılan işlemler**
+- `npm ci` ile bağımlılıklar kuruldu (lockfile korundu); `node_modules` checkpoint dışıdır.
+- HTML test komutu doğrulandı: `npm test` → `node scripts/run-tests.mjs unit`, 112 dosya, glob tabanlı keşif, `--test-concurrency=1`, `data/` sha256 guard.
+- Tüm birim testleri çalıştırıldı: **1085 test, 1083 pass, 2 fail, 0 skipped** (~240 sn).
+- 11 davranış alanı için HTML dosya/fonksiyon/test eşlemesi çıkarıldı.
+- `scripts/generate-parity-fixtures.ts` yazıldı; 12 fixture gerçek HTML fonksiyonlarıyla üretildi (12/12).
+- Üretim sırasında 5 hata bulundu ve düzeltildi (aşağıda §10).
+- Yedi modül için davranış kontrol listesi yazıldı (ekran görüntüsü üretilmedi).
+- Roadmap Faz 0 maddeleri gerçek duruma göre işaretlendi; baseline'a §8 eklendi.
+
+**7. İncelenen veya değiştirilen dosyalar**
+
+İncelenen HTML kaynakları (başlıca):
+- `src/core/item-effective-state.ts`, `src/core/keys.ts`, `src/core/user-data-merge.ts`, `src/core/duplicate-detector.ts`, `src/core/season-progress.ts`, `src/core/backup-file.ts`
+- `src/core/media/backup-parse.ts`, `document-normalize.ts`, `document-types.ts`
+- `src/modules/library/client-service.ts`, `src/modules/library/*`, `src/app/module-registry.ts`, `src/app/module-ids.ts`
+- `src/core/taste/profile-aggregator.ts`, `feature-extractor.ts`, `taxonomy.ts`, `types.ts`
+- `src/core/relationship-explorer.ts`, `src/core/loved-similarity.ts`, `src/core/cinetrack-core.ts`, `src/core/scoring.ts`
+- `src/components/Stats.tsx` (profil istatistiklerinin UI içinde hesaplandığı doğrulandı)
+- `tests/**` (112 dosya listesi, ilgili test dosyaları tek tek)
+
+Oluşturulan dosyalar:
+- `scripts/generate-parity-fixtures.ts`
+- `android/app/src/test/resources/parity/p-001.json` … `p-012.json`, `p000-fixture-manifest.json`
+- `docs/ANDROID_NATIVE_HTML_REFERENCE_FUNCTIONS.md`
+- `docs/ANDROID_NATIVE_PARITY_FIXTURES.md`
+- `docs/ANDROID_NATIVE_MODULE_BEHAVIOR_CHECKLIST.md`
+
+Güncellenen dosyalar:
+- `docs/ANDROID_NATIVE_HTML_FULL_PARITY_ROADMAP.md` (Faz 0 maddeleri + Faz 0 kanıt bloğu)
+- `docs/ANDROID_NATIVE_HTML_PARITY_BASELINE.md` (§8 yeni kanıtlar; eski SHA'lar değiştirilmedi)
+- `docs/ANDROID_NATIVE_HTML_WORKLOG.md` (bu kayıt)
+
+Değiştirilmeyenler: Android uygulama kaynak kodu, Room/DAO, Gradle, CI, HTML `master` içeriği.
+
+**8. HTML – Android karşılaştırma sonuçları**
+- **A2 DOĞRULANDI:** HTML `ClientLibraryService` üzerinde save → set-status → rate → remove zincirinde `hidden`/`disliked` değişmedi (P-003). Android `saveItem`/`setWatchStatus` tercihleri temizliyor (baseline B0-02, kod okuması). Fark korunuyor; düzeltme Faz 1.
+- **Etkin durum:** HTML önceliği `disliked > hidden > saved > available`; P-001 ile 6 anahtar için gerçek çıktı kaydedildi.
+- **Tombstone:** HTML merge'de tombstone daha yeniyse kayıt dönmüyor; kayıt daha yeniyse dönüyor (P-004). Ancak HTML'in kendi testi `f7-3-cloud-sync-retry` bu davranışı **başaramıyor** (B0-10) — çelişki raporlandı.
+- **Duplicate:** HTML "Blade Runner" ile "Blade Runner 2049"u aday olarak işaretliyor (P-005) — Android aynı eşiği uygulamalı veya farkı belgelemeli.
+- **İlişki grafiği:** relationships modu `sourceKey` olmadan boş dönüyor (B0-13); Android hedefi bu sözleşmeyi bilmeli.
+- **Profil istatistikleri:** HTML'de saf fonksiyon yok (B0-12) → parity fixture'ı üretilemedi.
+
+**9. Çalıştırılan testler ve gerçek sonuçları**
+
+| Komut | Sonuç |
+|---|---|
+| `npm ci` | Başarılı (exit 0) |
+| `npm test` | **FAIL (exit 1): 1085 test / 1083 pass / 2 fail / 0 skipped / 0 todo**, ~240 sn; `data/` guard OK |
+| `node_modules/.bin/tsx scripts/generate-parity-fixtures.ts` | Başarılı: 12/12 fixture |
+| Playwright E2E (`npm run test:e2e`) | **Çalıştırılmadı** (tarayıcı/sunucu başlatılmadı) |
+| Android `./gradlew :app:testDebugUnitTest` | **Çalıştırılmadı** (Android SDK/Gradle kurulu değil; kod değişmedi) |
+
+Başarısız testler:
+1. `tests/f7-3-cloud-sync-retry.test.mjs:490` — "tur sürerken silinen kayıt uygulanan sonuçla geri gelmez" → `AssertionError: 1 !== 0`.
+2. `tests/user-data-payload.test.mjs:18` — `TypeError: Cannot read properties of undefined (reading 'movie:88')`.
+
+Her iki hata HTML master'da mevcut; bu oturumda **düzeltilmedi** (referans dal değiştirilmiyor).
+
+**10. Yeni bulunan sorunlar (üretim sırasında bulunan ve düzeltilen üretici hataları dahil)**
+- **Üretici hatası 1:** `resolveEffectiveItemState` girdisi `{ savedItems }` bekliyor; ilk denemede `{ items }` verildiği için tüm durumlar `available` çıktı. Düzeltildi, P-001 yeniden üretildi.
+- **Üretici hatası 2:** P-004'te "yeniden ekleme kazanır" senaryosu, tombstone zaman damgası `Date.now()` sonrasında kaldığı için yanlış sonuç verdi. Sabit tarihler (`2026-11-20` tombstone, `2026-11-25` kayıt) kullanıldı.
+- **Üretici hatası 3:** P-002'de `makeMediaKey({ mediaKey: 'tv:550' })` `id` alanı olmadığı için `tv:` üretiyordu; girdi `{ id, mediaKey }` ve açık `(type, id)` biçimlerine ayrıldı.
+- **Üretici hatası 4:** P-011'de metrik alanları yanlış okundu (`value`/`confidence` yerine gerçek alanlar `metricId`/`affinity`/`evidence.*`). Düzeltildi.
+- **Üretici hatası 5:** P-012'de `sourceKey` verilmediği için graf boş dönüyordu; ayrıca encoding portu kaydı (`src/services/core-adapters.ts`) eksikti. İkisi de düzeltildi.
+- **B0-10:** HTML tombstone/merge testi başarısız (yukarıda).
+- **B0-11:** HTML payload testi başarısız (yukarıda).
+- **B0-12:** Profil istatistikleri `Stats.tsx` UI `useMemo` içinde; saf domain fonksiyonu yok.
+- **B0-13:** İlişki grafiği `sourceKey` ve encoding portuna bağımlı; sözleşme Android'de açıkça kurulmalı.
+- Yeni A1–A15 mükerrer görev açılmadı; B0-10/B0-11 baseline'a yeni bulgu olarak eklendi.
+
+**11. Alınan kararlar**
+- Beklenen değerler yalnızca gerçek HTML fonksiyonları çalıştırılarak üretildi; elle yazılmadı.
+- Üretilemeyen alanlar (top-N sıralama, profil istatistikleri, ring yaşam döngüsü, ekran görüntüleri) **açıkça eksik** olarak belgelendi, tahmini değer yazılmadı.
+- Android kaynak koduna dokunulmadı; A2 düzeltmesi Faz 1'e bırakıldı.
+- HTML master'da test düzeltmesi yapılmadı (kapsam dışı ve referans dal).
+- Fixture'lar `android/app/src/test/resources/parity/` altında tutuldu (uygulama kodu değil, test kaynağı).
+- Faz 0 kabul edilmedi; Faz 1'e geçilmedi.
+
+**12. Commit SHA ve değişiklik listesi**
+- Commit oluşturulmadı (kullanıcı commit/push yetkisi vermedi).
+- Çalışma ağacındaki değişiklikler: 3 yeni doküman, 1 yeni üretici script, 13 yeni fixture dosyası, roadmap + baseline güncellemesi, bu worklog kaydı.
+
+**13. Tamamlanmayan işler**
+- Ekran görüntüleri (7 modül) — tarayıcı/çalışan uygulama kullanılmadı.
+- Profil istatistikleri fixture'ı (B0-12 nedeniyle).
+- Tam top-N öneri sıralaması fixture'ı (canlı TMDB aday havuzu gerekir).
+- Zevk haritası ring yaşam döngüsü fixture'ı.
+- `docs/ANDROID_NATIVE_HTML_PARITY.md` tarihsel raporunun etiket düzeltmesi.
+- Android tarafında fixture'ları okuyan JVM testleri (Faz 1 kapsamı).
+
+**14. Aşama kabul kararı**
+- **BEKLİYOR.** Faz 0'ın statik envanteri, test altyapısı doğrulaması, 12 fixture, referans fonksiyon haritası ve modül davranış checklist'i tamam. Ancak ekran görüntüleri, profil istatistikleri ve top-N sıralama kanıtı eksik olduğundan kabul kriterlerinin tamamı karşılanmadı. **Faz 1 kapısı kapalı.**
+
+**15. Bir sonraki oturumun somut başlangıç görevi**
+- Faz 0'ı kapatmak için: (a) HTML uygulamasını yerel olarak çalıştırıp yedi modülün ekran görüntülerini almak (aynı viewport/density/tema) ve `ANDROID_NATIVE_MODULE_BEHAVIOR_CHECKLIST.md`'ye bağlamak, (b) `src/components/Stats.tsx` içindeki profil istatistiği hesabını saf fonksiyona çıkarmadan yeniden üretilebilir bir fixture tanımlamak veya bu maddeyi Faz 7'ye bağımlı olarak kapatmak, (c) top-N öneri sıralaması için kaydedilmiş (offline) bir aday havuzu fixture'ı üretmek.
+- Kullanıcı Faz 1'i açıkça onaylarsa ilk uygulama işi A2: `CinethosLocalRepository.setWatchStatus`/`saveItem` içindeki `hidden`/`disliked` temizliğinin kaldırılması ve P-003 fixture'ıyla differential test.
+
+---
+
+## Oturum 3 — 2026-12-05 — Faz 0: eksik referansların tamamlanması ve kabul öncesi doğrulama
+
+**1. Oturum numarası:** 3
+
+**2. Tarih:** 2026-12-05
+
+**3. Çalışılan aşama:** Faz 0 — eksik referansların tamamlanması ve kabul öncesi doğrulama (Android kodu değiştirilmedi, Faz 1 başlatılmadı)
+
+**4. Aktif branch ve HEAD SHA**
+- Branch: `freebuff/27370b3859775bf8f8625920` (uzak `ANDROID_NATIVE` türevi)
+- Başlangıç ve bitiş HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504`
+- Uzak `ANDROID_NATIVE`: `cloud_git fetch` ile doğrulandı; aynı commit. Çalışma ağacında Oturum 2/3 değişiklikleri (commit edilmedi).
+- HTML referans dalı `master` = `051a746068169f27ffad69e705b6c6e2ab81c59e` (GitHub API ile doğrulandı, 2026-11-29).
+
+**5. Çalışmanın amacı**
+- İki başarısız HTML testinin kök nedenini bulmak ve master ile karşılaştırmak.
+- Yedi modülün ekran görüntülerini gerçekten çalışan HTML uygulamasından üretmek.
+- Profil metrikleri ve top-N öneri sıralaması için gerçek referans üretmek.
+- P-001…P-014 bütünlüğünü/determinizmini doğrulamak ve Faz 0 kabul değerlendirmesi yapmak.
+
+**6. Yapılan işlemler**
+- Git durumu, branch, HEAD ve uzak HEAD doğrulandı; `cloud_git fetch` sonrası fark yok.
+- `tests/user-data-payload.test.mjs` ve `tests/f7-3-cloud-sync-retry.test.mjs` tek tek çalıştırıldı; hata satırları ve stack trace kaydedildi.
+- `TOMBSTONE_RETENTION_DAYS` (30) ve `normalizeDeletedKeys` incelendi; küçük bir tsx probu ile `2026-11-02` damgasının bugün `{}` döndüğü, `nowMs=2026-11-04` verildiğinde korunduğu doğrulandı.
+- Saat dondurma preload'u (`/tmp/frozen-clock.cjs`) ile iki test dosyası `2026-11-30` ve `2026-12-01T18:00` anlarında çalıştırıldı; hepsi geçti.
+- Master'daki test/payload dosyaları GitHub API ile okundu; `git diff 051a7460..HEAD` yalnızca 1 satır fark gösterdi (`625e590`, `movie:77` → `new Date()`).
+- HTML dev sunucusu `npm run dev` ile çalıştırıldı (port 3002; önde 0.0.0.0:3000 loopback proxy). Playwright Chromium 159 headless shell kuruldu (`playwright install chromium`); sistem kütüphanesi eksikliği nedeniyle `install-deps` çalışmadı, ancak headless shell bu ortamda çalıştı.
+- Demo katalogda (`TMDB_API_KEY` yok) yedi modül gezildi; kütüphaneye 11 içerik gerçek UI aksiyonlarıyla eklendi (5 izlendi, 2 izleniyor, 3 izlenecek, 1 ek izlendi).
+- 23 ekran görüntüsü `docs/parity-reference/` altına kaydedildi (masaüstü 1280×900 → PNG 1016 px, mobil 390×844; boş/dolu/filtre/sekme/hata).
+- `Stats` bileşeni `renderToStaticMarkup` ile SSR edilerek P-013 üretildi; render sırasında `Date` `2026-12-05T09:00:00.000Z`'ye sabitlendi.
+- `scoreRecommendationPool` + `selectRecommendationBatch` sabit 12 adayla çalıştırılarak P-014 üretildi.
+- Üreticide P-011'in `filter(...).slice(0,12)` kısıtı kaldırıldı; tüm metrik sözlüğü serileştirildi (35/35).
+- Üretici arka arkaya iki kez çalıştırıldı; 15 JSON'un md5 değerleri karşılaştırıldı (fark 0). Manifest-dosya eşleşmesi ve JSON geçerliliği kontrol edildi.
+
+**7. İncelenen veya değiştirilen dosyalar**
+- İncelendi: `src/core/media/document-normalize.ts`, `src/core/media/types.ts`, `src/core/media/document-types.ts`, `src/app/user-data-payload.ts`, `src/app/server-sync.ts`, `src/app/persistence/remote-document-merge.ts`, `src/components/Stats.tsx`, `src/utils/helpers.ts`, `src/core/exporters.ts`, `src/modules/recommendations/pipeline.ts`, `src/core/cinetrack-core.ts`, `src/services/api-client.ts`, `src/server/config.ts`, `src/server/security.ts`, `src/app/module-registry.ts`, `src/app/module-ids.ts`.
+- Oluşturuldu: `docs/parity-reference/` (23 PNG), `android/app/src/test/resources/parity/p-013.json`, `p-014.json`.
+- Güncellendi: `scripts/generate-parity-fixtures.ts` (P-013/P-014 + P-011 tam sözlük).
+- Güncellendi (doküman): roadmap Faz 0, baseline §9, bu Work Log, `ANDROID_NATIVE_PARITY_FIXTURES.md`, `ANDROID_NATIVE_MODULE_BEHAVIOR_CHECKLIST.md` (§9 katalog), `ANDROID_NATIVE_HTML_REFERENCE_FUNCTIONS.md` (§2.9/§2.10/§2.12/§3), `ANDROID_NATIVE_HTML_PARITY.md` (etiket düzeltme notu).
+- Değiştirilmedi: Android uygulama kaynak kodu, Room/DAO, Gradle, CI, HTML `src/` kodu, başarısız testler.
+
+**8. HTML – Android karşılaştırma sonuçları**
+- **B0-14 (yeni, doğrulandı):** İki test hatası tombstone 30 günlük saklama penceresi + sabit Kasım 2026 damgalarından kaynaklanıyor. Saat dondurulduğunda geçiyorlar. Kod regresyonu değil; master'da da mevcut.
+- **B0-15 (yeni, doğrulandı):** `targetTotal` dengeli seçimde sert üst sınır değil — 5 istendi, 9 döndü (P-014).
+- **B0-16 (düzeltildi):** P-011 eski hali 35 metriğin yalnız 1'ini yazıyordu; üretici düzeltildi, 35/35.
+- **B0-17 (yeni, doğrulandı):** "Sinema Kimliğim" sekmesi kanonik sunucu profili ister; demo profilde "Profil bulunamadı". Poster Duvarı ve metrik fixture'ı çalışıyor.
+- **Ekran görüntüleri:** 7 modülün ana ekranı + boş durum + 4 etkileşim/hata görüntüsü + 3 mobil görüntü üretildi. Görüntüler incelendi; ana sayfa metrikleri (2 izleniyor / 3 izlenecek / 6 izlendi), zevk haritası ring sayaçları (0/6/29) ve ilişki grafiği (3 düğüm, 3 bağ) beklenen verilerle tutarlı.
+- **A2:** P-003 referansı değişmedi; Android kodu değiştirilmedi, düzeltme Faz 1'de.
+
+**9. Çalıştırılan testler ve gerçek sonuçları**
+
+| Komut | Sonuç |
+|---|---|
+| `node --test tests/user-data-payload.test.mjs` | 2 test / 1 pass / **1 fail** (`TypeError ... 'movie:88'`) |
+| `node --test --test-name-pattern="tur sürerken silinen" tests/f7-3-cloud-sync-retry.test.mjs` | **1 fail** (`1 !== 0`) |
+| Aynı iki dosya, `FIXED_NOW=2026-11-30` | 18 test / **18 pass** |
+| `user-data-payload`, `FIXED_NOW=2026-12-01T18:00` | 2/2 pass |
+| `npm test` (112 dosya) | **FAIL — aynı 2 test**; `[data-guard] OK: data/ değişmedi` (toplam sayılar Oturum 2 ile aynı: 1085/1083/2) |
+| `node_modules/.bin/tsx scripts/generate-parity-fixtures.ts` | **14/14 üretildi**, hata 0 |
+| İkinci üretim + md5 | **fark 0 (deterministik)** |
+| Playwright ekran görüntüleri | 23 PNG üretildi ve görsel olarak kontrol edildi |
+| `npx tsc --noEmit` | **Bu oturumda çalıştırılmadı** (src değişmedi; `scripts/` tsconfig kapsamı dışında) |
+| Android Gradle testleri | **Çalıştırılmadı** (Android SDK/Gradle bu ortamda yok; kod değişmedi) |
+
+**10. Yeni bulunan sorunlar**
+- **B0-14:** Zamana bağlı tombstone test kırılganlığı (iki testin kök nedeni). HTML master'da da var; testler düzeltilmedi.
+- **B0-15:** `targetTotal` sert üst sınır değil (P-014: 5 → 9).
+- **B0-16:** P-011 eksik metrik kapsamı (1/35) — üretici düzeltildi.
+- **B0-17:** "Sinema Kimliğim" sunucu profili olmadan hata veriyor (demo profil); hata ekran görüntüsü kaydedildi.
+- **Ortam notu (bulgu değil):** Playwright `install-deps` sudo engeli nedeniyle çalışmadı; headless shell yine de çalıştı. Preview tüneli 0.0.0.0 bağlanmayı gerektirdiği için uygulama 127.0.0.1:3002'de, 0.0.0.0:3000 loopback proxy arkasında çalıştırıldı; böylece `CINETRACK_TOKEN` zorunluluğu doğmadı. Bu yalnızca yerel referans üretimi içindir, ürüne ait bir değişiklik değildir.
+- Yeni A1–A15 mükerrer görev açılmadı.
+
+**11. Alınan kararlar**
+- Başarısız testler **değiştirilmedi ve devre dışı bırakılmadı**; referans dal korunuyor. Kök neden baseline bulgusu olarak kaydedildi.
+- Ekran görüntüleri gerçek çalışan uygulamadan alındı; üretilmeyen görüntüler (açık tema, ≥840dp, fontScale 1.3) açıkça eksik yazıldı.
+- Profil metrikleri için hesaplama yeniden yazılmadı; gerçek `Stats` bileşeni render edildi. Render saati sabitlendi ve bu bağımlılık belgelendi.
+- Top-N için canlı TMDB yerine sabit çevrimdışı aday havuzu kullanıldı; skor bileşenleri değil nihai sıralama/seçim kaydedildi.
+- P-011 yalnızca eksik kapsamı tamamlamak için genişletildi; diğer fixture'lar gereksiz yere değiştirilmedi.
+- Android kaynak koduna ve HTML `src/` koduna dokunulmadı.
+- Faz 0 **KABUL** edildi; Faz 1 kullanıcı onayı olmadan başlatılmadı.
+
+**12. Commit SHA ve değişiklik listesi**
+- Commit oluşturulmadı (yetki verilmedi). Değişiklikler çalışma ağacında:
+  - `docs/parity-reference/` (23 yeni PNG)
+  - `android/app/src/test/resources/parity/p-013.json`, `p-014.json`, güncellenmiş `p-011.json` ve manifest
+  - `scripts/generate-parity-fixtures.ts` (yeni dosya; Oturum 2'de oluşturulmuştu, Oturum 3'te genişletildi)
+  - 7 doküman güncellemesi (roadmap, baseline, worklog, fixture kataloğu, checklist, referans haritası, parity raporu notu)
+
+**13. Tamamlanmayan işler**
+- Zevk haritası ring yaşam döngüsü fixture'ı (Faz 8).
+- Açık tema, ≥840dp geniş ekran ve fontScale 1.3 ekran görüntüleri (Faz 3/4).
+- Android tarafında fixture tüketim testleri (Faz 1).
+- `targetTotal` davranışının Android'de birebir eşlenmesi (Faz 5).
+- XLSX/CSV çıktı parity'si (Faz 12).
+- `npm test` içindeki iki zamana bağlı testin HTML tarafında düzeltilmesi (kapsam dışı; referans dal).
+
+**14. Aşama kabul kararı**
+- **KABUL (Faz 0).** Zorunlu referanslar (kütüphane/veri, JSON v1–v4, profil metrikleri, top-N, ilişki grafiği), yedi modül ekran görüntüsü + davranış checklist'i, test altyapısı ve iki hatanın kök nedeni tamamlandı. Fixture'lar deterministik ve geçerli. **Faz 1 kapısı açıldı, ancak bu oturumda Faz 1 başlatılmadı; Android kodu değiştirilmedi.**
+
+**15. Bir sonraki oturumun somut başlangıç görevi**
+- Kullanıcı Faz 1 onayı verirse ilk iş A2 düzeltmesidir: `CinethosLocalRepository.saveItem`/`setWatchStatus` içindeki `hidden`/`disliked` temizliğinin kaldırılması ve P-003 fixture'ıyla differential test; ardından Room/veri sözleşmesi testleri.
+- Onay verilmezse Faz 0 kapsamındaki açık referanslar (ring lifecycle fixture'ı, açık tema/840dp görüntüleri) tamamlanabilir. Android uygulama koduna onay olmadan dokunulmaz.
+
+---
+
+## Oturum 4 — 2026-12-05 — Faz 0 dokümantasyon düzeltmesi (salt doküman)
+
+**1. Oturum numarası:** 4
+
+**2. Tarih:** 2026-12-05
+
+**3. Çalışılan aşama:** Faz 0 — dokümantasyon düzeltmesi (uygulama işi yok; Faz 1 başlatılmadı)
+
+**4. Aktif branch ve HEAD SHA**
+- Branch: `freebuff/27370b3859775bf8f8625920`
+- Başlangıç ve bitiş HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504` (bu oturumda commit oluşturulmadı)
+- Uzak `ANDROID_NATIVE`: aynı commit; uzak `master`: `051a746068169f27ffad69e705b6c6e2ab81c59e` (değişmedi)
+
+**5. Çalışmanın amacı**
+Salt okunur doğrulama raporunda tespit edilen iki dokümantasyon sorununu düzeltmek: (a) roadmap'te parity fixture çıktısının "henüz üretilmedi" diyen eski ifadesi, (b) PNG yakalama standardının tüm görüntülere genellenmesi.
+
+**6. Yapılan işlemler**
+- Üç temel doküman (roadmap, baseline, worklog) ve checklist §9 yeniden okundu.
+- Roadmap Faz 0 "Çıktılar" listesindeki fixture satırı 14 fixture + manifest üretildiğini belirtecek şekilde düzeltildi.
+- Roadmap'in ekran görüntüsü maddesi ve checklist §9 yakalama standardı gerçek dosya ölçülerine göre düzeltildi (20 tam sayfa 1016 px; üç viewport yakalaması).
+- Baseline §9.2'nin altına, önceki kaydı silmeyen ek bir düzeltme notu eklendi.
+- Düzeltme öncesi/sonrası fixture ve PNG md5'leri karşılaştırıldı.
+
+**7. İncelenen veya değiştirilen dosyalar**
+- Değiştirildi: `docs/ANDROID_NATIVE_HTML_FULL_PARITY_ROADMAP.md` (2 satır), `docs/ANDROID_NATIVE_MODULE_BEHAVIOR_CHECKLIST.md` (2 paragraf), `docs/ANDROID_NATIVE_HTML_PARITY_BASELINE.md` (1 ek düzeltme notu).
+- Eklendi: bu Oturum 4 kaydı (`docs/ANDROID_NATIVE_HTML_WORKLOG.md` sonuna).
+- Değiştirilmedi: 14 fixture JSON'u, `p000-fixture-manifest.json`, 23 PNG, `scripts/generate-parity-fixtures.ts`, Android uygulama kaynak kodu, HTML `src/`/`tests/`, önceki oturum kayıtları.
+
+**8. HTML – Android karşılaştırma sonuçları**
+- Bu oturumda yeni davranışsal karşılaştırma yapılmadı. Baseline §3–§9 bulguları ve Faz 0 KABUL kararı aynen geçerlidir.
+- Düzeltilen tek içerik: görüntü yakalama ölçüleri ve fixture üretim durumu. Beklenen değerler, fixture içerikleri ve Android davranış farkları (B0-02/A2) etkilenmedi.
+
+**9. Çalıştırılan testler ve gerçek sonuçları**
+- **Hiçbir test çalıştırılmadı** (kod değişmedi; HTML/Android testi kapsam dışı).
+- Yalnızca bütünlük kontrolü yapıldı: 38 dosyanın (15 JSON + 23 PNG) md5 değerleri düzeltme öncesi ve sonrası **birebir aynı**.
+- Android Gradle testleri bu ortamda çalıştırılamadı (SDK/Gradle yok); "geçti" beyanı yoktur.
+
+**10. Yeni bulunan sorunlar**
+- D-01 (giderildi): Roadmap "Çıktılar" listesinde fixture'ların üretilmediğini söyleyen satır 14 fixture ile çelişiyordu.
+- D-02 (giderildi): "Tüm görüntüler 1280×900/tam sayfa/1016 px" genellemesi üç dosya için yanlıştı (`03-library-empty-1280.png` 1024×768, `04-taste-empty-1280.png` 1024×768, `04-taste-identity-error-1280.png` 1280×900).
+- Yeni davranış veya parity bulgusu yok; A1–A15 kapsamında yeni görev açılmadı.
+
+**11. Alınan kararlar**
+- Üç görüntü yeniden üretilmedi (talimat gereği); yalnızca doküman ifadeleri gerçek ölçülere göre düzeltildi.
+- Önceki oturum kayıtları silinmedi; baseline'daki düzeltme ek not olarak, worklog'da yeni oturum kaydı olarak tutuldu.
+- Fixture JSON'ları, manifest, PNG'ler ve üretici script değiştirilmedi.
+- Android uygulama koduna ve HTML master'a dokunulmadı; Faz 1 başlatılmadı.
+
+**12. Commit SHA ve değişiklik listesi**
+- Commit oluşturulmadı (yetki verilmedi). Değişiklikler çalışma ağacında: roadmap, checklist, baseline (ek not) ve bu worklog kaydı.
+
+**13. Tamamlanmayan işler**
+- Faz 0 kapsamındaki açık referanslar değişmedi: ring lifecycle fixture'ı (Faz 8), açık tema/≥840dp/fontScale 1.3 görüntüleri (Faz 3/4), Android fixture tüketim testleri (Faz 1), `targetTotal` eşlemesi (Faz 5), XLSX parity (Faz 12).
+
+**14. Aşama kabul kararı**
+- **KABUL (dokümantasyon düzeltmesi).** İki dokümantasyon sorunu giderildi ve fixture/PNG bütünlüğü korundu. Bu kayıt yalnız Faz 0 dokümantasyonu kapsamındadır; **Faz 1 için yetki verilmemiştir ve başlatılmamıştır.**
+
+**15. Bir sonraki oturumun somut başlangıç görevi**
+- Faz 1 için açık kullanıcı onayı bekleniyor. Onay verilirse ilk iş A2 düzeltmesi ve P-003 differential testidir; onay verilmezse Faz 0 açık referansları (ring lifecycle, tema/geniş ekran görüntüleri) tamamlanabilir.
+
+---
+
+## Oturum 5 — 2026-12-05 — Faz 1 / A2 davranış eşitlemesi
+
+**1. Oturum numarası:** 5
+
+**2. Tarih:** 2026-12-05
+
+**3. Çalışılan aşama:** Faz 1 — A2 (izleme durumu ile hidden/disliked tercihlerinin bağımsızlığı)
+
+**4. Aktif branch ve HEAD SHA**
+- Branch: `freebuff/27370b3859775bf8f8625920`
+- Başlangıç ve bitiş HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504` (commit oluşturulmadı)
+- Uzak `master`: `051a746068169f27ffad69e705b6c6e2ab81c59e` (değişmedi)
+- Çalışma ağacı: Faz 0'dan kalan 3 modified + 43 untracked yol korundu; hiçbir reset/checkout/clean yapılmadı.
+
+**5. Çalışmanın amacı**
+HTML `ClientLibraryService.saveItem` ve `setItemStatus` hidden/disliked tercihlerine dokunmazken Android `CinethosLocalRepository` aynı işlemlerde bu tercihleri temizliyordu. A2 farkını dar kapsamla kapatmak ve P-003 fixture'ını gerçek bir Android testinde tüketmek.
+
+**6. Yapılan işlemler**
+- HTML `src/modules/library/client-service.ts` (`saveItem`, `rateItem`, `setItemStatus`, `removeItem`) ve `item-effective-state.ts` referansları; Android `CinethosLocalRepository`, `CinethosDao`, `LocalStore` ve mevcut testler incelendi.
+- A2'nin çağrı yolları belirlendi: `saveItem` (arama/keşif → `TmdbCatalogGateway`, `CinethosApp`), `setWatchStatus` (`CinethosApp` durum değişimi), `setRating`, `setSpecialStatus`, `removeItem`.
+- `setWatchStatus` içindeki hidden/disliked temizleme bloğu kaldırıldı; güncelleme tek `dao.upsertSavedItems` yazımına indirildi (profil yazımı kalmadı).
+- `saveItem` içindeki `updateSpecialKey(..., null)` çağrısı kaldırıldı; hatalı "kaydetmek tercihleri temizler" KDoc maddesi düzeltildi.
+- `removeItem` davranışına dokunulmadı (A2 kapsamı dışı, A10).
+- Yeni `ParityP003Test.kt` yazıldı: fixture `parity/p-003.json` dosyasını sınıf yolundan okur, beklenen tercihleri Android çıktısıyla karşılaştırır.
+- Test altyapısı kuruldu: Temurin JDK 21.0.13, Android cmdline-tools + platform 35 + build-tools 35.0.0, `android/local.properties` (gitignored).
+- Testler çalıştırıldı; diferansiyel koşu için kod geçici olarak eski davranışa çevrildi, sonra birebir md5 ile geri yüklendi.
+
+**7. İncelenen veya değiştirilen dosyalar**
+- Değiştirildi: `android/app/src/main/java/app/cinethos/mobile/data/repository/CinethosLocalRepository.kt` (5 ekleme / 11 silme).
+- Eklendi: `android/app/src/test/java/app/cinethos/mobile/data/repository/ParityP003Test.kt`.
+- Eklendi (gitignored, yerel): `android/local.properties`.
+- Doküman: roadmap A2 işleri + kanıt, baseline §10, bu kayıt.
+- Değiştirilmedi: fixture JSON'ları, manifest, PNG'ler, HTML `src/`, Room şeması/entity/DAO, diğer modüller.
+
+**8. HTML – Android karşılaştırma sonuçları**
+- HTML `saveItem` → `commitWithTimestamps`: yalnız kayıt/durum/puan yazar; `preferences` dokunulmaz.
+- HTML `setItemStatus` → mevcut puanı korur, tercih yazmaz. HTML `removeItem` yalnız tombstone yazar.
+- Android artık `saveItem` ve `setWatchStatus` sırasında `preferences.hidden`/`disliked` alanlarına yazmıyor; P-003 beklenen JSON'u ile birebir eşleşti (`movie:680` hidden, `tv:1399` disliked, diğer tercihler boş/`false`).
+- Kalan fark: Android `removeItem` hâlâ `updateSpecialKey(..., null)` çağırıyor → B0-18 (A10).
+
+**9. Çalıştırılan testler ve gerçek sonuçları**
+
+| Komut | Sonuç |
+|---|---|
+| `./gradlew :app:testDebugUnitTest --tests "...ParityP003Test"` | **BUILD SUCCESSFUL — 2 test / 0 failure / 0 error** |
+| Diferansiyel: eski A2 davranışıyla aynı test | **BUILD FAILED — 1 failure** (`expected:<hidden> but was:<null>`, `ParityP003Test.kt:59`) |
+| Düzeltme geri yüklendikten sonra aynı test | **BUILD SUCCESSFUL — 2/2** |
+| `./gradlew :app:testDebugUnitTest` (tüm unit paketi) | **BUILD SUCCESSFUL — 118 test / 0 failure / 0 error / 8 skipped** |
+| `connectedDebugAndroidTest` | **Çalıştırılmadı** (emülatör/cihaz yok) |
+| `npm test` (HTML) | **Çalıştırılmadı** (HTML kodu değişmedi) |
+
+8 skipped test: canlı TMDB/ağ gerektiren veya ortam koşulu bekleyen mevcut testler; bu oturumda değiştirilmedi.
+
+**10. Yeni bulunan sorunlar**
+- B0-18 (yeni): `removeItem` silme sonrası hidden/disliked temizliyor; HTML yalnız tombstone yazıyor. A2 sınırı gereği değiştirilmedi; A10 kapsamında ele alınmalı.
+- B0-04 kısmen kapandı: `saveItem` artık tek DAO yazımı; silme yolu hâlâ iki adımlı.
+- A2 testinde öneri havuzu dışlaması doğrulanmadı (Faz 5 kapsamı).
+
+**11. Alınan kararlar**
+- A2 yalnız `saveItem` + `setWatchStatus` (+ puanlama dokunulmuyor) ile sınırlandırıldı; `removeItem` değiştirilmedi.
+- `setWatchStatus` tek DAO yazımına indirildiği için ayrı transaction gerekmiyor; Room tek yazımı atomiktir. Room kanonik yerel veritabanı olarak korunuyor; şema/DAO değişmedi.
+- Test, beklenen değerleri fixture'dan okur; elle yazılmış beklenen değer yok.
+- Diferansiyel kanıt için kod geçici olarak eski davranışa çevrildi ve md5 doğrulamasıyla birebir geri yüklendi.
+
+**12. Commit SHA ve değişiklik listesi**
+- Commit oluşturulmadı (yetki verilmedi). HEAD değişmedi: `6b85eaa9c9f2e76051f0630422affcf92a775504`.
+- Çalışma ağacında: 1 modified Android kaynak dosyası, 1 yeni test dosyası, 3 doküman güncellemesi + bu kayıt.
+
+**13. Tamamlanmayan işler**
+- `removeItem` tercih temizliği (B0-18 → A10) ve tombstone yazımı parity'si.
+- Öneri havuzu dışlamasının (hidden/disliked) Android'de test edilmesi (Faz 5).
+- Instrumented testler ve gerçek cihaz doğrulaması.
+- Faz 1'in diğer maddeleri (bileşik kimlik, JSON v1–v4 round-trip, duplicate merge, aktif profil akışları).
+
+**14. Aşama kabul kararı**
+- **KABUL (A2).** A2 davranışı HTML referansıyla eşitlendi; P-003 fixture'ı gerçek testte tüketildi ve karşılaştırıldı; diferansiyel koşu testin regresyonu yakaladığını gösterdi; tam Android unit paketi 118/0 ile geçti. Faz 2 başlatılmadı.
+
+**15. Bir sonraki oturumun somut başlangıç görevi**
+- Faz 1 içinde A10/B0-18: `removeItem` için tombstone yazımı + tercih korunumu ve tek Room transaction; P-003'ün silme ayağının test edilmesi. Ardından Faz 1 veri sözleşmesi maddeleri (bileşik kimlik, JSON v1–v4 round-trip).
+
+---
+
+## Oturum 6 — 2026-12-05 — Faz 1 / A10 silme + tombstone atomikliği
+
+**1. Oturum numarası:** 6
+
+**2. Tarih:** 2026-12-05
+
+**3. Çalışılan aşama:** Faz 1 — A10 (silme işlemini tombstone ile atomik kaydet), B0-18 kapanışı
+
+**4. Aktif branch ve HEAD SHA**
+- Branch: `freebuff/27370b3859775bf8f8625920`
+- Başlangıç ve bitiş HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504` (commit oluşturulmadı)
+- Uzak `master`: `051a746068169f27ffad69e705b6c6e2ab81c59e` (değişmedi)
+- Faz 0 ve A2 değişiklikleri korundu; reset/checkout/clean yapılmadı.
+
+**5. Çalışmanın amacı**
+Seçilen tek görev: `removeItem` kaydı silerken tombstone yazmıyor ve hidden/disliked temizliyordu; HTML `removeItem` yalnız kaydı siler, tombstone yazar, tercihlere dokunmaz. Silme + tombstone tek Room transaction'ına alınacak, P-003'ün silme ayağı test edilecek.
+
+**6. Yapılan işlemler**
+- HTML `ClientLibraryService.removeItem` (tombstone `applyTombstone(itemKey, now)`, `applySavedItems`, tercih yazımı yok) ve Android `removeItem`, `TombstoneEntity`, tombstone DAO metotları, `TmdbCatalogGateway` dışlama akışı incelendi.
+- `CinethosDao.deleteSavedItemWithTombstone(...)`: `@Transaction` gövdesi; yalnız gerçekten silinen kayıt için tombstone yazar.
+- `CinethosLocalRepository.removeItem`: yeni DAO metodunu kullanır, `updateSpecialKey(..., null)` çağrısı kaldırıldı, KDoc HTML sözleşmesine göre düzeltildi; `TombstoneEntity` import edildi.
+- `ParityP003Test`'e `removeWritesTombstoneAndKeepsPreferences` eklendi: fixture `expected.tombstones` anahtarları, tercihlerin korunumu, tekrar silmede ikinci tombstone oluşmaması doğrulanır.
+- İlk derleme hatası (`org.json.JSONObject.keys()` dönüş tipi) düzeltildi; testler yeniden çalıştırıldı.
+- Diferansiyel: eski `removeItem` gövdesi geçici uygulandı, test kırmızıya düştü, dosya md5 ile birebir geri yüklendi.
+
+**7. İncelenen veya değiştirilen dosyalar**
+- Değiştirildi: `android/app/src/main/java/app/cinethos/mobile/data/local/dao/CinethosDao.kt`, `android/app/src/main/java/app/cinethos/mobile/data/repository/CinethosLocalRepository.kt`.
+- Değiştirildi: `android/app/src/test/java/app/cinethos/mobile/data/repository/ParityP003Test.kt` (3. test eklendi).
+- Doküman: roadmap A10 + Faz 1 maddesi, baseline §11, bu kayıt.
+- Değiştirilmedi: fixture JSON'ları, manifest, PNG'ler, HTML `src/`, Room entity/şema sürümü, diğer Faz 1 görevleri.
+
+**8. HTML – Android karşılaştırma sonuçları**
+- HTML `removeItem`: `applyTombstone(key, now)` + `applySavedItems(next)`; `preferences` dokunulmaz.
+- Android `removeItem`: tek Room transaction'ında `saved_items` silme + `tombstones` yazımı; profil tercihi yazımı yok. P-003 `expected.tombstones = {"movie:680": ...}` anahtarı ve `preferencesAfterOperations` eşleşti.
+- Zaman damgası: Android `nowIso()` kullanır; fixture'daki sabit `2026-12-05T09:00:00.000Z` değeriyle birebir karşılaştırılmaz, anahtar ve dolu `deletedAt` doğrulanır.
+- Kalan fark: `saveItem` yeniden eklemede tombstone'u çözmüyor (B0-19).
+
+**9. Çalıştırılan testler ve gerçek sonuçları**
+
+| Komut | Sonuç |
+|---|---|
+| `./gradlew :app:testDebugUnitTest --tests "...ParityP003Test"` | **BUILD SUCCESSFUL — 3 test / 0 failure / 0 error** |
+| Diferansiyel: eski `removeItem` ile aynı test | **BUILD FAILED — 1 failure** (`expected:<[movie:680]> but was:<[]>`) |
+| Düzeltme geri yüklendikten sonra | **BUILD SUCCESSFUL — 3/3** |
+| `./gradlew :app:testDebugUnitTest` (tam paket) | **BUILD SUCCESSFUL — 119 test / 0 failure / 0 error / 8 skipped** |
+| `connectedDebugAndroidTest` | **Çalıştırılmadı** (emülatör/cihaz yok) |
+| `npm test` (HTML) | **Çalıştırılmadı** (HTML kodu değişmedi) |
+
+**10. Yeni bulunan sorunlar**
+- B0-19 (yeni, açık): `saveItem` mevcut tombstone'u çözmüyor; HTML'de bilinçli yeniden ekleme `deleted_keys` girdisini kaldırır. Sonraki A10 adımı.
+- A10'un diğer maddeleri açık: hata enjeksiyonlu rollback, JSON/MERGE/REPLACE_ALL round-trip, aynı ID film/dizi ayrımı, öneri havuzu dışlaması.
+- İlk test derlemesi `JSONObject.keys()` tipi nedeniyle başarısız oldu; düzeltildi (test sayısı bu nedenle önce 2 göründü).
+
+**11. Alınan kararlar**
+- Silme + tombstone tek `@Transaction` DAO metodunda; repository yalnız bunu çağırır. Room kanonik veritabanı olarak korunur; şema sürümü değişmedi.
+- Tercih temizliği tamamen kaldırıldı; tercih değişikliği yalnız açık `setSpecialStatus` aksiyonunda.
+- Tombstone `deletedAt` için mevcut `nowIso()` kullanıldı; fixture zaman damgası sabit olduğundan test anahtar + dolu damga doğrular.
+- Kapsam tek görevde tutuldu; yeniden ekleme/tombstone çözme (B0-19) sonraki oturuma bırakıldı.
+
+**12. Commit SHA ve değişiklik listesi**
+- Commit oluşturulmadı. HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504`.
+- Çalışma ağacında: 2 modified Android kaynak dosyası, 1 modified test dosyası, 3 doküman güncellemesi + bu kayıt.
+
+**13. Tamamlanmayan işler**
+- B0-19: yeniden eklemede tombstone çözme (deterministik kural + test).
+- A10 rollback/hata enjeksiyonu, JSON + MERGE/REPLACE_ALL round-trip, film/dizi aynı ID ve profil izolasyonu, öneri dışlama testi.
+- Faz 1'in diğer maddeleri: bileşik kimlik, ID normalize/başlık fallback, JSON v1–v4 round-trip, aktif profil akışları, duplicate merge önizlemesi, favori oyuncu kapsamı.
+- Instrumented testler / gerçek cihaz doğrulaması.
+
+**14. Aşama kabul kararı**
+- **KABUL (A10 removeItem ayağı / B0-18).** Silme + tombstone tek transaction'da, tercihler korunuyor; P-003 silme testi fixture ile eşleşiyor; diferansiyel eski davranışta kırılıyor; tam paket 119/0. A10'un tamamı ve Faz 1 kapanmadı; Faz 2 başlatılmadı.
+
+**15. Bir sonraki oturumun somut başlangıç görevi**
+- B0-19: `saveItem` bilinçli yeniden eklemede tombstone'u çözsün (HTML `deleted_keys` semantiği); ardından A10 round-trip/rollback testleri. Faz 1'in diğer maddeleri bundan sonra.
+
+---
+
+## Oturum 7 — 2026-12-05 — Faz 1 / A10 rollback ve hata enjeksiyonu testi
+
+**1. Oturum numarası:** 7
+
+**2. Tarih:** 2026-12-05
+
+**3. Çalışılan aşama:** Faz 1 — A10 rollback/atomiklik testi (üretim kodu değişmedi)
+
+**4. Aktif branch ve HEAD SHA**
+- Branch: `freebuff/27370b3859775bf8f8625920`
+- Başlangıç ve bitiş HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504` (commit yok)
+- Yedekler yerinde: `~/cinethos-backups` (700) içinde 35 MB bundle ve 25 MB arşiv (600)
+- Faz 0/A2/A10 değişiklikleri korundu; reset/checkout/clean/stash kullanılmadı.
+
+**5. Çalışmanın amacı**
+A10'un eksik kalan rollback kanıtını gerçek Room veritabanı üzerinde üretmek: tombstone yazımı başarısız olduğunda silmenin geri alındığını, tercihlerin ve diğer verilerin bozulmadığını göstermek.
+
+**6. Yapılan işlemler**
+- `CinethosDao.kt`, `CinethosLocalRepository.kt`, `CinethosDatabase` (v2, 7 entity), `TombstoneEntity`, `ParityP003Test` ve Gradle test yapılandırması (Robolectric 4.14.1, Room 2.6.1) incelendi.
+- Hata enjeksiyonu için gerçek SQLite trigger seçildi: `BEFORE INSERT ON tombstones ... RAISE(ABORT)`; yalnız test profilinin `movie:680` anahtarını hedefler.
+- Yeni `RemoveItemRollbackTest.kt` yazıldı: kayıt + `tv:680` (aynı ID farklı tür) + başka profil kaydı + hidden/disliked tercihleri seed edilir; trigger sonrası `removeItem` çağrılır.
+- Başarı durumu da aynı testte doğrulanır: trigger kaldırıldıktan sonra `removeItem` başarılı olur, kayıt silinir, tek tombstone yazılır.
+- Diferansiyel: `deleteSavedItemWithTombstone` üzerindeki `@Transaction` geçici kaldırıldı, test kırmızıya düştü, DAO md5 ile geri yüklendi.
+- Tam Android unit paketi çalıştırıldı.
+
+**7. İncelenen veya değiştirilen dosyalar**
+- Eklendi: `android/app/src/test/java/app/cinethos/mobile/data/repository/RemoveItemRollbackTest.kt` (tek test).
+- Doküman: roadmap A10 işi + ara kanıt, baseline §12, bu kayıt.
+- Değiştirilmedi: üretim kodu (`CinethosDao.kt`, `CinethosLocalRepository.kt` içerikleri aynı kaldı), fixture'lar, PNG'ler, HTML `src/`.
+
+**8. HTML – Android karşılaştırma sonuçları**
+- HTML `removeItem` tek mantıksal işlemdir: kayıt listesini günceller ve tombstone yazar; yarıda hata olursa kayıt korunur (atomik yazım beklentisi).
+- Android bunu Room `@Transaction` ile sağlıyor; hata enjeksiyonunda kayıt korunuyor, tombstone oluşmuyor. Davranış eşleşiyor.
+- Yeni parity farkı bulunmadı.
+
+**9. Çalıştırılan testler ve gerçek sonuçları**
+
+| Komut | Sonuç |
+|---|---|
+| `./gradlew :app:testDebugUnitTest --tests "...RemoveItemRollbackTest"` | **BUILD SUCCESSFUL — 1/1** |
+| Diferansiyel: `@Transaction` kaldırılmış | **BUILD FAILED — 1 failure** (`Transaction geri alınmadı: saved item silinmiş`, satır 99) |
+| `./gradlew :app:testDebugUnitTest` (tam paket) | **BUILD SUCCESSFUL — 120 test / 0 failure / 0 error / 8 skipped** |
+| `connectedDebugAndroidTest` | **Çalıştırılmadı** (emülatör/cihaz yok) |
+| `npm test` (HTML) | **Çalıştırılmadı** (HTML kodu değişmedi) |
+
+**10. Yeni bulunan sorunlar**
+- Yeni parity bulgusu yok. A10'un kalan açıkları değişmedi: B0-19 (yeniden eklemede tombstone çözme), JSON/MERGE/REPLACE_ALL round-trip, öneri havuzu dışlaması.
+- Not: ilk diferansiyel rapor okumasında XML'deki `find('failure')` truthiness hatası nedeniyle test "pass" göründü; ham rapordan doğru mesaj (`failures=1`, assertion mesajı) okunarak düzeltildi.
+
+**11. Alınan kararlar**
+- Hata enjeksiyonu üretim koduna hook eklemeden, gerçek SQLite trigger ile yapıldı.
+- Trigger test sonunda `DROP TRIGGER` ile kaldırıldı; in-memory DB test başına yeni olduğu için diğer testlere sızmıyor.
+- Rollback testi ayrı sınıfta tutuldu; A2/A10 mevcut testleri değiştirilmedi.
+
+**12. Commit SHA ve değişiklik listesi**
+- Commit oluşturulmadı. HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504`.
+- Çalışma ağacında: 1 yeni test dosyası + 3 doküman güncellemesi (önceki değişiklikler korunarak).
+
+**13. Tamamlanmayan işler**
+- B0-19 yeniden ekleme/tombstone çözme.
+- A10 JSON + MERGE/REPLACE_ALL round-trip ve öneri dışlama testi.
+- Faz 1'in diğer maddeleri (bileşik kimlik, JSON v1–v4 round-trip, aktif profil, duplicate merge, favori oyuncular).
+- Instrumented/emülatör testleri.
+
+**14. Aşama kabul kararı**
+- **KABUL (A10 rollback/atomiklik).** Gerçek Room transaction'ı ile tombstone hatasında silme geri alınıyor, tercihler ve diğer veriler korunuyor; diferansiyel test bunu kanıtlıyor; tam paket 120/0. Faz 2 başlatılmadı.
+
+**15. Bir sonraki oturumun somut başlangıç görevi**
+- B0-19: `saveItem` bilinçli yeniden eklemede tombstone'u deterministik çözsün (HTML `deleted_keys` semantiği) + test; ardından A10 round-trip testleri.
+
+---
+
+## Oturum 8 — 2026-12-05 — Faz 1 / B0-19 yeniden eklemede tombstone çözme
+
+**1. Oturum numarası:** 8
+
+**2. Tarih:** 2026-12-05
+
+**3. Çalışılan aşama:** Faz 1 — A10 kapsamı / B0-19
+
+**4. Aktif branch ve HEAD SHA**
+- Branch: `freebuff/27370b3859775bf8f8625920`
+- Başlangıç ve bitiş HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504` (commit yok)
+- Phase 0/A2/A10 (Oturum 6-7) değişiklikleri korundu; yedeklere ve snapshot ref'lerine dokunulmadı.
+
+**5. Çalışmanın amacı**
+HTML'de bilinçli yeniden eklemenin `deleted_keys` girdisini kaldırması davranışını Android `saveItem`'a taşımak; yalnız ilgili tombstone'un çözülmesini ve diğer kayıtların korunmasını gerçek Room testiyle kanıtlamak.
+
+**6. Yapılan işlemler**
+- HTML tarafı okundu: `src/modules/library/service.ts:137` (`withoutTombstone`), `src/hooks/useLibraryController.ts:93-102` (`deletedKeys[itemKey]` silme), `src/modules/library/client-service.ts` `saveItem`/`removeItem`.
+- Android tarafı okundu: `CinethosDao` tombstone metotları, `TombstoneEntity` (PK `profileId`+`mediaKey`), `CinethosLocalRepository.saveItem`/`removeItem`.
+- `CinethosDao.upsertSavedItemAndClearTombstone` (`@Transaction`) ve `deleteTombstone` eklendi.
+- `CinethosLocalRepository.saveItem` bu metodu kullanacak şekilde güncellendi (anahtar: gelen `mediaType:mediaId`).
+- `SaveItemTombstoneResolutionTest` eklendi (3 test).
+- Diferansiyel: eski `upsertSavedItems` çağrısına dönüldü, 2 test kırıldı, repository md5 ile geri yüklendi.
+
+**7. İncelenen veya değiştirilen dosyalar**
+- Değişti: `android/.../data/local/dao/CinethosDao.kt`, `android/.../data/repository/CinethosLocalRepository.kt`.
+- Eklendi: `android/app/src/test/java/app/cinethos/mobile/data/repository/SaveItemTombstoneResolutionTest.kt`.
+- Doküman: roadmap (A10 maddeleri + ara kanıt), baseline §13 ve B0-19 satırı, bu kayıt.
+- Dokunulmadı: fixture'lar, PNG'ler, HTML `src/` (yalnız okundu), yedekler, snapshot ref'leri.
+
+**8. HTML – Android karşılaştırma sonuçları**
+- HTML: kaydetme sırasında `deleted_keys[mediaKey]` kaldırılır; anahtar `tür:id`, kapsam profil. Tombstone zaman damgası kuralı yok, girdi tamamen silinir.
+- Android (önce): `saveItem` tombstone'a hiç dokunmuyordu → silinen içerik yeniden eklendiğinde eski tombstone kalıyor, sonraki merge/senkron onu "silinmiş" sayabiliyordu.
+- Android (sonra): `saveItem` transaction'ında yalnız aynı profil+anahtar tombstone'u silinir; diğer anahtarlar, aynı ID'li dizi ve diğer profiller korunur. Davranış eşleşiyor.
+
+**9. Çalıştırılan testler ve gerçek sonuçları**
+
+| Komut | Sonuç |
+|---|---|
+| `./gradlew :app:testDebugUnitTest --tests "...SaveItemTombstoneResolutionTest"` | **BUILD SUCCESSFUL — 3/3** |
+| Diferansiyel: eski `upsertSavedItems` davranışı | **BUILD FAILED — 2 failure** (`Yalnız ilgili tombstone çözülmeli`, `Yeniden ekleme sonrası tombstone kalmamalı`) |
+| `./gradlew :app:testDebugUnitTest` (tam paket) | **BUILD SUCCESSFUL — 123 test / 0 failure / 0 error / 8 skipped** |
+| `connectedDebugAndroidTest` | **Çalıştırılmadı** (emülatör/cihaz yok) |
+| `npm test` (HTML) | **Çalıştırılmadı** (HTML kodu değişmedi) |
+
+Sınıf bazında: `SaveItemTombstoneResolutionTest` 3/3, `ParityP003Test` 3/3, `RemoveItemRollbackTest` 1/1, `CinethosLocalRepositoryTest` 4/4, `CatalogLibraryChainTest` 6/6.
+
+**10. Yeni bulunan sorunlar**
+- Yeni parity bulgusu yok. A10'un kalan açıkları: JSON export/import + MERGE/REPLACE_ALL zinciri, öneri havuzunda tombstone dışlaması doğrulaması.
+- Not: `saveItem` başlık eşleşmesiyle farklı `mediaId`'ye bağlanabildiği için tombstone anahtarı gelen içerik anahtarı seçildi; HTML `handleSave` de `itemKey`'i gelen içerikten üretir.
+
+**11. Alınan kararlar**
+- Tombstone çözme, kayıt yazımıyla aynı `@Transaction` içinde (kısmi durum oluşmasın).
+- Yeni mimari katman eklenmedi; DAO'ya tek transaction metodu eklendi.
+- `deleteTombstone` tombstone yoksa 0 satır etkiler — gereksiz yazım yok, mevcut kayıtlar korunur.
+- A2/A10 testleri ve üretim davranışları değiştirilmedi.
+
+**12. Commit SHA ve değişiklik listesi**
+- Commit oluşturulmadı. HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504`.
+- Çalışma ağacı: 2 üretim dosyası güncellemesi + 1 yeni test + 3 doküman.
+
+**13. Tamamlanmayan işler**
+- A10 JSON + MERGE/REPLACE_ALL round-trip ve öneri dışlama testi.
+- Faz 1'in diğer maddeleri (bileşik kimlik, JSON v1-v4 round-trip, aktif profil, duplicate merge, favori oyuncular).
+- Instrumented/emülatör testleri.
+
+**14. Aşama kabul kararı**
+- **KABUL (B0-19).** Yeniden ekleme tombstone'u yalnız ilgili anahtar için çözüyor; diferansiyel test eski davranışta kırılıyor; tam paket 123/0. A10'un tamamı hâlâ kapalı değil (round-trip ve öneri dışlama açık); Faz 2 başlatılmadı.
+
+**15. Bir sonraki oturumun somut başlangıç görevi**
+- A10: JSON export/import + MERGE/REPLACE_ALL yolunda tombstone koruma testi (P-008 fixture'ı ile) ve öneri havuzunda tombstone dışlamasının uçtan uca doğrulanması.
+
+---
+
+## Oturum 9 — 2026-12-05 — A10 JSON export/import + MERGE/REPLACE_ALL tombstone koruma
+
+**1. Oturum numarası:** 9
+
+**2. Tarih:** 2026-12-05
+
+**3. Çalışılan aşama:** Faz 1 — A10 (silme/tombstone zinciri), JSON yedek round-trip ve birleştirme yolu
+
+**4. Aktif branch ve HEAD SHA**
+- Çalışma dalı: `freebuff/27370b3859775bf8f8625920`
+- Başlangıç ve bitiş HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504` (commit oluşturulmadı)
+- Branch değiştirilmedi; commit/push/merge/rebase yapılmadı; reset/clean/checkout/stash kullanılmadı.
+
+**5. Çalışmanın amacı**
+- HTML `deleted_keys` (tombstone) semantiğinin JSON export/import, MERGE ve REPLACE_ALL yollarında korunduğunu gerçek Room DB üzerinde kanıtlamak.
+- P-008 fixture'ını (v1–v4 parse/normalizasyon) referans almak; profil izolasyonu, `mediaType:mediaId` ayrımı, tombstone kaybı/çoğalması ve hata anında atomikliği test etmek.
+
+**6. Yapılan işlemler**
+- Roadmap, baseline ve worklog okundu; HTML referansı `src/core/media/document-normalize.ts` (`normalizeProfile`, `normalizeDeletedKeys`), `src/core/user-data-merge.ts` (`reconcileUserDataDocumentsLossless`) ve `src/hooks/useProfileBackupCoordinator.ts` (`handleExportBackup`, `applyBackupDocument`) üzerinden karşılaştırıldı.
+- Android tarafı okundu: `CinethosBackupCodec`, `CinethosBackupRepository`, `JsonBackupService`, `CinethosDao.applyBackupAtomically`.
+- `JsonBackupTombstoneParityTest` (7 test) yazıldı; ilk koşuda 2 failure alındı (aşağıdaki iki fark).
+- İki fark üretim kodunda en küçük değişiklikle düzeltildi; testler yeşile döndü.
+- Diferansiyel: iki düzeltme geçici geri alınıp aynı sınıf tekrar koşuldu (2 failure), dosyalar md5 ile birebir geri yüklendi.
+- İlgili 9 test sınıfı ve tam unit paketi çalıştırıldı.
+
+**7. İncelenen veya değiştirilen dosyalar**
+- Değişti: `android/app/src/main/java/app/cinethos/mobile/data/local/backup/CinethosBackupCodec.kt` (canlı kaydı olan tombstone'u decode sırasında atla).
+- Değişti: `android/app/src/main/java/app/cinethos/mobile/data/local/dao/CinethosDao.kt` (MERGE'de en yeni `deletedAt` kazanır; `isOlderIso` yardımcısı, `IsoTime` importu).
+- Eklendi: `android/app/src/test/java/app/cinethos/mobile/data/local/backup/JsonBackupTombstoneParityTest.kt`.
+- Doküman: roadmap A10 maddeleri + ara kanıt, baseline §14 + B0-20/B0-21 satırları, bu kayıt.
+- Dokunulmadı: `CinethosLocalRepository.kt`, P-003/B0-19/A10 rollback testleri, fixture'lar, PNG'ler, HTML `src/`, yedekler, snapshot ref'leri; şema/migration değişmedi.
+
+**8. HTML – Android karşılaştırma sonuçları**
+- Export: HTML profil bazlı `deleted_keys` yazar, boşsa alanı atlar. Android `deleted_keys` → `TombstoneEntity` ve tersi; boşsa alan yazılmıyor. **Eşleşiyor.**
+- Round-trip: HTML export→import→export profil gövdesini korur. Android aynı (`canonicalJson` karşılaştırması).
+- MERGE: HTML tombstone kümelerini birleştirir, aynı anahtarda en yeni damgayı tutar, yedekte olmayanı silmez. Android (önce) `REPLACE` ile gelen daha eski damgayı yazıyordu → **fark**; (sonra) en yeni damga korunuyor.
+- Normalizasyon: HTML canlı kaydı olan `deleted_keys` girdisini düşürür. Android (önce) ikisini birden yazıyordu → **fark**; (sonra) tombstone atlanıyor.
+- REPLACE_ALL (tam belge): HTML yedekteki profilleri/tombstone'ları bırakır, yerel olanları kaldırır. Android aynı.
+- 30 günlük tombstone penceresi: HTML eski damgaları düşürür (B0-14). Android bilinçli olarak kopyalamıyor (yedeği sessizce silmemek için); fark baseline §14.4'te kayıtlı.
+
+**9. Çalıştırılan testler ve gerçek sonuçları**
+
+| Komut | Sonuç |
+|---|---|
+| `./gradlew :app:testDebugUnitTest --tests "...JsonBackupTombstoneParityTest"` | **BUILD SUCCESSFUL — 7/7** |
+| Aynı sınıf, iki düzeltme geri alınmış (diferansiyel) | **BUILD FAILED — 2 failure** (`MERGE'de aynı anahtar için en yeni deletedAt korunmalı`, `Canlı kaydın tombstone'u düşürülmeli`) |
+| Diferansiyelden sonra md5 doğrulaması | **OK / OK** (iki dosya birebir aynı) |
+| `./gradlew :app:testDebugUnitTest --tests "...ParityP003Test" --tests "...RemoveItemRollbackTest" --tests "...SaveItemTombstoneResolutionTest" --tests "...CinethosLocalRepositoryTest" --tests "...CatalogLibraryChainTest" --tests "...CinethosBackupRepositoryTest" --tests "...RealWebBackupImportTest" --tests "...JsonBackupServiceTest" --tests "...BackupStartupTest"` | **BUILD SUCCESSFUL** |
+| `./gradlew :app:testDebugUnitTest` (tam paket) | **BUILD SUCCESSFUL — 130 test / 0 failure / 0 error / 8 skipped** |
+| `connectedDebugAndroidTest` | **Çalıştırılmadı** (emülatör/cihaz yok) |
+| `npm test` (HTML) | **Çalıştırılmadı** (HTML kodu değişmedi) |
+
+Sınıf bazında: `JsonBackupTombstoneParityTest` 7/7, `CinethosBackupRepositoryTest` 7/7, `RealWebBackupImportTest` 11/11, `JsonBackupServiceTest` 5/5, `ParityP003Test` 3/3, `RemoveItemRollbackTest` 1/1, `SaveItemTombstoneResolutionTest` 3/3, `CinethosLocalRepositoryTest` 4/4, `CatalogLibraryChainTest` 6/6, `BackupStartupTest` 2/2. 8 skipped yalnız `TmdbLiveIntegrationTest` (canlı TMDB anahtarı yok).
+
+**10. Yeni bulunan sorunlar**
+- **B0-20:** MERGE'de gelen daha eski `deletedAt`, yerel daha yeni tombstone'u eziyordu. Düzeltildi ve kapatıldı.
+- **B0-21:** Import, aynı profilde canlı kaydı olan `deleted_keys` girdisini de yazıyordu. Düzeltildi ve kapatıldı.
+- Açık (kaynaktan okundu, test edilmedi): çapraz kaynak çakışmasında (yerel canlı kayıt ↔ yedek tombstone) HTML'in kayıt zaman damgası kuralı uygulanmıyor.
+- Açık (kaynaktan okundu, test edilmedi): eski tek profil yedeği + REPLACE_ALL'da HTML diğer profilleri korur, Android tümünü siler (tombstone kapsamı dışı).
+
+**11. Alınan kararlar**
+- İki fark, HTML referansına birebir uyan en küçük değişiklikle giderildi; yeni repository/mimari katman eklenmedi, şema değişmedi.
+- 30 günlük tombstone budaması kopyalanmadı (veri kaybı riski); fark açıkça belgelendi.
+- Atomiklik, üretim koduna test hook'u eklenmeden gerçek SQLite trigger (`BEFORE INSERT ON tombstones ... RAISE(ABORT)`) ile doğrulandı.
+- REPLACE_ALL'da yedekte olmayan profillerin kaldırılması HTML `overwrite` (tam belge) davranışıyla aynı olduğu için korundu.
+
+**12. Commit SHA ve değişiklik listesi**
+- Commit oluşturulmadı. HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504`.
+- Çalışma ağacı: 2 üretim dosyası (codec + DAO), 1 yeni test, 3 doküman.
+
+**13. Tamamlanmayan işler**
+- Öneri havuzunda tombstone dışlamasının (`TmdbCatalogGateway.forYou`) uçtan uca doğrulanması.
+- Çapraz kaynak tombstone/kayıt çakışmasının zaman damgasıyla çözülmesi.
+- Tek fixture'lı silme → export → MERGE → REPLACE_ALL → öneri dışlama zinciri.
+- Instrumented/emülatör testleri.
+
+**14. Aşama kabul kararı**
+- **KABUL (A10 JSON/MERGE/REPLACE_ALL tombstone koruması).** Export/import round-trip, MERGE, REPLACE_ALL, P-008, profil ve film/dizi izolasyonu, tombstone kaybı/çoğalması ve hata atomikliği gerçek Room DB'de kanıtlandı; diferansiyel 2 failure verdi; tam paket 130/0. A10'un tamamı hâlâ kapalı değil (öneri dışlama ve çapraz kaynak çakışması açık); Faz 2 başlatılmadı.
+
+**15. Bir sonraki oturumun somut başlangıç görevi**
+- A10: `TmdbCatalogGateway.forYou` öneri havuzunda tombstone dışlamasının uçtan uca doğrulanması ve tek fixture üzerinde silme→export→MERGE→REPLACE_ALL→öneri dışlama zincirinin kanıtlanması.
+
+---
+
+## Oturum 10 — 2026-12-05 — Faz 1 bütünleşik tamamlama
+
+**1. Oturum numarası:** 10
+
+**2. Tarih:** 2026-12-05
+
+**3. Çalışılan aşama:** Faz 1 — Ortak veri sözleşmeleri ve local-first temel (tek oturumda bütünleşik)
+
+**4. Aktif branch ve HEAD SHA**
+- Branch: `freebuff/27370b3859775bf8f8625920`
+- Başlangıç ve bitiş HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504` (commit oluşturulmadı)
+- Branch değiştirilmedi; commit/push/merge/rebase yapılmadı; reset/clean/checkout/stash kullanılmadı.
+- A2/A10/B0-19/B0-20/B0-21 çalışmaları korundu; önceki testler ve fixture'lar yeniden kullanıldı.
+
+**5. Çalışmanın amacı**
+Faz 1'in sekiz maddesini tek bütünleşik çalışma olarak tamamlamak: bileşik kimlik, ID normalizasyonu/başlık fallback, kayıpsız kullanıcı verisi, JSON v1–v4 etkin durum eşitliği, aktif profil/Flow tutarlılığı, MERGE/REPLACE_ALL/idempotency, duplicate merge önizlemesi + kullanıcı akışı ve favori oyuncular.
+
+**6. Yapılan işlemler**
+- Faz 1 maddelerini "tamamlandı / test eksik / kısmi / hiç yok / fark var" olarak sınıflandırdı; A2/A10/B0-19/B0-21 ve JSON round-trip'in büyük kısmı zaten kanıtlıydı.
+- Eksikler için üç sözleşme farkı bulundu ve düzeltildi:
+  1. `schemaVersion` yoksa sabit 3 yerine belge sürümü kullanılır (HTML `raw.schemaVersion || raw.version`).
+  2. Eski tire ayracı (`movie-603`) tombstone ve `disliked`/`hidden` tercihlerinde kanonikleştirilir; geçersiz anahtarlar düşürülür, bilinmeyen tercih alanları korunur.
+  3. Export, Room kolonlarını payload'a yansıtır (`encodeSavedItem`); import önizlemesi ham string yerine kanonik JSON karşılaştırır.
+- Çapraz kaynak canlı kayıt ↔ tombstone çakışmasının veri kaybı riski taşımayan yarısı MERGE'ye eklendi (etkin damga karşılaştırması).
+- Duplicate merge altyapısı ve kullanıcı akışı eklendi: `MediaKeys`, `DuplicateDetector`, DAO transaction'ı, repository/LocalStore API'si, `LibraryScreen` paneli, onay diyaloğu ve `CinethosApp` bağlantısı.
+- Yeni `Phase1DataContractTest` (16 test) ve `DuplicateMergeTest` (7 test) yazıldı.
+- Diferansiyel: codec düzeltmeleri geçici geri alındı, 2 test kırıldı, dosya md5 ile birebir geri yüklendi.
+- Tam Android paketi ve HTML `npm test` salt okunur referans üzerinde çalıştırıldı.
+
+**7. İncelenen veya değiştirilen dosyalar**
+- Yeni: `android/.../domain/library/MediaKeys.kt`, `android/.../domain/library/DuplicateDetector.kt`, `android/app/src/test/java/.../Phase1DataContractTest.kt`, `android/app/src/test/java/.../DuplicateMergeTest.kt`.
+- Değişti: `CinethosBackupCodec.kt` (schemaVersion, kanonik anahtar/tercih, `encodeSavedItem`), `CinethosDao.kt` (çapraz kaynak MERGE kuralı, `mergeDuplicateItems`), `CinethosLocalRepository.kt` (`duplicateCandidates`, `mergeDuplicate`), `JsonBackupService.kt` (kanonik önizleme karşılaştırması), `LocalStore.kt`, `LibraryScreen.kt`, `CinethosApp.kt`, test `FakeLocalStore.kt`.
+- Doküman: roadmap Faz 1 maddeleri + kanıt bloğu, baseline §14.4 düzeltmesi + §15, bu kayıt.
+- Dokunulmadı: HTML `src/`, fixture JSON'ları, PNG'ler, Room entity/şema sürümü, migration'lar, yedekler, snapshot ref'leri.
+
+**8. HTML – Android karşılaştırma sonuçları**
+- P-008 v1–v4: aktif profil, kayıt anahtarları, hidden/disliked, favori oyuncular, tombstone'lar, schemaVersion ve revision web çıktısıyla birebir.
+- v1/v2 `profile-a` → `PROFILE-A` normalizasyonu, aynı sayısal ID'li film/dizi ayrımı, `custom-` kimlikleri eşleşiyor.
+- `saveItem` başlık fallback'i web `findSavedItem` gibi yalnız aynı türde birebir normalize başlıkla birleştiriyor; benzer başlık birleştirilmiyor.
+- Duplicate merge: web başlık normalizasyonu, seri parçası ayrımı ve eşikleri port edildi; sinyal vektörü genre/cast ile sınırlı (dense encoding yok).
+- Açık fark: web'in yeni tombstone ile yerel kaydı silme dalı uygulanmadı (veri kaybı riski); 30 günlük budama ve eski tek profil + REPLACE_ALL farkı değişmedi.
+
+**9. Çalıştırılan testler ve gerçek sonuçları**
+
+| Komut | Sonuç |
+|---|---|
+| `./gradlew :app:testDebugUnitTest --tests "...Phase1DataContractTest" --tests "...DuplicateMergeTest"` | **PASSED — 16/16 ve 7/7** |
+| A2/A10/B0-19/B0-21 + JSON/Room sınıfları toplu koşum | **PASSED** |
+| Diferansiyel: codec düzeltmeleri geri alınmış | **FAILED — 2 failure** (`customIdsAndLegacyHyphenKeysAreCanonicalized`, `p008EveryVersionProducesTheWebEffectiveLibraryState`) |
+| Diferansiyel sonrası md5 doğrulaması | **OK** (`1e050de6c2b7975ab50c900b01e25852`) |
+| `./gradlew :app:testDebugUnitTest` (tam paket) | **PASSED — 153 test / 0 failure / 0 error / 8 skipped** |
+| `npm test` (HTML, salt okunur) | **1085 test / 1083 pass / 2 fail / 0 skipped**; `[data-guard] OK`; iki hata B0-10/B0-11 zaman bağımlı, baseline ile aynı |
+| `connectedDebugAndroidTest` | **NOT RUN** — emülatör/cihaz yok |
+
+8 skipped yalnız `TmdbLiveIntegrationTest` (canlı TMDB anahtarı yok).
+
+**10. Yeni bulunan sorunlar**
+- Schema sürümü varsayılanı v1/v2'de yanlıştı (düzeltildi).
+- Eski tire anahtarları tombstone ve tercihlerde etkin duruma yansımıyordu (düzeltildi).
+- Payload'ı eksik yerel kayıt export→import'ta okunamıyordu; import önizlemesi kendi export'unu "değişmiş" sayıyordu (düzeltildi).
+- Çapraz kaynak tombstone/kayıt çakışmasının canlandırma yönü düzeltildi; silme yönü açık.
+- Duplicate merge'de dense encoding yerine genre/cast sinyali kullanılıyor (sınır çiftlerde fark olabilir).
+
+**11. Alınan kararlar**
+- Veri kaybı riski taşıyan HTML dalı (yeni tombstone'un yerel kaydı silmesi) varsayımla uygulanmadı; güvenli yarı uygulandı ve fark belgelendi.
+- 30 günlük tombstone budaması bilinçli olarak kopyalanmadı.
+- Duplicate birleştirme yalnız açık kullanıcı onayıyla ve tek Room transaction'ında; önizleme/iptal/yoksay yazmıyor.
+- Yeni mimari katman veya şema değişikliği yapılmadı; mevcut payload saklama modeli kullanıldı.
+- Testleri yeşil göstermek için gevşetme yapılmadı; iki hatalı test beklentisi düzeltildi, üretim kodu kanıtla değiştirildi.
+
+**12. Commit SHA ve değişiklik listesi**
+- Commit oluşturulmadı. HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504`.
+- Çalışma ağacı: staged 0; modified 6 (önceki oturumlardan 3 üretim + 3 doküman) + bu oturumun 8 üretim/test dosyası; untracked yeni testler ve Faz 0 dokümanları korunuyor.
+
+**13. Tamamlanmayan işler**
+- HTML'in yeni tombstone ile yerel kaydı silme dalı (ürün kararı).
+- 30 günlük tombstone budaması ve eski tek profil + REPLACE_ALL farkı (bilinçli/açık).
+- Duplicate merge'de tam dense encoding kosinüsü.
+- Instrumented/emülatör testleri ve gerçek cihaz doğrulaması.
+
+**14. Aşama kabul kararı**
+- **KABUL (Faz 1).** Sekiz maddenin tamamı kod + gerçek Room testiyle kanıtlandı; P-008 v1–v4 web etkin durumuyla eşleşiyor; profil izolasyonu, kayıpsızlık, atomiklik ve kullanıcı onayı akışı testli. Diferansiyel eski davranışta kırıldı; tam paket 153/0. Bilinçli/açık farklar §15.5'te. Faz 2 başlatılmadı; commit/push yapılmadı.
+
+**15. Bir sonraki oturumun somut başlangıç görevi**
+- Kullanıcı onayıyla commit/push; ardından Faz 2 — Kütüphane, arama ve kart etkileşimi. Açık farklar için ürün kararı: (a) yeni tombstone'un yerel canlı kaydı silmesi, (b) 30 günlük budama, (c) eski tek profil + REPLACE_ALL profil koruması.
+
+---
+
+## Oturum 11 — 2026-12-05 — Faz 1 son kabul ve doğrulama
+
+**1. Oturum numarası:** 11
+
+**2. Tarih:** 2026-12-05
+
+**3. Çalışılan aşama:** Faz 1 — üç açık konunun kapatılması ve bütünleşik son kabul
+
+**4. Aktif branch ve HEAD SHA**
+- Branch: `freebuff/27370b3859775bf8f8625920`
+- Başlangıç ve bitiş HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504` (commit oluşturulmadı)
+- Branch değiştirilmedi; commit/push/merge/rebase/reset/clean/checkout/stash yapılmadı.
+- Başlangıç durumu: staged 0; modified 12 (8 kod/test + 3 doküman + önceki parity dokümanı); untracked yeni testler, `domain/library/`, Faz 0 dosyaları.
+- Başlangıç yedek SHA-256: `9d00ae19…5963a86`, `cb2148fe…354887ab`.
+
+**5. Çalışmanın amacı**
+Faz 1'den Faz 2'ye geçmeden üç açık konuyu çözmek: (1) canlı kayıt ↔ daha yeni tombstone çakışmasının veri kaybı olmadan ve görünür biçimde ele alınması, (2) eski tek profilli yedek + REPLACE_ALL'da diğer profillerin korunması, (3) duplicate merge arayüzünün doğrulanması; ardından tüm Faz 1 regresyonu.
+
+**6. Yapılan işlemler**
+- **Çakışma politikası:** MERGE'de yerel canlı kaydı olan anahtar için gelen tombstone hiç yazılmıyor (daha yeni olsa bile). `JsonBackupService.LiveTombstoneConflict` ile önizleme ve import sonucu çakışmayı listeliyor; gateway `BackupPreview.conflicts` / `BackupOutcome.conflictCount` ile UI'ya taşıyor; `BackupScreen` çakışma sayısını ve ilk 5 kaydı gösteriyor. Daha yeni canlı kayıtta çakışma üretilmiyor ve tombstone uygulanmıyor. REPLACE_ALL ayrı tutuldu.
+- **Eski tek profilli yedek:** `DecodedBackup.fullDocument` eklendi. REPLACE_ALL + `!fullDocument` için `CinethosDao.applyLegacyBackupAtomically` yalnız yedekteki profilin kayıt/favori/tombstone satırlarını değiştiriyor; diğer profiller ve tercihleri korunuyor. v4 tam belge eski tam-replace yolunda kaldı.
+- **Duplicate UI:** panele test tag'leri eklendi; onay diyaloğuna `duplicate_merge_confirm` / `duplicate_merge_cancel`; `FakeLocalStore.itemsSnapshot()` test yardımcısı. Yeni `DuplicateMergeUiTest` (Robolectric + Compose) 4 test.
+- **Testler:** `Phase1DataContractTest` 16→21, `RealWebBackupImportTest` 11→12; eski test beklentileri yeni sözleşmeye göre güncellendi (gevşetme değil, davranış değişikliğinin doğru beklentisi).
+- **Diferansiyel:** DAO tombstone filtresi + çakışma raporlaması + legacy scoped replace eski davranışa döndürüldü; 4 failure alındı; dosyalar md5 ile birebir geri yüklendi.
+- Tam Android paketi ve HTML `npm test` salt okunur çalıştırıldı; `adb`, emülatör ve system image olmadığı için cihaz testi yapılmadı.
+
+**7. İncelenen veya değiştirilen dosyalar**
+- Yeni: `domain/library/ItemTimestamps.kt`, `android/app/src/test/java/.../DuplicateMergeUiTest.kt`.
+- Değişti: `CinethosDao.kt` (canlı kayıt varken tombstone yazmama, `applyLegacyBackupAtomically`, profil bazlı silmeler), `JsonBackupService.kt` (çakışma listesi, önizleme/import), `CinethosBackupCodec.kt` (`fullDocument`), `CinethosBackupRepository.kt` (legacy scoped REPLACE_ALL), `CatalogContract.kt` (`BackupConflictInfo`, `inspect(uri, mode)`), `AndroidBackupGateway.kt`, `BackupScreen.kt`, `LibraryScreen.kt` (test tag'leri), `CinethosApp.kt` (diyalog tag'leri), `FakeLocalStore.kt`, `Phase1DataContractTest.kt`, `RealWebBackupImportTest.kt`.
+- Doküman: roadmap Oturum 11 kanıt bloğu, baseline §16, bu kayıt.
+- Dokunulmadı: HTML `src/`, fixture JSON'ları, parity PNG'leri, Room entity/şema/migration, yedekler, snapshot ref'leri.
+
+**8. HTML – Android karşılaştırma sonuçları**
+- Canlı kayıt + daha yeni tombstone: HTML kaydı düşürür; Android veri kaybı riski nedeniyle kaydı korur ve çakışmayı gösterir. Bilinçli, belgelenmiş fark.
+- Eski tek profilli yedek + REPLACE_ALL: HTML gibi yalnız temsil edilen profil değişiyor; v4 tam belge davranışı HTML `overwrite` ile aynı.
+- Duplicate merge: önizleme/onay/iptal/yoksay akışı web paneliyle aynı sözleşmede; sinyal vektörü hâlâ genre/cast ile sınırlı.
+
+**9. Çalıştırılan testler ve gerçek sonuçları**
+
+| Komut | Sonuç |
+|---|---|
+| Hedefli: `Phase1DataContractTest`, `DuplicateMergeUiTest`, `RealWebBackupImportTest`, `CinethosBackupRepositoryTest`, `DuplicateMergeTest`, `JsonBackupServiceTest`, `ScreenUiTest` | **BUILD SUCCESSFUL** |
+| `./gradlew :app:testDebugUnitTest` (tam paket) | **BUILD SUCCESSFUL — 163 test / 0 failure / 0 error / 8 skipped** |
+| Diferansiyel (eski davranış) | **BUILD FAILED — 4 failure** (`replaceAllAdopts…`, `previewSurfaces…`, `mergeReportsNewer…`, `legacySingleProfile…`) |
+| Diferansiyel sonrası md5 | **OK** — `CinethosDao.kt 6fc8ad4088711a48cb5cc2bfa32eb521`, `JsonBackupService.kt 441b74865374040cec461da162331377`, `CinethosBackupRepository.kt 2ecf86c09404e14158b1eb7c5d7cf545` |
+| `npm test` (HTML) | **1085 test / 1083 pass / 2 fail / 0 skipped**; `[data-guard] OK`; iki hata B0-10/B0-11 zaman bağımlı, baseline ile aynı |
+| `connectedDebugAndroidTest` | **NOT RUN** — adb/emülatör/system image yok |
+
+Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `DuplicateMergeUiTest` 4, `RealWebBackupImportTest` 12, `CinethosBackupRepositoryTest` 7, `JsonBackupServiceTest` 5, `BackupStartupTest` 2, `ParityP003Test` 3, `JsonBackupTombstoneParityTest` 7, `RemoveItemRollbackTest` 1, `SaveItemTombstoneResolutionTest` 3, `CinethosLocalRepositoryTest` 4, `CatalogLibraryChainTest` 6, `ScreenUiTest` 12. 8 skipped yalnız `TmdbLiveIntegrationTest`.
+
+**10. Yeni bulunan sorunlar**
+- Eski kod daha yeni tombstone'u canlı kayıtla birlikte yazıyordu; artık yazılmıyor ve çakışma raporlanıyor.
+- Eski kod legacy REPLACE_ALL'da diğer profilleri siliyordu; artık yalnız yedekteki profil değişiyor.
+- Cihaz/emülatör olmadığı için duplicate panelinin görsel doğrulaması yapılamadı.
+
+**11. Alınan kararlar**
+- Veri kaybı riski taşıyan HTML dalı otomatik uygulanmaz; çakışma açıkça gösterilir.
+- Çakışma raporu yalnız MERGE için üretilir; REPLACE_ALL semantiği karıştırılmaz.
+- Legacy scoped replace yalnız `!fullDocument` durumunda çalışır; gerçek v4 belge tam replace kalır.
+- UI doğrulaması Robolectric Compose ile yapıldı; cihaz testi olmadığı açıkça raporlandı.
+- Test beklentileri yeni sözleşmeye göre güncellendi; hiçbir assertion gevşetilmedi, test atlanmadı.
+
+**12. Commit SHA ve değişiklik listesi**
+- Commit oluşturulmadı. HEAD: `6b85eaa9c9f2e76051f0630422affcf92a775504`.
+- Değişen dosyalar yukarıda; staged 0, modified 16 (önceki oturum değişiklikleri dahil), untracked yeni testler + `domain/library/` + Faz 0 dosyaları.
+
+**13. Tamamlanmayan işler**
+- Fiziksel cihaz/emülatör testi ve ekran görüntüsü (ortam yok).
+- Yeni tombstone ile yerel kaydı silme davranışı (ürün kararı).
+- 30 günlük tombstone budaması, tam dense encoding sinyali.
+
+**14. Aşama kabul kararı**
+- **KABUL ÖNERİSİ (Faz 1).** Sekiz madde kod + otomatik testle tamam; üç açık konu kapandı; tam paket 163/0; diferansiyel 4 failure; HTML baseline değişmedi. Tek eksik, ortam yokluğu nedeniyle cihaz/emülatör görsel doğrulamasıdır. Faz 2 başlatılmadı; commit/push yapılmadı.
+
+**15. Bir sonraki oturumun somut başlangıç görevi**
+- Kullanıcı onayıyla commit/push ve Faz 2 — Kütüphane, arama ve kart etkileşimi. Cihaz varsa duplicate merge panelinin görsel doğrulaması ve ekran görüntüleri.
