@@ -934,3 +934,33 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 
 **15. Bir sonraki oturumun somut başlangıç görevi**
 - Kullanıcı onayıyla commit/push ve Faz 2 — Kütüphane, arama ve kart etkileşimi. Cihaz varsa duplicate merge panelinin görsel doğrulaması ve ekran görüntüleri.
+
+
+## Oturum 12 — 2026-12-06 — Faz 1 commit/push ve GitHub Actions doğrulaması
+
+**1. Oturum amacı**
+- Kabul edilen Faz 0–Faz 1 yerel çalışmalarını `ANDROID_NATIVE` dalına güvenli biçimde aktarmak ve gerçek GitHub CI sonuçlarını kontrol etmek.
+
+**2. Commit ve push**
+- `37249a92c839f4298b11bd4217963343e3af6480` — `test(android): add parity reference fixtures and generator`.
+- `81434166d9a04638cf7fac0ed96ad03a538eb807` — `feat(android): complete phase 1 data contracts and duplicate merge`.
+- `9330805537281588bb26e806362e5699ade6e861` — `docs(android): record phase 1 acceptance evidence`.
+- Normal fast-forward push: `6b85eaa..9330805` → `ANDROID_NATIVE`. GitHub Branch API ve compare endpoint remote HEAD'i `9330805537281588bb26e806362e5699ade6e861` olarak doğruladı; 3 commit ahead, 0 behind.
+- `master` HEAD `051a746068169f27ffad69e705b6c6e2ab81c59e` olarak kaldı; merge/PR merge yapılmadı.
+
+**3. GitHub Actions**
+- Push run `47582593282` — Cinethos Native Android APK: SUCCESS; 13 iş adımı dahil APK, Room schema, Robolectric unit testleri ve canlı TMDB testi başarılı.
+- PR run `47582596526` — Cinethos Native Android APK: SUCCESS.
+- PR run `47582596517` — Cinethos CI: Unit Tests adımı FAILED; Playwright E2E SUCCESS. Node testleri 1085 / 1083 pass / 2 fail. Hatalar `tests/f7-3-cloud-sync-retry.test.mjs:490` ve `tests/user-data-payload.test.mjs:18`.
+- PR run `47582596493` — Maintenance Analysis, aynı `npm test` 1085 / 1083 / 2 sonucu nedeniyle FAILED.
+- Lint/typecheck, dependency security audit ve privacy/secret leak gate başarılı. Başarısız Node testleri atlanmadı veya gizlenmedi.
+
+**4. Bağımsız kaynak kontrolü**
+- GitHub compare `6b85eaa...` → `9330805...`: 3 commit, 69 dosya (53 added, 16 modified), 0 removed.
+- DAO, backup codec/repository/service, duplicate detector, Compose ekranları, UI ve Room testleri, parity fixture'ları ve üç zorunlu doküman remote `ANDROID_NATIVE` üzerinde bulundu.
+- `PR #71` açık, draft ve merge edilmemiştir. Base `master`, head `ANDROID_NATIVE`; kullanıcı onayı olmadan merge edilmeyecektir.
+
+**5. Kalan doğrulama sınırları**
+- Fiziksel cihaz/emülatör testi yapılmadı; duplicate merge Compose akışı Robolectric üzerinde doğrulandı.
+- İki Node testi mevcut HTML baseline hatası olarak izleniyor; bu aktarımda HTML `src/` veya `tests/` dosyaları değiştirilmedi.
+- Faz 2 başlatılmadı.
