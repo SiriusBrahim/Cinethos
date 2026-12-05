@@ -970,3 +970,13 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Kaynak UI metnindeki çelişkili ifade düzeltildi: çakışmada yerel kayıt korunur ve yedekteki silme işareti uygulanmaz. Commit: `04efe56e057588131c47b279f3f387a8b3328606`.
 - Roadmap, baseline ve bu Worklog'a GitHub aktarımı/CI kanıtı eklendi. Commit'ler: `ace2dafb7507c3328583841a163ceb8e09b069d0`, `0146561561a50682b0882997d97aa28895dbe437`, `9dcc19fa0f632f34ce8d3ec83cdf969aa2f99d2a`.
 - Son kaynak metni düzeltmesinin Android workflow koşusu `47583948845` push sonrası başlatıldı; son kontrol anında hâlâ `in_progress` idi. Bu koşunun sonucu tamamlanmadan başarılı olarak raporlanmayacaktır.
+
+
+## Oturum 13 — HTML testlerinde 30 günlük tombstone fixture düzeltmesi (2026-12-06)
+
+- GitHub Actions logları incelendi; `tests/f7-3-cloud-sync-retry.test.mjs:551` ve `tests/user-data-payload.test.mjs:36` hatalarının aynı kök nedeni doğrulandı: sabit `2026-11-02/03` tombstone tarihleri, 30 günlük `normalizeDeletedKeys` saklama penceresi nedeniyle CI tarihinde budanıyordu.
+- Üretim davranışı değiştirilmedi; 30 günlük tombstone politikası korunuyor.
+- Her iki test fixture'ında silme zamanı çalışma anından 60 saniye önce üretilerek zamana bağlılık kaldırıldı.
+- Commitler: `f67a448836a686323e8ef0e89ad600b48d9f41b2` (`tests/f7-3-cloud-sync-retry.test.mjs`), `39e06f3c6d0e38b6ca0a2393b77b259e805e024e` (`tests/user-data-payload.test.mjs`).
+- CI yeniden doğrulaması: **BEKLENİYOR**; son commit için GitHub Actions sonuçları ayrıca kontrol edilecek.
+- Bu değişiklikler yalnızca `ANDROID_NATIVE` dalındadır; `master` değiştirilmedi.
