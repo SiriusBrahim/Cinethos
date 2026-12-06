@@ -1608,3 +1608,11 @@ Her ekran için 390×844 HTML referans görüntüsü ve aynı boyut sınıfında
 - Tek yerel profil politikası için eski çok profilli JSON yedeklerinin tek profile nasıl alınacağı kararı bekleniyor: seçilen profili içe aktarma mı, profilleri tek yerel profilde birleştirme mi? Mevcut veriler silinmeyecek ve otomatik birleştirme yapılmayacak.
 - Supabase çevrim içi kayıt/giriş ve iki yönlü yerel-çevrim içi aktarım native uygulamada henüz uygulanmış değil; ayrı kimlik doğrulama/veri aktarımı fazı gerektirir.
 - Faz 2 kabul kararı, bu commit'lerin Actions sonuçları ve kullanıcının güncel APK ile fiziksel regresyon testleri görülmeden verilmeyecek.
+
+
+### CI doğrulaması — 2026-12-06 (düzeltme commit'i 3012bc0)
+- Push Android workflow run 47644107950: **SUCCESS** — debug APK üretildi, Room schema doğrulandı, APK kimliği/TMDB BuildConfig kontrol edildi, Robolectric unit paketi başarılı, canlı TMDB entegrasyon testi **8/8, 0 failure, 0 skipped**.
+- HTML CI + production smoke run 47644112895: **SUCCESS**; Playwright E2E: **SUCCESS**.
+- Maintenance Analysis run 47644112919: **SUCCESS**.
+- PR #71 Native Android run 47644112925 ilk denemede Maven Central HTTP 429 (Too Many Requests) nedeniyle bağımlılık indirme aşamasında başarısız oldu; yalnızca başarısız Android job yeniden çalıştırıldı, sonuç bekleniyor.
+- Fiziksel cihaz doğrulaması kullanıcı tarafından yeni APK ile yapılacak. Bu otomatik test sonucu Faz 2'nin nihai kabulü değildir.

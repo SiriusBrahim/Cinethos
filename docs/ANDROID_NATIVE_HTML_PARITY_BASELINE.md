@@ -588,3 +588,13 @@ HTML tasarım tokenları src/styles/tokens.css içinde Playfair Display / Plus J
 
 ### Kabul durumu
 Faz 2 BEKLİYOR. Kod commit'lerinin CI sonuçları ve fiziksel cihaz regresyonu doğrulanmadan kabul edilmeyecek. Supabase auth/sync ve tek yerel profile veri migrasyonu Faz 2 dışı ayrı iş akışlarıdır.
+
+
+### 21.1. Son CI kanıtı
+- Commit: 3012bc0e173df9afe919fa36bac9257e79f1f7e6.
+- Push Android workflow: 47644107950 **SUCCESS**. APK build, Room schema, APK kimlik/TMDB yapılandırma doğrulaması ve Robolectric paketi başarılı; canlı TMDB testi 8/8 geçti.
+- HTML CI + production smoke: 47644112895 **SUCCESS**; Playwright E2E **SUCCESS**.
+- Maintenance Analysis: 47644112919 **SUCCESS**.
+- PR #71 Android workflow 47644112925 ilk denemesi Maven Central HTTP 429 sebebiyle dış bağımlılık indirme hatası aldı; başarısız job yeniden çalıştırıldı, nihai retry sonucu bekleniyor.
+- APK artifact: https://github.com/SiriusBrahim/Cinethos/actions/runs/47644107950/artifacts/15985557062 (14 gün saklama süresi).
+- Faz 2, kullanıcının fiziksel cihaz regresyonu ve PR Android retry sonucu görülmeden kabul edilmeyecek.

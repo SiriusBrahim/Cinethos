@@ -1066,3 +1066,14 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Supabase hesap oluşturma/giriş ve yerel↔çevrim içi aktarım henüz yok; ayrı kimlik doğrulama/senkronizasyon fazı.
 - HTML görsel paritesinin gerçek cihaz ekran görüntüleriyle tamamlanması.
 - Faz 2 kabul kararı bekliyor; CI ve fiziksel regresyon testleri olmadan kapatılmayacak.
+
+
+### Oturum 16 — CI sonuç güncellemesi
+- Son kod HEAD: 3012bc0e173df9afe919fa36bac9257e79f1f7e6.
+- Push Android run 47644107950 **SUCCESS**: APK üretimi, Room schema, APK kimlik/TMDB kontrolü, Robolectric testleri ve canlı TMDB entegrasyonu başarılı; canlı TMDB 8/8.
+- HTML CI/production smoke + Playwright run 47644112895 **SUCCESS**.
+- Maintenance Analysis run 47644112919 **SUCCESS**.
+- PR #71 Android run 47644112925 ilk denemesi Maven Central 429 nedeniyle dış bağımlılık indirme aşamasında başarısız oldu; yalnızca başarısız job yeniden çalıştırıldı, sonuç bekleniyor.
+- Test APK artifact URL: https://github.com/SiriusBrahim/Cinethos/actions/runs/47644107950/artifacts/15985557062.
+- ANDROID_NATIVE güncel HEAD 3012bc0; master HEAD 051a746068169f27ffad69e705b6c6e2ab81c59e olarak kaldı. PR #71 açık, draft ve merge edilmedi.
+- Fiziksel cihazda yeni APK ile kullanıcı regresyonu henüz yapılmadı; Faz 2 kabulü bekliyor.
