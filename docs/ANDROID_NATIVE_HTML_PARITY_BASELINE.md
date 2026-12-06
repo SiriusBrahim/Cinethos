@@ -612,3 +612,11 @@ Faz 2 BEKLİYOR. Kod commit'lerinin CI sonuçları ve fiziksel cihaz regresyonu 
 - MediaUi.filterLibrary normal liste filtrelerinde watchStatus, Gizlenen/İlgilenmiyorum filtrelerinde specialStatus kullanır. Her iki liste eşzamanlı üyeliği destekler.
 - CinethosLocalRepositoryTest, LibraryStateTest ve ParityP003Test bu kurala göre güncellendi.
 - Commit 3a885135e7d36a4d454a7502d7e952caf40847ad için CI bekleniyor.
+
+### 21.4. 2026-12-06 — Discover state and test APK distribution follow-up
+- Discover's recommendation pages, selected filter/type, request tokens, and grid scroll state were moved above NavHost into an app-owned session holder. The state now survives opening a detail route and returning. This is implementation evidence, not yet a physical-device acceptance result.
+- The stale MediaUiTest watchlist assertion was updated to match the already-established independent watch-status/special-preference contract.
+- CI now packages only the APK, uploads it after tests pass, and publishes a direct APK prerelease asset for trusted native-branch builds.
+- A monotonic workflow-run-based versionCode is configured.
+- Persistent test signing is supported but depends on four repository Actions secrets. Until the user configures them, the workflow uses an ephemeral debug signing key and update-over-install cannot be guaranteed. See docs/ANDROID_TEST_APK_SIGNING.md.
+- Current validation: push run 47649774305 and PR run 47649779257 are in progress. The prior run 47645302260 had successful APK assembly/upload but 1 outdated test assertion failure among 205 tests (8 skipped). No new CI pass or physical-device result is asserted.
