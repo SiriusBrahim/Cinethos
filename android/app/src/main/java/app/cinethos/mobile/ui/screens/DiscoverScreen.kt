@@ -122,11 +122,12 @@ fun DiscoverScreen(
             return@LaunchedEffect
         }
         val filter = filters.firstOrNull { it.id == selectedFilterId } ?: filters.first()
+        val selectedMediaType = mediaType
         state = CatalogLoadState.Loading
-        state = if (mediaType == null) {
+        state = if (selectedMediaType == null) {
             catalog.discoverAll(filter)
         } else {
-            catalog.discover(mediaType, filter)
+            catalog.discover(selectedMediaType, filter)
         }
     }
 
