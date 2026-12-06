@@ -1575,3 +1575,36 @@ Faz 1 sonrası HTML CI'da izlenen iki tarih-bağımlı Node.js testi, tombstone 
 - Optimistic UI anahtarları `profileId::mediaKey` biçimine alındı; kalıcı Room kimliği ve JSON sözleşmesi değişmedi.
 - `CancellationException` ayrı ele alınır; güncel geçici katman temizlenir ve iptal yeniden fırlatılır. Mutex bekleme sırasında iptal de kapsanır.
 - Profil A/B aynı medya izolasyonu, işlem iptali ve mutex beklerken iptal regresyon testleri eklendi. Test/CI sonuçları commit sonrası Actions kayıtlarıyla doğrulanacaktır.
+
+
+## Faz 2 — Fiziksel cihaz bulguları ve görsel parite iş akışı (2026-12-06)
+
+### Kullanıcı cihaz testinden gelen bulgular
+- Kütüphane: normal izleme listesi durumları ile İlgilenmiyorum/Gizle tercihleri arasında geçişte eski özel tercih UI'da etkin kalabiliyor; özel tercih güncellemesi profil Flow'una bağlı olmadığı için ekran anlık yenilenmeyebiliyor.
+- Arama: yerel başlık eşleşmesi olduğunda TMDB satırı ayrı bölümde gizleniyordu; Türkçe/orijinal başlık araması aynı kütüphane kaydını tutarlı göstermiyordu.
+- Keşfet: aday havuzu iki sayfayla sınırlıydı; 20 öneriden sonra scroll-pagination yoktu; gösterilenler kümesi yalnızca yeni bir batch'i hesaplıyor, önceki batch'i ekranda tutmuyordu; Film/Dizi seçicisi Tümü sunmuyordu.
+- Ekran: native Activity yatay yönelime açıktı; ürün kararı yalnız portre.
+
+### Uygulanan düzeltmeler (kod commit'leri; test/CI kapısı ayrıca doğrulanacak)
+- Normal izleme durumu açıkça seçildiğinde ilgili medya anahtarının hidden ve disliked tercihleri Room transaction'ı içinde aynı anda temizlenir; kayıt ve profil tercihi atomik güncellenir. Profil Flow'u değiştiğinde özel durum haritası yeniden okunur.
+- Yerel arama başlık ve orijinal başlığı kapsar. Yerel ve TMDB kaynak bölümleri ayrı kaldığından, aynı içerik iki bölümde de görünür; TMDB satırı LibraryIndex üzerinden gerçek kütüphane durumunu taşır. Her kaynak kendi içinde tekilleştirilir.
+- Sana Özel aday havuzu her medya türü için 8 sayfa popülerlik + 8 sayfa yüksek puanlı keşif ve trending sayfalarıyla derinleştirildi. Havuz uygulama süresince bellekte önbelleklenir; her scroll batch'inde yeniden TMDB istekleri yapılmaz.
+- Öneri seçimi, alternatif yıl adayları varken tek bir yapım yılının ilk sayfayı doldurmasını önlemek için yumuşak 5/yıl üst sınırı uygular; alternatif yıl kalmadığında kota doldurulur.
+- Sana Özel akışı 20'lik batch'leri biriktirir; grid sonuna yaklaşınca yükleme göstergesiyle sonraki batch'i ister. Tümü filtresi Sana Özel ve genel katalog için film+dizi birleşik akışını açar.
+- Android Activity portre yönelimine kilitlendi.
+
+### Görsel/UX paritesi — ayrı teslim kapısı
+HTML uygulaması görsel referans ve etkileşim sözleşmesidir; Android Kotlin/Compose katmanı korunur. HTML/React kaynak kodu Android'e kopyalanmayacaktır. Görsel parite şu sırayla tamamlanır:
+1. Tasarım tokenları: renk, yüzey/kenarlık, tipografi, boşluk, radius, poster oranı ve dokunma hedefleri. HTML kaynağı: src/styles/tokens.css; Android: ui/theme/Theme.kt.
+2. Uygulama kabuğu: başlık/marka, alt gezinme, durum çubukları, güvenli alanlar ve yalnız portre düzeni.
+3. Keşfet: HTML Hero/featured alanı, filtre şeritleri, kart rozetleri, poster eylemleri, yükleme/boş/hata durumları.
+4. Kütüphane: HTML istatistik paneli, liste durumları, filtre/sıralama kontrolleri, kartlar ve özel liste durumları.
+5. Arama ve detay: yerel/TMDB bölüm hiyerarşisi, arama satırları, detay başlığı/arka planı, metadata ve aksiyon yerleşimi.
+6. Profil/ayarlar/yedek: profil özeti, istatistikler, ayar ve aktarım ekranları.
+
+Her ekran için 390×844 HTML referans görüntüsü ve aynı boyut sınıfındaki Android cihaz görüntüsü karşılaştırılacak; renk/ölçü/yerleşim farkları kaydedilecek. Tasarım kabulü yalnızca Compose unit testleriyle değil, gerçek cihaz screenshot ve dokunmatik etkileşim doğrulamasıyla verilecek. HTML işlev mantığı veya veri katmanı Android'e taşınmayacak.
+
+### Hâlâ açık olan kararlar ve sınırlar
+- Tek yerel profil politikası için eski çok profilli JSON yedeklerinin tek profile nasıl alınacağı kararı bekleniyor: seçilen profili içe aktarma mı, profilleri tek yerel profilde birleştirme mi? Mevcut veriler silinmeyecek ve otomatik birleştirme yapılmayacak.
+- Supabase çevrim içi kayıt/giriş ve iki yönlü yerel-çevrim içi aktarım native uygulamada henüz uygulanmış değil; ayrı kimlik doğrulama/veri aktarımı fazı gerektirir.
+- Faz 2 kabul kararı, bu commit'lerin Actions sonuçları ve kullanıcının güncel APK ile fiziksel regresyon testleri görülmeden verilmeyecek.

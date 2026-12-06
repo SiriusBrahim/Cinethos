@@ -565,3 +565,26 @@ Bu bölüm Faz 2 uygulamasının kanıtını ve kalan farkları kaydeder. Baseli
 - Optimistic UI anahtarları profil kapsamlı `profileId::mediaKey` biçimine alındı.
 - Coroutine iptali geçici katmanı temizler ve `CancellationException` yeniden fırlatılır; normal hata callback'i çağrılmaz.
 - Profil izolasyonu ve iptal zamanlamaları için regresyon testleri eklendi. Test/CI kanıtı bu düzeltme commit'inin Actions sonuçlarıyla tamamlanacaktır.
+
+
+## 21. Fiziksel test sonrası Faz 2 düzeltmeleri ve UX parite hedefi (2026-12-06)
+
+### Kod değişiklikleri
+- CinethosLocalRepository.setWatchStatus: kullanıcı normal bir izleme durumu seçtiğinde aynı medya anahtarının hidden ve disliked tercihlerini Room transaction'ında temizler; önceki "tercihler değişmez" davranışı bu açık kullanıcı eylemi için ürün kararıyla değiştirildi.
+- CinethosApp: özel durumlar artık yalnız kayıt listesi değiştiğinde değil, profil Flow'u güncellendiğinde de yeniden okunur.
+- SearchMerger: yerel ve TMDB sonuçları iki ayrı kaynak bölümünde gösterilir; aynı içerik iki kaynakta bulunabilir, TMDB satırı LibraryIndex üzerinden kütüphane durumunu taşır. Yerel arama originalTitle alanını da eşleştirir.
+- DiscoverScreen / TmdbCatalogGateway: Tümü filtresi eklendi; Sana Özel 20'lik sayfalarla append edilir ve grid sonuna yaklaşınca yükleme başlatır. Aday havuzu 8 sayfa trending + her tür için 8 sayfa popülerlik ve 8 sayfa yüksek puan verisi toplar; havuz process belleğinde önbelleklenir.
+- RecommendationSelector: alternatif yıllar mevcutsa ilk batch'te en fazla 5 yapım/yıl seçen yumuşak çeşitlilik sınırı eklendi.
+- AndroidManifest.xml: Activity portre yönelimine kilitlendi.
+
+### Regresyon testleri eklendi/güncellendi
+- Normal izleme durumu seçiminin özel tercihleri temizlediği ve kaydı koruduğu Room testi.
+- Türkçe yerel başlığın İngilizce orijinal başlıkla eşleşmesi; TMDB satırının ayrı kaynak bölümünde görünmesi ve kütüphane durumunu koruması testleri.
+- Öneri seçiminin alternatif yıllar olduğunda tek yıla yığılmaması testi.
+- GitHub Actions Android push run 47643253399 — bu baseline yazılırken devam ediyor; sonuç doğrulanmış değil.
+
+### Görsel parite değerlendirmesi
+HTML tasarım tokenları src/styles/tokens.css içinde Playfair Display / Plus Jakarta Sans / JetBrains Mono, antrasit-cam yüzeyler, altın/turkuaz vurgu, 4–56 px boşluk ölçeği ve 4–20 px radius ölçeğiyle tanımlı. Android tema renkleri bu palete yakındır; fakat tipografi şu anda genel Serif/SansSerif/Monospace, kart eylemleri tek bottom sheet, Discover Hero ve Library Stats hiyerarşileri eksik/farklıdır. Bu nedenle mevcut native arayüz görsel parite kabulü alamaz. Yeni UI/UX parite teslimi ekran ekran ve gerçek cihaz görüntü karşılaştırmasıyla yapılacaktır.
+
+### Kabul durumu
+Faz 2 BEKLİYOR. Kod commit'lerinin CI sonuçları ve fiziksel cihaz regresyonu doğrulanmadan kabul edilmeyecek. Supabase auth/sync ve tek yerel profile veri migrasyonu Faz 2 dışı ayrı iş akışlarıdır.

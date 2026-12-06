@@ -1032,3 +1032,37 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Düzeltme: `libraryEditKey(profileId, mediaKey)` eklendi; tüm `CinethosApp` optimistic işlemleri profil anahtarı kullanıyor. `CancellationException` geçici katmanı temizleyip yeniden fırlatılıyor.
 - Regresyon testleri: aynı medya için iki profil izolasyonu, çalışan işlem iptali ve mutex beklerken iptal.
 - Test/CI: commit sonrası GitHub Actions ile doğrulanacak. Fiziksel cihaz testi yapılmadı. `master` ve PR #71 değiştirilmedi.
+
+
+## Oturum 16 — 2026-12-06 — Fiziksel cihaz bulgularına göre Faz 2 düzeltmeleri ve UX parite planı
+
+**Başlangıç HEAD:** cb6f2bc818015492fe69f225dadf109fa121ad8d  
+**Bu oturumdaki kod commit'leri:**
+- 439b1bfd4897868891f3f6db75d99960f3abeaca — kütüphane özel tercihleri ve arama kaynak eşleştirmesi; portre kilidi; regresyon testleri.
+- 9cb9adae18965532ccd5c28f61574bf991f47554 — Sana Özel sayfalı öneri biriktirme, scroll sonu yükleme, 8 sayfalık aday havuzu.
+- 7ec1dca1c296b99c3b892fd2992785a78c7da6bb — Tümü film+dizi keşif filtresi ve birleşik TMDB kataloğu.
+- d3a8cf2cabff0d90571a7618d1f4d94a9cd64481 — aday havuzu bellekte önbellekleme, popüler + yüksek puan kaynakları, yıl çeşitliliği ve testleri.
+- 701708e4e9cb9e2f2fb9bb86f01936b36bb5e4d6 — grid sonu tetikleyicisinin kararlılığı ve havuz tükendiğinde aynı önerileri tekrar sunmama.
+
+**Kullanıcı fiziksel testinden gelen kapsam:** kütüphane özel durum geçişi; Türkçe/İngilizce arama; tek yerel profil/online aktarım isteği; portre ekran; Keşfet yıl dağılımı, 20 kayıt sınırı, scroll yükleme, Tümü filtresi.
+
+**Uygulananlar:**
+- Normal izleme durumu seçimi, hidden/disliked işaretlerini ilgili medya anahtarı için atomik olarak temizler. Room kayıt ve profil tercihi aynı transaction'da yazılır.
+- Profil Flow değişiminde özel durum haritası yeniden yüklenir; buton sonrası eski özel rozetin kalması engellenir.
+- Arama yerel/orijinal başlığı eşleştirir; yerel ve TMDB bölümleri ayrı kaynak sonuçları olarak korunur, TMDB satırı gerçek kütüphane durumuyla işaretlenir.
+- Sana Özel aday havuzu derinleştirildi, tek oturumda önbelleklenir, sonuçlar 20'lik sayfalar halinde biriktirilir ve grid sonuna yaklaşınca yeni sayfa istenir. Yıl çeşitliliği yumuşak 5/yıl kuralıyla artırılır.
+- Keşfet'e Tümü seçeneği eklendi; genel popüler akış trending, yüksek puan akışı film+dizi birleştirilmiş sonuç döndürür.
+- Activity portre yönelimine kilitlendi.
+
+**Görsel/UX değerlendirmesi:** HTML ve Android farklı UI implementasyonlarıdır. HTML'in Playfair Display/Plus Jakarta Sans/JetBrains Mono font ailesi, Hero, Stats paneli, kart eylem şeridi ve detay/keşif hiyerarşisi Android Compose'a henüz sistematik aktarılmadı. Roadmap'e ekran ekran görsel parite işi eklendi; bu oturumda UI parite uygulaması tamamlanmış sayılmıyor.
+
+**Test/CI:**
+- Güncellenen testler: CinethosLocalRepositoryTest, SearchMergeTest, RecommendationSelectorTest.
+- Android push workflow run 47643253399 bu kayıt hazırlanırken in_progress; APK derleme ve Robolectric test sonucu henüz doğrulanmadı.
+- Bu oturumda gerçek cihaz/emülatör testi yapılmadı. Kullanıcının mevcut fiziksel test bulguları kaynak olarak kaydedildi; yeni APK fiziksel test için ayrıca sunulacak.
+
+**Açık kalanlar:**
+- Tek yerel profil için eski çok profilli yedeklerin seçili profille mi yoksa birleştirilerek mi içe alınacağı kararı bekleniyor; mevcut çok profilli veri silinmedi.
+- Supabase hesap oluşturma/giriş ve yerel↔çevrim içi aktarım henüz yok; ayrı kimlik doğrulama/senkronizasyon fazı.
+- HTML görsel paritesinin gerçek cihaz ekran görüntüleriyle tamamlanması.
+- Faz 2 kabul kararı bekliyor; CI ve fiziksel regresyon testleri olmadan kapatılmayacak.
