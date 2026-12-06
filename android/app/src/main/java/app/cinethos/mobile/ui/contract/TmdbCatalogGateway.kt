@@ -294,6 +294,9 @@ class TmdbCatalogGateway(
     )
 
     private companion object {
-        const val POOL_PAGES = 2
+        // A shallow two-page pool exhausted after roughly one screenful.
+        // Eight pages per source provide a useful multi-year candidate stock;
+        // each recommendation request still returns a small page to the UI.
+        const val POOL_PAGES = 8
     }
 }

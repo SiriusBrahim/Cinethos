@@ -12,8 +12,8 @@ import org.junit.Test
 /**
  * Faz 2/B — yerel + TMDB arama birleşimi.
  *
- * Aynı profil + tür + kimlik iki kez gösterilmez; film ve dizi aynı sayısal
- * kimliği paylaşsa bile ayrı kayıttır.
+ * Yerel ve TMDB bölümleri ayrı kaynakları gösterir; TMDB sonucu yerel kayıtla
+ * eşleştiğinde kütüphane durumu korunur. Film/dizi kimlikleri ayrıdır.
  */
 class SearchMergeTest {
 
@@ -100,8 +100,9 @@ class SearchMergeTest {
         )
 
         assertEquals(1, results.local.size)
-        assertEquals(1, results.remote.size)
-        assertEquals("tv", results.remote.single().mediaType)
+        assertEquals(2, results.remote.size)
+        assertEquals(WatchStatus.COMPLETED, results.remote.first { it.mediaType == "movie" }.watchStatus)
+        assertEquals("tv", results.remote.first { it.mediaType == "tv" }.mediaType)
     }
 
     @Test

@@ -98,7 +98,11 @@ fun DiscoverScreen(
     var reloadToken by remember { mutableIntStateOf(0) }
 
     var forYouState by remember { mutableStateOf<RecommendationLoadState>(RecommendationLoadState.Idle) }
-    var seenKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var seenKeys by remember(profileId, mediaType) { mutableStateOf<Set<String>>(emptySet()) }
+    var accumulatedRecommendations by remember(profileId, mediaType) {
+        mutableStateOf<List<RecommendationItem>>(emptyList())
+    }
+    var loadingMore by remember { mutableStateOf(false) }
     var forYouToken by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(mediaType) {
@@ -126,12 +130,37 @@ fun DiscoverScreen(
             if (selectedFilterId == FOR_YOU) selectedFilterId = filters.first().id
             return@LaunchedEffect
         }
-        forYouState = RecommendationLoadState.Loading
-        val next = catalog.forYou(profileId, mediaType, seenKeys, FOR_YOU_LIMIT)
-        forYouState = next
-        if (next is RecommendationLoadState.Content) {
-            seenKeys = seenKeys + next.items.map { it.media.key }
+        if (accumulatedRecommendations.isEmpty()) {
+            forYouState = RecommendationLoadState.Loading
+        } else {
+            loadingMore = true
         }
+        val next = catalog.forYou(profileId, mediaType, seenKeys, FOR_YOU_LIMIT)
+        when (next) {
+            is RecommendationLoadState.Content -> {
+                val additions = next.items.filter { candidate ->
+                    candidate.media.key !in seenKeys
+                }
+                accumulatedRecommendations = accumulatedRecommendations + additions
+                seenKeys = seenKeys + additions.map { it.media.key }
+                forYouState = RecommendationLoadState.Content(
+                    items = accumulatedRecommendations,
+                    exhausted = next.exhausted || additions.isEmpty()
+                )
+            }
+            is RecommendationLoadState.Empty -> {
+                if (accumulatedRecommendations.isNotEmpty()) {
+                    forYouState = RecommendationLoadState.Content(
+                        items = accumulatedRecommendations,
+                        exhausted = true
+                    )
+                } else {
+                    forYouState = next
+                }
+            }
+            else -> forYouState = next
+        }
+        loadingMore = false
         // Kişisel akış hiç üretilemiyorsa kullanıcıyı boş bir sekmede bırakma:
         // genel katalog listesine geç.
         if ((next is RecommendationLoadState.Unavailable ||
@@ -197,8 +226,11 @@ fun DiscoverScreen(
                 onRefresh = { forYouToken += 1 },
                 onReset = {
                     seenKeys = emptySet()
+                    accumulatedRecommendations = emptyList()
+                    loadingMore = false
                     forYouToken += 1
                 },
+                loadingMore = loadingMore,
                 onOpenLibrary = onOpenLibrary,
                 onOpenBackup = onOpenBackup
             )
@@ -315,6 +347,7 @@ private fun ForYouContent(
     onActions: (MediaUi) -> Unit,
     onRefresh: () -> Unit,
     onReset: () -> Unit,
+    loadingMore: Boolean = false,
     onOpenLibrary: () -> Unit,
     onOpenBackup: () -> Unit
 ) {
@@ -414,7 +447,8 @@ private fun ForYouContent(
                         )
                     }
                     TextButton(
-                        onClick = onRefresh,
+                        onClick = if (state.exhausted) onReset else onRefresh,
+                        enabled = !loadingMore,
                         modifier = Modifier.testTag("for_you_refresh")
                     ) {
                         Icon(
@@ -423,7 +457,7 @@ private fun ForYouContent(
                             modifier = Modifier.height(18.dp)
                         )
                         Spacer(Modifier.padding(horizontal = 3.dp))
-                        Text(if (state.exhausted) "Yenile" else "Yenile")
+                        Text(if (state.exhausted) "Başa dön" else "Yenile")
                     }
                 }
                 MediaPosterGrid(
@@ -439,7 +473,9 @@ private fun ForYouContent(
                         .testTag("discover_for_you_grid"),
                     onActions = onActions,
                     matchScores = items.associate { it.media.key to it.matchPercent },
-                    reasons = items.associate { it.media.key to it.reasonText }
+                    reasons = items.associate { it.media.key to it.reasonText },
+                    onEndReached = if (!state.exhausted && !loadingMore) onRefresh else null,
+                    loadingMore = loadingMore
                 )
             }
         }

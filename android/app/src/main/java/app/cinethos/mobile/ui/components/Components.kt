@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,6 +72,7 @@ import app.cinethos.mobile.ui.theme.Space
 import app.cinethos.mobile.ui.theme.Touch
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 fun BrandMark(modifier: Modifier = Modifier) {
@@ -505,9 +508,22 @@ fun MediaPosterGrid(
     header: (LazyGridScope.() -> Unit)? = null,
     onActions: ((MediaUi) -> Unit)? = null,
     matchScores: Map<String, Int> = emptyMap(),
-    reasons: Map<String, String> = emptyMap()
+    reasons: Map<String, String> = emptyMap(),
+    onEndReached: (() -> Unit)? = null,
+    loadingMore: Boolean = false
 ) {
+    val gridState = rememberLazyGridState()
+    LaunchedEffect(gridState, items.size, loadingMore, onEndReached) {
+        androidx.compose.runtime.snapshotFlow {
+            val layout = gridState.layoutInfo
+            val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: -1
+            layout.totalItemsCount > 0 && lastVisible >= layout.totalItemsCount - 5
+        }.distinctUntilChanged().collect { nearEnd ->
+            if (nearEnd && !loadingMore) onEndReached?.invoke()
+        }
+    }
     LazyVerticalGrid(
+        state = gridState,
         columns = GridCells.Adaptive(minSize = 132.dp),
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
@@ -525,6 +541,16 @@ fun MediaPosterGrid(
                 matchPercent = matchScores[item.key],
                 reasons = reasons[item.key]
             )
+        }
+        if (loadingMore) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Box(
+                    Modifier.fillMaxWidth().padding(vertical = Space.lg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator()
+                }
+            }
         }
     }
 }
