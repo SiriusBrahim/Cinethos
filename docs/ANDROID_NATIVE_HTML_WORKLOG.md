@@ -1152,3 +1152,10 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 
 **10. Aşama kabul kararı**
 - **BEKLİYOR.** CI ve fiziksel cihaz regresyonu henüz sonuçlanmadı.
+
+
+### Oturum 3 ek notu — CI testi ve signing secret doğrulaması
+- Push run 47649774305: APK assemble, Room schema ve APK identity/TMDB kontrolü başarılı; test adımında 205 test / 4 failure / 8 skipped. Dört hata LocalRecommendationUseCaseTest içindeki Robolectric MavenArtifactFetcher / HttpURLConnection IOException kaynaklı dış artifact indirme hatalarıydı. Önceki MediaUiTest watchlist assertion hatası bu çalışmada görünmedi.
+- Loglarda dört CINETHOS_DEBUG_* secret değerinin boş olduğu açıkça görüldü; bu nedenle run geçici runner debug anahtarı kullandı. Kalıcı imza henüz aktif değil.
+- Commit efb22e8 ile yalnız MavenArtifactFetcher imzası içeren test raporlarında üç denemeye kadar retry eklendi. Assertion hataları retry edilmeden doğrudan başarısız sayılır.
+- Yeni push run 47650205434 ve PR run 47650209444 başlatıldı; sonuçlar bekleniyor.
