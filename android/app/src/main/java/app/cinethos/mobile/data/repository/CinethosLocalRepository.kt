@@ -91,7 +91,17 @@ class CinethosLocalRepository(
         )
         // HTML `setItemStatus` yalnızca kaydı günceller; hidden/disliked tercihlerine
         // dokunmaz (P-003). Tek DAO yazımı kendi başına atomiktir.
-        dao.upsertSavedItems(listOf(updated))
+        // A normal watch-list selection is an explicit return to an active
+        // library state. Clear both recommendation preferences atomically so
+        // a stale disliked/hidden badge cannot override the selected watch state.
+        val profile = dao.getProfile(item.profileId) ?: error("Profil bulunamadı.")
+        val mediaKey = mediaKey(item.mediaType, item.mediaId)
+        val prefs = JSONObject(profile.preferencesJson)
+        val disliked = prefs.optJSONArray("disliked").toStringSet().apply { remove(mediaKey) }
+        val hidden = prefs.optJSONArray("hidden").toStringSet().apply { remove(mediaKey) }
+        prefs.put("disliked", JSONArray(disliked.sorted()))
+        prefs.put("hidden", JSONArray(hidden.sorted()))
+        dao.updateSavedItemAndProfile(updated, profile.copy(preferencesJson = prefs.toString()))
     }
 
     suspend fun setSpecialStatus(item: SavedItemEntity, status: String?) {

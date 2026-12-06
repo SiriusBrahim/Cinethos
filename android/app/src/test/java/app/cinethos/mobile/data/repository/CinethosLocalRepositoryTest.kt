@@ -121,7 +121,7 @@ class CinethosLocalRepositoryTest {
     }
 
     @Test
-    fun watchStatusChangeDoesNotErasePreferences() = runBlocking {
+    fun selectingNormalWatchStatusClearsHiddenAndDislikedPreferences() = runBlocking {
         val profile = repository.createProfile("Test")
         val item = SavedItemEntity(
             profile.profileId, "tv", "77", "Örnek Dizi", "watchlist",
@@ -129,11 +129,13 @@ class CinethosLocalRepositoryTest {
         )
         database.cinethosDao().upsertSavedItems(listOf(item))
         repository.setSpecialStatus(item, CinethosLocalRepository.SPECIAL_DISLIKED)
+        repository.setSpecialStatus(item, CinethosLocalRepository.SPECIAL_HIDDEN)
 
         repository.setWatchStatus(item, "completed")
 
         val prefs = repository.getSpecialPreferences(profile.profileId)["tv:77"]
-        assertTrue("Durum değişikliği tercihleri silmemeli", prefs?.disliked == true)
+        assertNull("Normal izleme durumu seçildiğinde özel tercihler temizlenmeli", prefs)
+        assertEquals("completed", repository.getItem(profile.profileId, "tv", "77")?.status)
     }
 
     @Test

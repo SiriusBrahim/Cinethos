@@ -149,7 +149,7 @@ fun CinethosApp(
         }
     }
 
-    LaunchedEffect(activeProfileId, saved) {
+    LaunchedEffect(activeProfileId, profiles) {
         val profileId = activeProfileId ?: return@LaunchedEffect
         specialStatuses = runCatching { store.getSpecialStatuses(profileId) }.getOrDefault(emptyMap())
     }

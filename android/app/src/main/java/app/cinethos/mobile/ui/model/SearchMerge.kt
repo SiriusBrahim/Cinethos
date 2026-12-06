@@ -6,8 +6,9 @@ package app.cinethos.mobile.ui.model
  * Kurallar:
  *  - Yerel kayıtlar önce gelir; kütüphanedeki bir yapım "Kütüphanende" altında
  *    bir kez görünür.
- *  - Uzak (TMDB) satırı aynı `tür:kimlik` ile yerelde varsa **gösterilmez**;
- *    böylece aynı yapım iki kez listelenmez.
+ *  - Yerel ve TMDB sonuçları ayrı kaynak bölümlerinde gösterilir. Aynı içerik
+ *    iki bölümde görünebilir; TMDB satırı yerel kütüphane durumuyla etiketlenir.
+ *    Her kaynak kendi içinde tekilleştirilir.
  *  - Kimlik her zaman türle birlikte ele alınır: `movie:603` ile `tv:603`
  *    birbirinin yerine geçmez.
  *  - Sonuçlar kendi içinde de tekilleştirilir (çoklu arama aynı kaydı iki kez
@@ -43,14 +44,11 @@ object SearchMerger {
             .distinctBy { canonicalKey(it) }
             .toList()
 
-        val localKeys = local.map { canonicalKey(it) }.toSet()
-
         val remoteRows = remote
             .asSequence()
             .filter { mediaType == null || it.mediaType == mediaType }
             .map { it.withLibraryState(libraryIndex) }
             .distinctBy { canonicalKey(it) }
-            .filter { canonicalKey(it) !in localKeys }
             .toList()
 
         return SearchResults(local = local, remote = remoteRows)

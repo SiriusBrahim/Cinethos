@@ -51,7 +51,7 @@ class SearchMergeTest {
     private fun index(vararg items: MediaUi): LibraryIndex = buildLibraryIndex(items.toList())
 
     @Test
-    fun remoteDuplicateOfALibraryRecordIsShownOnlyOnce() {
+    fun remoteMatchOfALibraryRecordRemainsVisibleAndIsMarkedFromLibrary() {
         val local = media(status = WatchStatus.COMPLETED)
         val remote = media()
 
@@ -64,8 +64,24 @@ class SearchMergeTest {
         )
 
         assertEquals(1, results.local.size)
-        assertTrue("Uzak kopya gizlenmeli", results.remote.isEmpty())
+        assertEquals("TMDB bölümü de sonucu göstermeli", 1, results.remote.size)
         assertEquals(WatchStatus.COMPLETED, results.local.single().watchStatus)
+        assertEquals(WatchStatus.COMPLETED, results.remote.single().watchStatus)
+    }
+
+    @Test
+    fun englishOriginalTitleMatchesTurkishLibraryRecord() {
+        val local = media(title = "Başlangıç", originalTitle = "Inception", status = WatchStatus.COMPLETED)
+        val results = SearchMerger.merge(
+            allItems = listOf(local),
+            query = "Inception",
+            mediaType = "movie",
+            libraryIndex = index(local),
+            remote = listOf(media(title = "Inception"))
+        )
+        assertEquals(1, results.local.size)
+        assertEquals(1, results.remote.size)
+        assertEquals(WatchStatus.COMPLETED, results.remote.single().watchStatus)
     }
 
     @Test
