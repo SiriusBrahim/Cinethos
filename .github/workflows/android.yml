@@ -155,7 +155,7 @@ jobs:
       # A direct .apk download is easier on a phone than extracting the Actions ZIP.
       # Only trusted pushes to the native development branch publish a prerelease.
       - name: Publish direct APK download
-        if: github.event_name == 'push' && github.ref == 'refs/heads/ANDROID_NATIVE'
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/ANDROID_NATIVE') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/ANDROID_NATIVE') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'ANDROID_NATIVE' && github.event.pull_request.head.repo.full_name == github.repository)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-test-${{ github.run_number }}
