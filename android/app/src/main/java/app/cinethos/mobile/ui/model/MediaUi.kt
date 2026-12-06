@@ -290,7 +290,9 @@ fun filterLibrary(
             LibraryFilter.HIDDEN -> item.specialStatus == WatchStatus.HIDDEN
             LibraryFilter.DISLIKED -> item.specialStatus == WatchStatus.DISLIKED
             LibraryFilter.UPCOMING -> item.airDate != null && item.airDate >= today.toString()
-            else -> item.specialStatus == null && item.watchStatus == filter.name.lowercase()
+            // Watch status and special preference are independent: a completed
+            // title can also be disliked/hidden and remains in both lists.
+            else -> item.watchStatus == filter.name.lowercase()
         }
     }
     .sortedWith(

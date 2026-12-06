@@ -1,6 +1,8 @@
 package app.cinethos.mobile.ui
 
+import app.cinethos.mobile.ui.model.LibraryFilter
 import app.cinethos.mobile.ui.model.MediaUi
+import app.cinethos.mobile.ui.model.filterLibrary
 import app.cinethos.mobile.ui.model.WatchStatus
 import app.cinethos.mobile.ui.model.buildLibraryIndex
 import app.cinethos.mobile.ui.model.withLibraryState
@@ -116,6 +118,35 @@ class LibraryStateTest {
         val resolved = index.resolve("movie", "157336", "Interstellar")!!
         assertEquals(WatchStatus.HIDDEN, resolved.effectiveStatus)
         assertEquals(setOf("movie:157336"), index.excludedKeys)
+    }
+
+    @Test
+    fun watchedAndSpecialPreferenceAppearInBothIndependentLists() {
+        val completedAndDisliked = local(status = WatchStatus.COMPLETED, special = WatchStatus.DISLIKED)
+        val watchlistAndHidden = local(
+            id = "42",
+            title = "Arrival",
+            status = WatchStatus.WATCHLIST,
+            special = WatchStatus.HIDDEN
+        )
+        val items = listOf(completedAndDisliked, watchlistAndHidden)
+
+        assertEquals(
+            listOf("157336"),
+            filterLibrary(items, LibraryFilter.COMPLETED).map { it.mediaId }
+        )
+        assertEquals(
+            listOf("157336"),
+            filterLibrary(items, LibraryFilter.DISLIKED).map { it.mediaId }
+        )
+        assertEquals(
+            listOf("42"),
+            filterLibrary(items, LibraryFilter.WATCHLIST).map { it.mediaId }
+        )
+        assertEquals(
+            listOf("42"),
+            filterLibrary(items, LibraryFilter.HIDDEN).map { it.mediaId }
+        )
     }
 
     @Test

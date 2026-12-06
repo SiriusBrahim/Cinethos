@@ -89,18 +89,10 @@ class CinethosLocalRepository(
             updatedAt = payload.optString("updatedAt"),
             payloadJson = payload.toString()
         )
-        // Product rule: explicitly selecting a normal watch-list status returns
-        // this title to an active library state. Clear both recommendation
-        // preferences in the same Room transaction to prevent stale special
-        // state from overriding the newly selected watch status.
-        val profile = dao.getProfile(item.profileId) ?: error("Profil bulunamadı.")
-        val mediaKey = mediaKey(item.mediaType, item.mediaId)
-        val prefs = JSONObject(profile.preferencesJson)
-        val disliked = prefs.optJSONArray("disliked").toStringSet().apply { remove(mediaKey) }
-        val hidden = prefs.optJSONArray("hidden").toStringSet().apply { remove(mediaKey) }
-        prefs.put("disliked", JSONArray(disliked.sorted()))
-        prefs.put("hidden", JSONArray(hidden.sorted()))
-        dao.updateSavedItemAndProfile(updated, profile.copy(preferencesJson = prefs.toString()))
+        // Watch status and recommendation preferences are independent dimensions.
+        // A completed title can also be disliked/hidden and must remain in both
+        // corresponding library filters, matching the HTML data contract.
+        dao.upsertSavedItems(listOf(updated))
     }
 
     suspend fun setSpecialStatus(item: SavedItemEntity, status: String?) {

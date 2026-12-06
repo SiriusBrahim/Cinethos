@@ -121,7 +121,7 @@ class CinethosLocalRepositoryTest {
     }
 
     @Test
-    fun selectingNormalWatchStatusClearsHiddenAndDislikedPreferences() = runBlocking {
+    fun watchStatusChangePreservesIndependentSpecialPreferences() = runBlocking {
         val profile = repository.createProfile("Test")
         val item = SavedItemEntity(
             profile.profileId, "tv", "77", "Örnek Dizi", "watchlist",
@@ -134,7 +134,9 @@ class CinethosLocalRepositoryTest {
         repository.setWatchStatus(item, "completed")
 
         val prefs = repository.getSpecialPreferences(profile.profileId)["tv:77"]
-        assertNull("Normal izleme durumu seçildiğinde özel tercihler temizlenmeli", prefs)
+        assertNotNull("İzleme durumu özel tercihten bağımsız kalmalı", prefs)
+        assertTrue(prefs!!.disliked)
+        assertTrue(prefs.hidden)
         assertEquals("completed", repository.getItem(profile.profileId, "tv", "77")?.status)
     }
 
