@@ -89,11 +89,10 @@ class CinethosLocalRepository(
             updatedAt = payload.optString("updatedAt"),
             payloadJson = payload.toString()
         )
-        // HTML `setItemStatus` yalnızca kaydı günceller; hidden/disliked tercihlerine
-        // dokunmaz (P-003). Tek DAO yazımı kendi başına atomiktir.
-        // A normal watch-list selection is an explicit return to an active
-        // library state. Clear both recommendation preferences atomically so
-        // a stale disliked/hidden badge cannot override the selected watch state.
+        // Product rule: explicitly selecting a normal watch-list status returns
+        // this title to an active library state. Clear both recommendation
+        // preferences in the same Room transaction to prevent stale special
+        // state from overriding the newly selected watch status.
         val profile = dao.getProfile(item.profileId) ?: error("Profil bulunamadı.")
         val mediaKey = mediaKey(item.mediaType, item.mediaId)
         val prefs = JSONObject(profile.preferencesJson)
