@@ -1655,3 +1655,10 @@ Her ekran için 390×844 HTML referans görüntüsü ve aynı boyut sınıfında
 - Earlier run 47645302260 produced the APK successfully but the Robolectric suite reported 205 tests, 1 failure, 8 skipped. The failing assertion was the obsolete watchlist/special-preference expectation described above.
 - The corrected code and updated workflow are now being checked by push run 47649774305 and PR run 47649779257. At the time of this note both runs are in progress; no passing result is claimed.
 - Phase 2 remains pending until CI completes and the user performs the updated physical-device regression test. The HTML-to-Compose visual parity work, Supabase authentication/online profile flow, and local/online data transfer remain separate unfinished scope; they are not claimed as completed here.
+
+
+### CI follow-up — Robolectric external artifact fetch
+- Push run 47649774305 successfully assembled the APK and passed Room schema and APK identity/TMDB configuration checks. The test suite then reported 205 tests, 4 failures, 8 skipped. All four failures were in LocalRecommendationUseCaseTest and failed in Robolectric MavenArtifactFetcher with HttpURLConnection IOException; the earlier MediaUiTest assertion no longer failed.
+- The run log confirms all four CINETHOS_DEBUG_* signing secrets were empty. This build therefore used the ephemeral debug key; it is not safe to assume it can update an installed test build.
+- Workflow commit efb22e8 adds up to three retries only when the Robolectric test report contains MavenArtifactFetcher. Assertion/test failures are not retried or suppressed.
+- New push run 47650205434 and PR run 47650209444 are pending/in progress. No successful test result is claimed yet.
