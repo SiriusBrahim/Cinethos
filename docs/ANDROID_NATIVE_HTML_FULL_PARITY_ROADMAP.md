@@ -1616,3 +1616,9 @@ Her ekran için 390×844 HTML referans görüntüsü ve aynı boyut sınıfında
 - Maintenance Analysis run 47644112919: **SUCCESS**.
 - PR #71 Native Android run 47644112925 ilk denemede Maven Central HTTP 429 (Too Many Requests) nedeniyle bağımlılık indirme aşamasında başarısız oldu; yalnızca başarısız Android job yeniden çalıştırıldı, sonuç bekleniyor.
 - Fiziksel cihaz doğrulaması kullanıcı tarafından yeni APK ile yapılacak. Bu otomatik test sonucu Faz 2'nin nihai kabulü değildir.
+
+
+### Görsel parite — token katmanı ilk uygulama
+- Commit c087ff5 ile Android Compose radius ölçeği HTML tokens.css değerleriyle 4/6/10/14/20 dp olarak hizalandı; spacing ölçeğine 40 ve 56 dp adımları eklendi. Renk paleti zaten HTML'in antrasit/altın/turkuaz değerleriyle eşleşiyordu.
+- Tipografi hâlâ tam eşleşmiyor: HTML Google Fonts üzerinden Playfair Display / Plus Jakarta Sans / JetBrains Mono kullanıyor; Android'de şimdilik sistem Serif/SansSerif/Monospace aileleri var. Fontların lisanslı statik/variable dosyalarını Android'e paketlemek sonraki token işi.
+- Push build run 47644744789 ve PR run 47644749242 bu commit için devam ediyor; token değişikliğinin CI doğrulaması henüz tamamlanmadı.

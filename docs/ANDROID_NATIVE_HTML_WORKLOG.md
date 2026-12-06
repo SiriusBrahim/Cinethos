@@ -1077,3 +1077,9 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Test APK artifact URL: https://github.com/SiriusBrahim/Cinethos/actions/runs/47644107950/artifacts/15985557062.
 - ANDROID_NATIVE güncel HEAD 3012bc0; master HEAD 051a746068169f27ffad69e705b6c6e2ab81c59e olarak kaldı. PR #71 açık, draft ve merge edilmedi.
 - Fiziksel cihazda yeni APK ile kullanıcı regresyonu henüz yapılmadı; Faz 2 kabulü bekliyor.
+
+
+### Oturum 16 — görsel parite token başlangıcı
+- Commit c087ff5db41ae10a5eb1521046598c21cdd30756 ile Compose radius değerleri HTML tokenlarıyla 4/6/10/14/20 dp olarak eşitlendi; spacing ölçeğine 40 ve 56 dp eklendi.
+- Android renk paleti HTML ile zaten aynıydı. Tipografi font dosyaları henüz Android'e eklenmedi; Playfair Display / Plus Jakarta Sans / JetBrains Mono eşleştirmesi açık.
+- Push Android run 47644744789 ve PR Android run 47644749242 doğrulama bekliyor.

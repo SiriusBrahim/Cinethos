@@ -598,3 +598,9 @@ Faz 2 BEKLİYOR. Kod commit'lerinin CI sonuçları ve fiziksel cihaz regresyonu 
 - PR #71 Android workflow 47644112925 ilk denemesi Maven Central HTTP 429 sebebiyle dış bağımlılık indirme hatası aldı; başarısız job yeniden çalıştırıldı, nihai retry sonucu bekleniyor.
 - APK artifact: https://github.com/SiriusBrahim/Cinethos/actions/runs/47644107950/artifacts/15985557062 (14 gün saklama süresi).
 - Faz 2, kullanıcının fiziksel cihaz regresyonu ve PR Android retry sonucu görülmeden kabul edilmeyecek.
+
+
+### 21.2. Compose tasarım tokenlarının ilk hizalaması
+- Commit c087ff5: Compose Shapes artık HTML radius ölçeği 4/6/10/14/20 dp ile hizalı; Space ölçeğine 40 ve 56 dp eklendi.
+- Renk paleti HTML ile zaten aynı temel hex değerlerini kullanıyor. Tipografi henüz birebir değil; HTML Google Fonts, Android sistem font aileleri kullanıyor. Font asset'leri paketlenmeden tipografi paritesi kabul edilmeyecek.
+- c087ff5 push Android run 47644744789 ve PR Android run 47644749242 devam ediyor; sonuç bekleniyor.
