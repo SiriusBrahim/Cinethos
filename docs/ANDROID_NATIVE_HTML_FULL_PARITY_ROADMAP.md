@@ -508,16 +508,18 @@ Android hedef:
 - `data/repository/CinethosLocalRepository.kt`, `TmdbCatalogRepository.kt`
 
 İşler:
-- [ ] Dört liste ve hidden/disliked için aynı state geçişleri.
-- [ ] Arama sonuçlarında yerel/uzak birleştirme ve duplicate gizleme.
-- [ ] Kartta seçili durum, hızlı aksiyon, kişisel puan, uyum, tür, yayın tarihi, runtime ve progress.
-- [ ] Çoklu seçim ve toplu işlem HTML'de varsa native karşılığı.
-- [ ] Özel içerik ekleme, düzenleme ve kaldırma.
-- [ ] Film ve TV aynı ID çakışma testi.
-- [ ] Interstellar kütüphane eşleşmesi, Dark ekleme ve uygulama yeniden başlatma testi.
-- [ ] Liste işlemi hata verirse UI optimistic update rollback.
+- [x] Dört liste ve hidden/disliked için aynı state geçişleri. — **Oturum 14:** `domain/library/EffectiveItemState.kt` (`disliked > hidden > saved > available`, `inLibrary` ayrı bayrak); gizleme ve ilgilenmeme artık birbirini silmiyor (`getSpecialPreferences`); `LibraryFilter.UPCOMING` ve `libraryListCounts` eklendi. `EffectiveItemStateTest`, `CinethosLocalRepositoryTest.hiddenAndDislikedPreferencesAreIndependent`.
+- [x] Arama sonuçlarında yerel/uzak birleştirme ve duplicate gizleme. — **Oturum 14:** `ui/model/SearchMerge.kt`; kanonik `tür:kimlik`, kütüphane kopyası uzak listede gizlenir, film/dizi kimliği ayrı. Hata panelindeki tekrar dene artık aynı sorguyu yeniden çalıştırıyor. `SearchMergeTest` 7, `LibraryParityUiTest.searchErrorOffersRetryAndRecovers`.
+- [x] Kartta seçili durum, hızlı aksiyon, kişisel puan, uyum, tür, yayın tarihi, runtime ve progress. — **Oturum 14:** `MediaUi` gerçek payload alanlarını taşıyor (`airDate`, `numberOfEpisodes`, `episodesWatched`, `currentSeason`); `PosterCard` kişisel puan, ilk iki tür, yıl/runtime ve dizi ilerleme çubuğunu yalnızca veri varsa çiziyor; uyum rozeti mevcut `matchPercent` ile korunuyor. `LibraryParityUiTest` 5.
+- [x] Çoklu seçim ve toplu işlem HTML'de varsa native karşılığı. — **Oturum 14:** HTML kaynaklarında çoklu seçim/toplu işlem **yok** (`selectedKeys`/`selectionMode`/`bulk`/`selectedItems` taraması yalnız ilgisiz metin verdi). Karşılık eklenmedi; uydurma özellik üretilmedi (Worklog Oturum 14 §5).
+- [x] Özel içerik ekleme, düzenleme ve kaldırma. — **Oturum 14:** `ui/model/CustomItem.kt` (HTML doğrulaması: başlık, yıl 1888–2100, puan 0–10, HTTPS poster), `CustomItemDialog.kt` + `CustomItemForm`, `LibraryActionsSheet.action_edit`, `LibraryPayload` `custom`/`poster_url`. `CustomItemDraftTest` 6, `CinethosLocalRepositoryTest.customItemSurvivesRepositoryReopen`.
+- [x] Film ve TV aynı ID çakışma testi. — **Oturum 14:** `RealWorldScenarioTest.darkIsSavedAsTvAndSurvivesRestart`, `sameNumericIdKeepsMovieAndTvRowsSeparate`, `SearchMergeTest.sameNumericIdInMovieAndTvStaysSeparate`.
+- [x] Interstellar kütüphane eşleşmesi, Dark ekleme ve uygulama yeniden başlatma testi. — **Oturum 14:** `RealWorldScenarioTest` (Interstellar eşleşmesi, Dark dizi kaydı, durum değişikliğinin yeniden açılışta korunması) + `CinethosLocalRepositoryTest.customItemSurvivesRepositoryReopen`.
+- [x] Liste işlemi hata verirse UI optimistic update rollback. — **Oturum 14:** `ui/state/OptimisticLibraryEdits.kt`; anahtar başına `Mutex` sıralaması, token ile eski isteğin yeni durumu ezmesini engelleme, hata/başarı durumunda katmanın kaldırılması. `OptimisticLibraryEditsTest` 6.
 
 Kabul: Arama → listeye ekle/değiştir/gizle/çıkar → yeniden aç akışı kalıcı ve tutarlı.
+
+**Faz 2 — 2026-12-06 Oturum 14 kanıtı:** Tam Android paketi **200 test / 0 failure / 0 error / 8 skipped**; yeni 32 test. Cihaz/emülatör testi **NOT RUN** (adb/emülatör/system image yok) — Compose doğrulaması Robolectric düzeyindedir. Bilinçli açık farklar: kütüphanede olmayan içerik için Android'in tercih satırı koruması, `UPCOMING` tarihinin `next_air_date` yerine yayın tarihinden hesaplanması ve kartta Faz 3/4'e ait rozetlerin bulunmaması. Ayrıntı: `docs/ANDROID_NATIVE_HTML_WORKLOG.md` Oturum 14.
 
 ### Faz 3 — Tasarım sistemi ve uygulama kabuğu
 **Öncelik:** Yüksek.
@@ -1561,7 +1563,7 @@ Bu planı uygulayacak ajan için ilk görev:
 - Push sonrası remote HEAD: `9330805537281588bb26e806362e5699ade6e861`; `master` HEAD değişmedi (`051a746068169f27ffad69e705b6c6e2ab81c59e`).
 - Android APK/build, Room şema doğrulaması, Robolectric unit paketi ve canlı TMDB testi GitHub Actions'ta başarılı. Native Android workflow PR #71 üzerinde de başarılı.
 - Genel Node CI ve Maintenance Analysis, aynı iki mevcut HTML testi nedeniyle başarısız: `tests/f7-3-cloud-sync-retry.test.mjs` ve `tests/user-data-payload.test.mjs`. Playwright E2E başarılı. HTML kaynak/test dosyaları bu aktarım commit'lerinde değiştirilmedi.
-- PR #71 açık ve draft; merge edilmedi. Faz 2 başlamadı.
+- PR #71 açık ve draft; merge edilmedi. Faz 1 tamamlandı. Faz 2 uygulaması Oturum 14'te tamamlandı (kabul: kullanıcı + bağımsız ikinci denetim).
 
 
 ## CI bakım notu — 2026-12-06

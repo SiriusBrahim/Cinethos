@@ -513,3 +513,49 @@ Diferansiyel: DAO tombstone filtresi, çakışma raporlaması ve legacy scoped R
 ## 18. HTML CI tarih-bağımlı test hatalarının giderilmesi — 2026-12-06
 
 Önceki §17'de izlenen iki Node.js testi, üretim kodundaki bir hata nedeniyle değil, 30 günlük tombstone saklama penceresinden daha eski sabit test tarihleri nedeniyle başarısız oluyordu. `tests/f7-3-cloud-sync-retry.test.mjs` ve `tests/user-data-payload.test.mjs` fixture tarihleri çalışma anına göre 60 saniye önce üretilecek şekilde değiştirildi. Üretim tombstone saklama davranışı değiştirilmedi. Düzeltme commitleri: `f67a448836a686323e8ef0e89ad600b48d9f41b2`, `39e06f3c6d0e38b6ca0a2393b77b259e805e024e`. GitHub Actions doğrulaması henüz bekleniyor.
+
+
+## 19. Faz 2 — kütüphane, arama ve kart etkileşimi (2026-12-06)
+
+Bu bölüm Faz 2 uygulamasının kanıtını ve kalan farkları kaydeder. Baseline'ın önceki SHA'ları ve Faz 1 kanıtı değişmedi.
+
+### 19.1 Kaynak karşılaştırması
+
+| Alan | HTML referansı | Android (Faz 2 sonrası) | Durum |
+|---|---|---|---|
+| Etkin durum önceliği | `core/item-effective-state.ts`: disliked > hidden > saved > available | `domain/library/EffectiveItemState.kt` aynı tablo | EŞİT (testli) |
+| Gizle / ilgilenmeme bağımsızlığı | `handleToggleHide` ve `handleToggleDislike` yalnız kendi listesini değiştirir | `setSpecialStatus` yalnız kendi listesini değiştirir, `null` ikisini temizler | EŞİT |
+| İzleme durumu ↔ tercihler | `setItemStatus` tercihlere dokunmaz | `setWatchStatus` tercihlere dokunmaz | EŞİT (testli) |
+| Liste sayaçları | `app/list-counts.ts` | `libraryListCounts` | EŞİT |
+| Yaklaşanlar | `resolveAirDate` (`next_air_date` dahil) | `release_date` / `first_air_date` | KISMİ — payload'da `next_air_date` yoksa eksik |
+| Arama birleştirme | `MediaGrid` + `saved-index`: tür+id, sonra id, sonra normalize başlık+tür | `SearchMerger` + `LibraryIndex`: aynı sıra | EŞİT (kütüphane kopyası uzak listede gizlenir) |
+| Arama dışlama | Gizlenen/ilgilenilmeyen yalnız keşfet/öneride dışlanır | Aynı; aramada satır durum etiketiyle görünür | EŞİT |
+| Kart verisi | tür, yıl, kişisel puan, TMDB puanı, türler, runtime, dizi ilerlemesi, uyum | tür, yıl, kişisel puan, TMDB puanı, türler, runtime, dizi ilerlemesi, uyum | EŞİT; seri/geri sayım/halka rozetleri Faz 3/4 |
+| Hızlı liste aksiyonları | kart üstünde izlenecek/izliyorum/izlendi/ilgilenmiyorum | tek hızlı aksiyon + tüm durumlar için bottom sheet | KISMİ — davranış aynı, kart üstü dört ayrı düğme yok |
+| Çoklu seçim / toplu işlem | **yok** (kaynak taraması) | eklenmedi | N/A |
+| Özel içerik | `AddCustomModal` (ekleme) | `CustomItemForm` + dialog (ekleme ve **düzenleme**), kaldırma mevcut akışta | EŞİT + düzenleme native ek |
+| Hata rollback | `commitSavedItem` yalnız başarılı normalize sonrası yazar; UI tek hattan güncellenir | `OptimisticLibraryEdits`: anında katman, hata→geri alma, anahtar başına sıra | EŞİT (native optimistic katman) |
+
+### 19.2 Doğrulanan testler
+
+| Koşum | Sonuç |
+|---|---|
+| `EffectiveItemStateTest` | 5/5 PASSED |
+| `SearchMergeTest` | 7/7 PASSED |
+| `OptimisticLibraryEditsTest` | 6/6 PASSED |
+| `CustomItemDraftTest` | 6/6 PASSED |
+| `LibraryParityUiTest` (Robolectric + Compose) | 5/5 PASSED |
+| `RealWorldScenarioTest` (Room) | 5/5 PASSED |
+| `CinethosLocalRepositoryTest` (yeni 3 dahil) | PASSED |
+| Tam Android unit paketi | **200 test / 0 failure / 0 error / 8 skipped** |
+| `connectedDebugAndroidTest` | **NOT RUN** — adb/emülatör/system image yok |
+
+8 skipped yalnız `TmdbLiveIntegrationTest`'tir (yerelde TMDB anahtarı yok; CI'da anahtar varsa çalışır).
+
+### 19.3 Kalan parity farkları ve riskler
+
+1. Kütüphanede olmayan bir içeriği gizle/ilgilenmiyorum işaretlemek Android'de bir satır oluşturur (web yalnız tercih + ayrı `cinetrack_disliked_cache` yazar). Satır izleme listelerinde görünmez; veri kaybı yoktur, depolama biçimi farklıdır.
+2. Çift yönlü tercih (aynı anahtar hem hidden hem disliked) veri katmanında korunur ve öncelik ilgilenmemedir; tek `specialStatus` alanı nedeniyle kart yalnız etkin etiketi gösterir.
+3. Kart üzerinde HTML'in dört ayrı hızlı durum düğmesi yok; aynı işlemler bottom sheet'ten yapılır.
+4. Seri rozeti, yayın geri sayımı, zevk halkası ve stale/demo etiketleri Faz 3/4 kapsamındadır.
+5. Fiziksel cihaz/emülatör görsel doğrulaması yapılmadı; Compose testleri Robolectric üzerindedir.

@@ -980,3 +980,44 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Commitler: `f67a448836a686323e8ef0e89ad600b48d9f41b2` (`tests/f7-3-cloud-sync-retry.test.mjs`), `39e06f3c6d0e38b6ca0a2393b77b259e805e024e` (`tests/user-data-payload.test.mjs`).
 - CI yeniden doğrulaması: **BEKLENİYOR**; son commit için GitHub Actions sonuçları ayrıca kontrol edilecek.
 - Bu değişiklikler yalnızca `ANDROID_NATIVE` dalındadır; `master` değiştirilmedi.
+
+
+## Oturum 14 — 2026-12-06 — Faz 2: kütüphane, arama ve kart etkileşimi
+
+**1. Oturum amacı**
+- Faz 2 kapsamını (liste durumları, arama birleştirme, kart verisi, özel içerik, gerçek senaryolar, optimistic rollback) HTML sözleşmesiyle karşılaştırıp native Compose/Room içinde tamamlamak.
+
+**2. Başlangıç ve dal durumu**
+- Beklenen ve doğrulanan `ANDROID_NATIVE` remote HEAD: `dda66e4086f9db4611fe1101eeab7a4198e5311e`.
+- Yerel çalışma kopyası `9330805…` idi; `dda66e4…` bu commit'in torunu olduğu ve yerelde tek bir ileri commit bulunmadığı için yalnızca `git merge --ff-only` ile ilerletildi. Reset/clean/rebase/stash/checkout/force-push yapılmadı.
+- `master` dalına dokunulmadı; PR #71 açık ve draft kaldı.
+
+**3. Kaynak incelemesi**
+- HTML: `src/core/item-effective-state.ts`, `saved-index.ts`, `modules/list/ListSection.tsx`, `modules/library/client-service.ts`, `operations.ts`, `hooks/useItemActions.ts`, `useLibraryController.ts`, `components/MediaCard.tsx`, `MediaGrid.tsx`, `QuickSaveModal.tsx`, `AddCustomModal.tsx`, `app/displayed-items.ts`, `list-counts.ts`.
+- Android: `ui/screens/LibraryScreen.kt`, `SearchScreen.kt`, `ui/components/LibraryActions.kt`, `Components.kt`, `ui/model/LibraryState.kt`, `MediaUi.kt`, `LibraryPayload.kt`, `ui/store/LocalStore.kt`, `ui/CinethosApp.kt`, `data/repository/CinethosLocalRepository.kt`, `TmdbCatalogRepository.kt`.
+- Yol haritasındaki `ui/components/PosterCard.kt` ve `MediaGrid.kt` dosyaları gerçek ağaçta yok; kart ve grid `ui/components/Components.kt` içinde. `ui/model/LibraryPayload.kt` ve repository adları yol haritasıyla aynı.
+
+**4. Yapılan uygulama değişiklikleri**
+- `domain/library/EffectiveItemState.kt` (yeni): tek etkin durum çözümleyicisi. Öncelik `disliked > hidden > saved > available`; `inLibrary` ayrı bayrak; gizleme ve ilgilenmeme bağımsız bayraklar; öneri/keşif dışlaması yalnız bu iki durumda.
+- `data/repository/CinethosLocalRepository.kt`: `getSpecialPreferences` eklendi; `setSpecialStatus` artık yalnızca kendi listesini değiştirir (web `handleToggleDislike` / `handleToggleHide` ile aynı). `null` iki listeyi de temizler. Önceden ilgilenmeme gizlemeyi siliyordu — bu Faz 2/A ihlaliydi.
+- `ui/model/MediaUi.kt`: kart için gerçek alanlar (`airDate`, `numberOfEpisodes`, `episodesWatched`, `seasonProgress`, `currentSeason`, `isCustom`), türetilmiş `personalRatingText`, `genreText`, `runtimeText`, `progressLabel`, `progressPercent`. Veri yoksa `null`/boş; uydurma değer yok. `LibraryFilter.UPCOMING` (yayın tarihi bugünden ileri) ve `libraryListCounts` eklendi (HTML `computeListCounts`).
+- `ui/model/SearchMerge.kt` (yeni): arama sonuçlarını yerel + uzak olarak birleştirir, kanonik `tür:kimlik` ile kütüphane kopyasını gizler, film/dizi kimliğini ayrı tutar, kendi içindeki yinelenen satırları tekilleştirir. Arama gizlenen/ilgilenilmeyen içeriği silmez (web yalnızca keşfet/öneri akışında dışlar).
+- `ui/screens/SearchScreen.kt`: birleştirme `SearchMerger`'a taşındı; hata panelindeki "tekrar dene" artık `retryToken` ile aynı sorguyu yeniden çalıştırıyor (önceden anahtarlar değişmediği için hiçbir şey olmuyordu).
+- `ui/components/Components.kt` (`PosterCard`): kişisel puan (★ n/10), ilk iki tür, yıl + runtime, dizi sezon/bölüm ilerlemesi ve yüzde çubuğu eklendi; alan yoksa hiçbir etiket çizilmez.
+- `ui/model/CustomItem.kt` (yeni): HTML `AddCustomModal` doğrulaması (başlık zorunlu/120, yıl 1888–2100, puan 0–10, poster HTTPS). `toMediaUi` kimliği (`custom-…`) üretir; düzenlemede kimlik, kişisel puan ve tercihler korunur.
+- `ui/components/CustomItemDialog.kt` (yeni): native Compose form + dialog; hata durumunda yazma yok, iptal hiçbir veri değiştirmez. `LibraryActionsSheet`'e özel içerik için "Düzenle" eklendi; `LibraryScreen` başlığına "＋ Özel içerik" girişi kondu.
+- `ui/model/LibraryPayload.kt`: özel içerikte `custom: true` ve `poster_url`; `season_progress` yalnızca dolu ise yazılır (mevcut yedek biçimi değişmez).
+- `ui/state/OptimisticLibraryEdits.kt` (yeni): iyimser katman. Eylem anında UI'da görünür; yazma başarısız olursa katman kalkar (geri alma). Anahtar başına `Mutex` ile yazmalar sıralanır; token karşılaştırması eski bir isteğin yeni durumu ezmesini engeller. `CinethosApp` durum/tercih/kaldırma/özel içerik akışlarını bu katmandan geçirir; iki adımlı gizleme yazımı ikinci adımda hata alırsa oluşturduğu satırı geri alır.
+
+**5. HTML'de bulunmayan özellik**
+- Çoklu seçim / toplu işlem HTML kaynaklarında **yok**: `selectedKeys`, `selectionMode`, `bulk`, `selectedItems` için `src/` taraması yalnızca ilgisiz eşleşmeler (toplum/toplu silme metni) verdi; `MediaGrid`/`MediaCard`/`ListSection` seçim durumu taşımıyor. Bu nedenle Android'e yeni bir çoklu seçim akışı **eklenmedi** (uydurma özellik olurdu).
+
+**6. Testler**
+- Yeni: `EffectiveItemStateTest` 5, `SearchMergeTest` 7, `OptimisticLibraryEditsTest` 6, `CustomItemDraftTest` 6, `LibraryParityUiTest` 5 (Robolectric + Compose), `RealWorldScenarioTest` 5, `CinethosLocalRepositoryTest` +3.
+- Tam Android paketi: **200 test / 0 failure / 0 error / 8 skipped** (`TmdbLiveIntegrationTest` yalnız anahtar yokken atlanır).
+- Cihaz/emülatör: **NOT RUN** — ortamda `adb`, emülatör ve system image yok; Compose doğrulaması Robolectric düzeyindedir.
+
+**7. Bilinçli açık farklar**
+- Web, kütüphanede olmayan bir içeriği "ilgilenmiyorum" işaretlediğinde yalnızca `preferences.disliked` ve ayrı `cinetrack_disliked_cache` yazar. Android tercihi gösterebilmek için satırı korur; bu satır izleme listelerinde görünmez, yalnızca "İlgilenmiyorum" listesinde çıkar. Veri kaybı yok, ancak depolama biçimi farklıdır.
+- `UPCOMING` listesi Android'de `release_date` / `first_air_date` üzerinden hesaplanır; web `resolveAirDate` bazı dizilerde `next_air_date` kullanır. Bu alan Android payload'ında yoksa liste eksik kalabilir; uydurma tarih üretilmedi.
+- Kartta HTML'in seri rozeti, yayın geri sayımı, zevk halkası ve stale/demo kaynak etiketi yok; bunlar Faz 3/4 kapsamındadır.
