@@ -94,7 +94,7 @@ fun DiscoverScreen(
     libraryIndex: LibraryIndex = LibraryIndex.EMPTY,
     onActions: (MediaUi) -> Unit = {}
 ) {
-    var mediaType by remember { mutableStateOf<CatalogMediaType?>(null) }
+    var mediaType by remember { mutableStateOf<CatalogMediaType?>(CatalogMediaType.MOVIE) }
     var filters by remember(mediaType) { mutableStateOf(filtersFor(mediaType)) }
     var selectedFilterId by remember { mutableStateOf(FOR_YOU) }
     var state by remember { mutableStateOf<CatalogLoadState>(CatalogLoadState.Idle) }

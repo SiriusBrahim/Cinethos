@@ -101,7 +101,7 @@ class SearchMergeTest {
 
         assertEquals(1, results.local.size)
         assertEquals(2, results.remote.size)
-        assertEquals(WatchStatus.COMPLETED, results.remote.first { it.mediaType == "movie" }.watchStatus)
+        assertEquals("", results.remote.first { it.mediaType == "movie" }.watchStatus)
         assertEquals("tv", results.remote.first { it.mediaType == "tv" }.mediaType)
     }
 

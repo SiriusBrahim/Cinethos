@@ -113,8 +113,9 @@ class RealWorldScenarioTest {
         )
 
         assertEquals(1, results.local.size)
-        assertTrue("Aynı yapım uzak sonuçta ikinci kez görünmemeli", results.remote.isEmpty())
+        assertEquals("TMDB kaynağı ayrı bölümde kalmalı", 1, results.remote.size)
         assertEquals(WatchStatus.COMPLETED, results.local.single().effectiveStatus)
+        assertEquals(WatchStatus.COMPLETED, results.remote.single().effectiveStatus)
     }
 
     @Test
