@@ -514,14 +514,14 @@ fun MediaPosterGrid(
     loadingMore: Boolean = false
 ) {
     val gridState = rememberLazyGridState()
-    val latestOnEndReached by rememberUpdatedState(onEndReached)
+    val latestOnEndReached = rememberUpdatedState(onEndReached)
     LaunchedEffect(gridState, items.size, loadingMore) {
         androidx.compose.runtime.snapshotFlow {
             val layout = gridState.layoutInfo
             val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: -1
             layout.totalItemsCount > 0 && lastVisible >= layout.totalItemsCount - 5
         }.distinctUntilChanged().collect { nearEnd ->
-            if (nearEnd && !loadingMore) latestOnEndReached?.invoke()
+            if (nearEnd && !loadingMore) latestOnEndReached.value?.invoke()
         }
     }
     LazyVerticalGrid(

@@ -461,8 +461,8 @@ private fun ForYouContent(
                         )
                     }
                     TextButton(
-                        onClick = if (state.exhausted) onReset else onRefresh,
-                        enabled = !loadingMore,
+                        onClick = onRefresh,
+                        enabled = !loadingMore && !state.exhausted,
                         modifier = Modifier.testTag("for_you_refresh")
                     ) {
                         Icon(
@@ -471,7 +471,7 @@ private fun ForYouContent(
                             modifier = Modifier.height(18.dp)
                         )
                         Spacer(Modifier.padding(horizontal = 3.dp))
-                        Text(if (state.exhausted) "Başa dön" else "Yenile")
+                        Text(if (state.exhausted) "Öneriler tükendi" else "Yenile")
                     }
                 }
                 MediaPosterGrid(
