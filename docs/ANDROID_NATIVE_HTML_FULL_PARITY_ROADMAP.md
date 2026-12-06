@@ -1622,3 +1622,12 @@ Her ekran için 390×844 HTML referans görüntüsü ve aynı boyut sınıfında
 - Commit c087ff5 ile Android Compose radius ölçeği HTML tokens.css değerleriyle 4/6/10/14/20 dp olarak hizalandı; spacing ölçeğine 40 ve 56 dp adımları eklendi. Renk paleti zaten HTML'in antrasit/altın/turkuaz değerleriyle eşleşiyordu.
 - Tipografi hâlâ tam eşleşmiyor: HTML Google Fonts üzerinden Playfair Display / Plus Jakarta Sans / JetBrains Mono kullanıyor; Android'de şimdilik sistem Serif/SansSerif/Monospace aileleri var. Fontların lisanslı statik/variable dosyalarını Android'e paketlemek sonraki token işi.
 - Push build run 47644744789 ve PR run 47644749242 bu commit için devam ediyor; token değişikliğinin CI doğrulaması henüz tamamlanmadı.
+
+
+### Durum modeli düzeltmesi — özel tercihler izleme durumundan bağımsız
+- Önceki denetim notundaki "normal izleme durumu seçilince hidden/disliked temizlenir" kuralı geri alındı. Bu kural HTML veri modeline ve kullanıcının gerçek beklentisine uymuyordu.
+- Doğru davranış: watchStatus (İzleyeceğim/İzliyorum/İzledim) ve special preferences (Gizle/İlgilenmiyorum) bağımsızdır. Aynı içerik örneğin hem İzledim hem İlgilenmiyorum listesinde bulunabilir.
+- MediaUi.filterLibrary normal izleme listelerinde watchStatus alanına bakar; özel listeler specialStatus alanına bakar. İki filtre birbirini dışlamaz.
+- setWatchStatus yalnız izleme durumunu günceller; hidden/disliked tercihlerini değiştirmez. Profil Flow reaktivitesi korunur.
+- Regresyon testleri: aynı içeriğin normal ve özel listelerde birlikte görünmesi; izleme durumu değiştiğinde özel tercihlerin korunması; P-003 HTML parity fixture.
+- Düzeltme commit'i 3a88513; Android CI doğrulaması bekleniyor.

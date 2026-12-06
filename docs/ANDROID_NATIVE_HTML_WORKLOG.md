@@ -1083,3 +1083,10 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Commit c087ff5db41ae10a5eb1521046598c21cdd30756 ile Compose radius değerleri HTML tokenlarıyla 4/6/10/14/20 dp olarak eşitlendi; spacing ölçeğine 40 ve 56 dp eklendi.
 - Android renk paleti HTML ile zaten aynıydı. Tipografi font dosyaları henüz Android'e eklenmedi; Playfair Display / Plus Jakarta Sans / JetBrains Mono eşleştirmesi açık.
 - Push Android run 47644744789 ve PR Android run 47644749242 doğrulama bekliyor.
+
+
+### Oturum 16 — özel durum semantiği son düzeltmesi
+- İlk yorumda normal liste seçiminin hidden/disliked tercihlerini temizlemesi önerilmişti. HTML kaynak modeli ve kullanıcının "izledim + ilgilenmiyorum" ayrımını koruma beklentisiyle bunun yanlış olduğu doğrulandı; davranış geri alındı.
+- Nihai uygulama: setWatchStatus yalnız watchStatus alanını günceller. MediaUi.filterLibrary normal izleme listelerini watchStatus ile, Gizlenen/İlgilenmiyorum listelerini specialStatus ile filtreler. Aynı içerik iki liste grubunda da görünebilir.
+- Testler: watch status değişirken iki özel tercihin korunması; aynı kaydın İzledim+İlgilenmiyorum ve İzleyeceğim+Gizlenen listelerinde eşzamanlı görünmesi; P-003 parity testi tekrar durum değiştirme adımını kapsar.
+- Commit 3a885135e7d36a4d454a7502d7e952caf40847ad; CI sonucu bekleniyor. Önceki 3012bc0 APK'sı bu son semantik düzeltmeyi içermediğinden yeni test için kullanılmamalı.

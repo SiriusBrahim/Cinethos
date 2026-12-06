@@ -604,3 +604,11 @@ Faz 2 BEKLİYOR. Kod commit'lerinin CI sonuçları ve fiziksel cihaz regresyonu 
 - Commit c087ff5: Compose Shapes artık HTML radius ölçeği 4/6/10/14/20 dp ile hizalı; Space ölçeğine 40 ve 56 dp eklendi.
 - Renk paleti HTML ile zaten aynı temel hex değerlerini kullanıyor. Tipografi henüz birebir değil; HTML Google Fonts, Android sistem font aileleri kullanıyor. Font asset'leri paketlenmeden tipografi paritesi kabul edilmeyecek.
 - c087ff5 push Android run 47644744789 ve PR Android run 47644749242 devam ediyor; sonuç bekleniyor.
+
+
+### 21.3. Özel tercih / izleme durumu semantiği düzeltmesi
+- Önceki 21. bölümde kaydedilen "normal listeye geçerken özel tercihi temizleme" davranışı geri alındı; bu davranış HTML ile ve kullanıcı beklentisiyle uyumlu değildi.
+- Nihai model: watchStatus ve specialStatus bağımsız. Aynı kayıt hem İzledim hem İlgilenmiyorum (veya İzleyeceğim + Gizlenen) listelerinde görünebilir. Normal izleme durumu değiştirilirken özel tercih korunur.
+- MediaUi.filterLibrary normal liste filtrelerinde watchStatus, Gizlenen/İlgilenmiyorum filtrelerinde specialStatus kullanır. Her iki liste eşzamanlı üyeliği destekler.
+- CinethosLocalRepositoryTest, LibraryStateTest ve ParityP003Test bu kurala göre güncellendi.
+- Commit 3a885135e7d36a4d454a7502d7e952caf40847ad için CI bekleniyor.
