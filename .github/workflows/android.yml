@@ -115,7 +115,28 @@ jobs:
 
       - name: Run Room, backup and resilience tests with Robolectric
         working-directory: android
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
+        run: |
+          # Robolectric downloads Android framework artifacts on first use.
+          # Retry only when that external Maven fetch fails; assertion failures
+          # are not retried or hidden.
+          for attempt in 1 2 3; do
+            echo "Robolectric test attempt $attempt/3"
+            if ./gradlew :app:testDebugUnitTest --no-daemon --console=plain; then
+              exit 0
+            fi
+            if grep -R -q "MavenArtifactFetcher" app/build/test-results/testDebugUnitTest 2>/dev/null; then
+              if [ "$attempt" -lt 3 ]; then
+                echo "::warning::Robolectric framework artifact download failed; retrying after a short delay."
+                sleep 15
+              else
+                echo "::error::Robolectric framework artifact download failed after 3 attempts."
+                exit 1
+              fi
+            else
+              echo "::error::Android unit tests failed for a reason other than a Robolectric artifact fetch."
+              exit 1
+            fi
+          done
 
       - name: Live TMDB integration test
         working-directory: android
