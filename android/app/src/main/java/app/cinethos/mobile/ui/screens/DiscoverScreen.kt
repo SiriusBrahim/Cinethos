@@ -55,15 +55,18 @@ import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.withLibraryState
 import app.cinethos.mobile.ui.theme.Space
 
-private fun filtersFor(type: CatalogMediaType): List<CatalogFilter> = if (type == CatalogMediaType.MOVIE) {
-    listOf(
+private fun filtersFor(type: CatalogMediaType?): List<CatalogFilter> = when (type) {
+    null -> listOf(
+        CatalogFilter("popular", "Popüler"),
+        CatalogFilter("top_rated", "En yüksek puan")
+    )
+    CatalogMediaType.MOVIE -> listOf(
         CatalogFilter("popular", "Popüler"),
         CatalogFilter("top_rated", "En yüksek puan"),
         CatalogFilter("now_playing", "Vizyonda"),
         CatalogFilter("upcoming", "Yakında")
     )
-} else {
-    listOf(
+    CatalogMediaType.TV -> listOf(
         CatalogFilter("popular", "Popüler"),
         CatalogFilter("top_rated", "En yüksek puan"),
         CatalogFilter("airing_today", "Bugün yayında"),
@@ -91,7 +94,7 @@ fun DiscoverScreen(
     libraryIndex: LibraryIndex = LibraryIndex.EMPTY,
     onActions: (MediaUi) -> Unit = {}
 ) {
-    var mediaType by remember { mutableStateOf(CatalogMediaType.MOVIE) }
+    var mediaType by remember { mutableStateOf<CatalogMediaType?>(null) }
     var filters by remember(mediaType) { mutableStateOf(filtersFor(mediaType)) }
     var selectedFilterId by remember { mutableStateOf(FOR_YOU) }
     var state by remember { mutableStateOf<CatalogLoadState>(CatalogLoadState.Idle) }
@@ -120,7 +123,11 @@ fun DiscoverScreen(
         }
         val filter = filters.firstOrNull { it.id == selectedFilterId } ?: filters.first()
         state = CatalogLoadState.Loading
-        state = catalog.discover(mediaType, filter)
+        state = if (mediaType == null) {
+            catalog.discoverAll(filter)
+        } else {
+            catalog.discover(mediaType, filter)
+        }
     }
 
     LaunchedEffect(profileId, mediaType, forYouToken, catalog) {
@@ -185,11 +192,18 @@ fun DiscoverScreen(
             )
             Spacer(Modifier.height(Space.lg))
             Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                FilterPill(
+                    label = "Tümü",
+                    selected = mediaType == null,
+                    onClick = { mediaType = null },
+                    modifier = Modifier.testTag("discover_type_all")
+                )
                 CatalogMediaType.entries.forEach { type ->
                     FilterPill(
                         label = type.label,
                         selected = mediaType == type,
-                        onClick = { mediaType = type }
+                        onClick = { mediaType = type },
+                        modifier = Modifier.testTag("discover_type_${type.value}")
                     )
                 }
             }
@@ -341,7 +355,7 @@ fun DiscoverScreen(
 @Composable
 private fun ForYouContent(
     state: RecommendationLoadState,
-    mediaType: CatalogMediaType,
+    mediaType: CatalogMediaType?,
     libraryIndex: LibraryIndex,
     onOpenItem: (MediaUi) -> Unit,
     onActions: (MediaUi) -> Unit,
@@ -423,7 +437,7 @@ private fun ForYouContent(
 
         is RecommendationLoadState.Content -> {
             val items = state.items
-                .filter { mediaType.value == it.media.mediaType }
+                .filter { mediaType == null || mediaType.value == it.media.mediaType }
                 .map { it.copy(media = it.media.withLibraryState(libraryIndex)) }
             Column(Modifier.fillMaxSize()) {
                 Row(
@@ -434,7 +448,7 @@ private fun ForYouContent(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "${items.size} öneri · ${mediaType.label}",
+                            "${items.size} öneri · ${mediaType?.label ?: "Film + Dizi"}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -89,6 +89,11 @@ sealed interface RecommendationLoadState {
 interface CatalogGateway {
     val isConfigured: Boolean
     suspend fun discover(type: CatalogMediaType, filter: CatalogFilter): CatalogLoadState
+
+    /** Combined movie + TV catalogue for the explicit "Tümü" filter. */
+    suspend fun discoverAll(filter: CatalogFilter): CatalogLoadState =
+        discover(CatalogMediaType.MOVIE, filter)
+
     suspend fun search(query: String, type: CatalogMediaType?): SearchLoadState
 
     /**

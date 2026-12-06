@@ -45,6 +45,37 @@ class TmdbCatalogGateway(
         }
     }
 
+    override suspend fun discoverAll(filter: CatalogFilter): CatalogLoadState {
+        if (!repository.isConfigured) return CatalogLoadState.NotConfigured()
+        if (filter.id == "popular") {
+            return when (val result = repository.trending()) {
+                is CatalogResult.Failure -> stateFor(result)
+                is CatalogResult.Success -> pageState(result.data, result.fromCache)
+            }
+        }
+
+        val movieResult = repository.discover(
+            CatalogMediaType.MOVIE.value,
+            sortBy = sortFor(CatalogMediaType.MOVIE, filter)
+        )
+        val tvResult = repository.discover(
+            CatalogMediaType.TV.value,
+            sortBy = sortFor(CatalogMediaType.TV, filter)
+        )
+        val moviePage = (movieResult as? CatalogResult.Success)?.data
+        val tvPage = (tvResult as? CatalogResult.Success)?.data
+        if (moviePage == null && tvPage == null) {
+            return stateFor(movieResult as CatalogResult.Failure)
+        }
+        val combined = (moviePage?.items.orEmpty() + tvPage?.items.orEmpty())
+            .distinctBy { "${it.mediaType}:${it.id}" }
+            .map { it.toMediaUi() }
+        if (combined.isEmpty()) return CatalogLoadState.Empty()
+        val hasMore = (moviePage?.let { it.page < it.totalPages } == true) ||
+            (tvPage?.let { it.page < it.totalPages } == true)
+        return CatalogLoadState.Content(items = combined, page = 1, hasMore = hasMore)
+    }
+
     override suspend fun search(query: String, type: CatalogMediaType?): SearchLoadState {
         if (!repository.isConfigured) return SearchLoadState.NotConfigured
         if (query.isBlank()) return SearchLoadState.Idle
