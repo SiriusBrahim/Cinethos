@@ -49,16 +49,26 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # Optional stable test signing key. Configure the four CINETHOS_DEBUG_*
+      # Optional stable test signing key. Configure all four CINETHOS_DEBUG_*
       # repository secrets once; without them the runner's ephemeral debug key is used.
       - name: Prepare persistent test signing key
-        if: ${{ secrets.CINETHOS_DEBUG_KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_BASE64: ${{ secrets.CINETHOS_DEBUG_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.CINETHOS_DEBUG_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.CINETHOS_DEBUG_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.CINETHOS_DEBUG_KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/cinethos-test.jks"
-          chmod 600 "$RUNNER_TEMP/cinethos-test.jks"
-          echo "CINETHOS_DEBUG_KEYSTORE_FILE=$RUNNER_TEMP/cinethos-test.jks" >> "$GITHUB_ENV"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            test -n "$STORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" || {
+              echo "::error::All four CINETHOS_DEBUG_* secrets must be configured together."
+              exit 1
+            }
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/cinethos-test.jks"
+            chmod 600 "$RUNNER_TEMP/cinethos-test.jks"
+            echo "CINETHOS_DEBUG_KEYSTORE_FILE=$RUNNER_TEMP/cinethos-test.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Persistent test signing is not configured; this APK will use an ephemeral debug key and cannot reliably update a previous CI install."
+          fi
 
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v4
