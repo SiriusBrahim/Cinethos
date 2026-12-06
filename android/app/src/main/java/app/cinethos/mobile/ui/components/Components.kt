@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -511,13 +512,14 @@ fun MediaPosterGrid(
     matchScores: Map<String, Int> = emptyMap(),
     reasons: Map<String, String> = emptyMap(),
     onEndReached: (() -> Unit)? = null,
-    loadingMore: Boolean = false
+    loadingMore: Boolean = false,
+    gridState: LazyGridState? = null
 ) {
-    val gridState = rememberLazyGridState()
+    val resolvedGridState = gridState ?: rememberLazyGridState()
     val latestOnEndReached = rememberUpdatedState(onEndReached)
-    LaunchedEffect(gridState, items.size, loadingMore) {
+    LaunchedEffect(resolvedGridState, items.size, loadingMore) {
         androidx.compose.runtime.snapshotFlow {
-            val layout = gridState.layoutInfo
+            val layout = resolvedGridState.layoutInfo
             val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: -1
             layout.totalItemsCount > 0 && lastVisible >= layout.totalItemsCount - 5
         }.distinctUntilChanged().collect { nearEnd ->
@@ -525,7 +527,7 @@ fun MediaPosterGrid(
         }
     }
     LazyVerticalGrid(
-        state = gridState,
+        state = resolvedGridState,
         columns = GridCells.Adaptive(minSize = 132.dp),
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
