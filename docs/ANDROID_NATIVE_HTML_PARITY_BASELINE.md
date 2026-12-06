@@ -620,3 +620,10 @@ Faz 2 BEKLİYOR. Kod commit'lerinin CI sonuçları ve fiziksel cihaz regresyonu 
 - A monotonic workflow-run-based versionCode is configured.
 - Persistent test signing is supported but depends on four repository Actions secrets. Until the user configures them, the workflow uses an ephemeral debug signing key and update-over-install cannot be guaranteed. See docs/ANDROID_TEST_APK_SIGNING.md.
 - Current validation: push run 47649774305 and PR run 47649779257 are in progress. The prior run 47645302260 had successful APK assembly/upload but 1 outdated test assertion failure among 205 tests (8 skipped). No new CI pass or physical-device result is asserted.
+
+
+### CI follow-up — Robolectric external artifact fetch
+- Push run 47649774305 successfully assembled the APK and passed Room schema and APK identity/TMDB configuration checks. The test suite then reported 205 tests, 4 failures, 8 skipped. All four failures were in LocalRecommendationUseCaseTest and failed in Robolectric MavenArtifactFetcher with HttpURLConnection IOException; the earlier MediaUiTest assertion no longer failed.
+- The run log confirms all four CINETHOS_DEBUG_* signing secrets were empty. This build therefore used the ephemeral debug key; it is not safe to assume it can update an installed test build.
+- Workflow commit efb22e8 adds up to three retries only when the Robolectric test report contains MavenArtifactFetcher. Assertion/test failures are not retried or suppressed.
+- New push run 47650205434 and PR run 47650209444 are pending/in progress. No successful test result is claimed yet.
