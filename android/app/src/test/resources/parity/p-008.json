@@ -1,0 +1,447 @@
+{
+  "fixtureId": "P-008",
+  "title": "JSON yedek v1–v4: parse, normalizasyon ve sürüm hataları",
+  "htmlRef": "051a746068169f27ffad69e705b6c6e2ab81c59e",
+  "generatedBy": "scripts/generate-parity-fixtures.ts",
+  "sourceFiles": [
+    "src/core/media/backup-parse.ts",
+    "src/core/media/document-normalize.ts",
+    "src/core/media/document-types.ts"
+  ],
+  "sourceFunctions": [
+    "parseBackupText",
+    "normalizeSavedItem",
+    "normalizeProfile"
+  ],
+  "notes": "v1 (düz liste), v2 (tercihli), v3 (profiles), v4 (profiles + schemaVersion) ayrıştırılır; gelecek/metin sürüm ve profilsiz v4 reddedilir.",
+  "input": {
+    "payloads": {
+      "v1": {
+        "version": 1,
+        "items": [
+          {
+            "id": 27205,
+            "media_type": "movie",
+            "title": "Fixture Inception",
+            "status": "completed",
+            "personal_rating": 9,
+            "ratedAt": "2026-01-01T10:00:00.000Z",
+            "completedAt": "2026-01-01T10:00:00.000Z",
+            "addedAt": "2026-01-01T10:00:00.000Z",
+            "updatedAt": "2026-01-01T10:00:00.000Z"
+          },
+          {
+            "id": 1396,
+            "media_type": "tv",
+            "title": "Fixture Breaking Bad",
+            "status": "watching",
+            "addedAt": "2026-01-01T10:00:00.000Z",
+            "updatedAt": "2026-02-01T10:00:00.000Z"
+          }
+        ],
+        "profileId": "PROFILE-DEFAULT",
+        "profileName": "Profilim"
+      },
+      "v2": {
+        "version": 2,
+        "items": [
+          {
+            "id": 27205,
+            "media_type": "movie",
+            "title": "Fixture Inception",
+            "status": "completed",
+            "personal_rating": 9,
+            "ratedAt": "2026-01-01T10:00:00.000Z",
+            "completedAt": "2026-01-01T10:00:00.000Z",
+            "addedAt": "2026-01-01T10:00:00.000Z",
+            "updatedAt": "2026-01-01T10:00:00.000Z"
+          },
+          {
+            "id": 1396,
+            "media_type": "tv",
+            "title": "Fixture Breaking Bad",
+            "status": "watching",
+            "addedAt": "2026-01-01T10:00:00.000Z",
+            "updatedAt": "2026-02-01T10:00:00.000Z"
+          }
+        ],
+        "profileId": "profile-a",
+        "profileName": "Fixture A",
+        "preferences": {
+          "disliked": [
+            "tv:1399"
+          ],
+          "hidden": [
+            "movie:680"
+          ],
+          "providers": [
+            8
+          ],
+          "mood": "merak"
+        },
+        "favoriteActors": [
+          {
+            "id": 6193,
+            "name": "Fixture Actor One"
+          }
+        ]
+      },
+      "v3": {
+        "version": 3,
+        "activeProfileId": "profile-b",
+        "profiles": [
+          {
+            "id": "profile-a",
+            "name": "Fixture A",
+            "createdAt": "2026-01-01T10:00:00.000Z",
+            "preferences": {
+              "disliked": [
+                "tv:1399"
+              ],
+              "hidden": [
+                "movie:680"
+              ],
+              "providers": [
+                8
+              ],
+              "mood": "merak",
+              "reminders": false,
+              "notified": []
+            },
+            "items": [
+              {
+                "id": 27205,
+                "media_type": "movie",
+                "title": "Fixture Inception",
+                "status": "completed",
+                "personal_rating": 9,
+                "ratedAt": "2026-01-01T10:00:00.000Z",
+                "completedAt": "2026-01-01T10:00:00.000Z",
+                "addedAt": "2026-01-01T10:00:00.000Z",
+                "updatedAt": "2026-01-01T10:00:00.000Z"
+              },
+              {
+                "id": 1396,
+                "media_type": "tv",
+                "title": "Fixture Breaking Bad",
+                "status": "watching",
+                "addedAt": "2026-01-01T10:00:00.000Z",
+                "updatedAt": "2026-02-01T10:00:00.000Z"
+              }
+            ],
+            "favoriteActors": [
+              {
+                "id": 6193,
+                "name": "Fixture Actor One"
+              }
+            ],
+            "deleted_keys": {
+              "movie:603": "2026-11-20T10:00:00.000Z"
+            }
+          },
+          {
+            "id": "profile-b",
+            "name": "Fixture B",
+            "createdAt": "2026-02-01T10:00:00.000Z",
+            "preferences": {
+              "disliked": [],
+              "hidden": [],
+              "providers": [],
+              "mood": "",
+              "reminders": false,
+              "notified": []
+            },
+            "items": [
+              {
+                "id": 550,
+                "media_type": "movie",
+                "title": "Fixture Fight Club",
+                "status": "watchlist",
+                "addedAt": "2026-02-01T10:00:00.000Z",
+                "updatedAt": "2026-02-01T10:00:00.000Z"
+              }
+            ]
+          }
+        ]
+      },
+      "v4": {
+        "version": 4,
+        "schemaVersion": 4,
+        "activeProfileId": "profile-a",
+        "profiles": [
+          {
+            "id": "profile-a",
+            "name": "Fixture A",
+            "createdAt": "2026-01-01T10:00:00.000Z",
+            "preferences": {
+              "disliked": [
+                "tv:1399"
+              ],
+              "hidden": [
+                "movie:680"
+              ],
+              "providers": [
+                8
+              ],
+              "mood": "merak",
+              "reminders": false,
+              "notified": []
+            },
+            "items": [
+              {
+                "id": 27205,
+                "media_type": "movie",
+                "title": "Fixture Inception",
+                "status": "completed",
+                "personal_rating": 9,
+                "ratedAt": "2026-01-01T10:00:00.000Z",
+                "completedAt": "2026-01-01T10:00:00.000Z",
+                "addedAt": "2026-01-01T10:00:00.000Z",
+                "updatedAt": "2026-01-01T10:00:00.000Z"
+              },
+              {
+                "id": 1396,
+                "media_type": "tv",
+                "title": "Fixture Breaking Bad",
+                "status": "watching",
+                "addedAt": "2026-01-01T10:00:00.000Z",
+                "updatedAt": "2026-02-01T10:00:00.000Z"
+              }
+            ],
+            "favoriteActors": [
+              {
+                "id": 6193,
+                "name": "Fixture Actor One"
+              }
+            ],
+            "deleted_keys": {
+              "movie:603": "2026-11-20T10:00:00.000Z"
+            }
+          },
+          {
+            "id": "profile-b",
+            "name": "Fixture B",
+            "createdAt": "2026-02-01T10:00:00.000Z",
+            "preferences": {
+              "disliked": [],
+              "hidden": [],
+              "providers": [],
+              "mood": "",
+              "reminders": false,
+              "notified": []
+            },
+            "items": [
+              {
+                "id": 550,
+                "media_type": "movie",
+                "title": "Fixture Fight Club",
+                "status": "watchlist",
+                "addedAt": "2026-02-01T10:00:00.000Z",
+                "updatedAt": "2026-02-01T10:00:00.000Z"
+              }
+            ]
+          }
+        ],
+        "revision": 12
+      }
+    },
+    "errorPayloads": [
+      {
+        "name": "future-version-v5",
+        "text": "{\"version\":5,\"items\":[{\"id\":27205,\"media_type\":\"movie\",\"title\":\"Fixture Inception\",\"status\":\"completed\",\"personal_rating\":9,\"ratedAt\":\"2026-01-01T10:00:00.000Z\",\"completedAt\":\"2026-01-01T10:00:00.000Z\",\"addedAt\":\"2026-01-01T10:00:00.000Z\",\"updatedAt\":\"2026-01-01T10:00:00.000Z\"},{\"id\":1396,\"media_type\":\"tv\",\"title\":\"Fixture Breaking Bad\",\"status\":\"watching\",\"addedAt\":\"2026-01-01T10:00:00.000Z\",\"updatedAt\":\"2026-02-01T10:00:00.000Z\"}]}"
+      },
+      {
+        "name": "string-version",
+        "text": "{\"version\":\"4\",\"items\":[{\"id\":27205,\"media_type\":\"movie\",\"title\":\"Fixture Inception\",\"status\":\"completed\",\"personal_rating\":9,\"ratedAt\":\"2026-01-01T10:00:00.000Z\",\"completedAt\":\"2026-01-01T10:00:00.000Z\",\"addedAt\":\"2026-01-01T10:00:00.000Z\",\"updatedAt\":\"2026-01-01T10:00:00.000Z\"},{\"id\":1396,\"media_type\":\"tv\",\"title\":\"Fixture Breaking Bad\",\"status\":\"watching\",\"addedAt\":\"2026-01-01T10:00:00.000Z\",\"updatedAt\":\"2026-02-01T10:00:00.000Z\"}]}"
+      },
+      {
+        "name": "v4-without-profiles",
+        "text": "{\"version\":4,\"items\":[{\"id\":27205,\"media_type\":\"movie\",\"title\":\"Fixture Inception\",\"status\":\"completed\",\"personal_rating\":9,\"ratedAt\":\"2026-01-01T10:00:00.000Z\",\"completedAt\":\"2026-01-01T10:00:00.000Z\",\"addedAt\":\"2026-01-01T10:00:00.000Z\",\"updatedAt\":\"2026-01-01T10:00:00.000Z\"},{\"id\":1396,\"media_type\":\"tv\",\"title\":\"Fixture Breaking Bad\",\"status\":\"watching\",\"addedAt\":\"2026-01-01T10:00:00.000Z\",\"updatedAt\":\"2026-02-01T10:00:00.000Z\"}]}"
+      },
+      {
+        "name": "broken-json",
+        "text": "{ \"version\": 4, "
+      },
+      {
+        "name": "invalid-item-type",
+        "text": "{\"version\":1,\"items\":[{\"id\":1,\"media_type\":\"music\",\"title\":\"X\"}]}"
+      }
+    ]
+  },
+  "expected": {
+    "v1": {
+      "version": 1,
+      "schemaVersion": 1,
+      "containsFullDocument": false,
+      "activeProfileId": "PROFILE-DEFAULT",
+      "profileName": "Profilim",
+      "revision": null,
+      "profiles": [
+        {
+          "id": "PROFILE-DEFAULT",
+          "itemKeys": [
+            "movie:27205",
+            "tv:1396"
+          ],
+          "hidden": [],
+          "disliked": [],
+          "favoriteActors": [],
+          "deletedKeys": {}
+        }
+      ],
+      "activeItems": [
+        "movie:27205",
+        "tv:1396"
+      ],
+      "deletedKeys": {}
+    },
+    "v2": {
+      "version": 2,
+      "schemaVersion": 2,
+      "containsFullDocument": false,
+      "activeProfileId": "PROFILE-A",
+      "profileName": "Fixture A",
+      "revision": null,
+      "profiles": [
+        {
+          "id": "PROFILE-A",
+          "itemKeys": [
+            "movie:27205",
+            "tv:1396"
+          ],
+          "hidden": [
+            "movie:680"
+          ],
+          "disliked": [
+            "tv:1399"
+          ],
+          "favoriteActors": [
+            6193
+          ],
+          "deletedKeys": {}
+        }
+      ],
+      "activeItems": [
+        "movie:27205",
+        "tv:1396"
+      ],
+      "deletedKeys": {}
+    },
+    "v3": {
+      "version": 3,
+      "schemaVersion": 3,
+      "containsFullDocument": true,
+      "activeProfileId": "PROFILE-B",
+      "profileName": "Fixture B",
+      "revision": null,
+      "profiles": [
+        {
+          "id": "PROFILE-A",
+          "itemKeys": [
+            "movie:27205",
+            "tv:1396"
+          ],
+          "hidden": [
+            "movie:680"
+          ],
+          "disliked": [
+            "tv:1399"
+          ],
+          "favoriteActors": [
+            6193
+          ],
+          "deletedKeys": {
+            "movie:603": "2026-11-20T10:00:00.000Z"
+          }
+        },
+        {
+          "id": "PROFILE-B",
+          "itemKeys": [
+            "movie:550"
+          ],
+          "hidden": [],
+          "disliked": [],
+          "favoriteActors": [],
+          "deletedKeys": {}
+        }
+      ],
+      "activeItems": [
+        "movie:550"
+      ],
+      "deletedKeys": {}
+    },
+    "v4": {
+      "version": 4,
+      "schemaVersion": 4,
+      "containsFullDocument": true,
+      "activeProfileId": "PROFILE-A",
+      "profileName": "Fixture A",
+      "revision": 12,
+      "profiles": [
+        {
+          "id": "PROFILE-A",
+          "itemKeys": [
+            "movie:27205",
+            "tv:1396"
+          ],
+          "hidden": [
+            "movie:680"
+          ],
+          "disliked": [
+            "tv:1399"
+          ],
+          "favoriteActors": [
+            6193
+          ],
+          "deletedKeys": {
+            "movie:603": "2026-11-20T10:00:00.000Z"
+          }
+        },
+        {
+          "id": "PROFILE-B",
+          "itemKeys": [
+            "movie:550"
+          ],
+          "hidden": [],
+          "disliked": [],
+          "favoriteActors": [],
+          "deletedKeys": {}
+        }
+      ],
+      "activeItems": [
+        "movie:27205",
+        "tv:1396"
+      ],
+      "deletedKeys": {
+        "movie:603": "2026-11-20T10:00:00.000Z"
+      }
+    },
+    "errorCases": [
+      {
+        "name": "future-version-v5",
+        "text": "{\"version\":5,\"items\":[{\"id\":27205,\"media_type\":\"movie\",\"title\":\"Fixture Inception\",\"status\":\"completed\",\"personal_rating\":9,\"ratedAt\":\"2026-01-01T10:00:00.000Z\",\"completedAt\":\"2026-01-01T10:00:00.000Z\",\"addedAt\":\"2026-01-01T10:00:00.000Z\",\"updatedAt\":\"2026-01-01T10:00:00.000Z\"},{\"id\":1396,\"media_type\":\"tv\",\"title\":\"Fixture Breaking Bad\",\"status\":\"watching\",\"addedAt\":\"2026-01-01T10:00:00.000Z\",\"updatedAt\":\"2026-02-01T10:00:00.000Z\"}]}",
+        "error": "Error: Bu yedek daha yeni bir Cinethos sürümüyle (v5) oluşturulmuş. Veri kaybını önlemek için uygulamayı güncelleyin; bu sürüm en fazla v4 yedekleri içe aktarabilir."
+      },
+      {
+        "name": "string-version",
+        "text": "{\"version\":\"4\",\"items\":[{\"id\":27205,\"media_type\":\"movie\",\"title\":\"Fixture Inception\",\"status\":\"completed\",\"personal_rating\":9,\"ratedAt\":\"2026-01-01T10:00:00.000Z\",\"completedAt\":\"2026-01-01T10:00:00.000Z\",\"addedAt\":\"2026-01-01T10:00:00.000Z\",\"updatedAt\":\"2026-01-01T10:00:00.000Z\"},{\"id\":1396,\"media_type\":\"tv\",\"title\":\"Fixture Breaking Bad\",\"status\":\"watching\",\"addedAt\":\"2026-01-01T10:00:00.000Z\",\"updatedAt\":\"2026-02-01T10:00:00.000Z\"}]}",
+        "error": "Error: Bu dosya geçerli bir Cinethos yedeği değil (sürüm bilgisi okunamadı)."
+      },
+      {
+        "name": "v4-without-profiles",
+        "text": "{\"version\":4,\"items\":[{\"id\":27205,\"media_type\":\"movie\",\"title\":\"Fixture Inception\",\"status\":\"completed\",\"personal_rating\":9,\"ratedAt\":\"2026-01-01T10:00:00.000Z\",\"completedAt\":\"2026-01-01T10:00:00.000Z\",\"addedAt\":\"2026-01-01T10:00:00.000Z\",\"updatedAt\":\"2026-01-01T10:00:00.000Z\"},{\"id\":1396,\"media_type\":\"tv\",\"title\":\"Fixture Breaking Bad\",\"status\":\"watching\",\"addedAt\":\"2026-01-01T10:00:00.000Z\",\"updatedAt\":\"2026-02-01T10:00:00.000Z\"}]}",
+        "error": "Error: Bu dosya geçerli bir Cinethos yedeği değil (v4 yedeğinde 'profiles' listesi zorunludur)."
+      },
+      {
+        "name": "broken-json",
+        "text": "{ \"version\": 4, ",
+        "error": "SyntaxError: Yedek dosyası bozuk JSON içeriyor; içe aktarma durduruldu."
+      },
+      {
+        "name": "invalid-item-type",
+        "text": "{\"version\":1,\"items\":[{\"id\":1,\"media_type\":\"music\",\"title\":\"X\"}]}",
+        "error": "Error: Yedekte geçersiz içerik kimliği veya türü var ('PROFILE-DEFAULT'). Güvenlik nedeniyle içe aktarma durduruldu."
+      }
+    ]
+  }
+}

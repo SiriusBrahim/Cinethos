@@ -1,0 +1,295 @@
+{
+  "fixtureId": "P-014",
+  "title": "Top-N öneri sıralaması — sabit çevrimdışı aday havuzu",
+  "htmlRef": "051a746068169f27ffad69e705b6c6e2ab81c59e",
+  "generatedBy": "scripts/generate-parity-fixtures.ts",
+  "sourceFiles": [
+    "src/modules/recommendations/pipeline.ts",
+    "src/core/cinetrack-core.ts"
+  ],
+  "sourceFunctions": [
+    "scoreRecommendationPool",
+    "selectRecommendationBatch",
+    "buildTasteProfileV3",
+    "scoreCandidatesV3",
+    "selectBalancedRecommendations"
+  ],
+  "notes": "Aday havuzu sabittir; canlı TMDB çağrısı yoktur. Eşit puanlı iki aday, eksik metadataya sahip bir aday, kayıtlı/gizlenen/ilgilenilmeyen ve son önerilen dışlamaları ile film/dizi filtreleri kapsanır.",
+  "input": {
+    "candidates": [
+      {
+        "id": 301,
+        "mediaType": "movie",
+        "title": "Fixture Film 301",
+        "genreIds": [
+          18,
+          878
+        ],
+        "voteAverage": 8,
+        "voteCount": 1500
+      },
+      {
+        "id": 302,
+        "mediaType": "movie",
+        "title": "Fixture Film 302",
+        "genreIds": [
+          18,
+          878
+        ],
+        "voteAverage": 8,
+        "voteCount": 1500
+      },
+      {
+        "id": 303,
+        "mediaType": "movie",
+        "title": "Fixture Film 303",
+        "genreIds": [
+          18,
+          878
+        ],
+        "voteAverage": 8,
+        "voteCount": 1500
+      },
+      {
+        "id": 304,
+        "mediaType": "movie",
+        "title": "Fixture Film 304",
+        "genreIds": [],
+        "voteAverage": 0,
+        "voteCount": 0
+      },
+      {
+        "id": 305,
+        "mediaType": "movie",
+        "title": "Fixture Film 305",
+        "genreIds": [
+          35
+        ],
+        "voteAverage": 6.4,
+        "voteCount": 300
+      },
+      {
+        "id": 306,
+        "mediaType": "movie",
+        "title": "Fixture Film 306",
+        "genreIds": [
+          27
+        ],
+        "voteAverage": 7.1,
+        "voteCount": 900
+      },
+      {
+        "id": 401,
+        "mediaType": "tv",
+        "title": "Fixture Dizi 401",
+        "genreIds": [
+          18,
+          10765
+        ],
+        "voteAverage": 8,
+        "voteCount": 1500
+      },
+      {
+        "id": 402,
+        "mediaType": "tv",
+        "title": "Fixture Dizi 402",
+        "genreIds": [
+          35
+        ],
+        "voteAverage": 7.5,
+        "voteCount": 700
+      },
+      {
+        "id": 403,
+        "mediaType": "tv",
+        "title": "Fixture Dizi 403",
+        "genreIds": [
+          16
+        ],
+        "voteAverage": 8.6,
+        "voteCount": 5000
+      },
+      {
+        "id": 111,
+        "mediaType": "movie",
+        "title": "Kayıtlı Film",
+        "genreIds": [
+          18,
+          878
+        ],
+        "voteAverage": 8,
+        "voteCount": 1500
+      },
+      {
+        "id": 999,
+        "mediaType": "movie",
+        "title": "İlgilenilmeyen Film",
+        "genreIds": [
+          18,
+          878
+        ],
+        "voteAverage": 8,
+        "voteCount": 1500
+      },
+      {
+        "id": 998,
+        "mediaType": "movie",
+        "title": "Son Önerilen Film",
+        "genreIds": [
+          18,
+          878
+        ],
+        "voteAverage": 8,
+        "voteCount": 1500
+      }
+    ],
+    "savedKeys": [
+      "movie:111",
+      "tv:222"
+    ],
+    "preferences": {
+      "disliked": [
+        "movie:999"
+      ],
+      "hidden": [
+        "tv:999"
+      ]
+    },
+    "lastRecommendedKeys": [
+      "movie:998"
+    ],
+    "genresMap": {
+      "16": "Animasyon",
+      "18": "Dram",
+      "27": "Korku",
+      "35": "Komedi",
+      "878": "Bilim Kurgu",
+      "10765": "Bilim Kurgu & Fantazi"
+    },
+    "now": "2026-12-05T09:00:00.000Z"
+  },
+  "expected": {
+    "scored": [
+      {
+        "key": "movie:301",
+        "mediaType": "movie",
+        "score": 57,
+        "ring": "ring0"
+      },
+      {
+        "key": "movie:302",
+        "mediaType": "movie",
+        "score": 57,
+        "ring": "ring0"
+      },
+      {
+        "key": "movie:303",
+        "mediaType": "movie",
+        "score": 57,
+        "ring": "ring0"
+      },
+      {
+        "key": "movie:111",
+        "mediaType": "movie",
+        "score": 57,
+        "ring": "ring0"
+      },
+      {
+        "key": "movie:999",
+        "mediaType": "movie",
+        "score": 57,
+        "ring": "ring0"
+      },
+      {
+        "key": "movie:998",
+        "mediaType": "movie",
+        "score": 57,
+        "ring": "ring1"
+      },
+      {
+        "key": "tv:401",
+        "mediaType": "tv",
+        "score": 56,
+        "ring": "ring0"
+      },
+      {
+        "key": "tv:403",
+        "mediaType": "tv",
+        "score": 53,
+        "ring": "ring0"
+      },
+      {
+        "key": "movie:306",
+        "mediaType": "movie",
+        "score": 52,
+        "ring": "ring0"
+      },
+      {
+        "key": "tv:402",
+        "mediaType": "tv",
+        "score": 52,
+        "ring": "ring0"
+      },
+      {
+        "key": "movie:304",
+        "mediaType": "movie",
+        "score": 51,
+        "ring": "ring0"
+      },
+      {
+        "key": "movie:305",
+        "mediaType": "movie",
+        "score": 51,
+        "ring": "ring0"
+      }
+    ],
+    "top5All": {
+      "targetType": "all",
+      "targetTotal": 5,
+      "pickedKeys": [
+        "movie:301",
+        "movie:302",
+        "movie:303",
+        "tv:401",
+        "tv:403",
+        "movie:306",
+        "tv:402",
+        "movie:304",
+        "movie:305"
+      ],
+      "displayCount": 9,
+      "explanation": "Listen ve tercihlerine uygun 6 film ve 3 dizi olmak üzere toplam 9 içerik bulundu. Kriterler ve havuz genişletilmesine rağmen her iki türde de uygun aday sayısı sınırlı kalmıştır."
+    },
+    "top3Movies": {
+      "targetType": "movie",
+      "targetTotal": 3,
+      "pickedKeys": [
+        "movie:301",
+        "movie:302",
+        "movie:303"
+      ],
+      "displayCount": 3,
+      "explanation": "500'lük yenilenebilir zevk havuzundan tür, dönem ve popülerlik dengesi gözetilerek 3 film önerisi hazırlandı."
+    },
+    "top3Tv": {
+      "targetType": "tv",
+      "targetTotal": 3,
+      "pickedKeys": [
+        "tv:401",
+        "tv:403",
+        "tv:402"
+      ],
+      "displayCount": 3,
+      "explanation": "500'lük yenilenebilir zevk havuzundan tür, dönem ve popülerlik dengesi gözetilerek 3 dizi önerisi hazırlandı."
+    },
+    "excludedKeys": [
+      "movie:111",
+      "movie:999",
+      "movie:998"
+    ],
+    "excludedNotPicked": true,
+    "mediaFilterRespected": true,
+    "targetTotalRespected": false,
+    "tieNote": "movie:301, movie:302 ve movie:303 aynı sinyallere sahiptir; skor eşitliği ve seçim sırası deterministik kalmalıdır."
+  }
+}

@@ -1,0 +1,77 @@
+# Cinethos HTML ↔ Android Native Parity Test Matrix
+
+**Baseline:** HTML `master@051a746068169f27ffad69e705b6c6e2ab81c59e`; Android `ANDROID_NATIVE@8307233bc9a9e55de013fb5b81af1a8e3fb3c31a`.  
+**Durum:** Test tasarımı; bu belge hazırlanırken hiçbir test komutu çalıştırılmadı.
+
+## 1. Test sınıfları ve kanıt seviyesi
+
+| Sınıf | Çalıştırma ortamı | Kanıt |
+|---|---|---|
+| HTML unit/contract | Node test runner | HTML referans fonksiyon çıktısı |
+| HTML browser/e2e | Playwright gerçek browser | Kullanıcı akışı ve ekran görüntüsü |
+| Android JVM/domain | Gradle unit tests | Saf Kotlin fonksiyon sonucu |
+| Android Room integration | Robolectric/Room test DB | Transaction, migration, persistence |
+| Android Compose UI | Compose UI test | Etkileşim, route, state |
+| Android instrumentation | Emulator/cihaz | Android framework ve gerçek DB lifecycle |
+| HTML ↔ Android differential | Aynı fixture iki tarafta | Alan bazlı eşitlik/fark raporu |
+| Release/device acceptance | İmzalı APK gerçek cihaz | Upgrade, backup, offline, accessibility |
+
+## 2. Zorunlu parity fixture seti
+
+Fixture'lar gerçek HTML kaynak fonksiyonlarının çalıştırılmasıyla üretilmeli; elle tahmin edilerek beklenen değer yazılmamalı. Kişisel veri kullanılmamalı.
+
+| Fixture ID | İçerik | HTML referans çıktısı | Android doğrulaması |
+|---|---|---|---|
+| P-001 | Tek profil, movie + tv kayıtları, dört izleme durumu | normalize edilmiş document + effective library | Room import/read + effective state |
+| P-002 | Aynı TMDB ID, movie ve tv ayrımı | media key ve lookup sonucu | Room composite key ve lookup |
+| P-003 | hidden/disliked tercihi + listede olmayan kayıt | recommendation exclusion/effective state | Room preferences + selector exclusion |
+| P-004 | Kayıt silme + tombstone + yeniden ekleme | deleted key ve merge sonucu | Room tombstone lifecycle |
+| P-005 | Aynı başlık farklı ID, aynı tür / farklı tür | duplicate resolution | repository duplicate behavior |
+| P-006 | Çoklu profil + aktif profil değişimi | outgoing profile snapshot + active id | Room profile isolation + active profile |
+| P-007 | Favori oyuncular ve kişi metadata | backup payload | favorite actor Room + backup round-trip |
+| P-008 | JSON backup v1, v2, v3, v4 | parser output / normalized v4 | codec import/export + no-loss |
+| P-009 | Sezon/bölüm progress | season/episode aggregate | native model/Room; ilgili faza kadar NOT IMPLEMENTED |
+| P-010 | Recommendation candidate pool + 15 score features | feature vector, component scores, final rank, top 20 | native score vector/rank comparator |
+| P-011 | Taste metrics/evidence/confidence | metric snapshot + evidence ledger | native metric/evidence output |
+| P-012 | Relationship graph | nodes, edges, semantic labels, confidence | native graph output |
+| P-013 | Series/universe | owned/missing parts + watch order | native universe output |
+| P-014 | Operations task lifecycle | task states and retry/cancel results | native WorkManager queue lifecycle |
+
+## 3. Differential comparison tolerances
+
+- Kimlik, durum, tercih, tombstone, profil ve JSON alanları: **tam eşitlik**; yalnızca belgelenmiş format normalizasyonu istisna.
+- Sayısal profil/taste metrikleri: kaynak algoritmanın yuvarlama kuralına göre tam eşitlik; kayan nokta farkı varsa önceden tanımlı tolerans.
+- Öneri sıralaması: önce aynı feature vector ve component score; ardından rank correlation ve top-20 overlap. Tolerans testten sonra sonuçlara bakılarak gevşetilmez.
+- Graph: node/edge kimlikleri, edge türü, provenance ve confidence ayrı karşılaştırılır.
+- UI: route, erişilebilir etiket, etkileşim sonucu ve loading/empty/error state; screenshot karşılaştırması aynı viewport, density, font scale ve tema ile yapılır.
+
+## 4. Faz kapıları
+
+| Faz | Karşılaştırma kapısı | Geçiş koşulu |
+|---|---|---|
+| 0 | Registry, route, FILE_MAP, fixture kaynakları, test komutları | HEAD sabit; her HTML modülünün native hedefi ve test sahibi belli; referans fixture'lar üretilmiş |
+| 1 | P-001–P-008 | JSON/Room round-trip ve effective state kayıpsız; profil izolasyonu ve rollback geçer |
+| 2 | P-001–P-006 + arama/kart UI senaryoları | Search→save→status→hide/dislike→remove→restart aynı sonuç |
+| 3 | ekran görüntüleri + erişilebilirlik | ortak token, responsive, TalkBack, Back ve state restore kabul |
+| 4 | dashboard/discover fixture'ları | sayaçlar, raflar, filtreler, aday dışlama ve loading/error parity |
+| 5 | P-010 | tüm skor girdileri ve feature vector karşılaştırılır; placeholder yok; ranking raporu geçer |
+| 6 | P-009 + detail/person | detay alanları, sezon/bölüm ve kişi bilgileri karşılaştırılır |
+| 7–8 | P-011 | profil metrikleri, evidence ve taste ring lifecycle parity |
+| 9 | P-012 | graph node/edge/provenance parity ve erişilebilir list view |
+| 10 | P-009/P-013 | universe, watch order, calendar ve season progress parity |
+| 11 | P-014 | task lifecycle, retry/cancel/idempotency parity |
+| 12 / 12-S | backup/cloud/privacy fixtures | JSON/XLSX, explicit consent, local-first ve cloud restore kabul |
+| 13 | tüm fixture seti + device matrix | tüm kritik testler geçer; bilinen farklar açıkça kabul edilmiş; release upgrade/backup/accessibility doğrulanmış |
+
+## 5. Çalıştırılacak komutlar (henüz çalıştırılmadı)
+
+HTML:
+- `npm test` (repo package scripts doğrulandıktan sonra kesinleştirilecek)
+- ilgili Playwright E2E komutları `package.json` ve workflow'dan alınacak.
+
+Android:
+- `cd android && ./gradlew :app:testDebugUnitTest --no-daemon --console=plain`
+- `cd android && ./gradlew :app:assembleDebug --no-daemon --console=plain`
+- `cd android && ./gradlew :app:connectedDebugAndroidTest --no-daemon --console=plain` (emulator/device gerekir)
+
+**Önemli:** Test komutları çalıştırılmadan test sonucu, test sayısı veya parity başarı oranı beyan edilmez. Live TMDB testleri credential gereksinimiyle ayrı raporlanır; secret gerektirmeyen testlerle karıştırılmaz.

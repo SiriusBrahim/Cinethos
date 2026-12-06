@@ -1,0 +1,347 @@
+package app.cinethos.mobile.data.local.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
+import app.cinethos.mobile.core.time.IsoTime
+import app.cinethos.mobile.data.local.entity.CatalogCacheEntity
+import app.cinethos.mobile.data.local.entity.CinemaKunyeEntity
+import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
+import app.cinethos.mobile.data.local.entity.FavoriteActorEntity
+import app.cinethos.mobile.data.local.entity.ProfileEntity
+import app.cinethos.mobile.data.local.entity.SavedItemEntity
+import app.cinethos.mobile.data.local.entity.TombstoneEntity
+import app.cinethos.mobile.domain.library.ItemTimestamps
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface CinethosDao {
+    @Query("SELECT * FROM profiles ORDER BY createdAt, profileId")
+    fun observeProfiles(): Flow<List<ProfileEntity>>
+
+    @Query("SELECT * FROM profiles WHERE profileId = :profileId LIMIT 1")
+    suspend fun getProfile(profileId: String): ProfileEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertProfile(profile: ProfileEntity)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertProfiles(profiles: List<ProfileEntity>)
+
+    @Upsert
+    suspend fun upsertProfiles(profiles: List<ProfileEntity>)
+
+    @Query("SELECT * FROM profiles ORDER BY createdAt, profileId")
+    suspend fun getAllProfiles(): List<ProfileEntity>
+
+    @Upsert
+    suspend fun upsertProfile(profile: ProfileEntity)
+
+    @Query("SELECT * FROM saved_items WHERE profileId = :profileId ORDER BY title COLLATE NOCASE")
+    fun observeSavedItems(profileId: String): Flow<List<SavedItemEntity>>
+
+    @Query("SELECT * FROM saved_items WHERE profileId = :profileId ORDER BY title COLLATE NOCASE, mediaType, mediaId")
+    suspend fun getSavedItemsForProfile(profileId: String): List<SavedItemEntity>
+
+    @Query("SELECT * FROM saved_items WHERE profileId = :profileId AND mediaType = :mediaType AND mediaId = :mediaId LIMIT 1")
+    suspend fun getSavedItem(profileId: String, mediaType: String, mediaId: String): SavedItemEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSavedItems(items: List<SavedItemEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertSavedItems(items: List<SavedItemEntity>)
+
+    @Query("DELETE FROM saved_items WHERE profileId = :profileId AND mediaType = :mediaType AND mediaId = :mediaId")
+    suspend fun deleteSavedItem(profileId: String, mediaType: String, mediaId: String): Int
+
+    /**
+     * HTML `removeItem` sözleşmesi: kaydı siler ve yalnızca gerçekten silinen
+     * kayıt için tombstone yazar. İki adım tek Room transaction'ında çalışır;
+     * kayıt yoksa tombstone yazılmaz.
+     */
+    @Transaction
+    suspend fun deleteSavedItemWithTombstone(
+        profileId: String,
+        mediaType: String,
+        mediaId: String,
+        tombstone: TombstoneEntity
+    ): Int {
+        val deleted = deleteSavedItem(profileId, mediaType, mediaId)
+        if (deleted > 0) upsertTombstones(listOf(tombstone))
+        return deleted
+    }
+
+    /**
+     * HTML `save`/`addItem` sözleşmesi: kaydı yazar ve aynı profil+medya anahtarı
+     * için varsa eski tombstone'u çözer (bilinçli yeniden ekleme). Tek Room
+     * transaction'ı; tombstone yoksa DELETE 0 satır etkiler ve başka anahtarlara
+     * dokunmaz.
+     */
+    @Transaction
+    suspend fun upsertSavedItemAndClearTombstone(
+        item: SavedItemEntity,
+        tombstoneMediaKey: String
+    ) {
+        upsertSavedItems(listOf(item))
+        deleteTombstone(item.profileId, tombstoneMediaKey)
+    }
+
+    @Query("DELETE FROM tombstones WHERE profileId = :profileId AND mediaKey = :mediaKey")
+    suspend fun deleteTombstone(profileId: String, mediaKey: String): Int
+
+    /**
+     * HTML `mergeDuplicates` sözleşmesi: kullanıcı onaylı çift kayıt
+     * birleştirmesi tek transaction'da yapılır. Düşen kayıt silinir ve anahtarı
+     * tombstone'lanır; kalan kaydın canlı kaydı varsa tombstone'u düşürülür.
+     * Düşen kayıt yoksa hiçbir yazma yapılmaz.
+     */
+    @Transaction
+    suspend fun mergeDuplicateItems(
+        merged: SavedItemEntity,
+        dropMediaType: String,
+        dropMediaId: String,
+        dropTombstone: TombstoneEntity
+    ): Boolean {
+        if (getSavedItem(merged.profileId, dropMediaType, dropMediaId) == null) return false
+        deleteTombstone(merged.profileId, merged.mediaType + ":" + merged.mediaId)
+        deleteSavedItem(merged.profileId, dropMediaType, dropMediaId)
+        upsertSavedItems(listOf(merged))
+        upsertTombstones(listOf(dropTombstone))
+        return true
+    }
+
+    @Transaction
+    suspend fun updateSavedItemAndProfile(item: SavedItemEntity, profile: ProfileEntity) {
+        upsertSavedItems(listOf(item))
+        upsertProfile(profile)
+    }
+
+    @Query("SELECT * FROM favorite_actors WHERE profileId = :profileId ORDER BY name COLLATE NOCASE")
+    fun observeFavoriteActors(profileId: String): Flow<List<FavoriteActorEntity>>
+
+    @Query("SELECT * FROM favorite_actors WHERE profileId = :profileId ORDER BY name COLLATE NOCASE, actorId")
+    suspend fun getFavoriteActorsForProfile(profileId: String): List<FavoriteActorEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertFavoriteActors(actors: List<FavoriteActorEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertFavoriteActors(actors: List<FavoriteActorEntity>)
+
+    @Query("SELECT * FROM tombstones WHERE profileId = :profileId")
+    suspend fun getTombstones(profileId: String): List<TombstoneEntity>
+
+    @Query("SELECT * FROM tombstones ORDER BY profileId, mediaKey")
+    suspend fun getAllTombstones(): List<TombstoneEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertTombstones(tombstones: List<TombstoneEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertTombstones(tombstones: List<TombstoneEntity>)
+
+    @Query("SELECT * FROM cinema_kunye ORDER BY title COLLATE NOCASE")
+    fun observeCinemaKunye(): Flow<List<CinemaKunyeEntity>>
+
+    @Query("SELECT * FROM cinema_kunye ORDER BY contentId")
+    suspend fun getAllCinemaKunye(): List<CinemaKunyeEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertCinemaKunye(entries: List<CinemaKunyeEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertCinemaKunye(entries: List<CinemaKunyeEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putMetadata(values: List<DocumentMetadataEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertMetadata(values: List<DocumentMetadataEntity>)
+
+    @Query("SELECT value FROM document_metadata WHERE `key` = :key LIMIT 1")
+    suspend fun getMetadata(key: String): String?
+
+    @Query("SELECT * FROM document_metadata ORDER BY `key`")
+    suspend fun getAllMetadata(): List<DocumentMetadataEntity>
+
+    @Query("DELETE FROM document_metadata")
+    suspend fun deleteAllMetadata()
+
+    @Query("DELETE FROM saved_items WHERE profileId = :profileId")
+    suspend fun deleteSavedItemsForProfile(profileId: String)
+
+    @Query("DELETE FROM favorite_actors WHERE profileId = :profileId")
+    suspend fun deleteFavoriteActorsForProfile(profileId: String)
+
+    @Query("DELETE FROM tombstones WHERE profileId = :profileId")
+    suspend fun deleteTombstonesForProfile(profileId: String)
+
+    @Query("DELETE FROM cinema_kunye")
+    suspend fun deleteAllCinemaKunye()
+
+    @Query("DELETE FROM tombstones")
+    suspend fun deleteAllTombstones()
+
+    @Query("DELETE FROM favorite_actors")
+    suspend fun deleteAllFavoriteActors()
+
+    @Query("DELETE FROM saved_items")
+    suspend fun deleteAllSavedItems()
+
+    @Query("DELETE FROM profiles")
+    suspend fun deleteAllProfiles()
+
+    @Query("SELECT COUNT(*) FROM profiles")
+    suspend fun countProfiles(): Int
+
+    @Query("SELECT COUNT(*) FROM saved_items WHERE profileId = :profileId")
+    suspend fun countSavedItems(profileId: String): Int
+
+    // ------------------------------------------------------- N-05 catalog cache
+
+    @Query("SELECT * FROM catalog_cache WHERE cacheKey = :cacheKey LIMIT 1")
+    suspend fun getCached(cacheKey: String): CatalogCacheEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putCached(entry: CatalogCacheEntity)
+
+    @Query("DELETE FROM catalog_cache WHERE fetchedAt < :cutoff")
+    suspend fun pruneCached(cutoff: Long)
+
+    @Query("SELECT * FROM saved_items")
+    suspend fun getAllSavedItems(): List<SavedItemEntity>
+
+    @Query("SELECT * FROM saved_items WHERE profileId = :profileId")
+    suspend fun getSavedItems(profileId: String): List<SavedItemEntity>
+
+    @Query("SELECT COUNT(*) FROM saved_items")
+    suspend fun countAllSavedItems(): Int
+
+    /**
+     * Applies a validated backup atomically. REPLACE_ALL clears only after the
+     * JSON has been fully parsed and validated by the codec. MERGE upserts by
+     * the Room primary keys and never deletes rows absent from the backup.
+     */
+    @Transaction
+    suspend fun applyBackupAtomically(
+        profiles: List<ProfileEntity>,
+        items: List<SavedItemEntity>,
+        actors: List<FavoriteActorEntity>,
+        tombstones: List<TombstoneEntity>,
+        cinemaKunye: List<CinemaKunyeEntity>,
+        metadata: List<DocumentMetadataEntity>,
+        replaceAll: Boolean
+    ) {
+        require(profiles.isNotEmpty()) { "Backup must contain at least one profile." }
+        if (replaceAll) {
+            deleteAllTombstones()
+            deleteAllFavoriteActors()
+            deleteAllSavedItems()
+            deleteAllCinemaKunye()
+            deleteAllMetadata()
+            deleteAllProfiles()
+            insertProfiles(profiles)
+            if (items.isNotEmpty()) insertSavedItems(items)
+            if (actors.isNotEmpty()) insertFavoriteActors(actors)
+            if (tombstones.isNotEmpty()) insertTombstones(tombstones)
+            if (cinemaKunye.isNotEmpty()) insertCinemaKunye(cinemaKunye)
+            if (metadata.isNotEmpty()) insertMetadata(metadata)
+        } else {
+            upsertProfiles(profiles)
+            if (items.isNotEmpty()) {
+                // HTML `reconcileUserDataDocumentsLossless` çapraz kaynak kuralı:
+                // eski bir yedeğin canlı kaydı, daha yeni yerel tombstone'u canlandıramaz;
+                // canlı kayıt tombstone'dan yeniyse tombstone çözülür.
+                val existingTombstones = getAllTombstones().associateBy { it.profileId to it.mediaKey }
+                val accepted = items.filter { incoming ->
+                    val key = incoming.mediaType + ":" + incoming.mediaId
+                    val tombstone = existingTombstones[incoming.profileId to key] ?: return@filter true
+                    val itemMs = ItemTimestamps.effectiveMs(incoming)
+                    val deletedMs = IsoTime.parseIso(tombstone.deletedAt)
+                    itemMs != null && deletedMs != null && itemMs > deletedMs
+                }
+                if (accepted.isNotEmpty()) upsertSavedItems(accepted)
+                accepted.forEach { item ->
+                    val key = item.mediaType + ":" + item.mediaId
+                    if (existingTombstones.containsKey(item.profileId to key)) {
+                        deleteTombstone(item.profileId, key)
+                    }
+                }
+            }
+            if (actors.isNotEmpty()) upsertFavoriteActors(actors)
+            if (tombstones.isNotEmpty()) {
+                // Aynı profil+anahtar için en yeni `deletedAt` korunur. Yerelde daha
+                // yeni bir canlı kayıt varsa gelen tombstone yazılmaz (veri kaybı yok).
+                val existing = getAllTombstones().associateBy { it.profileId to it.mediaKey }
+                val liveItems = getAllSavedItems().associateBy {
+                    Triple(it.profileId, it.mediaType, it.mediaId)
+                }
+                // Yerelde canlı kaydı olan anahtar için gelen tombstone yazılmaz.
+                // Daha yeni tombstone veri kaybı riski taşıdığı için otomatik
+                // uygulanmaz; çakışma import önizlemesinde/sonucunda raporlanır.
+                val accepted = tombstones.filterNot { incoming ->
+                    tripleOf(incoming.profileId, incoming.mediaKey)
+                        ?.let { liveItems[it] } != null
+                }
+                if (accepted.isNotEmpty()) {
+                    upsertTombstones(accepted.map { incoming ->
+                        val prior = existing[incoming.profileId to incoming.mediaKey]
+                        if (prior != null && isOlderIso(incoming.deletedAt, prior.deletedAt)) prior
+                        else incoming
+                    })
+                }
+            }
+            if (cinemaKunye.isNotEmpty()) upsertCinemaKunye(cinemaKunye)
+            if (metadata.isNotEmpty()) putMetadata(metadata)
+        }
+    }
+
+    /**
+     * Eski (v1–v3) tek profilli yedek + REPLACE_ALL: HTML yalnız yedeğin
+     * temsil ettiği profili değiştirir, diğer profilleri korur. Bu yüzden
+     * yalnız yedekteki profil kimliklerinin kayıtları/tombstone'ları/favorileri
+     * temizlenir; diğer profillere ve global CinemaKunye kayıtlarına
+     * dokunulmaz. Tek Room transaction'ı içinde çalışır.
+     */
+    @Transaction
+    suspend fun applyLegacyBackupAtomically(
+        profiles: List<ProfileEntity>,
+        items: List<SavedItemEntity>,
+        actors: List<FavoriteActorEntity>,
+        tombstones: List<TombstoneEntity>,
+        cinemaKunye: List<CinemaKunyeEntity>,
+        metadata: List<DocumentMetadataEntity>
+    ) {
+        require(profiles.isNotEmpty()) { "Backup must contain at least one profile." }
+        for (profile in profiles) {
+            deleteSavedItemsForProfile(profile.profileId)
+            deleteFavoriteActorsForProfile(profile.profileId)
+            deleteTombstonesForProfile(profile.profileId)
+            upsertProfile(profile)
+        }
+        if (items.isNotEmpty()) insertSavedItems(items)
+        if (actors.isNotEmpty()) insertFavoriteActors(actors)
+        if (tombstones.isNotEmpty()) insertTombstones(tombstones)
+        if (cinemaKunye.isNotEmpty()) upsertCinemaKunye(cinemaKunye)
+        if (metadata.isNotEmpty()) putMetadata(metadata)
+    }
+
+}
+
+/** `mediaKey` ("movie:42") → Room birincil anahtar üçlüsü. */
+private fun tripleOf(profileId: String, mediaKey: String): Triple<String, String, String>? {
+    val separator = mediaKey.indexOf(':')
+    if (separator <= 0) return null
+    return Triple(profileId, mediaKey.substring(0, separator), mediaKey.substring(separator + 1))
+}
+
+/** Gelen ISO damga, eldeki damgadan kesin olarak eskiyse true. */
+private fun isOlderIso(candidate: String, reference: String): Boolean {
+    val candidateMs = IsoTime.parseIso(candidate) ?: return false
+    val referenceMs = IsoTime.parseIso(reference) ?: return false
+    return candidateMs < referenceMs
+}
