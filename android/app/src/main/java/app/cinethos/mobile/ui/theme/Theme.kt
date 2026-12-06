@@ -208,24 +208,26 @@ val CinethosTypography = Typography(
     )
 )
 
+// Radius scale mirrors src/styles/tokens.css (4 / 6 / 10 / 14 / 20 px).
 val CinethosShapes = Shapes(
-    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
-    small = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-    medium = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-    large = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
+    small = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+    medium = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+    large = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
 )
 
-/** Ortak boşluk ölçeği; ekranlar rastgele dp değerleri üretmez. */
+/** Ortak boşluk ölçeği; ekranlar HTML tasarım tokenlarıyla aynı adımları kullanır. */
 object Space {
-    val xxs = 2.dp
+    val xxs = 2.dp // native-only micro spacing
     val xs = 4.dp
     val sm = 8.dp
     val md = 12.dp
     val lg = 16.dp
     val xl = 24.dp
     val xxl = 32.dp
-    val huge = 48.dp
+    val xxxl = 40.dp
+    val huge = 56.dp
 }
 
 /** Dokunma hedefleri en az 48dp olmalıdır (erişilebilirlik). */
