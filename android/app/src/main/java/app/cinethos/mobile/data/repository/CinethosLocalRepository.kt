@@ -10,6 +10,7 @@ import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.data.local.entity.TombstoneEntity
 import app.cinethos.mobile.domain.library.DuplicateCandidate
 import app.cinethos.mobile.domain.library.DuplicateDetector
+import app.cinethos.mobile.domain.library.ItemPreferences
 import app.cinethos.mobile.domain.library.MediaKeys
 import kotlinx.coroutines.flow.Flow
 import org.json.JSONArray
@@ -113,25 +114,29 @@ class CinethosLocalRepository(
         )))
     }
 
-    suspend fun currentSpecialStatus(profileId: String, mediaType: String, mediaId: String): String? {
-        val profile = dao.getProfile(profileId) ?: return null
-        val key = mediaKey(mediaType, mediaId)
+    suspend fun currentSpecialStatus(profileId: String, mediaType: String, mediaId: String): String? =
+        getSpecialPreferences(profileId)[mediaKey(mediaType, mediaId)]?.effectivePreference
+
+    /**
+     * Profildeki gizleme/ilgilenmeme tercihleri. İki liste **bağımsızdır**:
+     * bir anahtar yedekten her ikisinde de gelebilir ve hiçbiri diğerini
+     * sessizce silmez.
+     */
+    suspend fun getSpecialPreferences(profileId: String): Map<String, ItemPreferences> {
+        val profile = dao.getProfile(profileId) ?: return emptyMap()
         val prefs = JSONObject(profile.preferencesJson)
-        return when {
-            prefs.optJSONArray("disliked").containsValue(key) -> SPECIAL_DISLIKED
-            prefs.optJSONArray("hidden").containsValue(key) -> SPECIAL_HIDDEN
-            else -> null
+        val hidden = prefs.optJSONArray("hidden").toStringSet()
+        val disliked = prefs.optJSONArray("disliked").toStringSet()
+        return (hidden + disliked).associateWith { key ->
+            ItemPreferences(hidden = key in hidden, disliked = key in disliked)
         }
     }
 
-    suspend fun getSpecialStatuses(profileId: String): Map<String, String> {
-        val profile = dao.getProfile(profileId) ?: return emptyMap()
-        val prefs = JSONObject(profile.preferencesJson)
-        val result = linkedMapOf<String, String>()
-        prefs.optJSONArray("hidden").toStringSet().forEach { result[it] = SPECIAL_HIDDEN }
-        prefs.optJSONArray("disliked").toStringSet().forEach { result[it] = SPECIAL_DISLIKED }
-        return result
-    }
+    /** Etkin tercih etiketi (ilgilenmeme gizlemeden üstündür). */
+    suspend fun getSpecialStatuses(profileId: String): Map<String, String> =
+        getSpecialPreferences(profileId).mapNotNull { (key, preferences) ->
+            preferences.effectivePreference?.let { key to it }
+        }.toMap()
 
     suspend fun searchLocal(profileId: String, query: String): List<SavedItemEntity> {
         val q = query.trim()
@@ -268,11 +273,16 @@ class CinethosLocalRepository(
         val prefs = JSONObject(profile.preferencesJson)
         val disliked = prefs.optJSONArray("disliked").toStringSet()
         val hidden = prefs.optJSONArray("hidden").toStringSet()
-        disliked.remove(key)
-        hidden.remove(key)
+        // Web (`handleToggleDislike` / `handleToggleHide`) yalnızca kendi
+        // listesini değiştirir. Bir tercih diğerini silmez; `null` ise
+        // kullanıcının "kaldır" eylemidir ve iki listeyi de temizler.
         when (status) {
             SPECIAL_DISLIKED -> disliked.add(key)
             SPECIAL_HIDDEN -> hidden.add(key)
+            null -> {
+                disliked.remove(key)
+                hidden.remove(key)
+            }
         }
         prefs.put("disliked", JSONArray(disliked.sorted()))
         prefs.put("hidden", JSONArray(hidden.sorted()))

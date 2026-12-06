@@ -37,6 +37,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -52,6 +53,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -371,13 +373,66 @@ fun PosterCard(
             horizontalArrangement = Arrangement.spacedBy(Space.xs),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Tür · yıl · süre: yalnızca gerçek veri varsa yazılır.
             Text(
-                text = listOfNotNull(item.typeLabel, item.displayYear).joinToString(" · "),
+                text = listOfNotNull(item.typeLabel, item.dateLabel, item.runtimeText)
+                    .joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("poster_meta_${item.key}")
             )
+        }
+        item.genreText?.let { genres ->
+            Text(
+                text = genres,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(top = 1.dp, start = 2.dp, end = 2.dp)
+                    .testTag("poster_genres_${item.key}")
+            )
+        }
+        item.personalRatingText?.let { rating ->
+            Text(
+                text = "★ $rating",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                modifier = Modifier
+                    .padding(top = 2.dp, start = 2.dp, end = 2.dp)
+                    .testTag("poster_personal_rating_${item.key}")
+            )
+        }
+        // Dizi sezon/bölüm ilerlemesi: toplam bilinmiyorsa yalnızca izlenen.
+        item.progressLabel?.let { label ->
+            Column(
+                Modifier
+                    .padding(top = Space.xs, start = 2.dp, end = 2.dp)
+                    .testTag("poster_progress_${item.key}")
+            ) {
+                item.progressPercent?.let { percent ->
+                    LinearProgressIndicator(
+                        progress = { percent / 100f },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    )
+                    Spacer(Modifier.height(3.dp))
+                }
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
         if (!reasons.isNullOrBlank()) {
             Text(

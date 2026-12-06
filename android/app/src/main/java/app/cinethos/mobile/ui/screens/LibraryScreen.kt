@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,7 @@ fun LibraryScreen(
     horizontalPadding: Dp = Space.lg,
     catalogConfigured: Boolean = false,
     onActions: (MediaUi) -> Unit = {},
+    onAddCustom: () -> Unit = {},
     duplicateCandidates: List<DuplicateCandidate> = emptyList(),
     onMergeDuplicate: (DuplicateCandidate) -> Unit = {},
     onDismissDuplicate: (DuplicateCandidate) -> Unit = {}
@@ -59,16 +61,27 @@ fun LibraryScreen(
             .testTag("library_screen")
     ) {
         Column(Modifier.padding(horizontal = horizontalPadding, vertical = Space.md)) {
-            Text("Kütüphanem", style = MaterialTheme.typography.headlineLarge)
-            Text(
-                if (items.isEmpty()) {
-                    "Yerel kayıtların burada toplanır."
-                } else {
-                    "${items.size} yapım · ${items.count { it.specialStatus == null }} görünür kayıt"
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Kütüphanem", style = MaterialTheme.typography.headlineLarge)
+                    Text(
+                        if (items.isEmpty()) {
+                            "Yerel kayıtların burada toplanır."
+                        } else {
+                            "${items.size} yapım · ${items.count { it.specialStatus == null }} görünür kayıt"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                TextButton(
+                    onClick = onAddCustom,
+                    modifier = Modifier.testTag("library_add_custom")
+                ) { Text("＋ Özel içerik") }
+            }
             Spacer(Modifier.height(Space.lg))
             if (duplicateCandidates.isNotEmpty()) {
                 DuplicateMergePanel(

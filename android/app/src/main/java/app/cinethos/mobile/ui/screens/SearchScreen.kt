@@ -63,9 +63,8 @@ import app.cinethos.mobile.ui.contract.CatalogMediaType
 import app.cinethos.mobile.ui.contract.SearchLoadState
 import app.cinethos.mobile.ui.model.LibraryIndex
 import app.cinethos.mobile.ui.model.MediaUi
+import app.cinethos.mobile.ui.model.SearchMerger
 import app.cinethos.mobile.ui.model.WatchStatus
-import app.cinethos.mobile.ui.model.searchLocal
-import app.cinethos.mobile.ui.model.withLibraryState
 import app.cinethos.mobile.ui.theme.Space
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -86,17 +85,25 @@ fun SearchScreen(
     var query by remember { mutableStateOf("") }
     var mediaType by remember { mutableStateOf<CatalogMediaType?>(null) }
     var remoteState by remember { mutableStateOf<SearchLoadState>(SearchLoadState.Idle) }
+    // "Tekrar dene" aynı sorguyu yeniden çalıştırır; sayaç olmadan
+    // LaunchedEffect anahtarları değişmediği için istek tekrarlanmıyordu.
+    var retryToken by remember { mutableStateOf(0) }
     val focusManager = LocalFocusManager.current
 
     val selectedType = mediaType?.value
-    val localResults = remember(items, query, selectedType, libraryIndex) {
-        searchLocal(items, query)
-            .filter { selectedType == null || it.mediaType == selectedType }
-            .map { it.withLibraryState(libraryIndex) }
+    val remoteItems = (remoteState as? SearchLoadState.Content)?.items.orEmpty()
+    val results = remember(items, query, selectedType, libraryIndex, remoteItems) {
+        SearchMerger.merge(
+            allItems = items,
+            query = query,
+            mediaType = selectedType,
+            libraryIndex = libraryIndex,
+            remote = remoteItems
+        )
     }
-    val localKeys = remember(localResults) { localResults.map { it.key }.toSet() }
+    val localResults = results.local
 
-    LaunchedEffect(query, mediaType, catalog) {
+    LaunchedEffect(query, mediaType, catalog, retryToken) {
         val needle = query.trim()
         if (needle.isEmpty()) {
             remoteState = SearchLoadState.Idle
@@ -253,15 +260,19 @@ fun SearchScreen(
                     }
 
                     is SearchLoadState.Error -> item {
-                        ErrorPanel(current.message)
+                        ErrorPanel(
+                            current.message,
+                            onRetry = {
+                                retryToken++
+                                remoteState = SearchLoadState.Loading
+                            }
+                        )
                     }
 
                     is SearchLoadState.Content -> {
-                        // A library hit already appears in "Kütüphanende"; its
-                        // remote duplicate is dropped instead of shown twice.
-                        val merged = current.items
-                            .map { it.withLibraryState(libraryIndex) }
-                            .filter { it.key !in localKeys }
+                        // A library hit already appears in "Kütüphanende"; the
+                        // merged remote list drops it instead of showing it twice.
+                        val merged = results.remote
                         if (merged.isEmpty()) {
                             item {
                                 NoticeCard(

@@ -52,12 +52,14 @@ import app.cinethos.mobile.domain.library.DuplicateCandidate
 import app.cinethos.mobile.domain.library.DuplicateDetector
 import app.cinethos.mobile.ui.components.BrandMark
 import app.cinethos.mobile.ui.components.CinethosTopBar
+import app.cinethos.mobile.ui.components.CustomItemDialog
 import app.cinethos.mobile.ui.components.LibraryActionsSheet
 import app.cinethos.mobile.ui.components.StatePanel
 import app.cinethos.mobile.ui.contract.BackupGateway
 import app.cinethos.mobile.ui.contract.CatalogGateway
 import app.cinethos.mobile.ui.contract.UnavailableBackupGateway
 import app.cinethos.mobile.ui.contract.UnconfiguredCatalogGateway
+import app.cinethos.mobile.ui.model.CustomItemDraft
 import app.cinethos.mobile.ui.model.LibraryIndex
 import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.WatchStatus
@@ -75,6 +77,9 @@ import app.cinethos.mobile.ui.screens.LibraryScreen
 import app.cinethos.mobile.ui.screens.ProfileScreen
 import app.cinethos.mobile.ui.screens.SearchScreen
 import app.cinethos.mobile.ui.screens.SettingsScreen
+import app.cinethos.mobile.ui.state.LibraryEdit
+import app.cinethos.mobile.ui.state.OptimisticLibraryEdits
+import app.cinethos.mobile.ui.state.withLibraryEdit
 import app.cinethos.mobile.ui.store.LocalStore
 import app.cinethos.mobile.ui.theme.Space
 import app.cinethos.mobile.ui.theme.ThemeMode
@@ -103,8 +108,16 @@ fun CinethosApp(
     }
     val saved by savedFlow.collectAsState(initial = emptyList())
     var specialStatuses by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    val media = remember(saved, specialStatuses) {
+    // Faz 2/G: iyimser katman. Yazma sürerken UI seçili durumu hemen gösterir;
+    // hata olursa katman kalkar ve Room Flow'un gerçek değeri geri gelir.
+    val optimisticEdits = remember { OptimisticLibraryEdits(scope) }
+    val pendingEdits by optimisticEdits.edits.collectAsState()
+    val media = remember(saved, specialStatuses, pendingEdits) {
         saved.map { it.toMediaUi(specialStatuses["${it.mediaType}:${it.mediaId}"]) }
+            .mapNotNull { item ->
+                if (pendingEdits[item.key] is LibraryEdit.Removed) null
+                else item.withLibraryEdit(pendingEdits[item.key])
+            }
     }
     val libraryIndex = remember(media) { buildLibraryIndex(media) }
     val mediaByKey = remember(media) { media.associateBy { it.key } }
@@ -113,6 +126,8 @@ fun CinethosApp(
     var actionItem by remember { mutableStateOf<MediaUi?>(null) }
     var dismissedDuplicates by remember(activeProfileId) { mutableStateOf(setOf<String>()) }
     var pendingDuplicateMerge by remember { mutableStateOf<DuplicateCandidate?>(null) }
+    // null = kapalı; dolu taslak = ekleme/düzenleme formu açık.
+    var customDraft by remember { mutableStateOf<CustomItemDraft?>(null) }
     val duplicateCandidates = remember(saved, dismissedDuplicates) {
         DuplicateDetector.detect(saved).filterNot { it.pairId in dismissedDuplicates }
     }
@@ -175,47 +190,106 @@ fun CinethosApp(
         return saved.firstOrNull { it.mediaType == type && it.mediaId == id }
     }
 
+    fun showFailure(message: String?) {
+        scope.launch { snackbar.showSnackbar(message ?: "İşlem tamamlanamadı.") }
+    }
+
     fun applyStatus(item: MediaUi, status: String) {
         val profileId = activeProfileId
         if (profileId == null) {
-            scope.launch { snackbar.showSnackbar("Önce bir profil seç.") }
+            showFailure("Önce bir profil seç.")
             return
         }
         val existing = savedEntityFor(item)
         if (existing != null) {
-            report { store.setWatchStatus(existing, status) }
+            val key = "${existing.mediaType}:${existing.mediaId}"
+            optimisticEdits.submit(
+                key = key,
+                edit = LibraryEdit.Status(status),
+                onFailure = { showFailure(it.message ?: "Liste durumu güncellenemedi.") },
+                onSuccess = { scope.launch { snackbar.showSnackbar("${item.title} · ${WatchStatus.label(status)}") } }
+            ) { store.setWatchStatus(existing, status) }
             return
         }
         addingKey = item.key
-        scope.launch {
-            catalog.addToLibrary(item, profileId, status)
-                .onSuccess { snackbar.showSnackbar("${item.title} · ${WatchStatus.label(status)}") }
-                .onFailure { snackbar.showSnackbar(it.message ?: "Listeye eklenemedi.") }
-            addingKey = null
+        optimisticEdits.submit(
+            key = item.key,
+            edit = LibraryEdit.Status(status),
+            onFailure = { error ->
+                addingKey = null
+                showFailure(error.message ?: "Listeye eklenemedi.")
+            },
+            onSuccess = {
+                addingKey = null
+                scope.launch { snackbar.showSnackbar("${item.title} · ${WatchStatus.label(status)}") }
+            }
+        ) {
+            // Gateway Result döndürür; hata fırlatarak ortak geri alma yoluna girer.
+            catalog.addToLibrary(item, profileId, status).getOrThrow()
         }
     }
 
     fun applySpecial(item: MediaUi, status: String?) {
         val existing = savedEntityFor(item)
         if (existing != null) {
-            report { store.setSpecialStatus(existing, status) }
+            val key = "${existing.mediaType}:${existing.mediaId}"
+            optimisticEdits.submit(
+                key = key,
+                edit = LibraryEdit.Special(status),
+                onFailure = { showFailure(it.message ?: "Tercih kaydedilemedi.") }
+            ) { store.setSpecialStatus(existing, status) }
             return
         }
         if (status == null) return
-        // Hiding/disliking an item that is not in the library still needs a row:
-        // save first (web keeps the record and marks the preference separately).
+        // Web kaydı silmez; gizle/ilgilenmeme tercihi kütüphane kaydından ayrıdır.
+        // Android tercihi gösterebilmek için satırı korur, ancak yazma iki
+        // adımlıdır: ikinci adım başarısız olursa satır geri alınır ve UI eski
+        // durumuna döner (kısmi veri bırakılmaz).
         val profileId = activeProfileId ?: return
-        scope.launch {
-            runCatching {
-                val savedItem = store.saveRemote(item, profileId, WatchStatus.WATCHLIST)
+        optimisticEdits.submit(
+            key = item.key,
+            edit = LibraryEdit.Special(status),
+            onFailure = { showFailure(it.message ?: "Tercih kaydedilemedi.") }
+        ) {
+            val savedItem = store.saveRemote(item, profileId, WatchStatus.WATCHLIST)
+            try {
                 store.setSpecialStatus(savedItem, status)
-            }.onFailure { snackbar.showSnackbar(it.message ?: "Tercih kaydedilemedi.") }
+            } catch (error: Throwable) {
+                runCatching { store.removeItem(savedItem) }
+                throw error
+            }
         }
     }
 
     fun remove(item: MediaUi) {
         val existing = savedEntityFor(item) ?: return
-        report { store.removeItem(existing) }
+        val key = "${existing.mediaType}:${existing.mediaId}"
+        optimisticEdits.submit(
+            key = key,
+            edit = LibraryEdit.Removed,
+            onFailure = { showFailure(it.message ?: "Kayıt kaldırılamadı.") }
+        ) { store.removeItem(existing) }
+    }
+
+    fun saveCustom(draft: CustomItemDraft) {
+        val profileId = activeProfileId ?: return
+        val existingItem = draft.mediaId?.let { id -> media.firstOrNull { it.mediaId == id && it.mediaType == draft.mediaType } }
+        val ui = draft.toMediaUi(profileId = profileId, existing = existingItem)
+        optimisticEdits.submit(
+            key = ui.key,
+            edit = LibraryEdit.Status(draft.status),
+            onFailure = { showFailure(it.message ?: "Özel içerik kaydedilemedi.") },
+            onSuccess = {
+                scope.launch {
+                    snackbar.showSnackbar(
+                        if (existingItem != null) "${ui.title} güncellendi." else "${ui.title} listeye eklendi."
+                    )
+                }
+            }
+        ) {
+            store.saveRemote(ui, profileId, draft.status)
+            Unit
+        }
     }
 
     fun openActions(item: MediaUi) {
@@ -353,6 +427,7 @@ fun CinethosApp(
                             onOpenDiscover = { navigateTopLevel(TopLevelDestination.DISCOVER) },
                             catalogConfigured = catalog.isConfigured,
                             onActions = ::openActions,
+                            onAddCustom = { customDraft = CustomItemDraft() },
                             duplicateCandidates = duplicateCandidates,
                             onMergeDuplicate = { pendingDuplicateMerge = it },
                             onDismissDuplicate = { candidate ->
@@ -539,7 +614,24 @@ fun CinethosApp(
             onDismiss = { actionItem = null },
             onStatus = { status -> applyStatus(item, status) },
             onSpecialStatus = { status -> applySpecial(item, status) },
-            onRemove = { remove(item) }
+            onRemove = { remove(item) },
+            onEdit = if (item.isCustom) {
+                { customDraft = CustomItemDraft.from(item) }
+            } else {
+                null
+            }
+        )
+    }
+
+    customDraft?.let { draft ->
+        CustomItemDialog(
+            initial = draft,
+            isEditing = draft.mediaId != null,
+            onDismiss = { customDraft = null },
+            onSave = { updated ->
+                customDraft = null
+                saveCustom(updated)
+            }
         )
     }
 }

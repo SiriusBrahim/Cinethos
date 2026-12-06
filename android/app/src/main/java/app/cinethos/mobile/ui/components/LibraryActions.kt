@@ -48,7 +48,8 @@ fun LibraryActionsSheet(
     onDismiss: () -> Unit,
     onStatus: (String) -> Unit,
     onSpecialStatus: (String?) -> Unit,
-    onRemove: (() -> Unit)? = null
+    onRemove: (() -> Unit)? = null,
+    onEdit: (() -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -63,7 +64,8 @@ fun LibraryActionsSheet(
             onDismiss = onDismiss,
             onStatus = onStatus,
             onSpecialStatus = onSpecialStatus,
-            onRemove = onRemove
+            onRemove = onRemove,
+            onEdit = onEdit
         )
     }
 }
@@ -79,7 +81,8 @@ fun LibraryActionList(
     onDismiss: () -> Unit,
     onStatus: (String) -> Unit,
     onSpecialStatus: (String?) -> Unit,
-    onRemove: (() -> Unit)? = null
+    onRemove: (() -> Unit)? = null,
+    onEdit: (() -> Unit)? = null
 ) {
     Column(
         Modifier
@@ -153,6 +156,17 @@ fun LibraryActionList(
                     if (item.specialStatus == WatchStatus.HIDDEN) null else WatchStatus.HIDDEN
                 )
                 onDismiss()
+            }
+            if (isSaved && onEdit != null) {
+                ActionRow(
+                    symbol = "✎",
+                    label = "Düzenle",
+                    selected = false,
+                    testTag = "action_edit"
+                ) {
+                    onEdit()
+                    onDismiss()
+                }
             }
             if (isSaved && onRemove != null) {
                 Spacer(Modifier.height(Space.xs))

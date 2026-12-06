@@ -4,6 +4,7 @@ import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.data.repository.CinethosLocalRepository
 import app.cinethos.mobile.domain.library.DuplicateCandidate
+import app.cinethos.mobile.domain.library.ItemPreferences
 import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.toLibraryPayload
 import kotlinx.coroutines.flow.Flow
@@ -24,6 +25,9 @@ interface LocalStore {
     suspend fun setSpecialStatus(item: SavedItemEntity, status: String?)
     suspend fun setRating(item: SavedItemEntity, rating: Double?)
     suspend fun getSpecialStatuses(profileId: String): Map<String, String>
+
+    /** Gizleme ve ilgilenmeme bayrakları birbirinden bağımsızdır. */
+    suspend fun getSpecialPreferences(profileId: String): Map<String, ItemPreferences>
 
     /** Arama/keşif sonucunu doğrudan seçilen listeye yazar (gerçek DB işlemi). */
     suspend fun saveRemote(item: MediaUi, profileId: String, status: String): SavedItemEntity
@@ -73,6 +77,9 @@ class RepositoryLocalStore(
 
     override suspend fun getSpecialStatuses(profileId: String): Map<String, String> =
         repository.getSpecialStatuses(profileId)
+
+    override suspend fun getSpecialPreferences(profileId: String): Map<String, ItemPreferences> =
+        repository.getSpecialPreferences(profileId)
 
     override suspend fun saveRemote(item: MediaUi, profileId: String, status: String): SavedItemEntity =
         repository.saveItem(

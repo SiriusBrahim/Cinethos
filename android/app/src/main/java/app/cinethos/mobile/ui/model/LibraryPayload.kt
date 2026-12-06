@@ -40,6 +40,20 @@ fun MediaUi.toLibraryPayload(): String {
         }
     })
     payload.put("source", "android")
+    // HTML özel içerik sözleşmesi: `custom` bayrağı ve `poster_url` alanı.
+    // Yalnızca el ile eklenen kayıtlarda yazılır; mevcut yedek biçimi değişmez.
+    if (isCustom) {
+        payload.put("custom", true)
+        payload.put("poster_url", posterPath ?: "")
+    }
+    if (seasonProgress.isNotEmpty()) {
+        payload.put(
+            "season_progress",
+            JSONObject().also { seasons ->
+                seasonProgress.forEach { (season, count) -> seasons.put(season.toString(), count) }
+            }
+        )
+    }
     return payload.toString()
 }
 
