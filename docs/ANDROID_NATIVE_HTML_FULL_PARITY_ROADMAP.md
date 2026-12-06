@@ -1631,3 +1631,27 @@ Her ekran için 390×844 HTML referans görüntüsü ve aynı boyut sınıfında
 - setWatchStatus yalnız izleme durumunu günceller; hidden/disliked tercihlerini değiştirmez. Profil Flow reaktivitesi korunur.
 - Regresyon testleri: aynı içeriğin normal ve özel listelerde birlikte görünmesi; izleme durumu değiştiğinde özel tercihlerin korunması; P-003 HTML parity fixture.
 - Düzeltme commit'i 3a88513; Android CI doğrulaması bekleniyor.
+
+## 2026-12-06 — Phase 2 regression and test-distribution corrections
+
+### Discover navigation-state restoration
+- DiscoverSessionState is now owned by CinethosApp, above NavHost. It retains selected media type/filter, catalog state, accumulated recommendation pages, seen keys, loading state, and request tokens while a detail destination is open.
+- LazyGridState is also hoisted above NavHost and injected into the Discover poster grid. Returning from detail should therefore restore both the loaded list and the visible card position.
+- Completed request keys prevent an already completed catalog/recommendation request from being needlessly repeated on return. An interrupted request remains eligible to retry.
+- Profile or media-type scope changes reset the recommendation session.
+
+### Android test assertion
+- MediaUiTest.libraryFiltersSeparateSpecialStatesAndTypes previously asserted that the watchlist excludes all special-preference rows. That assertion contradicted the intended independent state model.
+- The test now asserts that a watchlist item may also appear in Hidden or Disliked while each special list remains independently filterable.
+
+### APK delivery and update installation
+- .github/workflows/android.yml now uploads only app-debug.apk, and only after unit and live TMDB checks pass.
+- Successful trusted builds publish a direct .apk asset as a GitHub prerelease; the Actions artifact remains as a 14-day fallback.
+- versionCode uses the GitHub Actions workflow run number so each later CI build has a higher Android version.
+- Gradle supports an optional stable CI test keystore injected from GitHub Secrets. The signing key is not stored in the repository. Setup instructions are in docs/ANDROID_TEST_APK_SIGNING.md.
+- User action still required: configure CINETHOS_DEBUG_KEYSTORE_BASE64, CINETHOS_DEBUG_STORE_PASSWORD, CINETHOS_DEBUG_KEY_ALIAS, and CINETHOS_DEBUG_KEY_PASSWORD as repository Actions secrets. Until these are set, the workflow warns and uses the ephemeral runner debug key; in-place update compatibility is therefore not guaranteed. The first install signed with the new persistent key may require a one-time uninstall of the previously installed app.
+
+### Verification gate
+- Earlier run 47645302260 produced the APK successfully but the Robolectric suite reported 205 tests, 1 failure, 8 skipped. The failing assertion was the obsolete watchlist/special-preference expectation described above.
+- The corrected code and updated workflow are now being checked by push run 47649774305 and PR run 47649779257. At the time of this note both runs are in progress; no passing result is claimed.
+- Phase 2 remains pending until CI completes and the user performs the updated physical-device regression test. The HTML-to-Compose visual parity work, Supabase authentication/online profile flow, and local/online data transfer remain separate unfinished scope; they are not claimed as completed here.
