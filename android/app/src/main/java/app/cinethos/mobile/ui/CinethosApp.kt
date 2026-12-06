@@ -3,6 +3,7 @@ package app.cinethos.mobile.ui
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -77,6 +78,7 @@ import app.cinethos.mobile.ui.screens.LibraryScreen
 import app.cinethos.mobile.ui.screens.ProfileScreen
 import app.cinethos.mobile.ui.screens.SearchScreen
 import app.cinethos.mobile.ui.screens.SettingsScreen
+import app.cinethos.mobile.ui.state.DiscoverSessionState
 import app.cinethos.mobile.ui.state.LibraryEdit
 import app.cinethos.mobile.ui.state.OptimisticLibraryEdits
 import app.cinethos.mobile.ui.state.libraryEditKey
@@ -100,6 +102,11 @@ fun CinethosApp(
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
+    // NavHost may dispose DiscoverScreen while DetailScreen is on top. Keep its
+    // recommendation session and LazyGridState above NavHost so Back restores
+    // the exact loaded pages and visible card position.
+    val discoverSessionState = remember { DiscoverSessionState() }
+    val discoverGridState = rememberLazyGridState()
     val profiles by store.observeProfiles().collectAsState(initial = emptyList())
     var activeProfileId by remember { mutableStateOf(store.activeProfileId()) }
     val activeProfile = profiles.firstOrNull { it.profileId == activeProfileId }
@@ -418,7 +425,9 @@ fun CinethosApp(
                             onOpenBackup = { navController.navigate(Routes.BACKUP) },
                             profileId = activeProfileId,
                             libraryIndex = libraryIndex,
-                            onActions = ::openActions
+                            onActions = ::openActions,
+                            sessionState = discoverSessionState,
+                            gridState = discoverGridState
                         )
                     }
 
