@@ -14,6 +14,8 @@ import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.toLibraryPayload
 import java.util.Calendar
 import java.util.TimeZone
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * N-05 data source behind the UX catalog contract.
@@ -33,6 +35,12 @@ class TmdbCatalogGateway(
     private val dao: CinethosDao? = null
 ) : CatalogGateway {
     override val isConfigured: Boolean = repository.isConfigured
+
+    // Candidate metadata is stable for the lifetime of the app process. Cache
+    // each type pool so scroll pagination scores the same pool without making
+    // another 16–24 TMDB requests for every page.
+    private val poolMutex = Mutex()
+    private val poolCache = mutableMapOf<String, List<CandidateSignals>>()
 
     override suspend fun discover(
         type: CatalogMediaType,
@@ -208,32 +216,41 @@ class TmdbCatalogGateway(
      * Live candidate pool. Fetch failures are skipped page by page so a single
      * bad page cannot blank the whole recommendation row.
      */
-    private suspend fun candidatePool(type: CatalogMediaType?): List<CandidateSignals> {
-        val collected = linkedMapOf<String, CandidateSignals>()
-        fun add(page: CatalogPage) {
-            page.items.forEach { summary ->
-                val key = "${summary.mediaType}:${summary.id}"
-                collected.putIfAbsent(key, summary.toSignals())
+    private suspend fun candidatePool(type: CatalogMediaType?): List<CandidateSignals> =
+        poolMutex.withLock {
+            val cacheKey = type?.value ?: "all"
+            poolCache[cacheKey]?.let { return@withLock it }
+
+            val collected = linkedMapOf<String, CandidateSignals>()
+            fun add(page: CatalogPage) {
+                page.items.forEach { summary ->
+                    val key = "${summary.mediaType}:${summary.id}"
+                    collected.putIfAbsent(key, summary.toSignals())
+                }
             }
-        }
-        for (page in 1..POOL_PAGES) {
-            (repository.trending(page) as? CatalogResult.Success)?.let { add(it.data) }
-        }
-        val types = when (type) {
-            CatalogMediaType.MOVIE -> listOf(CatalogMediaType.MOVIE)
-            CatalogMediaType.TV -> listOf(CatalogMediaType.TV)
-            null -> CatalogMediaType.entries
-        }
-        for (mediaType in types) {
             for (page in 1..POOL_PAGES) {
-                (repository.discover(mediaType.value, page = page) as? CatalogResult.Success)
-                    ?.let { add(it.data) }
+                (repository.trending(page) as? CatalogResult.Success)?.let { add(it.data) }
             }
+            val types = when (type) {
+                CatalogMediaType.MOVIE -> listOf(CatalogMediaType.MOVIE)
+                CatalogMediaType.TV -> listOf(CatalogMediaType.TV)
+                null -> CatalogMediaType.entries
+            }
+            for (mediaType in types) {
+                // Popularity supplies current mainstream releases; top-rated
+                // pages add catalogue depth and older titles to the same pool.
+                for (sort in listOf("popularity.desc", "vote_average.desc")) {
+                    for (page in 1..POOL_PAGES) {
+                        (repository.discover(mediaType.value, page = page, sortBy = sort) as? CatalogResult.Success)
+                            ?.let { add(it.data) }
+                    }
+                }
+            }
+            collected.values
+                .filter { type == null || it.mediaType == type.value }
+                .toList()
+                .also { poolCache[cacheKey] = it }
         }
-        return collected.values
-            .filter { type == null || it.mediaType == type.value }
-            .toList()
-    }
 
     private fun pageState(page: CatalogPage, fromCache: Boolean): CatalogLoadState {
         val items = page.items.map { it.toMediaUi() }

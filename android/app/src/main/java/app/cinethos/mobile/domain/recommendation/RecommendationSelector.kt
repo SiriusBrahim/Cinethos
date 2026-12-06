@@ -22,6 +22,8 @@ data class RecommendedMedia(
 
 object RecommendationSelector {
 
+    private const val MAX_PER_YEAR = 5
+
     fun select(
         candidates: List<CandidateSignals>,
         taste: TasteProfileV3,
@@ -36,7 +38,7 @@ object RecommendationSelector {
         val seenKeys = seen.map { it.trim().lowercase() }.toSet()
         val visited = mutableSetOf<String>()
 
-        return candidates.asSequence()
+        val ranked = candidates.asSequence()
             .filter { it.mediaType == "movie" || it.mediaType == "tv" }
             .filter { mediaType == null || it.mediaType == mediaType }
             .filter { candidate ->
@@ -58,7 +60,25 @@ object RecommendationSelector {
                     .thenByDescending { it.candidate.popularity ?: 0.0 }
                     .thenBy { it.candidate.title.lowercase() }
             )
-            .take(limit)
             .toList()
+
+        // Keep the first recommendation page from collapsing into one release
+        // year when the candidate pool contains equally relevant older titles.
+        // This is a soft cap: if alternatives run out, remaining slots are filled.
+        val selected = mutableListOf<RecommendedMedia>()
+        val deferred = mutableListOf<RecommendedMedia>()
+        val yearCounts = mutableMapOf<String, Int>()
+        for (item in ranked) {
+            val year = item.candidate.releaseDate?.take(4)?.takeIf { it.length == 4 } ?: "unknown"
+            if (year == "unknown" || (yearCounts[year] ?: 0) < MAX_PER_YEAR) {
+                selected += item
+                yearCounts[year] = (yearCounts[year] ?: 0) + 1
+                if (selected.size == limit) return selected
+            } else {
+                deferred += item
+            }
+        }
+        if (selected.size < limit) selected += deferred.take(limit - selected.size)
+        return selected
     }
 }

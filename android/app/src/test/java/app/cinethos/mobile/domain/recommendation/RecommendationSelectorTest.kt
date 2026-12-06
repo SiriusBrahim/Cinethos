@@ -76,6 +76,24 @@ class RecommendationSelectorTest {
     }
 
     @Test
+    fun firstPageBalancesReleaseYearsWhenOlderAlternativesExist() {
+        val pool = (1L..10L).map { id ->
+            candidate(id, popularity = 100.0).copy(releaseDate = "2026-01-01")
+        } + (11L..20L).map { id ->
+            candidate(id, popularity = 90.0).copy(releaseDate = "2024-01-01")
+        } + (21L..30L).map { id ->
+            candidate(id, popularity = 80.0).copy(releaseDate = "2018-01-01")
+        }
+
+        val result = RecommendationSelector.select(pool, taste, emptySet(), limit = 12)
+        val counts = result.groupingBy { it.candidate.releaseDate!!.take(4) }.eachCount()
+
+        assertEquals(12, result.size)
+        assertTrue("Tek bir yıl 5 öneriyi aşmamalı", counts.values.all { it <= 5 })
+        assertTrue("Daha eski yıllar da temsil edilmeli", counts.keys.size >= 2)
+    }
+
+    @Test
     fun duplicatesInThePoolAreScoredOnce() {
         val pool = listOf(candidate(1), candidate(1), candidate(2))
         val result = RecommendationSelector.select(pool, taste, emptySet())

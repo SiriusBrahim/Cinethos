@@ -48,6 +48,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -513,13 +514,14 @@ fun MediaPosterGrid(
     loadingMore: Boolean = false
 ) {
     val gridState = rememberLazyGridState()
-    LaunchedEffect(gridState, items.size, loadingMore, onEndReached) {
+    val latestOnEndReached by rememberUpdatedState(onEndReached)
+    LaunchedEffect(gridState, items.size, loadingMore) {
         androidx.compose.runtime.snapshotFlow {
             val layout = gridState.layoutInfo
             val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: -1
             layout.totalItemsCount > 0 && lastVisible >= layout.totalItemsCount - 5
         }.distinctUntilChanged().collect { nearEnd ->
-            if (nearEnd && !loadingMore) onEndReached?.invoke()
+            if (nearEnd && !loadingMore) latestOnEndReached?.invoke()
         }
     }
     LazyVerticalGrid(
