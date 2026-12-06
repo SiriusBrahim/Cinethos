@@ -108,7 +108,12 @@ class MediaUiTest {
             listOf("Gizli", "Sırada", "İzlenen").sorted(),
             filterLibrary(items, LibraryFilter.ALL, mediaType = "movie").map { it.title }.sorted()
         )
-        assertTrue(filterLibrary(items, LibraryFilter.WATCHLIST).none { it.specialStatus != null })
+        // Watch status and special preference are independent: special rows
+        // remain visible in their watch-status list as well as their own list.
+        assertEquals(
+            listOf("Gizli", "İlgilenmiyorum", "Sırada").sorted(),
+            filterLibrary(items, LibraryFilter.WATCHLIST).map { it.title }.sorted()
+        )
     }
 
     @Test
