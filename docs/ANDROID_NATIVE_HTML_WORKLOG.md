@@ -990,6 +990,7 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 **2. Başlangıç ve dal durumu**
 - Beklenen ve doğrulanan `ANDROID_NATIVE` remote HEAD: `dda66e4086f9db4611fe1101eeab7a4198e5311e`.
 - Yerel çalışma kopyası `9330805…` idi; `dda66e4…` bu commit'in torunu olduğu ve yerelde tek bir ileri commit bulunmadığı için yalnızca `git merge --ff-only` ile ilerletildi. Reset/clean/rebase/stash/checkout/force-push yapılmadı.
+- Push öncesi `ANDROID_NATIVE` bir commit daha ilerledi (`801d28f`, kullanılmayan Capacitor şablon dosyalarının silinmesi). Değişen dosyalar Faz 2 dosyalarıyla çakışmadığı için `git merge --no-ff` ile birleştirildi; rebase/reset/force-push yapılmadı. Bu silme bir boş `ExampleUnitTest` içerdiğinden tam paket sayısı 199'a düştü.
 - `master` dalına dokunulmadı; PR #71 açık ve draft kaldı.
 
 **3. Kaynak incelemesi**
@@ -1014,7 +1015,7 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 
 **6. Testler**
 - Yeni: `EffectiveItemStateTest` 5, `SearchMergeTest` 7, `OptimisticLibraryEditsTest` 6, `CustomItemDraftTest` 6, `LibraryParityUiTest` 5 (Robolectric + Compose), `RealWorldScenarioTest` 5, `CinethosLocalRepositoryTest` +3.
-- Tam Android paketi: **200 test / 0 failure / 0 error / 8 skipped** (`TmdbLiveIntegrationTest` yalnız anahtar yokken atlanır).
+- Tam Android paketi: **199 test / 0 failure / 0 error / 8 skipped** (`TmdbLiveIntegrationTest` yalnız anahtar yokken atlanır; sayı, şablon `ExampleUnitTest` silindikten sonraki birleşik ağaçtadır).
 - Cihaz/emülatör: **NOT RUN** — ortamda `adb`, emülatör ve system image yok; Compose doğrulaması Robolectric düzeyindedir.
 
 **7. Bilinçli açık farklar**

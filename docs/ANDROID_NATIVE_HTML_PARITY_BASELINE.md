@@ -547,7 +547,7 @@ Bu bölüm Faz 2 uygulamasının kanıtını ve kalan farkları kaydeder. Baseli
 | `LibraryParityUiTest` (Robolectric + Compose) | 5/5 PASSED |
 | `RealWorldScenarioTest` (Room) | 5/5 PASSED |
 | `CinethosLocalRepositoryTest` (yeni 3 dahil) | PASSED |
-| Tam Android unit paketi | **200 test / 0 failure / 0 error / 8 skipped** |
+| Tam Android unit paketi | **199 test / 0 failure / 0 error / 8 skipped** |
 | `connectedDebugAndroidTest` | **NOT RUN** — adb/emülatör/system image yok |
 
 8 skipped yalnız `TmdbLiveIntegrationTest`'tir (yerelde TMDB anahtarı yok; CI'da anahtar varsa çalışır).

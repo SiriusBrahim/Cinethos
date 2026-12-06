@@ -519,7 +519,7 @@ Android hedef:
 
 Kabul: Arama → listeye ekle/değiştir/gizle/çıkar → yeniden aç akışı kalıcı ve tutarlı.
 
-**Faz 2 — 2026-12-06 Oturum 14 kanıtı:** Tam Android paketi **200 test / 0 failure / 0 error / 8 skipped**; yeni 32 test. Cihaz/emülatör testi **NOT RUN** (adb/emülatör/system image yok) — Compose doğrulaması Robolectric düzeyindedir. Bilinçli açık farklar: kütüphanede olmayan içerik için Android'in tercih satırı koruması, `UPCOMING` tarihinin `next_air_date` yerine yayın tarihinden hesaplanması ve kartta Faz 3/4'e ait rozetlerin bulunmaması. Ayrıntı: `docs/ANDROID_NATIVE_HTML_WORKLOG.md` Oturum 14.
+**Faz 2 — 2026-12-06 Oturum 14 kanıtı:** Tam Android paketi **199 test / 0 failure / 0 error / 8 skipped**; yeni 37 test. Cihaz/emülatör testi **NOT RUN** (adb/emülatör/system image yok) — Compose doğrulaması Robolectric düzeyindedir. Bilinçli açık farklar: kütüphanede olmayan içerik için Android'in tercih satırı koruması, `UPCOMING` tarihinin `next_air_date` yerine yayın tarihinden hesaplanması ve kartta Faz 3/4'e ait rozetlerin bulunmaması. Ayrıntı: `docs/ANDROID_NATIVE_HTML_WORKLOG.md` Oturum 14.
 
 ### Faz 3 — Tasarım sistemi ve uygulama kabuğu
 **Öncelik:** Yüksek.
