@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -54,6 +56,7 @@ import app.cinethos.mobile.ui.model.LibraryIndex
 import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.withLibraryState
 import app.cinethos.mobile.ui.theme.Space
+import app.cinethos.mobile.ui.state.DiscoverSessionState
 
 private fun filtersFor(type: CatalogMediaType?): List<CatalogFilter> = when (type) {
     null -> listOf(
@@ -92,24 +95,37 @@ fun DiscoverScreen(
     horizontalPadding: Dp = Space.lg,
     profileId: String? = null,
     libraryIndex: LibraryIndex = LibraryIndex.EMPTY,
-    onActions: (MediaUi) -> Unit = {}
+    onActions: (MediaUi) -> Unit = {},
+    sessionState: DiscoverSessionState? = null,
+    gridState: LazyGridState? = null
 ) {
-    var mediaType by remember { mutableStateOf<CatalogMediaType?>(CatalogMediaType.MOVIE) }
-    var filters by remember(mediaType) { mutableStateOf(filtersFor(mediaType)) }
-    var selectedFilterId by remember { mutableStateOf(FOR_YOU) }
-    var state by remember { mutableStateOf<CatalogLoadState>(CatalogLoadState.Idle) }
-    var reloadToken by remember { mutableIntStateOf(0) }
+    val session = sessionState ?: remember { DiscoverSessionState() }
+    val persistentGridState = gridState ?: rememberLazyGridState()
+    var mediaType by session.mediaTypeState
+    val filters = filtersFor(mediaType)
+    var selectedFilterId by session.selectedFilterIdState
+    var state by session.catalogState
+    var reloadToken by session.reloadTokenState
 
-    var forYouState by remember { mutableStateOf<RecommendationLoadState>(RecommendationLoadState.Idle) }
-    var seenKeys by remember(profileId, mediaType) { mutableStateOf<Set<String>>(emptySet()) }
-    var accumulatedRecommendations by remember(profileId, mediaType) {
-        mutableStateOf<List<RecommendationItem>>(emptyList())
-    }
-    var loadingMore by remember { mutableStateOf(false) }
-    var forYouToken by remember { mutableIntStateOf(0) }
+    var forYouState by session.forYouStateState
+    var seenKeys by session.seenKeysState
+    var accumulatedRecommendations by session.accumulatedRecommendationsState
+    var loadingMore by session.loadingMoreState
+    var forYouToken by session.forYouTokenState
 
-    LaunchedEffect(mediaType) {
-        filters = filtersFor(mediaType)
+    // This key changes only when the active profile or media-type scope changes.
+    // Returning from a detail route therefore preserves the loaded recommendation
+    // pages, while switching profile/type starts a clean recommendation session.
+    LaunchedEffect(profileId, mediaType) {
+        val scopeKey = "${profileId.orEmpty()}:${mediaType?.value ?: "all"}"
+        if (session.scopeKeyState.value != scopeKey) {
+            session.scopeKeyState.value = scopeKey
+            seenKeys = emptySet()
+            accumulatedRecommendations = emptyList()
+            forYouState = RecommendationLoadState.Idle
+            loadingMore = false
+            session.lastForYouRequestKeyState.value = null
+        }
         if (selectedFilterId != FOR_YOU && filters.none { it.id == selectedFilterId }) {
             selectedFilterId = filters.first().id
         }
@@ -117,8 +133,11 @@ fun DiscoverScreen(
 
     LaunchedEffect(mediaType, selectedFilterId, reloadToken, catalog) {
         if (selectedFilterId == FOR_YOU) return@LaunchedEffect
+        val requestKey = "${mediaType?.value ?: "all"}:$selectedFilterId:$reloadToken"
+        if (session.lastCatalogRequestKeyState.value == requestKey) return@LaunchedEffect
         if (!catalog.isConfigured) {
             state = CatalogLoadState.NotConfigured()
+            session.lastCatalogRequestKeyState.value = requestKey
             return@LaunchedEffect
         }
         val filter = filters.firstOrNull { it.id == selectedFilterId } ?: filters.first()
@@ -129,11 +148,15 @@ fun DiscoverScreen(
         } else {
             catalog.discover(selectedMediaType, filter)
         }
+        session.lastCatalogRequestKeyState.value = requestKey
     }
 
     LaunchedEffect(profileId, mediaType, forYouToken, catalog) {
+        val requestKey = "${profileId.orEmpty()}:${mediaType?.value ?: "all"}:$forYouToken"
+        if (session.lastForYouRequestKeyState.value == requestKey) return@LaunchedEffect
         if (!catalog.isConfigured) {
             forYouState = RecommendationLoadState.NotConfigured
+            session.lastForYouRequestKeyState.value = requestKey
             // Kişisel akış yokken kullanıcıyı boş sekmede bırakma.
             if (selectedFilterId == FOR_YOU) selectedFilterId = filters.first().id
             return@LaunchedEffect
@@ -169,6 +192,7 @@ fun DiscoverScreen(
             else -> forYouState = next
         }
         loadingMore = false
+        session.lastForYouRequestKeyState.value = requestKey
         // Kişisel akış hiç üretilemiyorsa kullanıcıyı boş bir sekmede bırakma:
         // genel katalog listesine geç.
         if ((next is RecommendationLoadState.Unavailable ||
@@ -247,7 +271,8 @@ fun DiscoverScreen(
                 },
                 loadingMore = loadingMore,
                 onOpenLibrary = onOpenLibrary,
-                onOpenBackup = onOpenBackup
+                onOpenBackup = onOpenBackup,
+                gridState = persistentGridState
             )
         } else {
             val panelScroll = rememberScrollState()
@@ -343,7 +368,8 @@ fun DiscoverScreen(
                                 onOpen = onOpenItem,
                                 contentPadding = PaddingValues(bottom = Space.xxl),
                                 modifier = Modifier.testTag("discover_catalog"),
-                                onActions = onActions
+                                onActions = onActions,
+                                gridState = persistentGridState
                             )
                         }
                     }
@@ -364,7 +390,8 @@ private fun ForYouContent(
     onReset: () -> Unit,
     loadingMore: Boolean = false,
     onOpenLibrary: () -> Unit,
-    onOpenBackup: () -> Unit
+    onOpenBackup: () -> Unit,
+    gridState: LazyGridState
 ) {
     when (state) {
         RecommendationLoadState.Idle, RecommendationLoadState.Loading -> Column(
@@ -490,7 +517,8 @@ private fun ForYouContent(
                     matchScores = items.associate { it.media.key to it.matchPercent },
                     reasons = items.associate { it.media.key to it.reasonText },
                     onEndReached = if (!state.exhausted && !loadingMore) onRefresh else null,
-                    loadingMore = loadingMore
+                    loadingMore = loadingMore,
+                    gridState = gridState
                 )
             }
         }
