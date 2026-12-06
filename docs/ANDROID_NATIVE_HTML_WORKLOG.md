@@ -1090,3 +1090,65 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Nihai uygulama: setWatchStatus yalnız watchStatus alanını günceller. MediaUi.filterLibrary normal izleme listelerini watchStatus ile, Gizlenen/İlgilenmiyorum listelerini specialStatus ile filtreler. Aynı içerik iki liste grubunda da görünebilir.
 - Testler: watch status değişirken iki özel tercihin korunması; aynı kaydın İzledim+İlgilenmiyorum ve İzleyeceğim+Gizlenen listelerinde eşzamanlı görünmesi; P-003 parity testi tekrar durum değiştirme adımını kapsar.
 - Commit 3a885135e7d36a4d454a7502d7e952caf40847ad; CI sonucu bekleniyor. Önceki 3012bc0 APK'sı bu son semantik düzeltmeyi içermediğinden yeni test için kullanılmamalı.
+
+
+---
+
+## Oturum 3 — 2026-12-06 — Faz 2 regresyonları, Discover geri dönüşü ve APK dağıtımı
+
+**1. Oturum numarası:** 3
+
+**2. Tarih:** 2026-12-06
+
+**3. Çalışılan aşama:** Faz 2 — kullanıcı cihaz testlerinden gelen düzeltmeler; CI/APK teslim süreci
+
+**4. Branch ve commit zinciri**
+- Başlangıç uzak ANDROID_NATIVE HEAD: 527e215599ad790793cfd6e4359ab17ea0504eb2.
+- Bu oturumdaki uygulama/CI commit'leri:
+  - 1d54a1a — CI test imzalama desteği ve artan versionCode.
+  - bbc40e4, 935e690 — APK-only artifact, test sonrası yayınlama ve signing secret doğrulaması.
+  - 46e5faf — bağımsız watch/special state semantiğine uygun test beklentisi.
+  - acd0fa5, 00ccad1, b74935a, 3ba59ed — Discover oturum verisi ve grid scroll state'inin NavHost üstüne taşınması.
+  - f635f6f, c2b062b, 06e7595, e21542a — APK test sonrası yükleme, doğrudan prerelease APK asset'i ve güvenilir PR/dispatch yayın koşulları.
+  - 9dcbb8f — kalıcı test imzası kurulum dokümanı.
+- Oturum sonu kod HEAD: e21542ae59acfd6d3695166ee741c7682d6dc17d. Sonraki doküman commit'i ayrıca branch HEAD'i ilerletebilir.
+
+**5. Amaç**
+- Son Android CI testindeki başarısız testin gerçek nedenini düzeltmek.
+- Kullanıcının Keşfet'te detaydan geri döndüğünde aynı yüklenmiş sayfalara ve kart konumuna dönmesini sağlamak.
+- APK'yı proje arşivinden ayırmak, doğrudan indirmeyi kolaylaştırmak ve ileride kurulu uygulamanın üstüne güncelleme kurabilmek.
+
+**6. Yapılanlar**
+- DiscoverSessionState eklendi. Medya türü, seçili filtre, katalog sonucu, öneri sayfaları, görülen anahtarlar, yükleme bayrağı ve istek sayaçları artık CinethosApp içinde NavHost dışında sahipleniliyor.
+- LazyGridState CinethosApp seviyesine taşındı; MediaPosterGrid dışarıdan grid state alabiliyor.
+- Tamamlanmış katalog/öneri istekleri için request key saklanıyor; detail ekranından dönüşte tamamlanmış ilk sayfa gereksiz yere tekrar yüklenmiyor. Profil veya medya türü değişince kişisel öneri oturumu temizleniyor.
+- Önceki run 47645302260 logu okundu: APK derlemesi başarılıydı; test paketi 205 test / 1 failure / 8 skipped. Tek hata MediaUiTest.libraryFiltersSeparateSpecialStatesAndTypes testinin, özel tercihli satırların normal watchlist'ten çıkarılmasını beklemesiydi. Bu beklenti kullanıcı tarafından belirlenen bağımsız watchStatus/specialStatus semantiğiyle çelişiyordu.
+- Test, Gizle/İlgilenmiyorum işaretli ancak watchStatus=watchlist olan kayıtların Watchlist ve ilgili özel listelerde birlikte görünmesini bekleyecek şekilde düzeltildi.
+- Android workflow APK artifact'ini yalnızca app-debug.apk içerecek şekilde sadeleştirildi ve testlerden sonraya taşındı.
+- Güvenilir native branch build'lerinde GitHub prerelease'e doğrudan .apk asset'i ekleniyor; Actions artifact 14 gün saklanıyor.
+- CI versionCode değeri GitHub workflow run number üzerinden artıyor.
+- Gradle, Actions Secrets'tan enjekte edilen kalıcı test keystore'u kullanabilecek şekilde düzenlendi. Keystore repoya yazılmıyor.
+- docs/ANDROID_TEST_APK_SIGNING.md oluşturuldu; gerekli secret adları ve ilk kurulum adımları belgelendi.
+
+**7. Kullanıcı eylemi / sınır**
+- Kalıcı imza için kullanıcı GitHub repository Settings → Secrets and variables → Actions altında dört secret oluşturmalı: CINETHOS_DEBUG_KEYSTORE_BASE64, CINETHOS_DEBUG_STORE_PASSWORD, CINETHOS_DEBUG_KEY_ALIAS, CINETHOS_DEBUG_KEY_PASSWORD.
+- Bu secret'lar eklenmeden CI geçici runner debug imzasına döner; üzerine kurulum garantisi verilemez.
+- İlk kalıcı imzalı APK'nın sertifikası eski CI APK'larından farklı olacağından, yerel veriler yedeklendikten sonra bir defalık eski uygulamayı kaldırma gerekebilir. Sonraki kalıcı imzalı sürümlerde kaldırma gerekmemelidir.
+
+**8. Test ve CI**
+- Bu oturumda yerel Android SDK/Gradle testi çalıştırılmadı; kod doğrulaması GitHub Actions üzerinden sürüyor.
+- Push workflow run: 47649774305 — son kontrol anında devam ediyor.
+- PR workflow run: 47649779257 — son kontrol anında devam ediyor.
+- Önceki run 47645302260: assembleDebug, Room schema, APK kimlik ve TMDB BuildConfig adımları başarılı; Robolectric 205 testte 1 başarısız / 8 atlanan. Bu başarısız test beklentisi güncellendi, ancak düzeltmenin CI sonucu henüz alınmadı.
+- Canlı TMDB ve PR test sonuçları bekleniyor. Bu oturum için "CI geçti" beyanı yoktur.
+
+**9. Kalan işler**
+- Güncel push ve PR workflow sonuçlarını doğrula; derleme veya test hatası varsa logdan düzelt.
+- Dört kalıcı imza secret'ı kullanıcı tarafından oluşturulduktan sonra yeni build al; APK sertifikasını ve versionCode değerini doğrula.
+- Kullanıcı yeni APK'yı fiziksel cihazda kurup Keşfet'te 100. karta ilerleme → detay açma → geri dönme senaryosunu doğrulamalı.
+- HTML kaynak referansına göre tam görsel Compose paritesi hâlâ açık; fontlar, Discover hero, Library stats, kart detayları ve ekran görüntüsü karşılaştırması tamamlanmış değil.
+- Supabase online auth/profile ve yerel/online veri aktarımı ayrı kapsam olarak açık.
+- PR #71 açık/taslak tutulur; master'a merge yapılmaz.
+
+**10. Aşama kabul kararı**
+- **BEKLİYOR.** CI ve fiziksel cihaz regresyonu henüz sonuçlanmadı.
