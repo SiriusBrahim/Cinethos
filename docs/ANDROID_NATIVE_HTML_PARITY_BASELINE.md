@@ -559,3 +559,9 @@ Bu bölüm Faz 2 uygulamasının kanıtını ve kalan farkları kaydeder. Baseli
 3. Kart üzerinde HTML'in dört ayrı hızlı durum düğmesi yok; aynı işlemler bottom sheet'ten yapılır.
 4. Seri rozeti, yayın geri sayımı, zevk halkası ve stale/demo etiketleri Faz 3/4 kapsamındadır.
 5. Fiziksel cihaz/emülatör görsel doğrulaması yapılmadı; Compose testleri Robolectric üzerindedir.
+
+
+## 20. Faz 2 denetim düzeltmesi
+- Optimistic UI anahtarları profil kapsamlı `profileId::mediaKey` biçimine alındı.
+- Coroutine iptali geçici katmanı temizler ve `CancellationException` yeniden fırlatılır; normal hata callback'i çağrılmaz.
+- Profil izolasyonu ve iptal zamanlamaları için regresyon testleri eklendi. Test/CI kanıtı bu düzeltme commit'inin Actions sonuçlarıyla tamamlanacaktır.

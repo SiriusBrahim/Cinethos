@@ -1,6 +1,7 @@
 package app.cinethos.mobile.ui.state
 
 import app.cinethos.mobile.ui.model.MediaUi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -76,9 +77,9 @@ class OptimisticLibraryEdits(
         latestToken[key] = token
         _pending.update { it + (key to Pending(edit, token)) }
         _edits.update { it + (key to edit) }
-        lockFor(key).withLock {
-            val isLatest = { latestToken[key] == token }
-            try {
+        val isLatest = { latestToken[key] == token }
+        try {
+            lockFor(key).withLock {
                 write()
                 if (isLatest()) {
                     latestToken.remove(key)
@@ -86,13 +87,20 @@ class OptimisticLibraryEdits(
                     _edits.update { it - key }
                     onSuccess()
                 }
-            } catch (error: Throwable) {
-                if (isLatest()) {
-                    latestToken.remove(key)
-                    _pending.update { it - key }
-                    _edits.update { it - key }
-                    onFailure(error)
-                }
+            }
+        } catch (cancelled: CancellationException) {
+            if (isLatest()) {
+                latestToken.remove(key)
+                _pending.update { it - key }
+                _edits.update { it - key }
+            }
+            throw cancelled
+        } catch (error: Throwable) {
+            if (isLatest()) {
+                latestToken.remove(key)
+                _pending.update { it - key }
+                _edits.update { it - key }
+                onFailure(error)
             }
         }
     }
@@ -116,3 +124,8 @@ fun MediaUi.withLibraryEdit(edit: LibraryEdit?): MediaUi = when (edit) {
     is LibraryEdit.Special -> copy(specialStatus = edit.status)
     LibraryEdit.Removed -> this
 }
+
+
+/** Profile-scoped key for transient UI edits; persistent media identity is unchanged. */
+fun libraryEditKey(profileId: String, mediaKey: String): String =
+    profileId.trim() + "::" + mediaKey

@@ -1569,3 +1569,9 @@ Bu planı uygulayacak ajan için ilk görev:
 ## CI bakım notu — 2026-12-06
 
 Faz 1 sonrası HTML CI'da izlenen iki tarih-bağımlı Node.js testi, tombstone saklama süresini aşan sabit fixture tarihleri nedeniyle başarısız oluyordu. Test fixture'ları güncel tarihe bağlandı; üretim kodu ve 30 günlük saklama politikası değiştirilmedi. Değişiklikler `ANDROID_NATIVE` dalında `f67a448836a686323e8ef0e89ad600b48d9f41b2` ve `39e06f3c6d0e38b6ca0a2393b77b259e805e024e` commitleriyle yayımlandı. CI sonucu bekleniyor.
+
+
+### Faz 2 denetim düzeltmesi — profil izolasyonu ve coroutine iptali
+- Optimistic UI anahtarları `profileId::mediaKey` biçimine alındı; kalıcı Room kimliği ve JSON sözleşmesi değişmedi.
+- `CancellationException` ayrı ele alınır; güncel geçici katman temizlenir ve iptal yeniden fırlatılır. Mutex bekleme sırasında iptal de kapsanır.
+- Profil A/B aynı medya izolasyonu, işlem iptali ve mutex beklerken iptal regresyon testleri eklendi. Test/CI sonuçları commit sonrası Actions kayıtlarıyla doğrulanacaktır.

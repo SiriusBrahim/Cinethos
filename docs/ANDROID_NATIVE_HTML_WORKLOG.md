@@ -1022,3 +1022,13 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Web, kütüphanede olmayan bir içeriği "ilgilenmiyorum" işaretlediğinde yalnızca `preferences.disliked` ve ayrı `cinetrack_disliked_cache` yazar. Android tercihi gösterebilmek için satırı korur; bu satır izleme listelerinde görünmez, yalnızca "İlgilenmiyorum" listesinde çıkar. Veri kaybı yok, ancak depolama biçimi farklıdır.
 - `UPCOMING` listesi Android'de `release_date` / `first_air_date` üzerinden hesaplanır; web `resolveAirDate` bazı dizilerde `next_air_date` kullanır. Bu alan Android payload'ında yoksa liste eksik kalabilir; uydurma tarih üretilmedi.
 - Kartta HTML'in seri rozeti, yayın geri sayımı, zevk halkası ve stale/demo kaynak etiketi yok; bunlar Faz 3/4 kapsamındadır.
+
+
+---
+
+## Oturum 15 — Faz 2 bağımsız denetim düzeltmeleri
+- Başlangıç HEAD: `944caf7e49c3edfd8aaf90033007b2cb8d61899d`.
+- Denetim bulguları: optimistic katman anahtarı profil kapsamlı değildi; `catch(Throwable)` coroutine iptalini yutabiliyor ve mutex bekleme sırasında iptal katmanı bırakabiliyordu.
+- Düzeltme: `libraryEditKey(profileId, mediaKey)` eklendi; tüm `CinethosApp` optimistic işlemleri profil anahtarı kullanıyor. `CancellationException` geçici katmanı temizleyip yeniden fırlatılıyor.
+- Regresyon testleri: aynı medya için iki profil izolasyonu, çalışan işlem iptali ve mutex beklerken iptal.
+- Test/CI: commit sonrası GitHub Actions ile doğrulanacak. Fiziksel cihaz testi yapılmadı. `master` ve PR #71 değiştirilmedi.

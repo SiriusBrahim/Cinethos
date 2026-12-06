@@ -4,6 +4,7 @@ import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.state.LibraryEdit
 import app.cinethos.mobile.ui.state.OptimisticLibraryEdits
 import app.cinethos.mobile.ui.state.withLibraryEdit
+import app.cinethos.mobile.ui.state.libraryEditKey
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -199,4 +200,62 @@ class OptimisticLibraryEditsTest {
         removal.join()
         assertNull(edits.edits.value["movie:603"])
     }
+    @Test
+    fun sameMediaHasIndependentOptimisticStateAcrossProfiles() = runTest {
+        val edits = newEdits()
+        val aKey = libraryEditKey("PROFILE-A", "movie:603")
+        val bKey = libraryEditKey("PROFILE-B", "movie:603")
+        val aGate = CompletableDeferred<Unit>()
+        val bGate = CompletableDeferred<Unit>()
+        val a = launch { edits.execute(aKey, LibraryEdit.Status("completed")) { aGate.await() } }
+        testScheduler.runCurrent()
+        val b = launch { edits.execute(bKey, LibraryEdit.Status("watching")) { bGate.await() } }
+        testScheduler.runCurrent()
+        assertEquals(LibraryEdit.Status("completed"), edits.edits.value[aKey])
+        assertEquals(LibraryEdit.Status("watching"), edits.edits.value[bKey])
+        aGate.complete(Unit)
+        a.join()
+        assertNull(edits.edits.value[aKey])
+        assertEquals(LibraryEdit.Status("watching"), edits.edits.value[bKey])
+        bGate.complete(Unit)
+        b.join()
+        assertEquals(0, edits.pendingCount)
+    }
+
+    @Test
+    fun cancellationClearsOverlayWithoutCallingFailureCallback() = runTest {
+        val edits = newEdits()
+        val gate = CompletableDeferred<Unit>()
+        var failures = 0
+        val job = launch {
+            edits.execute("PROFILE-A::movie:603", LibraryEdit.Status("completed"),
+                onFailure = { failures++ }) { gate.await() }
+        }
+        testScheduler.runCurrent()
+        assertEquals(1, edits.pendingCount)
+        job.cancel()
+        job.join()
+        assertEquals(0, edits.pendingCount)
+        assertEquals(0, failures)
+        assertTrue(job.isCancelled)
+    }
+
+    @Test
+    fun cancellationWhileWaitingForMutexDoesNotLeaveOverlay() = runTest {
+        val edits = newEdits()
+        val gate = CompletableDeferred<Unit>()
+        val key = "PROFILE-A::movie:603"
+        val first = launch { edits.execute(key, LibraryEdit.Status("watching")) { gate.await() } }
+        testScheduler.runCurrent()
+        val second = launch { edits.execute(key, LibraryEdit.Status("completed")) { } }
+        testScheduler.runCurrent()
+        assertEquals(LibraryEdit.Status("completed"), edits.edits.value[key])
+        second.cancel()
+        second.join()
+        assertNull(edits.edits.value[key])
+        gate.complete(Unit)
+        first.join()
+        assertEquals(0, edits.pendingCount)
+    }
+
 }

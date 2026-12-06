@@ -79,6 +79,7 @@ import app.cinethos.mobile.ui.screens.SearchScreen
 import app.cinethos.mobile.ui.screens.SettingsScreen
 import app.cinethos.mobile.ui.state.LibraryEdit
 import app.cinethos.mobile.ui.state.OptimisticLibraryEdits
+import app.cinethos.mobile.ui.state.libraryEditKey
 import app.cinethos.mobile.ui.state.withLibraryEdit
 import app.cinethos.mobile.ui.store.LocalStore
 import app.cinethos.mobile.ui.theme.Space
@@ -115,8 +116,10 @@ fun CinethosApp(
     val media = remember(saved, specialStatuses, pendingEdits) {
         saved.map { it.toMediaUi(specialStatuses["${it.mediaType}:${it.mediaId}"]) }
             .mapNotNull { item ->
-                if (pendingEdits[item.key] is LibraryEdit.Removed) null
-                else item.withLibraryEdit(pendingEdits[item.key])
+                val editKey = libraryEditKey(item.profileId, item.key)
+                val edit = pendingEdits[editKey]
+                if (edit is LibraryEdit.Removed) null
+                else item.withLibraryEdit(edit)
             }
     }
     val libraryIndex = remember(media) { buildLibraryIndex(media) }
@@ -202,7 +205,7 @@ fun CinethosApp(
         }
         val existing = savedEntityFor(item)
         if (existing != null) {
-            val key = "${existing.mediaType}:${existing.mediaId}"
+            val key = libraryEditKey(existing.profileId, "${existing.mediaType}:${existing.mediaId}")
             optimisticEdits.submit(
                 key = key,
                 edit = LibraryEdit.Status(status),
@@ -213,7 +216,7 @@ fun CinethosApp(
         }
         addingKey = item.key
         optimisticEdits.submit(
-            key = item.key,
+            key = libraryEditKey(profileId, item.key),
             edit = LibraryEdit.Status(status),
             onFailure = { error ->
                 addingKey = null
@@ -232,7 +235,7 @@ fun CinethosApp(
     fun applySpecial(item: MediaUi, status: String?) {
         val existing = savedEntityFor(item)
         if (existing != null) {
-            val key = "${existing.mediaType}:${existing.mediaId}"
+            val key = libraryEditKey(existing.profileId, "${existing.mediaType}:${existing.mediaId}")
             optimisticEdits.submit(
                 key = key,
                 edit = LibraryEdit.Special(status),
@@ -247,7 +250,7 @@ fun CinethosApp(
         // durumuna döner (kısmi veri bırakılmaz).
         val profileId = activeProfileId ?: return
         optimisticEdits.submit(
-            key = item.key,
+            key = libraryEditKey(profileId, item.key),
             edit = LibraryEdit.Special(status),
             onFailure = { showFailure(it.message ?: "Tercih kaydedilemedi.") }
         ) {
@@ -263,7 +266,7 @@ fun CinethosApp(
 
     fun remove(item: MediaUi) {
         val existing = savedEntityFor(item) ?: return
-        val key = "${existing.mediaType}:${existing.mediaId}"
+        val key = libraryEditKey(existing.profileId, "${existing.mediaType}:${existing.mediaId}")
         optimisticEdits.submit(
             key = key,
             edit = LibraryEdit.Removed,
@@ -276,7 +279,7 @@ fun CinethosApp(
         val existingItem = draft.mediaId?.let { id -> media.firstOrNull { it.mediaId == id && it.mediaType == draft.mediaType } }
         val ui = draft.toMediaUi(profileId = profileId, existing = existingItem)
         optimisticEdits.submit(
-            key = ui.key,
+            key = libraryEditKey(profileId, ui.key),
             edit = LibraryEdit.Status(draft.status),
             onFailure = { showFailure(it.message ?: "Özel içerik kaydedilemedi.") },
             onSuccess = {
