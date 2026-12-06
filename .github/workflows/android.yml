@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   native-debug-apk:
@@ -151,3 +151,21 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      # A direct .apk download is easier on a phone than extracting the Actions ZIP.
+      # Only trusted pushes to the native development branch publish a prerelease.
+      - name: Publish direct APK download
+        if: github.event_name == 'push' && github.ref == 'refs/heads/ANDROID_NATIVE'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-test-${{ github.run_number }}
+          name: Cinethos Android Test #${{ github.run_number }}
+          body: |
+            Automated native Android test build.
+            Commit: ${{ github.sha }}
+            This is a prerelease build for device testing, not a production release.
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          prerelease: true
+          make_latest: false
+          generate_release_notes: false
+          fail_on_unmatched_files: true
