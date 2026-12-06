@@ -4,6 +4,7 @@ import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.domain.library.DuplicateCandidate
 import app.cinethos.mobile.domain.library.DuplicateDetector
+import app.cinethos.mobile.domain.library.ItemPreferences
 import app.cinethos.mobile.ui.store.LocalStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +17,7 @@ class FakeLocalStore(
     private val profilesFlow = MutableStateFlow(initialProfiles)
     private val itemsFlow = MutableStateFlow(initialItems)
     private val specialFlow = MutableStateFlow<Map<String, String>>(emptyMap())
+    private val preferencesFlow = MutableStateFlow<Map<String, ItemPreferences>>(emptyMap())
     private var activeId: String? = initialProfiles.firstOrNull()?.profileId
 
     /** Testlerin gerçek durumu okuması için (yalnız test yardımcısı). */
@@ -70,9 +72,21 @@ class FakeLocalStore(
 
     override suspend fun setSpecialStatus(item: SavedItemEntity, status: String?) {
         val key = "${item.mediaType}:${item.mediaId}"
-        specialFlow.value = specialFlow.value.toMutableMap().apply {
-            if (status == null) remove(key) else put(key, status)
+        // Gizleme ve ilgilenmeme bağımsızdır; yalnızca istenen bayrak değişir.
+        val current = preferencesFlow.value[key] ?: ItemPreferences.NONE
+        val next = when (status) {
+            app.cinethos.mobile.data.repository.CinethosLocalRepository.SPECIAL_DISLIKED ->
+                current.copy(disliked = true)
+            app.cinethos.mobile.data.repository.CinethosLocalRepository.SPECIAL_HIDDEN ->
+                current.copy(hidden = true)
+            else -> ItemPreferences.NONE
         }
+        preferencesFlow.value = preferencesFlow.value.toMutableMap().apply {
+            if (next == ItemPreferences.NONE) remove(key) else put(key, next)
+        }
+        specialFlow.value = preferencesFlow.value.mapNotNull { (mediaKey, prefs) ->
+            prefs.effectivePreference?.let { mediaKey to it }
+        }.toMap()
     }
 
     override suspend fun setRating(item: SavedItemEntity, rating: Double?) {
@@ -87,6 +101,9 @@ class FakeLocalStore(
 
     override suspend fun getSpecialStatuses(profileId: String): Map<String, String> =
         specialFlow.value
+
+    override suspend fun getSpecialPreferences(profileId: String): Map<String, ItemPreferences> =
+        preferencesFlow.value
 
     override suspend fun saveRemote(
         item: app.cinethos.mobile.ui.model.MediaUi,

@@ -3,6 +3,8 @@ package app.cinethos.mobile.data.repository
 import androidx.room.Room
 import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
+import app.cinethos.mobile.ui.model.toLibraryPayload
+import app.cinethos.mobile.ui.model.toMediaUi
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -21,10 +23,11 @@ import org.robolectric.annotation.Config
 class CinethosLocalRepositoryTest {
     private lateinit var database: CinethosDatabase
     private lateinit var repository: CinethosLocalRepository
+    private lateinit var context: android.content.Context
 
     @Before
     fun setUp() {
-        val context = RuntimeEnvironment.getApplication()
+        context = RuntimeEnvironment.getApplication()
         database = Room.inMemoryDatabaseBuilder(context, CinethosDatabase::class.java)
             .allowMainThreadQueries()
             .build()
@@ -89,6 +92,83 @@ class CinethosLocalRepositoryTest {
         repository.setSpecialStatus(item, null)
         assertNull(repository.currentSpecialStatus(profile.profileId, "tv", "77"))
         assertNotNull(repository.getItem(profile.profileId, "tv", "77"))
+    }
+
+    @Test
+    fun hiddenAndDislikedPreferencesAreIndependent() = runBlocking {
+        val profile = repository.createProfile("Test")
+        val item = SavedItemEntity(
+            profile.profileId, "movie", "42", "Örnek Film", "watchlist",
+            null, null, """{"id":42,"media_type":"movie","title":"Örnek Film"}"""
+        )
+        database.cinethosDao().upsertSavedItems(listOf(item))
+
+        repository.setSpecialStatus(item, CinethosLocalRepository.SPECIAL_HIDDEN)
+        repository.setSpecialStatus(item, CinethosLocalRepository.SPECIAL_DISLIKED)
+
+        val prefs = repository.getSpecialPreferences(profile.profileId)["movie:42"]!!
+        assertTrue("Gizleme ilgilenmeme tarafından silinmemeli", prefs.hidden)
+        assertTrue(prefs.disliked)
+        assertEquals(
+            "Etkin etiket ilgilenmeme olmalı",
+            CinethosLocalRepository.SPECIAL_DISLIKED,
+            repository.currentSpecialStatus(profile.profileId, "movie", "42")
+        )
+
+        // İlgilenmeme geri alınınca gizleme hâlâ görünür.
+        repository.setSpecialStatus(item, null)
+        assertTrue(repository.getSpecialPreferences(profile.profileId).isEmpty())
+    }
+
+    @Test
+    fun watchStatusChangeDoesNotErasePreferences() = runBlocking {
+        val profile = repository.createProfile("Test")
+        val item = SavedItemEntity(
+            profile.profileId, "tv", "77", "Örnek Dizi", "watchlist",
+            null, null, """{"id":77,"media_type":"tv","title":"Örnek Dizi"}"""
+        )
+        database.cinethosDao().upsertSavedItems(listOf(item))
+        repository.setSpecialStatus(item, CinethosLocalRepository.SPECIAL_DISLIKED)
+
+        repository.setWatchStatus(item, "completed")
+
+        val prefs = repository.getSpecialPreferences(profile.profileId)["tv:77"]
+        assertTrue("Durum değişikliği tercihleri silmemeli", prefs?.disliked == true)
+    }
+
+    @Test
+    fun customItemSurvivesRepositoryReopen() = runBlocking {
+        val profile = repository.createProfile("Test")
+        val draft = app.cinethos.mobile.ui.model.CustomItemDraft(
+            title = "Kendi Filmi",
+            year = "2026",
+            rating = "8.5",
+            posterUrl = "https://example.com/p.jpg",
+            status = "watching"
+        )
+        val ui = draft.toMediaUi(profileId = profile.profileId, idFactory = { "custom-1" })
+        repository.saveItem(
+            profileId = profile.profileId,
+            mediaType = ui.mediaType,
+            mediaId = ui.mediaId,
+            title = ui.title,
+            status = ui.watchStatus,
+            payloadJson = ui.toLibraryPayload()
+        )
+
+        // "Uygulamayı kapatıp açma": aynı veritabanı üzerinde yeni repository.
+        val reopened = CinethosLocalRepository(
+            database.cinethosDao(),
+            context.getSharedPreferences("repository-test", 0)
+        )
+        val stored = reopened.getItem(profile.profileId, "movie", "custom-1")!!
+        val payload = org.json.JSONObject(stored.payloadJson)
+
+        assertEquals("Kendi Filmi", stored.title)
+        assertEquals("watching", stored.status)
+        assertTrue(payload.optBoolean("custom"))
+        assertEquals("https://example.com/p.jpg", payload.optString("poster_url"))
+        assertEquals(8.5, payload.getDouble("vote_average"), 0.001)
     }
 
     @Test
