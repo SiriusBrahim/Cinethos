@@ -1,0 +1,1471 @@
+/* Faz 10: Season Calendar, Taste DNA, CSV Tools, Joint Watchlist & Journey Timeline */
+@layer components {
+  .season-calendar-section {
+    margin: 0 0 28px;
+    padding: 18px 20px;
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .season-calendar-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .season-calendar-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text-1);
+  }
+
+  .season-calendar-subtitle {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: var(--text-2);
+  }
+
+  .season-calendar-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 10px;
+  }
+
+  .season-calendar-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 11px 13px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-1);
+    text-align: left;
+    transition: border-color var(--dur-med) var(--ease), transform var(--dur-med) var(--ease), box-shadow var(--dur-med) var(--ease);
+  }
+
+  .season-calendar-card:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.6), 0 0 14px rgba(99, 184, 171, 0.12);
+  }
+
+  .season-calendar-date {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--accent);
+  }
+
+  .season-calendar-item-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .season-calendar-item-meta {
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .profile-tools-section {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .profile-tools-heading {
+    margin: 0 0 10px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text-1);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dna-traits-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .dna-trait-item {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .dna-trait-label {
+    display: block;
+    font-size: 11.5px;
+    color: var(--text-2);
+  }
+
+  .dna-trait-value {
+    display: block;
+    margin-top: 3px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-1);
+  }
+
+  .dna-trait-detail {
+    display: block;
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dna-inline-meta {
+    font-size: 12.5px;
+    color: var(--text-2);
+    line-height: 1.6;
+    margin: 6px 0 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .csv-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .file-input-hidden {
+    display: none;
+  }
+
+  .overlap-select-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .overlap-results-list,
+  .journey-timeline-list,
+  .backups-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+
+  .overlap-row,
+  .journey-row,
+  .backup-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 11px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    font-size: 12.5px;
+  }
+
+  .journey-date,
+  .backup-meta {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .explain-rec-box {
+    margin: 14px 0;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .explain-rec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+
+  .explain-rec-score {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .explain-rec-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .explain-rec-tag {
+    padding: 3px 8px;
+    border-radius: var(--radius-xs);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--accent-border);
+    font-size: 11.5px;
+    color: var(--text-1);
+  }
+
+  .explain-rec-signals {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .explain-rec-row {
+    display: grid;
+    grid-template-columns: minmax(130px, 1.2fr) 2fr auto;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  .explain-rec-label {
+    color: var(--text-1);
+  }
+
+  .explain-rec-bar {
+    height: 6px;
+    border-radius: 3px;
+    background-color: var(--border-subtle);
+    overflow: hidden;
+  }
+
+  .explain-rec-fill {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent-strong), var(--accent));
+  }
+
+  .explain-rec-val {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 640px) {
+    .pwa-install-label {
+      display: none;
+    }
+    .explain-rec-row {
+      grid-template-columns: 1fr 1fr auto;
+    }
+  }
+
+  .excel-github-toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--text-2);
+    cursor: pointer;
+    line-height: 1.45;
+  }
+
+  .excel-github-toggle input {
+    margin-top: 2px;
+  }
+
+  .excel-backup-progress {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--accent-border);
+    font-size: 12.5px;
+    color: var(--text-1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .excel-backup-report {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .excel-backup-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 8px;
+  }
+
+  .excel-metric-cell {
+    padding: 8px 10px;
+    border-radius: var(--radius-xs);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .excel-metric-label {
+    font-size: 11px;
+    color: var(--text-2);
+  }
+
+  .excel-metric-val {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-1);
+  }
+
+  .excel-metric-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-2);
+    word-break: break-all;
+  }
+
+  .excel-github-outcome {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 12px;
+    color: var(--text-2);
+    line-height: 1.45;
+  }
+
+  .excel-backup-error {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #fca5a5;
+  }
+
+  /* --- v6 Set I & Set J Styles (IMP-09..IMP-16) --- */
+  .stats-backup-statusbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding: 7px 12px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .stats-backup-status-text {
+    font-weight: 600;
+    color: var(--text-1);
+  }
+
+  .stats-backup-counter {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-2);
+  }
+
+  .taste-dna-summary-card {
+    margin-top: 12px;
+    padding: 14px 18px;
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--accent-border);
+  }
+
+  .taste-dna-summary-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .taste-dna-summary-title-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .taste-dna-summary-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.01em;
+  }
+
+  .taste-dna-summary-profile {
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .taste-dna-era-label {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-2);
+  }
+
+  .taste-dna-traits-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .taste-dna-trait-item {
+    padding: 8px 11px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .taste-dna-trait-label {
+    font-size: 11px;
+    color: var(--text-2);
+  }
+
+  .taste-dna-trait-value {
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-1);
+  }
+
+  .taste-dna-trait-detail {
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--text-2);
+  }
+
+  .taste-dna-genres-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .taste-dna-genres-caption {
+    font-weight: 600;
+    color: var(--text-2);
+  }
+
+  .taste-dna-genres-values {
+    color: var(--text-1);
+  }
+
+  /* IMP-09: Wrapped Card */
+  .wrapped-card {
+    margin-top: 14px;
+    padding: 18px 20px;
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .wrapped-card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .wrapped-card-eyebrow {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+
+  .wrapped-card-title {
+    margin: 2px 0 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-1);
+  }
+
+  .wrapped-card-headline {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: var(--text-2);
+  }
+
+  .wrapped-card-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .wrapped-year-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .wrapped-year-btn {
+    padding: 4px 9px;
+    border-radius: var(--radius-xs);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-2);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+  }
+
+  .wrapped-year-btn.is-active {
+    background-color: var(--accent);
+    color: #fff;
+  }
+
+  .wrapped-card-body {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .wrapped-metrics-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+
+  .wrapped-metric-item {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .wrapped-metric-label {
+    font-size: 11px;
+    color: var(--text-2);
+  }
+
+  .wrapped-metric-value {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-1);
+  }
+
+  .wrapped-metric-sub {
+    font-size: 11px;
+    color: var(--text-2);
+  }
+
+  .wrapped-pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .wrapped-pillar {
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .wrapped-pillar-title {
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-1);
+  }
+
+  .wrapped-ranked-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .wrapped-ranked-row {
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+  }
+
+  .wrapped-rank-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent);
+  }
+
+  .wrapped-rank-name {
+    color: var(--text-1);
+    font-weight: 500;
+  }
+
+  .wrapped-rank-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-2);
+  }
+
+  .wrapped-empty-note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .wrapped-months-section {
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .wrapped-months-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .wrapped-peak-month {
+    font-size: 11.5px;
+    color: var(--text-2);
+  }
+
+  .wrapped-months-bars {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .wrapped-month-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .wrapped-month-count {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-2);
+  }
+
+  .wrapped-month-progress {
+    width: 100%;
+    height: 6px;
+    accent-color: var(--accent);
+  }
+
+  .wrapped-month-label {
+    font-size: 10.5px;
+    color: var(--text-2);
+  }
+
+  .wrapped-loved-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--accent-border);
+  }
+
+  .wrapped-loved-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .wrapped-loved-poster {
+    width: 44px;
+    height: 66px;
+    object-fit: cover;
+    border-radius: var(--radius-xs);
+    flex-shrink: 0;
+  }
+
+  .wrapped-loved-eyebrow {
+    display: block;
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .wrapped-loved-title-btn {
+    padding: 0;
+    margin: 2px 0;
+    background: none;
+    border: none;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text-1);
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .wrapped-loved-title-btn:hover {
+    color: var(--accent);
+  }
+
+  .wrapped-loved-reason {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  /* IMP-13: Stock Health Panel */
+  .stock-health-panel {
+    margin-top: 12px;
+    padding: 14px 16px;
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .stock-health-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .stock-health-title {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text-1);
+  }
+
+  .stock-health-subtitle {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .stock-health-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stock-health-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 10px;
+  }
+
+  .stock-health-card {
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .stock-health-label {
+    font-size: 11.5px;
+    color: var(--text-2);
+  }
+
+  .stock-health-value {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-1);
+  }
+
+  .stock-health-detail {
+    font-size: 11.5px;
+    color: var(--text-2);
+  }
+
+  .stock-health-meter {
+    margin-top: 4px;
+  }
+
+  .stock-health-progress {
+    width: 100%;
+    height: 6px;
+    accent-color: var(--accent);
+  }
+
+  /* IMP-15: Duplicate Merge Panel */
+  .duplicate-merge-panel {
+    margin-top: 12px;
+    padding: 14px 16px;
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--accent-border);
+  }
+
+  .duplicate-merge-header {
+    margin-bottom: 10px;
+  }
+
+  .duplicate-merge-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-1);
+  }
+
+  .duplicate-merge-subtitle {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .duplicate-merge-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .duplicate-pair-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .duplicate-pair-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 200px;
+    flex: 1;
+  }
+
+  .duplicate-pair-titles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-1);
+  }
+
+  .duplicate-pair-sep {
+    color: var(--accent);
+  }
+
+  .duplicate-pair-meta,
+  .duplicate-pair-reason {
+    font-size: 11.5px;
+    color: var(--text-2);
+  }
+
+  .duplicate-pair-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* IMP-10: TV Continue Watching Shelf */
+  .tv-continue-block + .upcoming-calendar-block {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .tv-continue-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 10px;
+  }
+
+  .tv-continue-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .tv-continue-card-main {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .tv-continue-title {
+    padding: 0;
+    background: none;
+    border: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-1);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .tv-continue-title:hover {
+    color: var(--accent);
+  }
+
+  .tv-continue-position {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-2);
+  }
+
+  .tv-continue-progress-native {
+    width: 100%;
+    height: 5px;
+    accent-color: var(--accent);
+  }
+
+  /* IMP-12: PersonDrawer Compatibility & Indicators */
+  .person-compatibility-banner {
+    margin-bottom: 14px;
+    padding: 11px 14px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--accent-border);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .person-compatibility-headline {
+    font-size: 13px;
+    color: var(--text-1);
+  }
+
+  .person-compatibility-sub {
+    font-size: 11.5px;
+    color: var(--text-2);
+  }
+
+  .person-role-year {
+    font-size: 11.5px;
+    color: var(--text-2);
+  }
+
+  .person-availability-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+  }
+
+  .person-avail-tag {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--accent);
+  }
+
+  .person-map-jump-btn {
+    padding: 1px 6px;
+    border-radius: var(--radius-xs);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--accent-border);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--accent);
+    cursor: pointer;
+  }
+
+  .person-skeleton-line {
+    width: 80%;
+  }
+
+  /* ProfileModal & Footer Clean Layout Helpers */
+  .profile-modal-heading {
+    margin-bottom: 5px;
+  }
+
+  .profile-stats-tab,
+  .profile-settings-form {
+    display: grid;
+    gap: 14px;
+  }
+
+  .profile-data-mode-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .profile-data-mode-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .profile-data-mode-caption {
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .profile-data-mode-indicator {
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .profile-data-mode-indicator.is-demo {
+    color: #fcd34d;
+  }
+
+  .profile-data-mode-indicator.is-live {
+    color: #6ee7b7;
+  }
+
+  .profile-save-prefs-btn {
+    justify-self: start;
+  }
+
+  .profile-compare-select {
+    max-width: 220px;
+  }
+
+  .stats-native-progress,
+  .genre-native-progress {
+    width: 100%;
+    height: 8px;
+    accent-color: var(--accent);
+  }
+
+  .footer-shortcuts-hint {
+    font-size: 11px;
+    color: var(--text-2);
+    margin-top: 6px;
+  }
+
+  .footer-kbd {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-1);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+  }
+
+  /* IMP-18: Diagnostic ErrorBoundary Card */
+  .error-diagnostic-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    text-align: left;
+    max-width: 720px;
+    margin: 20px auto;
+    padding: 18px 20px;
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-surface);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+  }
+
+  .error-diagnostic-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .error-diagnostic-title {
+    display: block;
+    font-size: 15px;
+    color: var(--text-1);
+    margin-bottom: 2px;
+  }
+
+  .error-diagnostic-message {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #fca5a5;
+    word-break: break-word;
+  }
+
+  .error-diagnostic-details {
+    width: 100%;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .error-diagnostic-details summary {
+    cursor: pointer;
+    user-select: none;
+    color: var(--text-2);
+  }
+
+  .error-diagnostic-stack {
+    margin-top: 8px;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    background-color: rgba(9, 13, 22, 0.75);
+    border: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text-2);
+    overflow-x: auto;
+    white-space: pre-wrap;
+  }
+
+  .error-diagnostic-notice {
+    font-size: 12px;
+    color: #fcd34d;
+  }
+
+  .error-diagnostic-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  /* IMP-19 & REG-03: Empty-State Guides & Maintenance Note */
+  .empty-guide-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .empty-guide-error {
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: #fca5a5;
+  }
+
+  .cache-reset-note {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-2);
+    margin-bottom: 8px;
+  }
+
+  /* WrappedCard.tsx current semantic layout (the older .wrapped-metric* rules
+     remain below for legacy screens; these selectors match the current JSX). */
+  .wrapped-summary-card {
+    margin-top: 14px;
+    padding: 16px 18px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--bg-elevated);
+    min-width: 0;
+    scroll-margin-top: 88px;
+  }
+
+  .wrapped-card-title-group {
+    min-width: 0;
+    flex: 1 1 280px;
+  }
+
+  .wrapped-card-subtitle {
+    margin: 5px 0 0;
+    color: var(--text-2);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .wrapped-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .wrapped-kpi-item {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+    padding: 11px 13px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+  }
+
+  .wrapped-kpi-label {
+    display: block;
+    color: var(--text-2);
+    font-size: 10.5px;
+    line-height: 1.35;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+  }
+
+  .wrapped-kpi-val {
+    display: block;
+    color: var(--text-1);
+    font-size: clamp(15px, 1.5vw, 19px);
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .wrapped-kpi-meta {
+    display: block;
+    color: var(--text-2);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .wrapped-triad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .wrapped-triad-col,
+  .wrapped-months-box,
+  .wrapped-favorite-box {
+    min-width: 0;
+    padding: 12px 13px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+  }
+
+  .wrapped-section-label {
+    display: block;
+    margin-bottom: 9px;
+    color: var(--text-2);
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+  }
+
+  .wrapped-rank-stat {
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .wrapped-bottom-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .wrapped-months-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 10px;
+    margin-bottom: 8px;
+  }
+
+  .wrapped-months-header .wrapped-section-label {
+    margin-bottom: 0;
+  }
+
+  .wrapped-months-caption {
+    color: var(--text-2);
+    font-size: 10.5px;
+  }
+
+  .wrapped-months-bars {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: end;
+    gap: 4px;
+  }
+
+  .wrapped-month-col {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .wrapped-month-svg {
+    display: block;
+    width: 100%;
+    max-width: 18px;
+    height: 44px;
+    overflow: visible;
+  }
+
+  .wrapped-month-track {
+    fill: var(--bg-elevated);
+  }
+
+  .wrapped-month-fill {
+    fill: var(--border-strong, var(--border-subtle));
+  }
+
+  .wrapped-month-fill.is-non-zero {
+    fill: var(--accent);
+  }
+
+  .wrapped-month-label {
+    color: var(--text-2);
+    font-size: 9px;
+    line-height: 1;
+  }
+
+  .wrapped-favorite-card {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 11px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .wrapped-favorite-poster {
+    display: block;
+    width: 48px;
+    height: 72px;
+    flex: 0 0 48px;
+    border-radius: var(--radius-xs);
+    object-fit: cover;
+    background: var(--bg-elevated);
+  }
+
+  .wrapped-favorite-poster--fallback {
+    display: grid;
+    place-items: center;
+    color: var(--text-2);
+  }
+
+  .wrapped-favorite-info {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .wrapped-favorite-title {
+    color: var(--text-1);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .wrapped-favorite-meta,
+  .wrapped-favorite-match {
+    color: var(--text-2);
+    font-size: 10.5px;
+    line-height: 1.4;
+  }
+
+  .wrapped-favorite-match {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  @media (max-width: 900px) {
+    .wrapped-triad-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .wrapped-bottom-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .wrapped-summary-card {
+      padding: 12px;
+      scroll-margin-top: 240px;
+    }
+
+    .wrapped-card-header {
+      align-items: flex-start;
+    }
+
+    .wrapped-card-title-group {
+      flex-basis: 100%;
+    }
+
+    .wrapped-kpi-strip,
+    .wrapped-triad-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .wrapped-kpi-item {
+      padding: 10px 11px;
+    }
+
+    .wrapped-months-bars {
+      gap: 2px;
+    }
+
+    .wrapped-month-label {
+      font-size: 8px;
+    }
+  }
+
+
+}

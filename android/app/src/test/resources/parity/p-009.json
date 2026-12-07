@@ -1,0 +1,235 @@
+{
+  "fixtureId": "P-009",
+  "title": "Sezon/bölüm ilerlemesi: bölüm işaretleme, sayaç ayarlama, kayıpsız birleştirme",
+  "htmlRef": "051a746068169f27ffad69e705b6c6e2ab81c59e",
+  "generatedBy": "scripts/generate-parity-fixtures.ts",
+  "sourceFiles": [
+    "src/core/season-progress.ts"
+  ],
+  "sourceFunctions": [
+    "setEpisodeWatched",
+    "setSeasonWatchedCount",
+    "mergeSeasonProgressLossless",
+    "contiguousWatchedCount"
+  ],
+  "notes": "Sırasız izleme korunur; bilinçli geri alma yeni damgayla kazanır, Math.max yalnızca damgasız legacy veride devreye girer.",
+  "input": {
+    "base": {
+      "season_progress": {
+        "1": 2
+      },
+      "watched_episodes": {
+        "1": [
+          1,
+          2
+        ]
+      },
+      "progress_updated_at": {
+        "1": "2026-01-01T10:00:00.000Z"
+      }
+    },
+    "episodeAdd": {
+      "season": 1,
+      "episode": 4,
+      "watched": true,
+      "now": "2026-02-01T10:00:00.000Z"
+    },
+    "episodeRemove": {
+      "season": 1,
+      "episode": 2,
+      "watched": false,
+      "now": "2026-03-01T10:00:00.000Z"
+    },
+    "seasonCount": {
+      "season": 1,
+      "count": 5,
+      "now": "2026-02-01T10:00:00.000Z"
+    },
+    "reversal": {
+      "season": 1,
+      "count": 8,
+      "now": "2026-03-01T10:00:00.000Z"
+    },
+    "mergeInitial": {
+      "local": {
+        "season_progress": {
+          "1": 8
+        },
+        "watched_episodes": {
+          "1": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        "progress_updated_at": {
+          "1": "2026-03-01T10:00:00.000Z"
+        }
+      },
+      "remote": {
+        "season_progress": {
+          "1": 10
+        },
+        "watched_episodes": {
+          "1": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        "progress_updated_at": {
+          "1": "2026-01-01T10:00:00.000Z"
+        }
+      }
+    },
+    "mergeLegacy": {
+      "local": {
+        "season_progress": {
+          "1": 4
+        },
+        "watched_episodes": {
+          "1": [
+            1,
+            3,
+            4
+          ]
+        }
+      },
+      "remote": {
+        "season_progress": {
+          "1": 5
+        },
+        "watched_episodes": {
+          "1": [
+            1,
+            2,
+            5
+          ]
+        }
+      }
+    }
+  },
+  "expected": {
+    "afterEpisodeAdd": {
+      "season_progress": {
+        "1": 3
+      },
+      "watched_episodes": {
+        "1": [
+          1,
+          2,
+          4
+        ]
+      },
+      "progress_updated_at": {
+        "1": "2026-02-01T10:00:00.000Z"
+      }
+    },
+    "afterEpisodeRemove": {
+      "season_progress": {
+        "1": 2
+      },
+      "watched_episodes": {
+        "1": [
+          1,
+          4
+        ]
+      },
+      "progress_updated_at": {
+        "1": "2026-03-01T10:00:00.000Z"
+      }
+    },
+    "afterSeasonCount": {
+      "season_progress": {
+        "1": 5
+      },
+      "watched_episodes": {
+        "1": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "progress_updated_at": {
+        "1": "2026-02-01T10:00:00.000Z"
+      }
+    },
+    "reversal": {
+      "season_progress": {
+        "1": 8
+      },
+      "watched_episodes": {
+        "1": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      "progress_updated_at": {
+        "1": "2026-03-01T10:00:00.000Z"
+      }
+    },
+    "contiguous": {
+      "ordered": 3,
+      "unordered": 1
+    },
+    "mergeWinnerNewer": {
+      "season_progress": {
+        "1": 8
+      },
+      "watched_episodes": {
+        "1": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      "progress_updated_at": {
+        "1": "2026-03-01T10:00:00.000Z"
+      },
+      "conflictingSeasons": [
+        1
+      ]
+    },
+    "mergeLegacyUnion": {
+      "season_progress": {
+        "1": 5
+      },
+      "watched_episodes": {
+        "1": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "progress_updated_at": {},
+      "conflictingSeasons": []
+    }
+  }
+}

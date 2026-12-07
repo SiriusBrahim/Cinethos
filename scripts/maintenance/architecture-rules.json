@@ -1,0 +1,111 @@
+{
+  "version": 2,
+  "comment": "Mimari sınır kuralları (Aşama 5 / F5-02). Yalnızca ölçüm/rapor içindir; otomatik düzeltme yapılmaz. Import tespiti TypeScript AST üzerinden yapılır (scripts/maintenance/architecture-boundaries.mjs). Her kural ARCHITECTURE.md'deki bir sınıra dayanır.",
+  "rules": [
+    {
+      "id": "core-purity",
+      "description": "src/core yalnızca saf ve deterministik iş mantığı içerir; sunucu, istemci servisleri ve arayüz katmanlarına bağımlı olamaz.",
+      "rationale": "ARCHITECTURE.md §1 — Çekirdek Katman: tarayıcı DOM'undan ve Express sunucusundan bağımsız, saf ve deterministik modüller. Ortam bağımlılıkları src/core/ports/ portları arkasından enjekte edilir.",
+      "from": ["src/core/**"],
+      "forbidLayers": [
+        "server",
+        "services",
+        "hooks",
+        "components",
+        "app",
+        "features",
+        "modules",
+        "design-system"
+      ],
+      "forbidPackages": [
+        "react",
+        "react-dom",
+        "express",
+        "idb-keyval",
+        "framer-motion",
+        "lucide-react",
+        "react-force-graph-2d",
+        "cmdk",
+        "exceljs"
+      ],
+      "forbidNodeBuiltins": true
+    },
+    {
+      "id": "server-isolation",
+      "description": "Sunucu katmanı istemci arayüzüne (React bileşenleri, hook'lar, app, design-system) bağımlı olamaz.",
+      "rationale": "ARCHITECTURE.md §1 — Sunucu Katmanı çekirdek, sözleşme ve kalıcı veri modülleriyle çalışır; arayüz katmanından bağımsızdır. Ortak çalışma zamanı primitifleri (olay yolu, profil bağlamı, modül kayıt defteri) src/shared/ altındadır.",
+      "from": ["server.ts", "src/server/**"],
+      "forbidLayers": ["app", "components", "hooks", "features", "design-system"],
+      "forbidPackages": [
+        "react",
+        "react-dom",
+        "react-force-graph-2d",
+        "framer-motion",
+        "lucide-react",
+        "cmdk"
+      ],
+      "forbidNodeBuiltins": false
+    },
+    {
+      "id": "client-no-server",
+      "description": "İstemci arayüz katmanı (bileşen, hook, app, feature, design-system) sunucu katmanını veya Node yerleşik modüllerini import edemez.",
+      "rationale": "ARCHITECTURE.md §1 — istemci/sunucu katman ayrımı; tarayıcı paketi Node/Express bağımlılığı taşımaz. src/workers karma çalışma zamanlıdır (Node worker_threads + tarayıcı worker) ve bu kuralın dışında tutulur.",
+      "from": [
+        "src/components/**",
+        "src/hooks/**",
+        "src/app/**",
+        "src/features/**",
+        "src/design-system/**"
+      ],
+      "forbidLayers": ["server"],
+      "forbidPackages": ["express", "exceljs"],
+      "forbidNodeBuiltins": true
+    },
+    {
+      "id": "contracts-isolation",
+      "description": "Sözleşme katmanı yalnızca tip/veri tanımları içerir; çalışma zamanı katmanlarını import edemez.",
+      "rationale": "ARCHITECTURE.md §1 ve src/contracts/services.ts başlığı — sözleşmeler uygulama katmanlarına ve core'a bağımlı değildir.",
+      "from": ["src/contracts/**"],
+      "forbidLayers": [
+        "core",
+        "server",
+        "services",
+        "hooks",
+        "components",
+        "app",
+        "features",
+        "modules",
+        "design-system"
+      ],
+      "forbidPackages": ["react", "react-dom", "express"],
+      "forbidNodeBuiltins": true
+    },
+    {
+      "id": "modules-no-server",
+      "description": "src/modules, sunucu uygulama katmanına (src/server, server.ts) bağımlı olamaz.",
+      "rationale": "ARCHITECTURE.md §1 — modül sözleşmeleri uygulamadan bağımsızdır. Modülün ihtiyaç duyduğu yüzey kendi portunda (src/modules/*/ports.ts) tanımlanır; sunucu adaptörü bu portu uygular. Yön daima server → modules.",
+      "from": ["src/modules/**"],
+      "forbidLayers": ["server"],
+      "forbidPackages": ["express", "exceljs"],
+      "forbidNodeBuiltins": true
+    },
+    {
+      "id": "shared-isolation",
+      "description": "src/shared yalnızca katmanlar arası ortak, saf primitifleri içerir; sunucu, arayüz, modül veya servis katmanlarına bağımlı olamaz.",
+      "rationale": "Aşama 5 / F5-02 — olay yolu, profil bağlamı, modül kayıt defteri ve kabuk olayları gibi hem sunucunun hem istemcinin kullandığı primitifler src/shared/ altında tutulur; bu katman kendisini tüketen katmanlara bağımlı olamaz.",
+      "from": ["src/shared/**"],
+      "forbidLayers": [
+        "server",
+        "app",
+        "components",
+        "hooks",
+        "features",
+        "modules",
+        "services",
+        "design-system"
+      ],
+      "forbidPackages": ["react", "react-dom", "express", "exceljs"],
+      "forbidNodeBuiltins": true
+    }
+  ]
+}

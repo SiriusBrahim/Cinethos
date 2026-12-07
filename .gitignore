@@ -1,0 +1,34 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+dev-dist/
+.aistudio/
+bun.lock
+data/
+
+
+# Test ve build artefaktları
+test-results/
+playwright-report/
+maintenance-report/
+
+# Aşama 7 — Android (Capacitor): üretilen dosyalar depoda tutulmaz
+android/local.properties
+android/.gradle/
+android/app/build/
+android/build/
+android/.idea/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+
+# Aşama 7 — yerel APK çıktısı (CI artifact olarak da yüklenir)
+artifacts/*.apk
+
+# Android sources: Kotlin `data` packages are source code, not user data
+!android/app/src/main/java/app/cinethos/mobile/data/
+!android/app/src/main/java/app/cinethos/mobile/data/**
+!android/app/src/test/java/app/cinethos/mobile/data/
+!android/app/src/test/java/app/cinethos/mobile/data/**

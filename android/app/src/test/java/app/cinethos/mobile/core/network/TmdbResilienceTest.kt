@@ -1,0 +1,183 @@
+package app.cinethos.mobile.core.network
+
+import androidx.room.Room
+import app.cinethos.mobile.data.local.CinethosDatabase
+import app.cinethos.mobile.data.repository.TmdbCatalogRepository
+import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/**
+ * Failure-mode contract for the TMDB data source: a rate limit, an outage or a
+ * rejected credential must never throw into the UI, never leak the credential,
+ * and never pass cached data off as live.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class TmdbResilienceTest {
+    private lateinit var server: MockWebServer
+    private lateinit var database: CinethosDatabase
+    private lateinit var repository: TmdbCatalogRepository
+
+    private val pageBody = """
+        {"page":1,"total_pages":2,"total_results":40,"results":[
+          {"id":550,"title":"Dövüş Kulübü","release_date":"1999-10-15","poster_path":"/abc.jpg",
+           "vote_average":8.4,"vote_count":25000,"popularity":61.2,"genre_ids":[18]},
+          {"id":603,"title":"Matrix","release_date":"1999-03-31","poster_path":"/m.jpg",
+           "vote_average":8.2,"vote_count":24000,"popularity":40.0,"genre_ids":[28]}
+        ]}
+    """.trimIndent()
+
+    @Before
+    fun setUp() {
+        server = MockWebServer()
+        server.start()
+        database = Room.inMemoryDatabaseBuilder(
+            RuntimeEnvironment.getApplication(),
+            CinethosDatabase::class.java
+        ).allowMainThreadQueries().build()
+        repository = TmdbCatalogRepository(
+            config = TmdbConfig(
+                apiKey = SECRET,
+                readToken = "",
+                baseUrl = server.url("/3/").toString(),
+                imageBaseUrl = "https://image.example/t/p/"
+            ),
+            api = TmdbApi(
+                TmdbConfig(
+                    apiKey = SECRET,
+                    readToken = "",
+                    baseUrl = server.url("/3/").toString(),
+                    imageBaseUrl = "https://image.example/t/p/"
+                )
+            ),
+            dao = database.cinethosDao()
+        )
+    }
+
+    @After
+    fun tearDown() {
+        server.shutdown()
+        database.close()
+    }
+
+    @Test
+    fun rateLimitSurfacesTheRetryAfterHintAndStopsFurtherRequests() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(429).setHeader("Retry-After", "7")
+                .setBody("""{"status_message":"rate limited"}""")
+        )
+
+        val first = repository.discover("movie")
+        val failure = first as CatalogResult.Failure
+        val limited = failure.error as CatalogError.RateLimited
+        assertEquals(7, limited.retryAfterSeconds)
+        assertTrue(limited.userMessage.contains("7"))
+
+        // The client is in cooldown: a second call must not hit the network.
+        val second = repository.discover("movie", page = 2)
+        assertTrue(second is CatalogResult.Failure)
+        assertTrue((second as CatalogResult.Failure).error is CatalogError.RateLimited)
+        assertEquals("Only the first request may reach the server.", 1, server.requestCount)
+    }
+
+    @Test
+    fun serverOutageReplaysTheCachedPageAndMarksItAsStale() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody))
+        val live = repository.discover("movie") as CatalogResult.Success
+        assertFalse(live.fromCache)
+        assertEquals(2, live.data.items.size)
+
+        server.enqueue(MockResponse().setResponseCode(503).setBody(""))
+        val cached = repository.discover("movie") as CatalogResult.Success
+        assertTrue("Outage must be served from the offline cache.", cached.fromCache)
+        assertTrue(cached.staleReason is CatalogError.Server)
+        assertEquals("Cached discover rows must keep their media type.", 2, cached.data.items.size)
+        assertTrue(cached.data.items.all { it.mediaType == "movie" })
+    }
+
+    @Test
+    fun offlineCacheKeepsTvDiscoverRowsTyped() = runBlocking {
+        val tvBody = """
+            {"page":1,"total_pages":2,"total_results":20,"results":[
+              {"id":1399,"name":"Taht Oyunları","first_air_date":"2011-04-17"}
+            ]}
+        """.trimIndent()
+        server.enqueue(MockResponse().setResponseCode(200).setBody(tvBody))
+        val live = repository.discover("tv") as CatalogResult.Success
+        assertEquals(1, live.data.items.size)
+        assertEquals("tv", live.data.items.single().mediaType)
+
+        server.enqueue(MockResponse().setResponseCode(500).setBody(""))
+        val cached = repository.discover("tv") as CatalogResult.Success
+        assertTrue(cached.fromCache)
+        assertEquals(1, cached.data.items.size)
+        assertEquals("tv", cached.data.items.single().mediaType)
+    }
+
+    @Test
+    fun connectionDropIsReportedAsOfflineAndFallsBackToCache() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody))
+        repository.discover("movie")
+
+        server.shutdown()
+        val offline = repository.discover("movie", page = 1) as CatalogResult.Success
+        assertTrue(offline.fromCache)
+        assertTrue(offline.staleReason is CatalogError.Network)
+    }
+
+    @Test
+    fun rejectedCredentialIsReportedAndNeverServedFromCache() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody))
+        repository.discover("movie")
+
+        server.enqueue(MockResponse().setResponseCode(401).setBody("""{"status_message":"invalid api key"}"""))
+        val failure = repository.discover("movie", page = 2) as CatalogResult.Failure
+        assertTrue(failure.error is CatalogError.Unauthorized)
+    }
+
+    @Test
+    fun missingConfigurationIsAnExplicitStateWithoutAnyRequest() = runBlocking {
+        val unconfigured = TmdbCatalogRepository(
+            config = TmdbConfig("", "", server.url("/3/").toString(), ""),
+            api = TmdbApi(TmdbConfig("", "", server.url("/3/").toString(), "")),
+            dao = database.cinethosDao()
+        )
+
+        val result = unconfigured.discover("movie")
+        assertEquals(CatalogError.NotConfigured, (result as CatalogResult.Failure).error)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun everyUserFacingMessageStaysCredentialFree() = runBlocking {
+        val responses = listOf(
+            MockResponse().setResponseCode(401).setBody("nope"),
+            MockResponse().setResponseCode(404).setBody("nope"),
+            MockResponse().setResponseCode(500).setBody("nope"),
+            MockResponse().setResponseCode(429).setHeader("Retry-After", "3").setBody("nope")
+        )
+        responses.forEach { response ->
+            server.enqueue(response)
+            val result = repository.discover("movie", page = 1)
+            val message = (result as CatalogResult.Failure).error.userMessage
+            assertFalse("Credential leaked into: $message", message.contains(SECRET))
+            assertFalse("URL leaked into: $message", message.contains("http"))
+        }
+    }
+
+    companion object {
+        /** Deliberately fake; assertions prove it never reaches a message. */
+        private const val SECRET = "sekret-tmdb-key-1234567890"
+    }
+}

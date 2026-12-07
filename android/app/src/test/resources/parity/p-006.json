@@ -1,0 +1,92 @@
+{
+  "fixtureId": "P-006",
+  "title": "Çoklu profil: kayıtlar ve tercihler profil bazında izole, aktif profil deterministik",
+  "htmlRef": "051a746068169f27ffad69e705b6c6e2ab81c59e",
+  "generatedBy": "scripts/generate-parity-fixtures.ts",
+  "sourceFiles": [
+    "src/core/user-data-merge.ts",
+    "src/core/profile-id.ts"
+  ],
+  "sourceFunctions": [
+    "reconcileUserDataDocumentsLossless"
+  ],
+  "notes": "İki profilli iki belge birleştirilir; her profilin kayıtları kendi profilinde kalır, başka profilin verisi görünmez.",
+  "input": {
+    "local": {
+      "activeProfileId": "profile-a",
+      "profiles": [
+        "profile-a"
+      ]
+    },
+    "remote": {
+      "activeProfileId": "profile-b",
+      "profiles": [
+        "profile-b"
+      ]
+    }
+  },
+  "expected": {
+    "activeProfilePreferenceDefault": {
+      "activeProfileId": "PROFILE-A",
+      "profiles": [
+        {
+          "id": "PROFILE-A",
+          "items": [
+            "movie:27205"
+          ],
+          "hidden": [
+            "movie:680"
+          ],
+          "disliked": [],
+          "favoriteActors": [
+            6193
+          ]
+        },
+        {
+          "id": "PROFILE-B",
+          "items": [
+            "tv:1396"
+          ],
+          "hidden": [],
+          "disliked": [
+            "tv:1399"
+          ],
+          "favoriteActors": [
+            287
+          ]
+        }
+      ]
+    },
+    "activeProfilePreferenceLocal": {
+      "activeProfileId": "PROFILE-A",
+      "profiles": [
+        {
+          "id": "PROFILE-A",
+          "items": [
+            "movie:27205"
+          ],
+          "hidden": [
+            "movie:680"
+          ],
+          "disliked": [],
+          "favoriteActors": [
+            6193
+          ]
+        },
+        {
+          "id": "PROFILE-B",
+          "items": [
+            "tv:1396"
+          ],
+          "hidden": [],
+          "disliked": [
+            "tv:1399"
+          ],
+          "favoriteActors": [
+            287
+          ]
+        }
+      ]
+    }
+  }
+}

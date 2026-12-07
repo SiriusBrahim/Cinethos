@@ -1,0 +1,339 @@
+import React, { useRef, useState } from 'react';
+import type { Preferences, Profile, SavedItem } from '../core/cinetrack-core.ts';
+import { parseBackupText } from '../core/cinetrack-core.ts';
+import type { CinemaKunyeDocument } from '../core/cinema-kunye.ts';
+import {
+  exportItemsToCsv,
+  importItemsFromCsv,
+  type CsvImportResult,
+  type CsvProfileBlock,
+} from '../core/exporters.ts';
+import type { BackupFormatId } from '../core/backup-file.ts';
+import { summarizeBackupApply, type BackupApplyMode, type BackupApplyPreview } from '../app/backup-preview.ts';
+import {
+  createProfileBackupExport,
+  downloadVerifiedBackupBinary,
+  previewExcelBackupImport,
+  type ProfileBackupExportReportClient,
+  type ServerBackupMetadata,
+} from '../services/api.ts';
+import { recordManualBackupSuccess } from '../services/auto-backup-service.ts';
+import { brandProfileFileName } from '../shared/brand.ts';
+import { BackupRestorePanel } from './BackupRestorePanel.tsx';
+
+interface ProfileBackupTabProps {
+  activeProfileId: string;
+  effectiveActiveProfile: Profile;
+  savedItems: SavedItem[];
+  preferences: Preferences;
+  dislikedItems?: Array<Record<string, unknown>>;
+  genresMap: Record<number, string>;
+  cinemaKunye?: CinemaKunyeDocument | null;
+  serverBackups: ServerBackupMetadata[];
+  loadingBackups: boolean;
+  backupMessage: string;
+  onExportBackup: () => void;
+  /** Birleşik pencereden JSON içe aktarma (mod doğrudan uygulanır). */
+  onImportBackupFileWithMode: (file: File, mode: BackupApplyMode) => Promise<void>;
+  onImportCsvItems?: (
+    items: SavedItem[],
+    cinemaKunye?: CinemaKunyeDocument,
+    profileBlock?: CsvProfileBlock | null
+  ) => void;
+  onCreateInstantBackup: () => Promise<void>;
+  onLoadServerBackups: () => Promise<void>;
+  onRestoreSnapshot: (id: string) => Promise<void>;
+  onCreateSqliteArchive?: () => Promise<void>;
+  onRestoreSqliteArchive?: (file: File) => Promise<void>;
+}
+
+/**
+ * Aşama 7 — JSON / Excel / CSV işlemleri tek "Yedekleme ve Geri Yükleme"
+ * penceresinde birleştirildi. Bu bileşen biçime özgü iş mantığını (dosya
+ * üretme, ayrıştırma, önizleme) yürütür; arayüz `BackupRestorePanel`'dedir.
+ */
+export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
+  activeProfileId,
+  effectiveActiveProfile,
+  savedItems,
+  dislikedItems,
+  genresMap,
+  cinemaKunye,
+  serverBackups,
+  loadingBackups,
+  backupMessage,
+  onExportBackup,
+  onImportBackupFileWithMode,
+  onImportCsvItems,
+  onCreateInstantBackup,
+  onLoadServerBackups,
+  onRestoreSnapshot,
+  onCreateSqliteArchive,
+  onRestoreSqliteArchive,
+}) => {
+  const [sqliteStatus, setSqliteStatus] = useState('');
+  const [sqliteBusy, setSqliteBusy] = useState<'export' | 'restore' | null>(null);
+  const sqliteInputRef = useRef<HTMLInputElement>(null);
+  const [excelExportReport, setExcelExportReport] = useState<ProfileBackupExportReportClient | null>(null);
+
+  const pendingCsvRef = useRef<CsvImportResult | null>(null);
+  const pendingExcelItemsRef = useRef<SavedItem[] | null>(null);
+
+  const handleDownloadCsv = () => {
+    const csvContent = exportItemsToCsv(savedItems, {
+      profile: effectiveActiveProfile,
+      activeProfileId,
+      cinemaKunye,
+      genreMap: genresMap,
+    });
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `cinethos-${activeProfileId}-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const handleExportFormattedBackup = async () => {
+    setExcelExportReport(null);
+    const report = await createProfileBackupExport({
+      profileId: activeProfileId,
+      exportMode: 'xlsx_only',
+      includeTasteDnaSheet: true,
+      profileSnapshot: effectiveActiveProfile,
+      dislikedItemsHint: dislikedItems,
+      genresMap,
+    });
+    setExcelExportReport(report);
+    recordManualBackupSuccess();
+    if (!report.excelBackup.ok) {
+      throw new Error(report.excelBackup.error || 'Excel yedeği oluşturulamadı.');
+    }
+    if (!report.excelBackup.downloadUrl) return;
+
+    const verified = await downloadVerifiedBackupBinary({
+      downloadUrl: report.excelBackup.downloadUrl,
+      fileName: report.excelBackup.fileName || brandProfileFileName('xlsx'),
+      kind: 'xlsx',
+      expectedSizeBytes: report.excelBackup.sizeBytes,
+      expectedSha256: report.excelBackup.sha256,
+      fallbackStreamPayload: {
+        profileId: activeProfileId,
+        profileSnapshot: effectiveActiveProfile,
+        dislikedItemsHint: dislikedItems,
+        genresMap,
+        includeTasteDnaSheet: true,
+        exportMode: 'xlsx_only',
+      },
+    });
+    const blobUrl = URL.createObjectURL(verified.blob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = verified.fileName;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+  };
+
+  const handleDownload = async (format: BackupFormatId) => {
+    if (format === 'json') {
+      onExportBackup();
+      return;
+    }
+    if (format === 'csv') {
+      handleDownloadCsv();
+      return;
+    }
+    await handleExportFormattedBackup();
+  };
+
+  const handlePreview = async (
+    format: BackupFormatId,
+    file: File,
+    mode: BackupApplyMode
+  ): Promise<BackupApplyPreview> => {
+    if (format === 'json') {
+      const parsed = parseBackupText(await file.text());
+      const active = parsed.profiles.find((profile) => profile.id === parsed.activeProfileId);
+      const incoming = (active?.items || parsed.profiles[0]?.items || []) as SavedItem[];
+      return summarizeBackupApply({ current: savedItems, incoming, mode });
+    }
+    if (format === 'csv') {
+      const result = importItemsFromCsv(await file.text());
+      pendingCsvRef.current = result;
+      return summarizeBackupApply({
+        current: savedItems,
+        incoming: result.importedItems,
+        mode: 'merge',
+      });
+    }
+    const result = await previewExcelBackupImport(file);
+    const items = result.items as SavedItem[];
+    pendingExcelItemsRef.current = items;
+    return summarizeBackupApply({ current: savedItems, incoming: items, mode: 'merge' });
+  };
+
+  const handleConfirm = async (
+    format: BackupFormatId,
+    mode: BackupApplyMode,
+    _preview: BackupApplyPreview,
+    file: File
+  ) => {
+    if (format === 'json') {
+      await onImportBackupFileWithMode(file, mode);
+      return;
+    }
+    if (format === 'csv') {
+      const result = pendingCsvRef.current;
+      pendingCsvRef.current = null;
+      if (!result || !onImportCsvItems) {
+        throw new Error('CSV içe aktarma sonucu bulunamadı.');
+      }
+      onImportCsvItems(result.importedItems, result.cinemaKunye, result.profileBlock);
+      return;
+    }
+    const items = pendingExcelItemsRef.current;
+    pendingExcelItemsRef.current = null;
+    if (!items || !onImportCsvItems) {
+      throw new Error('Excel içe aktarma sonucu bulunamadı.');
+    }
+    onImportCsvItems(items, undefined, null);
+  };
+
+  const handleCreateSqliteArchive = async () => {
+    if (!onCreateSqliteArchive) return;
+    setSqliteBusy('export');
+    setSqliteStatus('Profil, stok ve stok posterleri tek bir SQLite dosyasına yazılıyor…');
+    try {
+      await onCreateSqliteArchive();
+      setSqliteStatus('SQLite arşivi indirildi: profil + stok + görseller tek dosyada.');
+    } catch (error: any) {
+      setSqliteStatus(error?.message || 'SQLite arşivi oluşturulamadı.');
+    } finally {
+      setSqliteBusy(null);
+    }
+  };
+
+  const handleSqliteFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !onRestoreSqliteArchive) return;
+    setSqliteBusy('restore');
+    setSqliteStatus('SQLite arşivi okunuyor; içerik özeti hazırlanıyor…');
+    try {
+      await onRestoreSqliteArchive(file);
+      setSqliteStatus(
+        'Arşiv incelendi. Onay penceresinde içeriği kontrol edip geri yüklemeyi başlatın.'
+      );
+    } catch (error: any) {
+      setSqliteStatus(error?.message || 'SQLite arşivi geri yüklenemedi.');
+    } finally {
+      setSqliteBusy(null);
+    }
+  };
+
+  return (
+    <div className="profile-tab-panel">
+      <BackupRestorePanel
+        onDownload={handleDownload}
+        onPreview={handlePreview}
+        onConfirm={handleConfirm}
+      />
+
+      {excelExportReport?.excelBackup.ok && (
+        <p className="provider-message tabular-nums">
+          Excel yedeği: {excelExportReport.excelBackup.totalItemsCount ?? 0} kayıt ·{' '}
+          {((excelExportReport.excelBackup.sizeBytes || 0) / (1024 * 1024)).toFixed(2)} MB ·{' '}
+          {excelExportReport.excelBackup.embeddedPostersCount ?? 0} gömülü poster
+        </p>
+      )}
+
+      {onCreateSqliteArchive && (
+        <div className="profile-tools-section">
+          <strong className="profile-tools-heading">SQLite Arşivi (.sqlite)</strong>
+          <p className="provider-message">
+            Tüm profillerin tam kaydını (izleme listeleri, puanlar, tercihler, favori oyuncular,
+            zevk haritaları), film/dizi stoklarını ve <strong>stok posterlerinin kendisini</strong>{' '}
+            tek bir <code>.sqlite</code> dosyasında saklar. Bu dosyadan tüm veriler eksiksiz geri
+            yüklenebilir.
+          </p>
+          <div className="csv-actions-row">
+            <button
+              type="button"
+              className="btn btn-primary whitespace-nowrap shrink-0"
+              disabled={sqliteBusy !== null}
+              onClick={() => void handleCreateSqliteArchive()}
+            >
+              {sqliteBusy === 'export' ? 'SQLite arşivi hazırlanıyor…' : 'SQLite Arşivi İndir'}
+            </button>
+            <button
+              type="button"
+              className="btn whitespace-nowrap shrink-0"
+              disabled={sqliteBusy !== null || !onRestoreSqliteArchive}
+              onClick={() => sqliteInputRef.current?.click()}
+            >
+              {sqliteBusy === 'restore' ? 'Geri yükleniyor…' : 'SQLite Arşivinden Geri Yükle'}
+            </button>
+            <input
+              ref={sqliteInputRef}
+              type="file"
+              aria-label="SQLite arşiv dosyası seç"
+              accept=".sqlite,application/vnd.sqlite3,application/octet-stream"
+              className="file-input-hidden"
+              onChange={(e) => void handleSqliteFileChange(e)}
+            />
+          </div>
+          {sqliteStatus && <p className="provider-message mt-2">{sqliteStatus}</p>}
+        </div>
+      )}
+
+      <div className="profile-tools-section">
+        <strong className="profile-tools-heading">Sunucu Yedekleri ve Geri Yükleme</strong>
+        <p className="provider-message">
+          Sunucuda saklanan otomatik ve anlık yedek noktalarını görüntüleyin veya seçili yedeğe dönün.
+        </p>
+        <div className="csv-actions-row">
+          <button
+            type="button"
+            className="btn btn-primary whitespace-nowrap"
+            disabled={loadingBackups}
+            onClick={() => void onCreateInstantBackup()}
+          >
+            {loadingBackups ? 'İşleniyor…' : 'Şimdi Yedek Al (Snapshot)'}
+          </button>
+          <button
+            type="button"
+            className="btn whitespace-nowrap"
+            disabled={loadingBackups}
+            onClick={() => void onLoadServerBackups()}
+          >
+            {loadingBackups ? 'Yedekler okunuyor…' : 'Sunucu Yedeklerini Listele'}
+          </button>
+        </div>
+        {backupMessage && <p className="provider-message mt-2">{backupMessage}</p>}
+        {serverBackups.length > 0 && (
+          <div className="backups-list mt-3">
+            {serverBackups.map((b) => (
+              <div key={b.id} className="backup-row">
+                <div>
+                  <div className="backup-meta tabular-nums">
+                    {b.createdAt.slice(0, 19).replace('T', ' ')} · rev-{b.revision} ·{' '}
+                    {b.itemsCount} içerik
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm whitespace-nowrap"
+                  disabled={loadingBackups}
+                  onClick={() => void onRestoreSnapshot(b.id)}
+                >
+                  Bu Yedeğe Dön
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
