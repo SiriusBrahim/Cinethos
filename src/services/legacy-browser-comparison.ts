@@ -245,13 +245,18 @@ export function compareLegacySnapshotToRoomDocument(
     throw new Error('Room snapshot root must be an object.');
   }
   const root = roomDocument as Record<string, unknown>;
-  if (root.version !== 4 || !Array.isArray(root.profiles)) {
+  if (root.version !== 4 || !Array.isArray(root.profiles) || root.profiles.length === 0) {
     throw new Error('Room comparison requires a full version 4 backup document.');
   }
 
-  const roomProfiles = root.profiles.filter((profile): profile is Record<string, unknown> =>
-    Boolean(profile && typeof profile === 'object' && !Array.isArray(profile) && typeof (profile as Record<string, unknown>).id === 'string')
-  );
+  const roomProfiles = root.profiles.map((profile, index) => {
+    if (!profile || typeof profile !== 'object' || Array.isArray(profile) || typeof (profile as Record<string, unknown>).id !== 'string') {
+      throw new Error(`Room snapshot profile at index ${index} is invalid.`);
+    }
+    return profile as Record<string, unknown>;
+  });
+  const roomIds = roomProfiles.map((profile) => profile.id as string);
+  if (new Set(roomIds).size !== roomIds.length) throw new Error('Room snapshot contains duplicate profile IDs.');
   const roomById = new Map(roomProfiles.map((profile) => [profile.id as string, profile]));
   const matchedRoomIds = new Set<string>();
 
