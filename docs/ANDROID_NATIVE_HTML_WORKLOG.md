@@ -1193,3 +1193,15 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Faz 3 kabulü için ekran görüntüsü seti ve TalkBack taraması cihazda tamamlanmalı.
 - `HeroCard`, `MetricCard`, `ProgressCard`, `RelationshipCard` bileşenleri kendi ekran fazlarıyla gelecek.
 - Zevkim/İlişki Keşfi/Seriler/Sezon Takvimi/İşlem Merkezi ekranları Faz 8–11 kapsamında; hub'da "Yakında" olarak duruyor.
+
+**8. CI sonuçları (commit 57e6b15)**
+- `Cinethos Native Android APK` (PR run 48144501998): **success** — assemble, Room şeması, APK kimliği, Robolectric paketi ve canlı TMDB testi dahil.
+- `Cinethos Native Android APK` (push run 48144487727): ilk denemede yalnız canlı TMDB `pagingReturnsTheNextPage` düştü (TMDB sayfa 1–2 çakışması, canlı veri kayması); yeniden koşuda adım 12'de 150 test `MavenArtifactFetcher` / `IOException` ile düştü — runner Robolectric `android-all` artifact'ını indiremedi (üç retry da başarısız). Kod regresyonu değil; aynı commit'in PR koşusu ve yerel tam paket (213/0/8) geçti.
+- `Lint, Test, Build & Production Smoke Test` ve `Salt okunur bakım analizi`: **failure**, tek neden `npm audit --omit=dev --audit-level=high` → `exceljs → archiver/unzipper/glob` danışmanlıkları (2 high, 5 moderate). Bu oturumda `package.json` değişmedi; lint, tip kontrolü, 1085 birim + 440 taste testi, production build ve Playwright E2E başarılı.
+- Playwright E2E ve Vercel Preview Comments: **success**.
+- Not: audit kapısı ve Robolectric indirme sorunu bu fazın koduyla ilgili değil; ayrı bir CI/bağımlılık işi olarak ele alınmalı.
+
+**9. Commit'ler**
+- `a299aad` feat(android): add phase 3 design tokens, module registry and more hub
+- `d1b3d3d` test(android): cover phase 3 tokens, registry and shell behaviour
+- `57e6b15` docs(android): record phase 3 token map and shell evidence
