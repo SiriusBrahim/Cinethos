@@ -2,7 +2,7 @@ name: Cinethos CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, android-v2]
   # Faz 3: yığılmış (stacked) PR'lar da doğrulansın; hedef dal filtresi yok.
   pull_request:
 
