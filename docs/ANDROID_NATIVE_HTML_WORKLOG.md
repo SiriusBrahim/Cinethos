@@ -1266,3 +1266,9 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Workflow adımı da sağlamlaştırıldı: Gradle çıktısı log'a alınıp `MavenArtifactFetcher|android-all-instrumented|status code 429|Could not download|Could not resolve all files` durumunda 3 denemeye kadar 20 sn arayla yeniden deneniyor; assertion hataları yeniden denenmiyor.
 - Üçüncü tur (`947703a`): **tüm kontroller yeşil** — Build native Kotlin / Compose debug APK (push + PR), Lint/Test/Build & Production Smoke Test, Playwright E2E, Salt okunur bakım analizi, Vercel. Live TMDB adımı da geçti.
 - CI doğrulaması yalnız CI üzerinde yapıldı; cihaz/emülatör testi bu ortamda yok.
+
+## Oturum 19 — 2026-12-08 — Faz 3 kapanışı
+
+- Denetim kararı: **Faz 3 KABUL EDİLEBİLİR**. A3/A4 domain/A6 kalıntıları, Robolectric ve npm audit bulguları doğrulandı; CI `947703a` üzerinde tüm işler yeşil.
+- Faz 4 için ilk iş olarak roadmap'e eklendi: kütüphane sıralama sözleşmesi ve `SavedItemEntity` şema kararı. `SavedItemEntity` bugün yalnız `updatedAt` kolonu tutuyor; `addedAt`/`completedAt`/`ratedAt` `payloadJson` içinde. Şema artışı gerekirse Room migration + `MigrationTestHelper` veri korunumu testi zorunlu.
+- Commit disiplini notu: bundan sonra doküman/otomatik üretim commit'leri için de değişikliği özetleyen elle yazılmış, tek konulu mesajlar kullanılacak.

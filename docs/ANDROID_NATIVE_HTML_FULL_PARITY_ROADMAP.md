@@ -544,7 +544,7 @@ Android hedef:
 
 Kabul: Ekran görüntüleri ve responsive checklist onaylanır; ekranlar aynı tasarım sistemini kullanır.
 
-**Faz 3 — 2026-12-06 Oturum 17 kanıtı:** Token haritası (`docs/ANDROID_NATIVE_DESIGN_SYSTEM_MAP.md`), `CinethosPalette` + `ShellSizes` + `Motion`, HTML modül kayıt defterinin `ModuleRegistry.kt` karşılığı, 5 hedefli kabuk ve `MoreScreen` hub'ı eklendi. Yeni `DesignSystemTest` 8 test; tam paket **213 test / 0 failure / 0 error / 8 skipped**. **Kabul revizyonu (2026-12-08):** Faz 3 kabulü kod + JVM/Robolectric kanıtıyla tamamlanmış sayılır; ekran görüntüsü karşılaştırması ve TalkBack taraması Faz 13 release kabulüne devredilmiştir (orada zaten zorunlu madde). Cihazda yapılmamış testler yapılmış sayılmaz.
+**Faz 3 — 2026-12-06 Oturum 17 kanıtı:** Token haritası (`docs/ANDROID_NATIVE_DESIGN_SYSTEM_MAP.md`), `CinethosPalette` + `ShellSizes` + `Motion`, HTML modül kayıt defterinin `ModuleRegistry.kt` karşılığı, 5 hedefli kabuk ve `MoreScreen` hub'ı eklendi. Yeni `DesignSystemTest` 8 test; tam paket **213 test / 0 failure / 0 error / 8 skipped**. **Kabul revizyonu (2026-12-08):** Faz 3 kabulü kod + JVM/Robolectric kanıtıyla tamamlanmış sayılır; ekran görüntüsü karşılaştırması ve TalkBack taraması Faz 13 release kabulüne devredilmiştir (orada zaten zorunlu madde). Cihazda yapılmamış testler yapılmış sayılmaz. → **Denetim sonucu: KABUL EDİLEBİLİR**; CI `947703a` üzerinde tüm işler yeşil.
 
 ### Faz 4 — Ana sayfa ve keşfet
 **Öncelik:** Yüksek.
@@ -560,6 +560,7 @@ Android hedef:
 - `domain/profile/HomeDashboard.kt`, `domain/usecase/GetHomeDashboardUseCase.kt`
 
 İşler:
+- [ ] **A4 devri (ilk iş):** kütüphane sıralama sözleşmesini (başlık, son eklenen, son etkinlik, yıl; varsayılan sıra) tanımla. `SavedItemEntity` yalnız `updatedAt` tutuyor, `addedAt`/`completedAt`/`ratedAt` `payloadJson` içinde. Önce JSON'dan okuma ile ölç, gerekiyorsa indeksli kolon ekle; her şema artışı için Room migration + `MigrationTestHelper` veri korunumu testi yaz. Gereksiz şema değişikliği yapma.
 - [ ] Selamlama, aktif profil, toplam/film/dizi/izlenen/izlenecek/izleniyor sayaçları.
 - [ ] Kişisel ortalama puan ve tahmini izleme süresi.
 - [ ] Devam eden dizi + bölüm ilerlemesi + tek dokunuş +1 bölüm.
