@@ -54,6 +54,69 @@ export class LegacySnapshotError extends Error {
 
 const MAX_SNAPSHOT_BYTES = 24 * 1024 * 1024;
 
+/**
+ * IndexedDB uses the structured-clone algorithm, which supports values that
+ * JSON.stringify silently changes (Date, Blob, Map, Set, typed arrays, etc.).
+ * Until the snapshot format has a tagged round-trip codec, accept only JSON
+ * values and fail closed on everything else.
+ */
+function assertJsonSafe(value: unknown, path: string, ancestors = new WeakSet<object>()): void {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return;
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', `JSON dışı sayı bulundu: ${path}`);
+    }
+    return;
+  }
+  if (typeof value !== 'object') {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', `JSON tarafından korunamayan değer bulundu: ${path}`);
+  }
+  if (ancestors.has(value)) {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', `Döngüsel veri bulundu: ${path}`);
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+  const isArray = Array.isArray(value);
+  if (isArray ? prototype !== Array.prototype : prototype !== Object.prototype && prototype !== null) {
+    throw new LegacySnapshotError(
+      'UNSERIALIZABLE_VALUE',
+      `JSON dışı yapılandırılmış veri türü bulundu: ${path}`
+    );
+  }
+
+  ancestors.add(value);
+  try {
+    const ownKeys = Reflect.ownKeys(value);
+    if (ownKeys.some((key) => typeof key === 'symbol')) {
+      throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', `Sembol anahtarlı veri bulundu: ${path}`);
+    }
+
+    if (isArray) {
+      const array = value as unknown[];
+      if (ownKeys.length !== array.length + 1) {
+        throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', `Ek özellikli veya seyrek dizi bulundu: ${path}`);
+      }
+      for (let index = 0; index < array.length; index += 1) {
+        if (!Object.prototype.hasOwnProperty.call(array, index)) {
+          throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', `Seyrek dizi bulundu: ${path}[${index}]`);
+        }
+        assertJsonSafe(array[index], `${path}[${index}]`, ancestors);
+      }
+      return;
+    }
+
+    for (const key of ownKeys as string[]) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor?.enumerable || !('value' in descriptor)) {
+        throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', `JSON dışı nesne özelliği bulundu: ${path}.${key}`);
+      }
+      assertJsonSafe(descriptor.value, `${path}.${key}`, ancestors);
+    }
+  } finally {
+    ancestors.delete(value);
+  }
+}
+
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -164,10 +227,19 @@ export async function captureLegacyBrowserSnapshot(): Promise<LegacyBrowserSnaps
       },
     };
 
+    for (const store of stores) {
+      for (let index = 0; index < store.entries.length; index += 1) {
+        assertJsonSafe(store.entries[index].key, `indexedDb.${store.databaseName}.${store.storeName}.keys[${index}]`);
+        assertJsonSafe(store.entries[index].value, `indexedDb.${store.databaseName}.${store.storeName}.values[${index}]`);
+      }
+    }
+
     let serialized: string;
     try {
       serialized = JSON.stringify(snapshot);
-    } catch {
+      if (typeof serialized !== 'string') throw new Error('Snapshot JSON serialization returned no data.');
+    } catch (error) {
+      if (error instanceof LegacySnapshotError) throw error;
       throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'IndexedDB içinde JSON olarak saklanamayan bir değer bulundu.');
     }
     const byteLength = new TextEncoder().encode(serialized).byteLength;
