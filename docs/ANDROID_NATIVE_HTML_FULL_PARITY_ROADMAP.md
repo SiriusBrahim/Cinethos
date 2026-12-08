@@ -560,7 +560,28 @@ Android hedef:
 - `domain/profile/HomeDashboard.kt`, `domain/usecase/GetHomeDashboardUseCase.kt`
 
 İşler:
-- [ ] **A4 devri (ilk iş):** kütüphane sıralama sözleşmesini (başlık, son eklenen, son etkinlik, yıl; varsayılan sıra) tanımla. `SavedItemEntity` yalnız `updatedAt` tutuyor, `addedAt`/`completedAt`/`ratedAt` `payloadJson` içinde. Önce JSON'dan okuma ile ölç, gerekiyorsa indeksli kolon ekle; her şema artışı için Room migration + `MigrationTestHelper` veri korunumu testi yaz. Gereksiz şema değişikliği yapma.
+- [x] **A4 devri (ilk iş): kütüphane sıralama sözleşmesi + `SavedItemEntity` şema kararı** — `domain/library/LibrarySort.kt` (2026-12-08).
+
+  Sözleşme (`LibrarySort`, varsayılan `RECENT`):
+
+  | Seçenek | Etiket | Birincil anahtar | HTML karşılığı |
+  |---|---|---|---|
+  | `RECENT` (varsayılan) | Son etkinlik | `activityAtMs` azalan | HTML'de yok; A4 zaman damgalarının en yenisi |
+  | `ADDED` | Eklenme (yeni) | `addedAtMs` azalan | liste sekmesi `recent` (`addedAt`) |
+  | `TITLE` | Başlık (A-Z) | başlık artan, TR collation | `title` (`localeCompare tr`) |
+  | `RATING` | Puan | `voteAverage` azalan | `rating` (`vote_average`) |
+
+  Kurallar:
+  - Eksik zaman/puan değeri listenin sonuna düşer; uydurma değer yok.
+  - Eşitlikte sıra deterministik: başlık → `mediaType` → `mediaId`.
+  - `UPCOMING` listesi seçimi yok sayar; yayın tarihine göre artan kalır (HTML ile aynı) ve ekranda bu not gösterilir.
+  - `addedAtMs` = payload `addedAt` / `added_at` / `firstAddedAt` alanlarının **en eskisi**; `updatedAt` buraya karışmaz (not güncellemesi kaydı "yeni eklendi" yapmaz).
+  - `activityAtMs` = `ItemTimestamps.effectiveMs` (A4 alanlarının en yenisi, yoksa satır `updatedAt`).
+
+  **Şema kararı: değişiklik YOK (DB v2 kalır).** Gerekçe: kütüphane listesi zaten her satır için `SavedItemEntity.toMediaUi` ile tek geçişte payload'ı ayrıştırıyor; zaman damgaları aynı geçişte okunuyor. İndeksli kolon eklemek v2→v3 migration, `payloadJson` içinden geri doldurma ve `MigrationTestHelper` testi gerektirir; mevcut kütüphane boyutlarında ölçülebilir kazanç yok, veri riski var. Migration yazılmadı çünkü şema değişmedi.
+  **Yeniden değerlendirme tetiği:** kütüphane > 5.000 kayıt, sıralama p95 > 16 ms (referans cihaz) veya sıralamanın SQL içinde/paging ile yapılması gerekirse `addedAtMs`/`activityAtMs` INTEGER kolonları + `(profileId, activityAtMs)` indeksi eklenir; migration 2→3 ve `MigrationTestHelper` veri korunumu testi zorunlu olur.
+  **UI:** `LibraryScreen` "Sırala" satırı (`library_sort_row`), seçim ekran durumunda tutulur; `filterLibrary` varsayılan sırası `LibrarySort.DEFAULT` üzerinden üretilir.
+  **Testler:** `LibrarySortTest` (7 test: varsayılan, null sonda, TR collation, eşitlik kırıcıları, girdi mutasyonsuzluğu) ve `ItemTimestampsTest.addedTime*` (2 test).
 - [ ] Selamlama, aktif profil, toplam/film/dizi/izlenen/izlenecek/izleniyor sayaçları.
 - [ ] Kişisel ortalama puan ve tahmini izleme süresi.
 - [ ] Devam eden dizi + bölüm ilerlemesi + tek dokunuş +1 bölüm.

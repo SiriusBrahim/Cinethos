@@ -1272,3 +1272,20 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Denetim kararı: **Faz 3 KABUL EDİLEBİLİR**. A3/A4 domain/A6 kalıntıları, Robolectric ve npm audit bulguları doğrulandı; CI `947703a` üzerinde tüm işler yeşil.
 - Faz 4 için ilk iş olarak roadmap'e eklendi: kütüphane sıralama sözleşmesi ve `SavedItemEntity` şema kararı. `SavedItemEntity` bugün yalnız `updatedAt` kolonu tutuyor; `addedAt`/`completedAt`/`ratedAt` `payloadJson` içinde. Şema artışı gerekirse Room migration + `MigrationTestHelper` veri korunumu testi zorunlu.
 - Commit disiplini notu: bundan sonra doküman/otomatik üretim commit'leri için de değişikliği özetleyen elle yazılmış, tek konulu mesajlar kullanılacak.
+
+## Oturum 20 — 2026-12-08 — Faz 4 ilk iş: kütüphane sıralama sözleşmesi
+
+**Karar**
+- Sıralama sözleşmesi domain katmanında: `domain/library/LibrarySort.kt`. Dört seçenek: `RECENT` (varsayılan, son etkinlik), `ADDED` (eklenme), `TITLE` (TR collation), `RATING` (TMDB ortalaması). Eksik değer sonda; eşitlikte başlık → tür → kimlik; `UPCOMING` seçimi yok sayar.
+- `SavedItemEntity` **değişmedi**, DB v2 kaldı, migration yazılmadı. Gerekçe: kütüphane satırları zaten `toMediaUi` içinde tek geçişte ayrıştırılıyor; zaman damgaları aynı geçişte okunuyor. İndeksli kolon v2→v3 migration + JSON'dan geri doldurma + `MigrationTestHelper` testi isterdi; mevcut boyutta kazanç yok. Tetik: > 5.000 kayıt, p95 sıralama > 16 ms veya SQL/paging içinde sıralama ihtiyacı.
+
+**Kod**
+- `ItemTimestamps.addedMs`: `addedAt` / `added_at` / `firstAddedAt` alanlarının en eskisi; `updatedAt` karışmaz.
+- `MediaUi`: `addedAtMs` ve `activityAtMs` alanları `toMediaUi` içinde doldurulur.
+- `ui/model/LibrarySorting.kt`: `MediaUi` → `LibrarySortKey`, `sortLibrary`.
+- `filterLibrary`: varsayılan sıra artık `LibrarySort.DEFAULT` (davranış aynı, kaynak tek).
+- `LibraryScreen`: "Sırala" pill satırı (`library_sort_row`, seçenek test etiketleri), yaklaşanlar için bilgi notu.
+
+**Testler (yerel)**
+- `LibrarySortTest` 7 test, `ItemTimestampsTest` +2 test; odaklı koşu (`domain.library.*`, `MediaUiTest`, `LibraryStateTest`) **BUILD SUCCESSFUL**.
+- Cihaz/emülatör: NOT RUN (Faz 13).
