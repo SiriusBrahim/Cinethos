@@ -37,6 +37,7 @@ abstract class CinethosDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "cinethos-local.db"
+        const val SCHEMA_VERSION = 2
 
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
