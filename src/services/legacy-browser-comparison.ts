@@ -1,0 +1,330 @@
+import type { LegacyBrowserSnapshot } from './legacy-browser-snapshot.ts';
+
+export type LegacyRecordKind = 'items' | 'favoriteActors' | 'tombstones';
+
+export interface LegacyProfileInventory {
+  rawProfileId: string;
+  name: string;
+  storageKeys: {
+    items: string;
+    preferences: string;
+    favoriteActors: string;
+    tombstones: string;
+  };
+  counts: {
+    items: number;
+    favoriteActors: number;
+    tombstones: number;
+  };
+  keys: Record<LegacyRecordKind, string[]>;
+  preferences: unknown;
+  malformed: string[];
+}
+
+export interface LegacyBrowserInventory {
+  profileDefinitionCount: number;
+  profiles: LegacyProfileInventory[];
+  unclassifiedLocalStorageKeys: string[];
+  indexedDbStores: Array<{ databaseName: string; storeName: string; entryCount: number }>;
+  issues: string[];
+}
+
+export interface CategoryComparison {
+  sourceCount: number;
+  roomCount: number;
+  missingInRoom: string[];
+  extraInRoom: string[];
+  payloadConflicts: string[];
+}
+
+export interface ProfileComparison {
+  rawProfileId: string;
+  roomProfileId: string | null;
+  status: 'matched' | 'missing-in-room' | 'unresolved-id-mapping';
+  items: CategoryComparison;
+  favoriteActors: CategoryComparison;
+  tombstones: CategoryComparison;
+  preferencesMatch: boolean | null;
+}
+
+export interface LegacyRoomComparison {
+  sourceProfileCount: number;
+  roomProfileCount: number;
+  profiles: ProfileComparison[];
+  roomOnlyProfileIds: string[];
+  inventoryIssues: string[];
+  migrationReady: false;
+}
+
+const PROFILE_DEFINITIONS_KEY = 'cinethos.profiles.v1';
+
+function parseJson(value: string | undefined): { ok: true; value: unknown } | { ok: false } {
+  if (value === undefined) return { ok: true, value: undefined };
+  try {
+    return { ok: true, value: JSON.parse(value) as unknown };
+  } catch {
+    return { ok: false };
+  }
+}
+
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'undefined';
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  const record = value as Record<string, unknown>;
+  return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(',')}}`;
+}
+
+function recordKey(kind: LegacyRecordKind, value: unknown): string | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  if (kind === 'items') {
+    if ((record.media_type !== 'movie' && record.media_type !== 'tv') || record.id == null) return null;
+    return `${record.media_type}:${String(record.id)}`;
+  }
+  if (kind === 'favoriteActors') {
+    if (record.id == null) return null;
+    return String(record.id);
+  }
+  return null;
+}
+
+function makeCategory(
+  source: readonly { key: string; value: unknown }[],
+  room: readonly { key: string; value: unknown }[],
+): CategoryComparison {
+  const sourceMap = new Map(source.map((entry) => [entry.key, entry.value]));
+  const roomMap = new Map(room.map((entry) => [entry.key, entry.value]));
+  const sourceKeys = [...sourceMap.keys()].sort();
+  const roomKeys = [...roomMap.keys()].sort();
+  const sourceSet = new Set(sourceKeys);
+  const roomSet = new Set(roomKeys);
+  const common = sourceKeys.filter((key) => roomSet.has(key));
+  return {
+    sourceCount: source.length,
+    roomCount: room.length,
+    missingInRoom: sourceKeys.filter((key) => !roomSet.has(key)),
+    extraInRoom: roomKeys.filter((key) => !sourceSet.has(key)),
+    payloadConflicts: common.filter((key) => canonicalJson(sourceMap.get(key)) !== canonicalJson(roomMap.get(key))),
+  };
+}
+
+/**
+ * Read-only inventory of the known legacy profile localStorage contract.
+ * Raw profile IDs are retained exactly; this function intentionally does not
+ * normalize them or merge profiles that may normalize to the same ID.
+ */
+export function inspectLegacyBrowserSnapshot(snapshot: LegacyBrowserSnapshot): LegacyBrowserInventory {
+  const values = new Map(snapshot.localStorage.entries.map(({ key, value }) => [key, value]));
+  const issues: string[] = [];
+  const definitions = parseJson(values.get(PROFILE_DEFINITIONS_KEY));
+  if (!definitions.ok) {
+    issues.push(`Malformed JSON in ${PROFILE_DEFINITIONS_KEY}`);
+  }
+  const rawProfiles = definitions.ok && Array.isArray(definitions.value) ? definitions.value : [];
+  if (definitions.ok && definitions.value !== undefined && !Array.isArray(definitions.value)) {
+    issues.push(`${PROFILE_DEFINITIONS_KEY} is not an array`);
+  }
+
+  const seen = new Set<string>();
+  const profiles: LegacyProfileInventory[] = [];
+  const classified = new Set<string>([PROFILE_DEFINITIONS_KEY]);
+
+  for (const [index, raw] of rawProfiles.entries()) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      issues.push(`Profile definition at index ${index} is not an object`);
+      continue;
+    }
+    const definition = raw as Record<string, unknown>;
+    if (typeof definition.id !== 'string' || !definition.id) {
+      issues.push(`Profile definition at index ${index} has no string ID`);
+      continue;
+    }
+    const rawProfileId = definition.id;
+    if (seen.has(rawProfileId)) issues.push(`Duplicate raw profile ID: ${rawProfileId}`);
+    seen.add(rawProfileId);
+
+    const storageKeys = {
+      items: `cinethos.profile.${rawProfileId}.watchlist.v1`,
+      preferences: `cinethos.profile.${rawProfileId}.preferences.v1`,
+      favoriteActors: `cinethos_fav_actors_${rawProfileId}`,
+      tombstones: `cinethos_deleted_keys_${rawProfileId}`,
+    };
+    Object.values(storageKeys).forEach((key) => classified.add(key));
+    const malformed: string[] = [];
+    const readArray = (kind: 'items' | 'favoriteActors'): { key: string; value: unknown }[] => {
+      const parsed = parseJson(values.get(storageKeys[kind]));
+      if (!parsed.ok) {
+        malformed.push(kind);
+        return [];
+      }
+      if (parsed.value === undefined) return [];
+      if (!Array.isArray(parsed.value)) {
+        malformed.push(kind);
+        return [];
+      }
+      const records: { key: string; value: unknown }[] = [];
+      for (const [recordIndex, value] of parsed.value.entries()) {
+        const key = recordKey(kind, value);
+        if (key === null) {
+          malformed.push(`${kind}[${recordIndex}]`);
+          continue;
+        }
+        records.push({ key, value });
+      }
+      return records;
+    };
+    const items = readArray('items');
+    const favoriteActors = readArray('favoriteActors');
+
+    const rawPreferences = values.get(storageKeys.preferences);
+    const parsedPreferences = parseJson(rawPreferences);
+    const preferences = parsedPreferences.ok ? parsedPreferences.value : undefined;
+    if (!parsedPreferences.ok || (preferences !== undefined && (!preferences || typeof preferences !== 'object' || Array.isArray(preferences)))) {
+      malformed.push('preferences');
+    }
+
+    const parsedTombstones = parseJson(values.get(storageKeys.tombstones));
+    const tombstoneEntries: { key: string; value: unknown }[] = [];
+    if (!parsedTombstones.ok || (parsedTombstones.value !== undefined && (!parsedTombstones.value || typeof parsedTombstones.value !== 'object' || Array.isArray(parsedTombstones.value)))) {
+      malformed.push('tombstones');
+    } else if (parsedTombstones.value && typeof parsedTombstones.value === 'object') {
+      for (const [key, value] of Object.entries(parsedTombstones.value)) tombstoneEntries.push({ key, value });
+    }
+
+    if (malformed.length) issues.push(`Profile ${rawProfileId} has malformed fields: ${malformed.join(', ')}`);
+    profiles.push({
+      rawProfileId,
+      name: typeof definition.name === 'string' ? definition.name : '',
+      storageKeys,
+      counts: { items: items.length, favoriteActors: favoriteActors.length, tombstones: tombstoneEntries.length },
+      keys: {
+        items: items.map((entry) => entry.key).sort(),
+        favoriteActors: favoriteActors.map((entry) => entry.key).sort(),
+        tombstones: tombstoneEntries.map((entry) => entry.key).sort(),
+      },
+      preferences,
+      malformed,
+    });
+  }
+
+  const unclassifiedLocalStorageKeys = [...values.keys()].filter((key) => !classified.has(key)).sort();
+  const indexedDbStores = snapshot.indexedDb.stores.map((store) => ({
+    databaseName: store.databaseName,
+    storeName: store.storeName,
+    entryCount: store.keyCount,
+  }));
+  return {
+    profileDefinitionCount: rawProfiles.length,
+    profiles,
+    unclassifiedLocalStorageKeys,
+    indexedDbStores,
+    issues,
+  };
+}
+
+/**
+ * Compares the known localStorage profile records to a full v4 Room backup
+ * document. No normalization, writes, imports, or deletion occur here.
+ * Unmatched raw IDs are explicitly left unresolved instead of guessed.
+ */
+export function compareLegacySnapshotToRoomDocument(
+  snapshot: LegacyBrowserSnapshot,
+  roomDocumentJson: string,
+): LegacyRoomComparison {
+  const inventory = inspectLegacyBrowserSnapshot(snapshot);
+  let roomDocument: unknown;
+  try {
+    roomDocument = JSON.parse(roomDocumentJson) as unknown;
+  } catch {
+    throw new Error('Room snapshot is not valid JSON.');
+  }
+  if (!roomDocument || typeof roomDocument !== 'object' || Array.isArray(roomDocument)) {
+    throw new Error('Room snapshot root must be an object.');
+  }
+  const root = roomDocument as Record<string, unknown>;
+  if (root.version !== 4 || !Array.isArray(root.profiles)) {
+    throw new Error('Room comparison requires a full version 4 backup document.');
+  }
+
+  const roomProfiles = root.profiles.filter((profile): profile is Record<string, unknown> =>
+    Boolean(profile && typeof profile === 'object' && !Array.isArray(profile) && typeof (profile as Record<string, unknown>).id === 'string')
+  );
+  const roomById = new Map(roomProfiles.map((profile) => [profile.id as string, profile]));
+  const matchedRoomIds = new Set<string>();
+
+  const profiles = inventory.profiles.map((source) => {
+    const roomProfile = roomById.get(source.rawProfileId);
+    if (!roomProfile) {
+      const hasNormalizedCandidate = roomProfiles.some((profile) =>
+        String(profile.id).trim().toLowerCase() === source.rawProfileId.trim().toLowerCase()
+      );
+      return {
+        rawProfileId: source.rawProfileId,
+        roomProfileId: null,
+        status: hasNormalizedCandidate ? 'unresolved-id-mapping' as const : 'missing-in-room' as const,
+        items: makeCategory([], []),
+        favoriteActors: makeCategory([], []),
+        tombstones: makeCategory([], []),
+        preferencesMatch: null,
+      };
+    }
+    matchedRoomIds.add(source.rawProfileId);
+    const roomItems = Array.isArray(roomProfile.items) ? roomProfile.items : [];
+    const roomActors = Array.isArray(roomProfile.favoriteActors) ? roomProfile.favoriteActors : [];
+    const roomDeleted = roomProfile.deleted_keys && typeof roomProfile.deleted_keys === 'object' && !Array.isArray(roomProfile.deleted_keys)
+      ? Object.entries(roomProfile.deleted_keys as Record<string, unknown>).map(([key, value]) => ({ key, value }))
+      : [];
+    const sourceItems = valuesForProfile(snapshot, source.storageKeys.items, 'items');
+    const sourceActors = valuesForProfile(snapshot, source.storageKeys.favoriteActors, 'favoriteActors');
+    const sourceTombstones = valuesForProfile(snapshot, source.storageKeys.tombstones, 'tombstones');
+    return {
+      rawProfileId: source.rawProfileId,
+      roomProfileId: String(roomProfile.id),
+      status: 'matched' as const,
+      items: makeCategory(sourceItems, roomItems.flatMap((value) => {
+        const key = recordKey('items', value);
+        return key === null ? [] : [{ key, value }];
+      })),
+      favoriteActors: makeCategory(sourceActors, roomActors.flatMap((value) => {
+        const key = recordKey('favoriteActors', value);
+        return key === null ? [] : [{ key, value }];
+      })),
+      tombstones: makeCategory(sourceTombstones, roomDeleted),
+      preferencesMatch: canonicalJson(source.preferences) === canonicalJson(roomProfile.preferences),
+    };
+  });
+
+  return {
+    sourceProfileCount: inventory.profiles.length,
+    roomProfileCount: roomProfiles.length,
+    profiles,
+    roomOnlyProfileIds: roomProfiles.map((profile) => String(profile.id)).filter((id) => !matchedRoomIds.has(id)).sort(),
+    inventoryIssues: inventory.issues,
+    migrationReady: false,
+  };
+}
+
+function valuesForProfile(
+  snapshot: LegacyBrowserSnapshot,
+  storageKey: string,
+  kind: LegacyRecordKind,
+): { key: string; value: unknown }[] {
+  const raw = snapshot.localStorage.entries.find((entry) => entry.key === storageKey)?.value;
+  if (raw === undefined) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw) as unknown;
+  } catch {
+    return [];
+  }
+  if (kind === 'tombstones') {
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? Object.entries(parsed as Record<string, unknown>).map(([key, value]) => ({ key, value }))
+      : [];
+  }
+  if (!Array.isArray(parsed)) return [];
+  return parsed.flatMap((value) => {
+    const key = recordKey(kind, value);
+    return key === null ? [] : [{ key, value }];
+  });
+}
