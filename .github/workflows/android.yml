@@ -116,6 +116,7 @@ jobs:
           chmod +x ./gradlew
           # Maven Central can temporarily rate-limit fresh GitHub runners.
           # Retry only dependency-fetch HTTP failures; real build errors fail immediately.
+          # The same policy is applied to first-time Gradle resolution on clean runners.
           for attempt in 1 2 3; do
             echo "Android APK build attempt $attempt/3"
             set +e
