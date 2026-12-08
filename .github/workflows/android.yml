@@ -111,7 +111,8 @@ jobs:
           CINETHOS_DEBUG_KEY_ALIAS: ${{ secrets.CINETHOS_DEBUG_KEY_ALIAS }}
           CINETHOS_DEBUG_KEY_PASSWORD: ${{ secrets.CINETHOS_DEBUG_KEY_PASSWORD }}
         run: |
-          test -n "$TMDB_API_KEY" || { echo "::error::TMDB_API_KEY secret is missing"; exit 1; }
+          # An empty TMDB key is a supported configuration. Keep APK compilation
+          # available for fork PRs and environments without repository secrets.
           chmod +x ./gradlew
           ./gradlew :app:assembleDebug --no-daemon --console=plain
 
@@ -138,8 +139,12 @@ jobs:
           "$AAPT" dump badging "$APK" | grep -q "package: name='app.cinethos.mobile'"
           BUILD_CONFIG=$(find android/app/build/generated -name BuildConfig.java | head -1)
           test -n "$BUILD_CONFIG"
-          grep -Eq 'TMDB_API_KEY = "[^"]+"' "$BUILD_CONFIG"
-          echo "TMDB API key is configured in the APK BuildConfig (value not displayed)."
+          grep -q 'TMDB_API_KEY = ' "$BUILD_CONFIG"
+          if grep -Eq 'TMDB_API_KEY = "[^"]+"' "$BUILD_CONFIG"; then
+            echo "TMDB API key is configured in APK BuildConfig (value not displayed)."
+          else
+            echo "::notice::TMDB API key is not configured; live integration test will be skipped."
+          fi
 
       - name: Run Room, backup and resilience tests with Robolectric
         working-directory: android
