@@ -149,20 +149,28 @@ jobs:
           # are not retried or hidden.
           for attempt in 1 2 3; do
             echo "Robolectric test attempt $attempt/3"
-            if ./gradlew :app:testDebugUnitTest --no-daemon --console=plain; then
+            set +e
+            ./gradlew :app:testDebugUnitTest --no-daemon --console=plain 2>&1 | tee /tmp/cinethos-robolectric-test.log
+            test_status=${PIPESTATUS[0]}
+            set -e
+            if [ "$test_status" -eq 0 ]; then
               exit 0
             fi
-            if grep -R -q "MavenArtifactFetcher" app/build/test-results/testDebugUnitTest 2>/dev/null; then
+
+            # Gradle may fail while resolving Robolectric's framework JAR,
+            # before JUnit creates any XML result. Retry only an explicit
+            # transient Maven Central HTTP 429/5xx fetch failure.
+            if grep -Eiq "Could not (GET|HEAD)|Could not download|Received status code (429|5[0-9][0-9])|HTTP (429|5[0-9][0-9])" /tmp/cinethos-robolectric-test.log; then
               if [ "$attempt" -lt 3 ]; then
-                echo "::warning::Robolectric framework artifact download failed; retrying after a short delay."
-                sleep 15
+                echo "::warning::Transient Maven artifact fetch failure; retrying in 20 seconds."
+                sleep 20
               else
-                echo "::error::Robolectric framework artifact download failed after 3 attempts."
+                echo "::error::Maven artifact fetch failed after 3 attempts."
                 exit 1
               fi
             else
-              echo "::error::Android unit tests failed for a reason other than a Robolectric artifact fetch."
-              exit 1
+              echo "::error::Android unit tests failed; this is not a recognized transient artifact fetch failure."
+              exit "$test_status"
             fi
           done
 
