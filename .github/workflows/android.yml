@@ -121,24 +121,30 @@ jobs:
           # that external fetch; assertion failures are never retried or hidden.
           set -o pipefail
           LOG="$RUNNER_TEMP/robolectric-tests.log"
-          for attempt in 1 2 3; do
-            echo "Robolectric test attempt $attempt/3"
+          # A 429 from Maven Central can last longer than a minute, so the delay
+          # grows with each attempt (20s, 40s, 80s, 120s).
+          DELAYS="20 40 80 120"
+          attempt=1
+          for delay in $DELAYS; do
+            echo "Robolectric test attempt $attempt/5"
             if ./gradlew :app:testDebugUnitTest --no-daemon --console=plain 2>&1 | tee "$LOG"; then
               exit 0
             fi
             if grep -Eq "MavenArtifactFetcher|android-all-instrumented|status code 429|Could not download|Could not resolve all files" "$LOG"; then
-              if [ "$attempt" -lt 3 ]; then
-                echo "::warning::Robolectric framework artifact download failed; retrying after a short delay."
-                sleep 20
-              else
-                echo "::error::Robolectric framework artifact download failed after 3 attempts."
-                exit 1
-              fi
+              echo "::warning::Robolectric framework artifact download failed; retrying after ${delay}s."
+              sleep "$delay"
+              attempt=$((attempt + 1))
             else
               echo "::error::Android unit tests failed for a reason other than a Robolectric artifact fetch."
               exit 1
             fi
           done
+          echo "Robolectric test attempt 5/5"
+          if ./gradlew :app:testDebugUnitTest --no-daemon --console=plain 2>&1 | tee "$LOG"; then
+            exit 0
+          fi
+          echo "::error::Robolectric framework artifact download failed after 5 attempts."
+          exit 1
 
       - name: Live TMDB integration test
         working-directory: android

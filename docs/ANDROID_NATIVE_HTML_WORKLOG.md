@@ -1302,3 +1302,9 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - `HomeDashboardTest` 7 test eklendi; hedefli koşu BUILD SUCCESSFUL.
 - Şema değişmedi, DB v2.
 - Kapsam dışı bırakılanlar (açık maddeler): +1 bölüm yazma yolu, aktivite zaman çizelgesi, Sana Özel rafı (Faz 5 verisi), mood/genre/provider filtreleri, pagination/skeleton, keşifte tekrar önermeme.
+
+### CI notu — 2026-12-08
+
+- `ba7fea3` ilk turda Android işi kırmızıydı. Neden kod değil: `prepareRobolectricSdk` görevi `android-all-instrumented-15-robolectric-12650502-i7.jar` dosyasını Maven Central'dan indirirken **HTTP 429 (Too Many Requests)** aldı. Yerelde 236 test geçti, derleme ve şema adımları CI'da da geçti.
+- Yapılan: iş yeniden çalıştırıldı ve **6/6 kontrol yeşil** oldu (aynı `ba7fea3`).
+- Kalıcı önlem: Robolectric test adımındaki retry 3 denemeden 5 denemeye çıkarıldı, bekleme 20/40/80/120 sn olarak arttırıldı. 429 uzun sürdüğünde ilk 20 sn'lik tek deneme yetmiyordu.
