@@ -5,6 +5,7 @@ on:
     branches: [android-v2]
     paths:
       - 'package.json'
+      - '.github/workflows/refresh-npm-lockfile-temporary.yml'
 
 permissions:
   contents: write
