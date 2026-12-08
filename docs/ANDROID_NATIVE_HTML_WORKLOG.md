@@ -1264,3 +1264,5 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Düzeltme: iddia "sayfa 2 boş değil ve kesişim sayfa boyutunun yarısından az" olarak değiştirildi; sunucu `page` parametresini yok sayarsa kesişim %100 olur ve test yine yakalar.
 - İkinci turda (ae1b73f) paging testi geçti ancak `prepareRobolectricSdk` Maven Central'dan `android-all-instrumented:14-...` için HTTP 429 aldı. Bu yüzden SDK 34 jar'ı kaldırıldı (`LocalRecommendationUseCaseTest` → `@Config(sdk = [35])`), tek jar kaldı.
 - Workflow adımı da sağlamlaştırıldı: Gradle çıktısı log'a alınıp `MavenArtifactFetcher|android-all-instrumented|status code 429|Could not download|Could not resolve all files` durumunda 3 denemeye kadar 20 sn arayla yeniden deneniyor; assertion hataları yeniden denenmiyor.
+- Üçüncü tur (`947703a`): **tüm kontroller yeşil** — Build native Kotlin / Compose debug APK (push + PR), Lint/Test/Build & Production Smoke Test, Playwright E2E, Salt okunur bakım analizi, Vercel. Live TMDB adımı da geçti.
+- CI doğrulaması yalnız CI üzerinde yapıldı; cihaz/emülatör testi bu ortamda yok.
