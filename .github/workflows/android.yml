@@ -19,6 +19,14 @@ on:
     branches: [main, master, ANDROID_NATIVE, android-v2]
     paths:
       - 'android/**'
+      - 'src/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.ts'
+      - 'vite.config.ts'
+      - 'index.html'
+      - 'style.css'
       - '.github/workflows/android.yml'
 
 concurrency:
