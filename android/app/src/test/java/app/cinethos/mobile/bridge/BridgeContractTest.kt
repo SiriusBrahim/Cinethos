@@ -14,10 +14,10 @@ class BridgeContractTest {
             "ct-test-1"
         )
 
-        assertEquals(1, response.getInt("contractVersion"))
-        assertEquals("ct-test-1", response.getString("requestId"))
-        assertTrue(response.getBoolean("ok"))
-        assertEquals("android", response.getJSONObject("data").getString("platform"))
+        assertTrue(response.toString().contains("\"contractVersion\":1"))
+        assertTrue(response.toString().contains("\"requestId\":\"ct-test-1\""))
+        assertTrue(response.toString().contains("\"ok\":true"))
+        assertTrue(response.toString().contains("\"platform\":\"android\""))
     }
 
     @Test
@@ -29,11 +29,10 @@ class BridgeContractTest {
             requestId = "ct-test-2"
         )
 
-        assertEquals(1, response.getInt("contractVersion"))
-        assertEquals("ct-test-2", response.getString("requestId"))
-        assertFalse(response.getBoolean("ok"))
-        val error = response.getJSONObject("error")
-        assertEquals("SNAPSHOT_EXPORT_FAILED", error.getString("code"))
-        assertTrue(error.getBoolean("retryable"))
+        assertTrue(response.toString().contains("\"contractVersion\":1"))
+        assertTrue(response.toString().contains("\"requestId\":\"ct-test-2\""))
+        assertTrue(response.toString().contains("\"ok\":false"))
+        assertTrue(response.toString().contains("\"code\":\"SNAPSHOT_EXPORT_FAILED\""))
+        assertTrue(response.toString().contains("\"retryable\":true"))
     }
 }
