@@ -36,12 +36,26 @@ class CinethosLocalRepository(
 
     suspend fun getProfiles(): List<ProfileEntity> = dao.getAllProfiles()
 
-    fun activeProfileId(): String? = preferences.getString(KEY_ACTIVE_PROFILE, null)
+    /**
+     * A3 — aktif profil için tek kanonik kaynak Room `document_metadata` satırıdır.
+     *
+     * Eski sürümlerde değer ayrıca SharedPreferences'a yazılıyordu. O kopya artık
+     * yazılmaz; yalnızca ilk açılışta kanonik kayıt yoksa tek seferlik ve
+     * idempotent biçimde taşınır. Böylece yedek geri yükleme ya da yeniden
+     * başlatma sırasında iki depodan hangisinin kazandığı belirsiz kalmaz.
+     */
+    suspend fun activeProfileId(): String? {
+        dao.getMetadata(KEY_ACTIVE_PROFILE)?.takeIf { it.isNotBlank() }?.let { return it }
+        val legacy = preferences.getString(KEY_ACTIVE_PROFILE, null)
+            ?.takeIf { it.isNotBlank() }
+            ?: return null
+        dao.putMetadata(listOf(DocumentMetadataEntity(KEY_ACTIVE_PROFILE, legacy)))
+        return legacy
+    }
 
     suspend fun selectProfile(profileId: String) {
         require(dao.getProfile(profileId) != null) { "Profil bulunamadı." }
-        dao.putMetadata(listOf(DocumentMetadataEntity("activeProfileId", profileId)))
-        preferences.edit().putString(KEY_ACTIVE_PROFILE, profileId).apply()
+        dao.putMetadata(listOf(DocumentMetadataEntity(KEY_ACTIVE_PROFILE, profileId)))
     }
 
     suspend fun createProfile(name: String): ProfileEntity {

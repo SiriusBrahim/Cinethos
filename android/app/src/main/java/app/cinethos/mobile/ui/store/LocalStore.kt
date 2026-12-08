@@ -16,7 +16,8 @@ import kotlinx.coroutines.flow.Flow
 interface LocalStore {
     fun observeProfiles(): Flow<List<ProfileEntity>>
     fun observeItems(profileId: String): Flow<List<SavedItemEntity>>
-    fun activeProfileId(): String?
+    /** A3: aktif profil yalnızca Room metadata kaydından okunur (suspend). */
+    suspend fun activeProfileId(): String?
     suspend fun ensureDefaultProfile(): ProfileEntity
     suspend fun selectProfile(profileId: String)
     suspend fun createProfile(name: String): ProfileEntity
@@ -55,7 +56,7 @@ class RepositoryLocalStore(
     override fun observeItems(profileId: String): Flow<List<SavedItemEntity>> =
         repository.observeItems(profileId)
 
-    override fun activeProfileId(): String? = repository.activeProfileId()
+    override suspend fun activeProfileId(): String? = repository.activeProfileId()
 
     override suspend fun ensureDefaultProfile(): ProfileEntity = repository.ensureDefaultProfile()
 

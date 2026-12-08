@@ -108,7 +108,8 @@ fun CinethosApp(
     val discoverSessionState = remember { DiscoverSessionState() }
     val discoverGridState = rememberLazyGridState()
     val profiles by store.observeProfiles().collectAsState(initial = emptyList())
-    var activeProfileId by remember { mutableStateOf(store.activeProfileId()) }
+    // A3: aktif profil tek kanonik kaynaktan (Room metadata) asenkron okunur.
+    var activeProfileId by remember { mutableStateOf<String?>(null) }
     val activeProfile = profiles.firstOrNull { it.profileId == activeProfileId }
 
     val savedFlow = remember(activeProfileId) {
@@ -149,7 +150,13 @@ fun CinethosApp(
             runCatching { store.ensureDefaultProfile() }
                 .onSuccess { activeProfileId = it.profileId }
                 .onFailure { snackbar.showSnackbar(it.message ?: "Profil hazırlanamadı.") }
-        } else if (activeProfileId == null || profiles.none { it.profileId == activeProfileId }) {
+            return@LaunchedEffect
+        }
+        if (activeProfileId == null) {
+            activeProfileId = runCatching { store.activeProfileId() }.getOrNull()
+        }
+        val current = activeProfileId
+        if (current == null || profiles.none { it.profileId == current }) {
             val chosen = profiles.first()
             runCatching { store.selectProfile(chosen.profileId) }
             activeProfileId = chosen.profileId

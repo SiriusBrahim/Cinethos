@@ -34,9 +34,9 @@ class AndroidBackupGateway(
     )
 
     /**
-     * Room metadata and SharedPreferences must never disagree about the active
-     * profile: the next cold start reads the preference while the screens read
-     * Room, so a stale id shows an empty app and can point at a deleted profile.
+     * A3: aktif profil tek kanonik kaynaktan (Room metadata) okunur. Geri
+     * yükleme sırasında bu kaynak import tarafından değiştirildiği için
+     * kullanıcının o anki profili önceden yakalanır.
      */
     private val local = CinethosLocalRepository(dao, preferences)
 
@@ -87,9 +87,12 @@ class AndroidBackupGateway(
         }
         // The screen only calls restore after the preview and, for REPLACE_ALL,
         // the destructive confirmation dialog.
+        // MERGE kullanıcının kendi profilini korur; import metadata'yı
+        // yazdığı için mevcut seçim import öncesinde alınır (A3).
+        val profileBeforeImport = local.activeProfileId()
         val summary = service.import(uri, importMode, confirmed = true)
             .getOrElse { throw IllegalStateException(it.message ?: "Yedek geri yüklenemedi.", it) }
-        synchroniseActiveProfile(importMode, summary.activeProfileId)
+        synchroniseActiveProfile(importMode, summary.activeProfileId, profileBeforeImport)
         val conflictNote = if (summary.conflicts.isNotEmpty()) {
             " ${summary.conflicts.size} canlı kayıt/silme işareti çakışması: yerel kayıtlar korundu, silme işaretleri uygulanmadı."
         } else ""
@@ -107,15 +110,18 @@ class AndroidBackupGateway(
 
     /**
      * REPLACE_ALL adopts the document's active profile (the previous one no
-     * longer exists); MERGE keeps the profile the user is currently using. Both
-     * the Room metadata row and the SharedPreferences entry are written so a
-     * restart cannot land on a profile that is not in the database.
+     * longer exists); MERGE keeps the profile the user is currently using.
+     *
+     * A3: seçim yalnızca kanonik Room metadata satırına yazılır; eski
+     * SharedPreferences kopyası artık güncellenmez, böylece geri yükleme
+     * sonrasında hangi deponun kazandığı belirsiz kalmaz.
      */
     private suspend fun synchroniseActiveProfile(
         mode: CinethosBackupRepository.ImportMode,
-        importedActiveProfileId: String
+        importedActiveProfileId: String,
+        profileBeforeImport: String?
     ) {
-        val persisted = local.activeProfileId()
+        val persisted = profileBeforeImport ?: local.activeProfileId()
         val target = if (
             mode == CinethosBackupRepository.ImportMode.MERGE &&
             persisted != null &&

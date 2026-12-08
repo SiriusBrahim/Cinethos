@@ -28,7 +28,7 @@ class FakeLocalStore(
     override fun observeItems(profileId: String): Flow<List<SavedItemEntity>> =
         itemsFlow.map { items -> items.filter { it.profileId == profileId } }
 
-    override fun activeProfileId(): String? = activeId
+    override suspend fun activeProfileId(): String? = activeId
 
     override suspend fun ensureDefaultProfile(): ProfileEntity {
         val existing = profilesFlow.value.firstOrNull()

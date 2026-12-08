@@ -55,6 +55,26 @@ class CinethosLocalRepositoryTest {
     }
 
     @Test
+    fun activeProfileIsCanonicalInRoomAndLegacyPreferenceIsMigratedOnce() = runBlocking {
+        val prefs = context.getSharedPreferences("legacy-active-profile", 0)
+        prefs.edit().putString("activeProfileId", "PROFILE-LEGACY").apply()
+        val repository = CinethosLocalRepository(database.cinethosDao(), prefs)
+
+        // Kanonik kayıt boşken eski SharedPreferences değeri bir kez taşınır.
+        assertEquals("PROFILE-LEGACY", repository.activeProfileId())
+        assertEquals("PROFILE-LEGACY", database.cinethosDao().getMetadata("activeProfileId"))
+
+        repository.createProfile("Birinci")
+        val second = repository.createProfile("İkinci")
+        repository.selectProfile(second.profileId)
+
+        assertEquals(second.profileId, repository.activeProfileId())
+        assertEquals(second.profileId, database.cinethosDao().getMetadata("activeProfileId"))
+        // Eski kopya artık yazılmaz: geri yükleme sonrası hangi deponun kazandığı belirsiz değil.
+        assertEquals("PROFILE-LEGACY", prefs.getString("activeProfileId", null))
+    }
+
+    @Test
     fun watchStatusAndRatingArePersistedInRoomAndPayload() = runBlocking {
         val profile = repository.createProfile("Test")
         val item = SavedItemEntity(

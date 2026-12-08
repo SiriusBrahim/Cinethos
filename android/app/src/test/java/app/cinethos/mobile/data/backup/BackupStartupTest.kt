@@ -93,6 +93,6 @@ class BackupStartupTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag("home_screen").assertIsDisplayed()
-        assertEquals("PROFILE-DEFAULT", local.activeProfileId())
+        assertEquals("PROFILE-DEFAULT", kotlinx.coroutines.runBlocking { local.activeProfileId() })
     }
 }
