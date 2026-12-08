@@ -24,17 +24,23 @@ jobs:
           node-version: '22.18.0'
       - name: Regenerate lockfile without running lifecycle scripts
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Commit only the regenerated lockfile
+      - name: Apply regenerated lockfile to latest android-v2
         run: |
           git status --short
-          test -z "$(git status --short --untracked-files=no | grep -v '^ M package-lock.json$' || true)"
+          test -z "$(git status --short --untracked-files=no | grep -v '^ M package-lock.json
+ || true)"
           git diff --quiet -- package.json
+          git diff HEAD^ HEAD -- package-lock.json > "$RUNNER_TEMP/package-lock.patch"
+          if [ ! -s "$RUNNER_TEMP/package-lock.patch" ]; then
+            echo "package-lock.json already up to date"
+            exit 0
+          fi
+          git fetch origin android-v2
+          git switch -c lock-refresh origin/android-v2
+          git apply "$RUNNER_TEMP/package-lock.patch"
+          git diff --check
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet -- package-lock.json; then
-            git add package-lock.json
-            git commit -m "chore(deps): refresh lockfile for unzipper security fix"
-            git push origin HEAD:android-v2
-          else
-            echo "package-lock.json already up to date"
-          fi
+          git add package-lock.json
+          git commit -m "chore(deps): refresh lockfile for unzipper security fix"
+          git push origin HEAD:android-v2
