@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +37,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.cinethos.mobile.domain.profile.buildHomeDashboard
+import app.cinethos.mobile.domain.profile.formatWatchTime
 import app.cinethos.mobile.ui.components.SectionHeader
 import app.cinethos.mobile.ui.components.PosterRail
 import app.cinethos.mobile.ui.components.StatTile
@@ -63,10 +66,10 @@ fun HomeScreen(
     onActions: (MediaUi) -> Unit = {}
 ) {
     val visible = items.filter { it.specialStatus == null }
-    val watching = visible.filter { it.watchStatus == WatchStatus.WATCHING }
-    val planned = visible.filter { it.watchStatus == WatchStatus.WATCHLIST }
-    val completed = visible.filter { it.watchStatus == WatchStatus.COMPLETED }
-    val featured = watching.firstOrNull() ?: visible.firstOrNull()
+    // Pano HTML `buildHomeDashboard` kurallarıyla tek geçişte üretilir.
+    val dashboard = remember(items) { buildHomeDashboard(items) }
+    val stats = dashboard.stats
+    val featured = dashboard.continueWatching.firstOrNull() ?: dashboard.recentlyAdded.firstOrNull()
 
     LazyColumn(
         modifier
@@ -88,7 +91,11 @@ fun HomeScreen(
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    "Koleksiyonun, izleme listen ve bir sonraki seansın tek yerde.",
+                    if (stats.total == 0) {
+                        "Koleksiyonun, izleme listen ve bir sonraki seansın tek yerde."
+                    } else {
+                        "${stats.total} yapım · ${stats.movies} film · ${stats.shows} dizi"
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -124,19 +131,36 @@ fun HomeScreen(
         }
 
         item {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = horizontalPadding, vertical = Space.md),
-                horizontalArrangement = Arrangement.spacedBy(Space.sm)
+            Column(
+                Modifier.padding(horizontal = horizontalPadding, vertical = Space.md),
+                verticalArrangement = Arrangement.spacedBy(Space.sm)
             ) {
-                StatTile("İzliyorum", watching.size.toString(), Modifier.weight(1f))
-                StatTile("Sırada", planned.size.toString(), Modifier.weight(1f))
-                StatTile("İzledim", completed.size.toString(), Modifier.weight(1f))
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    StatTile("Toplam", stats.total.toString(), Modifier.weight(1f))
+                    StatTile("Film", stats.movies.toString(), Modifier.weight(1f))
+                    StatTile("Dizi", stats.shows.toString(), Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    StatTile("İzliyorum", stats.watching.toString(), Modifier.weight(1f))
+                    StatTile("Sırada", stats.watchlist.toString(), Modifier.weight(1f))
+                    StatTile("İzledim", stats.completed.toString(), Modifier.weight(1f))
+                }
+                if (stats.total > 0) {
+                    Text(
+                        listOfNotNull(
+                            stats.averageRating?.let { "Ortalama puan %.1f/10".format(it) },
+                            "Tahmini izleme süresi ${formatWatchTime(stats.estimatedMinutes)}",
+                            if (stats.rated > 0) "${stats.rated} puanlı kayıt" else null
+                        ).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("home_summary")
+                    )
+                }
             }
         }
 
-        if (watching.isNotEmpty()) {
+        if (dashboard.continueWatching.isNotEmpty()) {
             item {
                 SectionHeader(
                     title = "Devam edenler",
@@ -148,7 +172,7 @@ fun HomeScreen(
             }
             item {
                 PosterRail(
-                    items = watching.take(10),
+                    items = dashboard.continueWatching,
                     onOpen = onOpenItem,
                     horizontalPadding = horizontalPadding,
                     onActions = onActions
@@ -156,7 +180,7 @@ fun HomeScreen(
             }
         }
 
-        if (visible.isNotEmpty()) {
+        if (dashboard.recentlyAdded.isNotEmpty()) {
             item {
                 SectionHeader(
                     title = "Son eklenenler",
@@ -168,7 +192,7 @@ fun HomeScreen(
             }
             item {
                 PosterRail(
-                    items = visible.take(12),
+                    items = dashboard.recentlyAdded,
                     onOpen = onOpenItem,
                     horizontalPadding = horizontalPadding,
                     onActions = onActions
@@ -176,7 +200,7 @@ fun HomeScreen(
             }
         }
 
-        if (planned.isNotEmpty()) {
+        if (visible.any { it.watchStatus == WatchStatus.WATCHLIST }) {
             item {
                 SectionHeader(
                     title = "İzleme listem",
@@ -188,7 +212,7 @@ fun HomeScreen(
             }
             item {
                 PosterRail(
-                    items = planned.take(10),
+                    items = visible.filter { it.watchStatus == WatchStatus.WATCHLIST }.take(10),
                     onOpen = onOpenItem,
                     horizontalPadding = horizontalPadding,
                     onActions = onActions
