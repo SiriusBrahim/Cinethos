@@ -1,0 +1,92 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  compareLegacySnapshotToRoomDocument,
+  inspectLegacyBrowserSnapshot,
+} from '../src/services/legacy-browser-comparison.ts';
+
+function snapshot(overrides = {}) {
+  const entries = [
+    { key: 'cinethos.profiles.v1', value: JSON.stringify([{ id: 'Profile-A', name: 'A' }]) },
+    { key: 'cinethos.profile.Profile-A.watchlist.v1', value: JSON.stringify([{ id: 11, media_type: 'movie', title: 'Arrival' }]) },
+    { key: 'cinethos.profile.Profile-A.preferences.v1', value: JSON.stringify({ mood: 'sci-fi', disliked: ['horror'] }) },
+    { key: 'cinethos_fav_actors_Profile-A', value: JSON.stringify([{ id: 42, name: 'Actor A' }]) },
+    { key: 'cinethos_deleted_keys_Profile-A', value: JSON.stringify({ 'tv:99': '2026-01-01T00:00:00.000Z' }) },
+    { key: 'unclassified-cache-key', value: 'keep-me-visible' },
+  ];
+  return {
+    format: 'cinethos-legacy-browser-snapshot',
+    formatVersion: 1,
+    capturedAt: '2026-12-01T00:00:00.000Z',
+    localStorage: { entryCount: entries.length, entries },
+    indexedDb: { databaseCount: 1, storeCount: 1, entryCount: 1, stores: [
+      { databaseName: 'ct_user_lists', storeName: 'lists', keyCount: 1, entries: [{ key: 'Profile-A', value: { items: [] } }] },
+    ] },
+    ...overrides,
+  };
+}
+
+function roomDocument(profileId = 'Profile-A') {
+  return JSON.stringify({
+    version: 4,
+    activeProfileId: profileId,
+    profiles: [{
+      id: profileId,
+      name: 'A',
+      preferences: { mood: 'sci-fi', disliked: ['horror'] },
+      items: [{ id: 11, media_type: 'movie', title: 'Arrival' }],
+      favoriteActors: [{ id: 42, name: 'Actor A' }],
+      deleted_keys: { 'tv:99': '2026-01-01T00:00:00.000Z' },
+    }],
+  });
+}
+
+describe('legacy browser inventory and Room comparison', () => {
+  it('inventories raw profile IDs, profile records, unknown keys and IndexedDB stores', () => {
+    const report = inspectLegacyBrowserSnapshot(snapshot());
+    assert.equal(report.profileDefinitionCount, 1);
+    assert.equal(report.profiles[0].rawProfileId, 'Profile-A');
+    assert.deepEqual(report.profiles[0].counts, { items: 1, favoriteActors: 1, tombstones: 1 });
+    assert.deepEqual(report.unclassifiedLocalStorageKeys, ['unclassified-cache-key']);
+    assert.deepEqual(report.indexedDbStores, [{ databaseName: 'ct_user_lists', storeName: 'lists', entryCount: 1 }]);
+    assert.deepEqual(report.issues, []);
+  });
+
+  it('reports exact key and payload equality without declaring migration ready', () => {
+    const report = compareLegacySnapshotToRoomDocument(snapshot(), roomDocument());
+    assert.equal(report.profiles[0].status, 'matched');
+    assert.deepEqual(report.profiles[0].items, {
+      sourceCount: 1, roomCount: 1, missingInRoom: [], extraInRoom: [], payloadConflicts: [],
+    });
+    assert.deepEqual(report.profiles[0].favoriteActors.missingInRoom, []);
+    assert.deepEqual(report.profiles[0].tombstones.extraInRoom, []);
+    assert.equal(report.profiles[0].preferencesMatch, true);
+    assert.equal(report.migrationReady, false);
+  });
+
+  it('reports missing, extra and conflicting records separately', () => {
+    const document = JSON.parse(roomDocument());
+    document.profiles[0].items = [
+      { id: 11, media_type: 'movie', title: 'Arrival (changed)' },
+      { id: 12, media_type: 'tv', title: 'Extra' },
+    ];
+    const report = compareLegacySnapshotToRoomDocument(snapshot(), JSON.stringify(document));
+    assert.deepEqual(report.profiles[0].items.missingInRoom, []);
+    assert.deepEqual(report.profiles[0].items.extraInRoom, ['tv:12']);
+    assert.deepEqual(report.profiles[0].items.payloadConflicts, ['movie:11']);
+  });
+
+  it('does not silently equate raw IDs that only differ by normalization', () => {
+    const report = compareLegacySnapshotToRoomDocument(snapshot(), roomDocument('profile-a'));
+    assert.equal(report.profiles[0].status, 'unresolved-id-mapping');
+    assert.deepEqual(report.profiles[0].items.missingInRoom, []);
+    assert.deepEqual(report.roomOnlyProfileIds, ['profile-a']);
+  });
+
+  it('rejects legacy single-profile documents as an incomplete comparison baseline', () => {
+    assert.throws(
+      () => compareLegacySnapshotToRoomDocument(snapshot(), JSON.stringify({ version: 3, items: [] })),
+      /full version 4 backup document/,
+    );
+  });
+});
