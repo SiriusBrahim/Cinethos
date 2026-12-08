@@ -77,7 +77,7 @@ describe('legacy browser inventory and Room comparison', () => {
   });
 
   it('retains source key counts when a profile is absent from Room', () => {
-    const report = compareLegacySnapshotToRoomDocument(snapshot(), JSON.stringify({ version: 4, profiles: [] }));
+    const report = compareLegacySnapshotToRoomDocument(snapshot(), JSON.stringify({ version: 4, profiles: [{ id: 'Other', items: [], favoriteActors: [], deleted_keys: {} }] }));
     assert.equal(report.profiles[0].status, 'missing-in-room');
     assert.equal(report.profiles[0].items.sourceCount, 1);
     assert.deepEqual(report.profiles[0].items.missingInRoom, ['movie:11']);
