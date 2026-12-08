@@ -1294,3 +1294,11 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 
 - Denetim kararı: **KABUL EDİLEBİLİR**. Sözleşme HTML referansıyla uyumlu, şema ertelemesi gerekçeli, test kapsamı iddialarla örtüşüyor, CI `bfb9371` yeşil.
 - Açık kalan tek madde: sıralama pill'lerinin görsel kontrolü. Emülatör/cihaz olmadığı için NOT VIEWED; Faz 13 cihaz turuna bağlı.
+
+## Oturum 21 — 2026-12-08 — Faz 4 dilim 1: Ana Sayfa panosu
+
+- Yeni `domain/profile/HomeDashboard.kt`: sayaçlar, ortalama puan, tahmini izleme süresi, etkinliğe göre "Devam edenler" ve `addedAt` sırasına göre "Son eklenenler" rafları. HTML `dashboard.ts` kuralları.
+- `HomeScreen`: iki sayaç satırı (Toplam/Film/Dizi ve İzliyorum/Sırada/İzledim), `home_summary` özeti (ortalama puan, süre, puanlı kayıt), raflar pano verisinden besleniyor.
+- `HomeDashboardTest` 7 test eklendi; hedefli koşu BUILD SUCCESSFUL.
+- Şema değişmedi, DB v2.
+- Kapsam dışı bırakılanlar (açık maddeler): +1 bölüm yazma yolu, aktivite zaman çizelgesi, Sana Özel rafı (Faz 5 verisi), mood/genre/provider filtreleri, pagination/skeleton, keşifte tekrar önermeme.

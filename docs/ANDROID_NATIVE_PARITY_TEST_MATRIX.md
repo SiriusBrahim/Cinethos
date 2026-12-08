@@ -43,6 +43,8 @@ Ekran görüntüsü karşılaştırması ve TalkBack cihaz taraması bu matriste
 | `LibrarySortTest` (7 test) | Faz 4 sıralama sözleşmesi: RECENT/ADDED/TITLE/RATING, null sonda, TR collation, deterministik eşitlik | JVM |
 | `ItemTimestampsTest.addedTime*` (2 test) | Faz 4: `addedAt` en eski değer, `updatedAt` eklenme sayılmaz | Robolectric |
 
+| `HomeDashboardTest` (7 test) | Faz 4 pano: tür/durum sayaçları, ortalama puan, süre varsayılanları, raf sırası/limit | JVM |
+
 A6 instrumented job ve Faz 3 görsel/TalkBack kabulü **Faz 13 NOT RUN** olarak izlenir.
 
 ## 2. Zorunlu parity fixture seti

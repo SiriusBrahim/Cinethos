@@ -583,14 +583,23 @@ Android hedef:
   **UI:** `LibraryScreen` "Sırala" satırı (`library_sort_row`), seçim ekran durumunda tutulur; `filterLibrary` varsayılan sırası `LibrarySort.DEFAULT` üzerinden üretilir.
   **Testler:** `LibrarySortTest` (7 test: varsayılan, null sonda, TR collation, eşitlik kırıcıları, girdi mutasyonsuzluğu) ve `ItemTimestampsTest.addedTime*` (2 test).
   **Denetim sonucu: KABUL EDİLEBİLİR** (2026-12-08, CI `bfb9371` yeşil). Cihazda sıralama pill'leri NOT VIEWED; Faz 13 cihaz turunda kontrol edilir.
-- [ ] Selamlama, aktif profil, toplam/film/dizi/izlenen/izlenecek/izleniyor sayaçları.
-- [ ] Kişisel ortalama puan ve tahmini izleme süresi.
-- [ ] Devam eden dizi + bölüm ilerlemesi + tek dokunuş +1 bölüm.
-- [ ] Son eklenenler ve son aktiviteler zaman çizelgesi.
-- [ ] Sana Özel rafı ve genel keşif rafları.
+- [x] Selamlama, aktif profil, toplam/film/dizi/izlenen/izlenecek/izleniyor sayaçları — `domain/profile/HomeDashboard.kt` (2026-12-08).
+- [x] Kişisel ortalama puan ve tahmini izleme süresi — aynı dosya, HTML `dashboard.ts` kuralları.
+- [ ] Devam eden dizi + bölüm ilerlemesi + tek dokunuş +1 bölüm. → Devam edenler rafı ve ilerleme etiketi hazır; **+1 bölüm yazma yolu henüz yok** (sonraki dilim).
+- [ ] Son eklenenler ve son aktiviteler zaman çizelgesi. → "Son eklenenler" rafı `addedAt` sırasıyla hazır; **zaman çizelgesi görünümü** henüz yok.
+- [ ] Sana Özel rafı ve genel keşif rafları. → Faz 5 öneri motoru verisine bağlı.
 - [ ] Mood/genre/provider filtreleri ve filtre sıfırlama.
 - [ ] Pagination, loading skeleton, offline, empty, retry.
 - [ ] Kütüphanedeki içeriklerin keşifte tekrar önerilmemesi.
+
+**Faz 4 dilim 1 — Ana Sayfa panosu (2026-12-08):** `buildHomeDashboard(items, limit)` HTML `dashboard.ts` `buildHomeDashboard` karşılığıdır.
+- Sayaçlar: toplam, film, dizi, izliyorum, sırada, izledim, puanlı kayıt sayısı.
+- Ortalama puan: yalnız `personalRating > 0` kayıtlardan, tek ondalığa yuvarlanır; puan yoksa `null` gösterilmez.
+- Tahmini izleme süresi: film → `runtime`, yoksa 110 dk; dizi → izlenen bölüm × 45 dk.
+- "Devam edenler" rafı etkinliğe göre (`LibrarySort.RECENT`), "Son eklenenler" rafı eklenme tarihine göre (`LibrarySort.ADDED`) sıralanır ve 8 kayıtla sınırlanır (HTML `DEFAULT_LIMIT`).
+- Bilinçli sapmalar, gerekçeleriyle: (1) HTML `episode_run_time` alanını okur; `MediaUi` bu alanı taşımadığı için dizi süresi 45 dk sabitiyle hesaplanır. (2) Sayaçlar HTML gibi ham listeyi sayar; gizlenen/ilgilenilmeyen kayıtlar da sayılır. (3) +1 bölüm ve zaman çizelgesi bu dilimde yok.
+- Testler: `HomeDashboardTest` 7 test (tür/durum sayaçları, ortalama puan yuvarlama, süre varsayılanları, raf sırası ve limit, boş kütüphane). UI: iki sayaç satırı + `home_summary` özet satırı.
+- Cihazda NOT VIEWED (emülatör yok, Faz 13).
 
 Kabul: HTML dashboard'un her bölümü Android'de gerçek Room/remote data ile beslenir.
 
