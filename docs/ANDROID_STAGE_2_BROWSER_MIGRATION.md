@@ -8,7 +8,7 @@ The first Stage 2 implementation is intentionally read-only. It does not:
 - write to Room;
 - change application persistence routing.
 
-Implementation: `src/services/legacy-browser-snapshot.ts`.
+Implementation: `src/services/legacy-browser-snapshot.ts` (capture) and `src/services/legacy-browser-comparison.ts` (read-only inventory/comparison).
 
 ## Snapshot contract
 
@@ -38,9 +38,15 @@ The user profile model currently reads profile definitions from `cinetrack.profi
 - `cinetrack_fav_actors_<profileId>`
 - `cinetrack_deleted_keys_<profileId>`
 
-Legacy profile IDs may differ from normalized IDs. Migration must preserve the original key and ID mapping until equivalence is proven.
+Legacy profile IDs may differ from normalized IDs. Migration must preserve the original key and ID mapping until equivalence is proven. `inspectLegacyBrowserSnapshot()` inventories raw IDs, known per-profile keys, counts, malformed records, duplicate media keys, unclassified localStorage keys, and IndexedDB store counts. It does not normalize or merge IDs.
 
 IndexedDB depots such as `ct_profile` and `ct_user_lists` may be mirrors/fallbacks rather than the authoritative profile model. They must be inventoried and compared, not blindly merged. Derived caches, catalog stock, surfaced history, series index, and offline queue must be classified separately from user-owned profile records.
+
+## Read-only Room comparison
+
+`compareLegacySnapshotToRoomDocument()` accepts only a full v4 Room backup document. It compares each exact raw profile ID against the matching Room profile and reports missing keys, extra keys, payload conflicts, and preference equality separately for saved items, favorite actors, and tombstones. A raw ID that only resembles a Room ID after case/whitespace normalization is reported as `unresolved-id-mapping`; the tool never guesses that they are equivalent. Malformed source data is surfaced as an inventory issue. The report always sets `migrationReady: false`: equality in this preliminary comparison is not authorization to import or delete browser data.
+
+Tests cover exact matches, missing/extra/conflicting records, unresolved IDs, duplicate source keys, and rejection of legacy v1-v3 documents as an incomplete comparison baseline.
 
 ## Next acceptance gates
 
