@@ -10,6 +10,24 @@ import org.json.JSONObject
  * belirlemek için kullanılır.
  */
 object ItemTimestamps {
+    /**
+     * "Eklenme tarihi" (Faz 4 sıralama sözleşmesi): kaydın ilk eklendiği an.
+     * HTML liste sekmesindeki `recent` sırası `addedAt` alanını okur; eski
+     * kayıtlarda alan `added_at` veya `firstAddedAt` olarak bulunabilir.
+     * Birden fazla aday varsa en eski an seçilir (ilk eklenme). Alanların
+     * hiçbiri yoksa `null` döner; `updatedAt` buraya karışmaz, çünkü bir
+     * not güncellemesi kaydı "yeni eklenmiş" yapmaz.
+     */
+    fun addedMs(item: SavedItemEntity): Long? {
+        val json = runCatching { JSONObject(item.payloadJson) }.getOrNull()
+        val candidates = listOfNotNull(
+            json?.optString("addedAt")?.takeIf { it.isNotBlank() },
+            json?.optString("added_at")?.takeIf { it.isNotBlank() },
+            json?.optString("firstAddedAt")?.takeIf { it.isNotBlank() }
+        )
+        return candidates.mapNotNull { IsoTime.parseIso(it) }.minOrNull()
+    }
+
     fun effectiveMs(item: SavedItemEntity): Long? {
         val json = runCatching { JSONObject(item.payloadJson) }.getOrNull()
         // A4 — HTML `dashboard.ts` etkinlik alanlarının tamamı okunur:

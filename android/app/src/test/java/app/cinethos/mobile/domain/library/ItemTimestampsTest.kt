@@ -75,5 +75,24 @@ class ItemTimestampsTest {
     @Test
     fun missingTimestampsReturnNullInsteadOfAFakeValue() {
         assertNull(ItemTimestamps.effectiveMs(item("""{"id":42}""")))
+        assertNull(ItemTimestamps.addedMs(item("""{"id":42}""")))
+    }
+
+    @Test
+    fun addedTimeReadsAddedAtAndPrefersTheEarliestValue() {
+        val entity = item(
+            """{"addedAt":"2025-06-01T00:00:00Z","firstAddedAt":"2024-01-01T00:00:00Z"}"""
+        )
+        assertEquals(ms("2024-01-01T00:00:00Z"), ItemTimestamps.addedMs(entity))
+    }
+
+    @Test
+    fun addedTimeIgnoresLaterInteractions() {
+        // Eklenme tarihi sıralaması, bir izleme/puan güncellemesini "yeni eklendi" saymaz.
+        val entity = item(
+            """{"addedAt":"2024-01-01T00:00:00Z","watchedAt":"2026-02-01T00:00:00Z"}""",
+            updatedAt = "2026-03-01T00:00:00Z"
+        )
+        assertEquals(ms("2024-01-01T00:00:00Z"), ItemTimestamps.addedMs(entity))
     }
 }

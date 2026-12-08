@@ -2,7 +2,9 @@ package app.cinethos.mobile.ui.model
 
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.domain.library.EffectiveItemStateResolver
+import app.cinethos.mobile.domain.library.LibrarySort
 import app.cinethos.mobile.domain.library.ItemPreferences
+import app.cinethos.mobile.domain.library.ItemTimestamps
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -59,7 +61,14 @@ data class MediaUi(
     /** Aktif sezon (payload `current_season`). */
     val currentSeason: Int? = null,
     /** Kullanıcının el ile eklediği içerik (payload `custom`). */
-    val isCustom: Boolean = false
+    val isCustom: Boolean = false,
+    /**
+     * Faz 4 sıralama sözleşmesi: kaydın ilk eklenme anı (epoch ms). Payload
+     * `addedAt`/`added_at`/`firstAddedAt` alanlarından gelir; yoksa null.
+     */
+    val addedAtMs: Long? = null,
+    /** Son etkileşim anı (A4 zaman damgalarının en yenisi); yoksa null. */
+    val activityAtMs: Long? = null
 ) {
     val isMovie: Boolean get() = mediaType == "movie"
     val typeLabel: String get() = if (isMovie) "Film" else "Dizi"
@@ -192,7 +201,9 @@ fun SavedItemEntity.toMediaUi(specialStatus: String? = null): MediaUi {
         seasonProgress = seasonProgress,
         currentSeason = payload.optInt("current_season", 0).takeIf { it > 0 }
             ?: seasonProgress.keys.maxOrNull(),
-        isCustom = payload.optBoolean("custom", false)
+        isCustom = payload.optBoolean("custom", false),
+        addedAtMs = ItemTimestamps.addedMs(this),
+        activityAtMs = ItemTimestamps.effectiveMs(this)
     )
 }
 
@@ -279,30 +290,34 @@ fun filterLibrary(
     filter: LibraryFilter,
     mediaType: String? = null,
     today: LocalDate = LocalDate.now()
-): List<MediaUi> = items
-    .asSequence()
-    .filter { mediaType == null || it.mediaType == mediaType }
-    .filter { item ->
-        when (filter) {
-            LibraryFilter.ALL -> true
-            // Gizleme/ilgilenmeme kaydı silmez; web bu kayıtları izleme
-            // listelerinde tutar ama ayrı tercih listelerinde de gösterir.
-            LibraryFilter.HIDDEN -> item.specialStatus == WatchStatus.HIDDEN
-            LibraryFilter.DISLIKED -> item.specialStatus == WatchStatus.DISLIKED
-            LibraryFilter.UPCOMING -> item.airDate != null && item.airDate >= today.toString()
-            // Watch status and special preference are independent: a completed
-            // title can also be disliked/hidden and remains in both lists.
-            else -> item.watchStatus == filter.name.lowercase()
+): List<MediaUi> {
+    val filtered = items
+        .asSequence()
+        .filter { mediaType == null || it.mediaType == mediaType }
+        .filter { item ->
+            when (filter) {
+                LibraryFilter.ALL -> true
+                // Gizleme/ilgilenmeme kaydı silmez; web bu kayıtları izleme
+                // listelerinde tutar ama ayrı tercih listelerinde de gösterir.
+                LibraryFilter.HIDDEN -> item.specialStatus == WatchStatus.HIDDEN
+                LibraryFilter.DISLIKED -> item.specialStatus == WatchStatus.DISLIKED
+                LibraryFilter.UPCOMING -> item.airDate != null && item.airDate >= today.toString()
+                // Watch status and special preference are independent: a completed
+                // title can also be disliked/hidden and remains in both lists.
+                else -> item.watchStatus == filter.name.lowercase()
+            }
         }
-    }
-    .sortedWith(
-        if (filter == LibraryFilter.UPCOMING) {
+        .toList()
+    // Yaklaşanlar yayın tarihine göre artan kalır (HTML ile aynı); diğer
+    // listeler varsayılan sıralama sözleşmesini kullanır.
+    return if (filter == LibraryFilter.UPCOMING) {
+        filtered.sortedWith(
             compareBy<MediaUi> { it.airDate.orEmpty() }.thenBy { it.title.lowercase() }
-        } else {
-            compareByDescending<MediaUi> { it.updatedAt.orEmpty() }.thenBy { it.title.lowercase() }
-        }
-    )
-    .toList()
+        )
+    } else {
+        sortLibrary(filtered, LibrarySort.DEFAULT)
+    }
+}
 
 /** HTML `computeListCounts` karşılığı: tek geçişte tüm liste sayaçları. */
 data class LibraryListCounts(

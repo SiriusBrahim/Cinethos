@@ -29,9 +29,11 @@ import app.cinethos.mobile.ui.components.FilterPill
 import app.cinethos.mobile.ui.components.MediaPosterGrid
 import app.cinethos.mobile.ui.components.StatePanel
 import app.cinethos.mobile.domain.library.DuplicateCandidate
+import app.cinethos.mobile.domain.library.LibrarySort
 import app.cinethos.mobile.ui.model.LibraryFilter
 import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.filterLibrary
+import app.cinethos.mobile.ui.model.sortLibrary
 import app.cinethos.mobile.ui.theme.Space
 
 @Composable
@@ -51,8 +53,12 @@ fun LibraryScreen(
 ) {
     var filter by remember { mutableStateOf(LibraryFilter.ALL) }
     var mediaType by remember { mutableStateOf<String?>(null) }
-    val filtered = remember(items, filter, mediaType) {
-        filterLibrary(items, filter, mediaType)
+    var sort by remember { mutableStateOf(LibrarySort.DEFAULT) }
+    val filtered = remember(items, filter, mediaType, sort) {
+        val base = filterLibrary(items, filter, mediaType)
+        // Yaklaşanlar her zaman yayın tarihine göre artan kalır; seçili
+        // sıralama onları etkilemez (HTML ile aynı).
+        if (filter == LibraryFilter.UPCOMING) base else sortLibrary(base, sort)
     }
 
     Column(
@@ -108,6 +114,33 @@ fun LibraryScreen(
                         onClick = { filter = entry }
                     )
                 }
+            }
+            Spacer(Modifier.height(Space.sm))
+            Text(
+                "Sırala",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                contentPadding = PaddingValues(vertical = Space.xs),
+                modifier = Modifier.testTag("library_sort_row")
+            ) {
+                items(LibrarySort.entries, key = { it.name }) { entry ->
+                    FilterPill(
+                        label = entry.label,
+                        selected = sort == entry,
+                        onClick = { sort = entry },
+                        modifier = Modifier.testTag("library_sort_${entry.name.lowercase()}")
+                    )
+                }
+            }
+            if (filter == LibraryFilter.UPCOMING) {
+                Text(
+                    "Yaklaşanlar yayın tarihine göre sıralanır.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
