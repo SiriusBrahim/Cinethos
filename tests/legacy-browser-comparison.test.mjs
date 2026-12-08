@@ -88,7 +88,9 @@ describe('legacy browser inventory and Room comparison', () => {
   it('does not silently equate raw IDs that only differ by normalization', () => {
     const report = compareLegacySnapshotToRoomDocument(snapshot(), roomDocument('profile-a'));
     assert.equal(report.profiles[0].status, 'unresolved-id-mapping');
-    assert.deepEqual(report.profiles[0].items.missingInRoom, []);
+    assert.deepEqual(report.profiles[0].items.missingInRoom, ['movie:11']);
+    assert.deepEqual(report.profiles[0].favoriteActors.missingInRoom, ['42']);
+    assert.deepEqual(report.profiles[0].tombstones.missingInRoom, ['tv:99']);
     assert.deepEqual(report.roomOnlyProfileIds, ['profile-a']);
   });
 
