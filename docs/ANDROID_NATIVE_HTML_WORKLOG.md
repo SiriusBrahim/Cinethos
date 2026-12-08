@@ -1205,3 +1205,55 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - `a299aad` feat(android): add phase 3 design tokens, module registry and more hub
 - `d1b3d3d` test(android): cover phase 3 tokens, registry and shell behaviour
 - `57e6b15` docs(android): record phase 3 token map and shell evidence
+
+## Oturum 18 — 2026-12-08 — Denetim geri bildirimi: A3/A4/A6 kapanışı, CI sağlamlaştırma
+
+**1. Başlangıç durumu**
+- Yerel = uzak `ANDROID_NATIVE` = `a8b098f`; çalışma ağacı temiz. `master` dokunulmadı (`051a746`).
+
+**2. P0 — önceki bulguların durumu**
+
+*A3 (aktif profil tek doğruluk kaynağı) — ÇÖZÜLDÜ, commit `cbdafa2`.*
+- Önce: `selectProfile` hem Room `document_metadata` hem SharedPreferences'a yazıyor, okuma yalnız SharedPreferences'tan yapılıyordu.
+- Şimdi: kanonik kaynak Room `document_metadata.activeProfileId`. `activeProfileId()` artık `suspend`; kanonik kayıt yoksa eski SharedPreferences değerini tek seferlik ve idempotent biçimde metadata'ya taşır. `selectProfile` yalnız metadata yazar; eski kopya güncellenmez.
+- Yedek geri yükleme: MERGE kullanıcının kendi profilini korumak için import öncesi seçim yakalanıp `synchroniseActiveProfile`'a veriliyor (`AndroidBackupGateway`).
+- `LocalStore.activeProfileId()` suspend oldu; `CinethosApp` seçimi `LaunchedEffect` içinde yüklüyor.
+- Testler: `activeProfileIsCanonicalInRoomAndLegacyPreferenceIsMigratedOnce`, `RealWebBackupImportTest.mergeKeepsTheUsersOwnActiveProfileInSync`, `BackupStartupTest`.
+
+*A4 (etkinlik zaman damgaları) — DOMAIN KISMI ÇÖZÜLDÜ, commit `93f428b`; sıralama UI'ı Faz 4'e ertelendi.*
+- `ItemTimestamps.effectiveMs` zaten vardı; `ratedAt` ve `firstAddedAt` eksikti, eklendi. Alan yoksa satır `updatedAt`, o da yoksa `null` döner.
+- Yeni `ItemTimestampsTest` (Robolectric runner; `org.json` stub'ını önlemek için) 6 test: ratedAt, firstAddedAt, en yeni etkinlik, not güncellemesi senaryosu, bozuk payload, eksik alan.
+- Kütüphane sıralama seçenekleri ve “son etkinlik” UI başlığı Faz 4 kapsamına yazıldı (roadmap A4 maddeleri).
+
+*A6 (instrumented test kalıntısı) — KALINTILAR ÇÖZÜLDÜ, commit `801d28f` + `cbdafa2`; emülatör job'u Faz 13'e ertelendi.*
+- `ExampleInstrumentedTest.java` ve `ExampleUnitTest.java` uzak commit `801d28f` ile kaldırılmıştı; doğrulandı.
+- `res/xml/file_paths.xml` için manifest ve kaynakta `FileProvider`/`file_paths` referansı yok; dosya kaldırıldı (yedekleme SAF `content://` URI'ları kullanır).
+- Gerçek cihaz/emülatör instrumented işi bu ortamda kurulamıyor; Faz 13 release kabulüne bağlandı.
+
+**3. P1 — TalkBack ve ekran görüntüsü kararı**
+- Karar: bu iki kabul **Faz 3'ten Faz 13'e devredildi**. Gerekçe: ikisi de cihaz/emülatör ve görsel karşılaştırma altyapısı gerektiriyor; Faz 13'te “küçük ekran, tablet, yatay, fontScale 1.3, açık/koyu tema” ve “TalkBack ve dokunma hedefleri” maddeleri zaten release bloklayıcı olarak tanımlı.
+- Faz 3'te kalan kanıt: 360dp alt gezinme / 840dp raf eşiği, fontScale 1.3, koyu-açık palet, 48dp dokunma hedefi, geri tuşu davranışı testleri.
+- Roadmap Faz 3 kabul metni bu kararla güncellendi; cihazda yapılmayan test “yapıldı” sayılmadı.
+
+**4. P2 — Robolectric artifact indirmesi**
+- `app/build.gradle`: `robolectricSdk35` ve `robolectricSdk34` configuration'ları ile `android-all-instrumented:15-robolectric-12650502-i7` ve `14-robolectric-10818077-i7` sabitlendi (aynı modülün iki sürümü tek configuration'da çakıştığı için ayrı tutuldu).
+- `prepareRobolectricSdk` Copy görevi jar'ları `build/robolectric-sdk/` dizinine kopyalıyor; test görevleri `robolectric.offline=true` ve `robolectric.dependency.dir` ile çalışıyor. Test JVM'i artık Maven Central'a bağlı değil.
+- Yerel doğrulama: tam paket 220 test, indirme olmadan 1 dk 16 sn.
+
+**5. P3 — npm audit kapısı**
+- `package.json` overrides: `glob ^14.0.9`, `unzipper ^0.12.5` (exceljs 4.4.0 korunuyor, major yükseltme yok). `package-lock.json` yeniden üretildi.
+- `npm audit --omit=dev --audit-level=high` → **found 0 vulnerabilities**. `npm run build` ve `npm test` (1085 test, 0 fail) yerelde geçti.
+
+**6. Test sonuçları (yerel)**
+- Android: `:app:testDebugUnitTest --rerun` → **220 test / 0 failure / 0 error / 8 skipped** (atlananlar yalnız `TmdbLiveIntegrationTest`, anahtar yok).
+- Node: `npm test` 1085 pass / 0 fail; `npm run build` başarılı; `npm audit` temiz.
+- Cihaz/emülatör: **NOT RUN** (P1 kararı).
+
+**7. Commit'ler**
+- `cbdafa2` fix(android): make room the single source for the active profile (+ `file_paths.xml` kaldırma)
+- `93f428b` fix(android): read every html activity timestamp
+- `23106ee` build(android): pin robolectric framework jars for offline tests
+- `582608d` chore(deps): pin glob and unzipper past published advisories
+
+**8. CI**
+- Bu commit'ler için CI sonucu push sonrası ayrıca izlenecek; önceki turda görülen iki kırmızı (Robolectric indirme, npm audit) bu oturumda kökten ele alındı.

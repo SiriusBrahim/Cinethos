@@ -31,6 +31,17 @@
 
 Ekran görüntüsü karşılaştırması ve TalkBack cihaz taraması bu matriste **NOT RUN** olarak kalır.
 
+### 1.2 Denetim düzeltmeleri testleri (2026-12-08)
+
+| Sınıf / test | Kapsam | Kanıt |
+|---|---|---|
+| `CinethosLocalRepositoryTest.activeProfileIsCanonicalInRoomAndLegacyPreferenceIsMigratedOnce` | A3 tek kanonik kaynak + tek seferlik geçiş | Room/Robolectric |
+| `RealWebBackupImportTest.mergeKeepsTheUsersOwnActiveProfileInSync` | A3 MERGE'de kullanıcı profili korunur | Room/Robolectric |
+| `ItemTimestampsTest` (6 test) | A4 ratedAt/firstAddedAt/en yeni etkinlik/eksik alan | JVM + Robolectric |
+| `DesignSystemTest` (8 test) | Faz 3 token/kabuk/erişilebilirlik temeli | Compose UI |
+
+A6 instrumented job ve Faz 3 görsel/TalkBack kabulü **Faz 13 NOT RUN** olarak izlenir.
+
 ## 2. Zorunlu parity fixture seti
 
 Fixture'lar gerçek HTML kaynak fonksiyonlarının çalıştırılmasıyla üretilmeli; elle tahmin edilerek beklenen değer yazılmamalı. Kişisel veri kullanılmamalı.

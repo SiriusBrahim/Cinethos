@@ -90,10 +90,8 @@ Poster oranı `Poster.ASPECT = 2f/3f` ile korunur.
 
 ## 6. Açık kalanlar
 
-- Ekran görüntüsü karşılaştırması (360dp/840dp/yatay/açık-koyu) **NOT RUN**: bu
-  ortamda emülatör/cihaz yok; ekran görüntüsü altyapısı yok.
-- TalkBack ile gerçek cihaz taraması **NOT RUN**; yalnız semantik ve dokunma
-  hedefi testleri var.
+- Ekran görüntüsü karşılaştırması (360dp/840dp/yatay/açık-koyu) **Faz 13'e devredildi**: cihaz/emülatör ve görsel karşılaştırma altyapısı gerektiriyor; Faz 13 release kabulünde zorunlu madde.
+- TalkBack ile gerçek cihaz taraması **Faz 13'e devredildi**; bu fazda yalnız semantik ve dokunma hedefi testleri var.
 - HTML'deki `HeroCard`, `MetricCard`, `ProgressCard`, `RelationshipCard` bileşenleri
   kendi ekranlarıyla (Faz 4/8/9) birlikte ele alınacak; şu an `PosterCard`,
   `StatTile` ve ilerleme çubuğu karşılıkları kullanılıyor.

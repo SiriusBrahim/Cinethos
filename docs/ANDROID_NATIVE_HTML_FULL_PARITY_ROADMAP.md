@@ -539,12 +539,12 @@ Android hedef:
 - [x] Navigasyon 5 ana hedef + More hub. → `TopLevelDestination` (Ana Sayfa/Keşfet/Kütüphane/Profil/Daha Fazla), `ui/navigation/ModuleRegistry.kt`, `ui/screens/MoreScreen.kt`.
 - [x] Tüm ekranlarda ortak poster, card, chip, button, dialog ve sheet. → `ui/components/Components.kt` + `LibraryActionsSheet` + `CustomItemDialog`; sahiplik tablosu tasarım haritasında.
 - [x] Empty/loading/offline/error/not-configured durumları. → `StatePanel`/`ErrorPanel` Home, Discover, Library, Search, Detail, Backup ekranlarında doğrulandı.
-- [ ] Küçük/geniş ekran, fontScale, açık/koyu tema screenshot karşılaştırması. → Yalnız 840dp raf eşiği, 360dp alt gezinme, fontScale 1.3 ve açık/koyu palet test edildi; **ekran görüntüsü karşılaştırması NOT RUN** (emülatör/cihaz yok).
-- [ ] TalkBack, 48dp dokunma, sistem inset ve geri tuşu. → 48dp dokunma hedefi, tek-dokunuşla çıkış koruması ve inset padding kodu var; **TalkBack cihaz taraması NOT RUN**.
+- [ ] Küçük/geniş ekran, fontScale, açık/koyu tema screenshot karşılaştırması. → Yalnız 840dp raf eşiği, 360dp alt gezinme, fontScale 1.3 ve açık/koyu palet test edildi; ekran görüntüsü seti **Faz 13'e taşındı** (orada küçük ekran/tablet/yatay/fontScale/açık-koyu maddesi zaten release bloklayıcı).
+- [ ] TalkBack, 48dp dokunma, sistem inset ve geri tuşu. → 48dp dokunma hedefi, tek-dokunuşla çıkış koruması ve inset padding test/kod ile doğrulandı; TalkBack cihaz taraması **Faz 13'e taşındı** (aynı maddede tanımlı).
 
 Kabul: Ekran görüntüleri ve responsive checklist onaylanır; ekranlar aynı tasarım sistemini kullanır.
 
-**Faz 3 — 2026-12-06 Oturum 17 kanıtı:** Token haritası (`docs/ANDROID_NATIVE_DESIGN_SYSTEM_MAP.md`), `CinethosPalette` + `ShellSizes` + `Motion`, HTML modül kayıt defterinin `ModuleRegistry.kt` karşılığı, 5 hedefli kabuk ve `MoreScreen` hub'ı eklendi. Yeni `DesignSystemTest` 8 test; tam paket **213 test / 0 failure / 0 error / 8 skipped**. Ekran görüntüsü ve TalkBack kabulü cihaz gerektirdiği için açık; bu nedenle faz **YARIM** kabul edilir.
+**Faz 3 — 2026-12-06 Oturum 17 kanıtı:** Token haritası (`docs/ANDROID_NATIVE_DESIGN_SYSTEM_MAP.md`), `CinethosPalette` + `ShellSizes` + `Motion`, HTML modül kayıt defterinin `ModuleRegistry.kt` karşılığı, 5 hedefli kabuk ve `MoreScreen` hub'ı eklendi. Yeni `DesignSystemTest` 8 test; tam paket **213 test / 0 failure / 0 error / 8 skipped**. **Kabul revizyonu (2026-12-08):** Faz 3 kabulü kod + JVM/Robolectric kanıtıyla tamamlanmış sayılır; ekran görüntüsü karşılaştırması ve TalkBack taraması Faz 13 release kabulüne devredilmiştir (orada zaten zorunlu madde). Cihazda yapılmamış testler yapılmış sayılmaz.
 
 ### Faz 4 — Ana sayfa ve keşfet
 **Öncelik:** Yüksek.
@@ -933,11 +933,11 @@ Bu alt bölüm, 4 Aralık 2026 tarihli “Cinethos — HTML → Android Native B
 - Bu çift yazımın yedek geri yükleme, uygulama yeniden başlatma ve profil silme/değiştirme senaryolarında hangi kaynağın üstün olduğu açık bir sözleşmeyle tanımlanmalı. PDF'nin “restore sonrası bir depodaki değerin diğerini ezmesi” uyarısı, iki ayrı depoya yazımın doğurduğu gerçek tutarlılık riskine işaret ediyor; geri yükleme sırasındaki somut ezilme davranışı ayrıca test edilmelidir.
 
 **İşler:**
-- [ ] Aktif profil için tek kanonik kaynak seç (tercihen Room/DataStore); diğer kopyayı kaldır veya yalnızca geçiş uyumluluğu için kullan.
-- [ ] Eski SharedPreferences değerinden yeni kaynağa tek seferlik, idempotent geçiş tanımla.
-- [ ] Import/restore, profil silme, aktif profil değiştirme ve process death sonrası seçim tutarlılığını test et.
+- [x] Aktif profil için tek kanonik kaynak seç (tercihen Room/DataStore); diğer kopyayı kaldır veya yalnızca geçiş uyumluluğu için kullan. → Kanonik kaynak Room `document_metadata.activeProfileId`; `selectProfile` yalnız buraya yazar (commit `cbdafa2`).
+- [x] Eski SharedPreferences değerinden yeni kaynağa tek seferlik, idempotent geçiş tanımla. → `activeProfileId()` kanonik kayıt yoksa eski değeri bir kez metadata'ya taşır (commit `cbdafa2`).
+- [x] Import/restore, profil silme, aktif profil değiştirme ve process death sonrası seçim tutarlılığını test et. → `CinethosLocalRepositoryTest.activeProfileIsCanonicalInRoomAndLegacyPreferenceIsMigratedOnce`, `RealWebBackupImportTest` (MERGE kullanıcı profilini korur), `BackupStartupTest`; process death cihaz testi Faz 13'e bağlı.
 
-**Kabul:** Aktif profil tek kaynaktan okunur; yedek geri yükleme ve yeniden başlatma sonrasında seçili profil deterministiktir, başka profilin verisi görünmez.
+**Kabul:** Aktif profil tek kaynaktan okunur; yedek geri yükleme ve yeniden başlatma sonrasında seçili profil deterministiktir, başka profilin verisi görünmez. → **KARŞILANDI (JVM/Robolectric).** Gerçek uygulama kapanma/açılma testi Faz 13 cihaz kabulünde doğrulanacak.
 
 #### A4. P1 — Kütüphane sıralaması ve gerçek etkinlik zaman damgaları
 
@@ -947,12 +947,12 @@ Bu alt bölüm, 4 Aralık 2026 tarihli “Cinethos — HTML → Android Native B
 - Bu nedenle alfabetik DAO sıralaması “son eklenen/son etkinlik” olarak kullanılmamalı; ilgili ekranın sıralama sözleşmesi ayrıca uygulanmalı.
 
 **İşler:**
-- [ ] HTML'deki etkinlik zaman damgası önceliğini Kotlin domain fonksiyonuna taşı.
-- [ ] `completedAt`, `watchedAt`, `ratedAt`, `addedAt`, `firstAddedAt` alanlarını payload'dan kayıpsız oku; eksik tarih için deterministik fallback uygula.
-- [ ] Kütüphane sıralamasını açık kullanıcı seçeneği yap (başlık, son eklenen, son etkinlik, yıl vb.); varsayılanı ürün kararına göre belirle.
-- [ ] “Son eklenenler”/“Son etkinlik” başlıklarının gerçek sıralama ile tutarlı olduğunu UI testinde doğrula.
+- [x] HTML'deki etkinlik zaman damgası önceliğini Kotlin domain fonksiyonuna taşı. → `domain/library/ItemTimestamps.effectiveMs`; `status_changed_at`/`rating_changed_at` dahil tüm alanların en yenisi seçilir (commit `93f428b`).
+- [x] `completedAt`, `watchedAt`, `ratedAt`, `addedAt`, `firstAddedAt` alanlarını payload'dan kayıpsız oku; eksik tarih için deterministik fallback uygula. → `ratedAt` ve `firstAddedAt` eklendi; alan yoksa satır `updatedAt`'i, o da yoksa `null` döner, uydurma değer üretilmez (commit `93f428b`).
+- [ ] Kütüphane sıralamasını açık kullanıcı seçeneği yap (başlık, son eklenen, son etkinlik, yıl vb.); varsayılanı ürün kararına göre belirle. → **Faz 4'e ertelendi**: sıralama sözleşmesi kütüphane/home ekranlarının kullanıcıya dönük filtre setiyle birlikte ele alınacak.
+- [ ] “Son eklenenler”/“Son etkinlik” başlıklarının gerçek sıralama ile tutarlı olduğunu UI testinde doğrula. → Faz 4'te sıralama seçeneğiyle birlikte.
 
-**Kabul:** Sabit HTML fixture'ında web ve Android son etkinlik sırası aynıdır; not düzenleme `updatedAt` değeri eski bir izleme/puan etkileşimini yanlışlıkla en yeni etkinlik yapmaz.
+**Kabul:** Sabit HTML fixture'ında web ve Android son etkinlik sırası aynıdır; not düzenleme `updatedAt` değeri eski bir izleme/puan etkileşimini yanlışlıkla en yeni etkinlik yapmaz. → **Domain kısmı KARŞILANDI** (`ItemTimestampsTest`, 6 test); liste sıralaması Faz 4'te.
 
 #### A5. P1 — MediaUi/Room veri izdüşümünün öneri ve zevk motoruna hazır hale getirilmesi
 
@@ -976,12 +976,12 @@ Bu alt bölüm, 4 Aralık 2026 tarihli “Cinethos — HTML → Android Native B
 - Android uygulamasının gerçek `applicationId` değeri `app.cinethos.mobile`. Bu nedenle test cihazda çalıştırıldığında paket adı assertion'ı başarısız olur.
 
 **İşler:**
-- [ ] Testi `app.cinethos.mobile` kimliğine göre düzelt veya artık kullanılmıyorsa kaldır.
-- [ ] `src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java` eski Capacitor paket kalıntısını kaldır veya neden tutulduğunu belgele.
-- [ ] `res/xml/file_paths.xml` dosyasını Manifest'te bağlı bir `FileProvider` bulunmadığı için kullanım amacına göre doğrula; kullanılmıyorsa kaldır, gerekiyorsa gerçek provider bağlantısını ve kullanımını belgele.
-- [ ] En az bir gerçek emulator/device instrumented test job'u CI'a ekle; JVM/Robolectric testleriyle karıştırmadan raporla.
+- [x] Testi `app.cinethos.mobile` kimliğine göre düzelt veya artık kullanılmıyorsa kaldır. → Hatalı `ExampleInstrumentedTest.java` kaldırıldı (commit `801d28f`); yerine bağlanmış bir roboto dışı test eklenmedi.
+- [x] `src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java` eski Capacitor paket kalıntısını kaldır veya neden tutulduğunu belgele. → Kaldırıldı (commit `801d28f`).
+- [x] `res/xml/file_paths.xml` dosyasını Manifest'te bağlı bir `FileProvider` bulunmadığı için kullanım amacına göre doğrula; kullanılmıyorsa kaldır, gerekiyorsa gerçek provider bağlantısını ve kullanımını belgele. → Manifest ve kaynakta `FileProvider`/`file_paths` referansı yok; dosya kaldırıldı (commit `cbdafa2`). Yedekleme SAF `content://` URI'larıyla çalışır, provider gerekmiyor.
+- [ ] En az bir gerçek emulator/device instrumented test job'u CI'a ekle; JVM/Robolectric testleriyle karıştırmadan raporla. → **Faz 13'e ertelendi**: emülatör'lü CI işi release kabulünün parçası; bu ortamda emülatör/system image yok.
 
-**Kabul:** Instrumented test gerçek uygulama kimliğiyle cihaz/emulator üzerinde çalışır; eski Capacitor paket referansı kalmaz. Kullanılmayan `ExampleUnitTest.java` ve `file_paths.xml` kalıntıları kaldırılır veya açık teknik gerekçeyle belgelenir.
+**Kabul:** Instrumented test gerçek uygulama kimliğiyle cihaz/emulator üzerinde çalışır; eski Capacitor paket referansı kalmaz. Kullanılmayan `ExampleUnitTest.java` ve `file_paths.xml` kalıntıları kaldırılır veya açık teknik gerekçeyle belgelenir. → **Kalıntılar kaldırıldı; instrumented job Faz 13'te açılacak.**
 
 #### A7. P1 — Yedek geri yüklemede emniyet snapshot'ı ve dosya doğrulaması
 
