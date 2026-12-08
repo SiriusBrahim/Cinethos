@@ -16,6 +16,21 @@
 | HTML ↔ Android differential | Aynı fixture iki tarafta | Alan bazlı eşitlik/fark raporu |
 | Release/device acceptance | İmzalı APK gerçek cihaz | Upgrade, backup, offline, accessibility |
 
+### 1.1 Faz 3 kabuk ve tasarım sistemi testleri
+
+| Sınıf | Kapsam | Kanıt |
+|---|---|---|
+| `ui/DesignSystemTest.paletteAndScaleMirrorHtmlTokens` | Renk/boşluk/ölçü token değerleri | JVM |
+| `themePublishesMatchingPalette` | Koyu/açık paletin tema ile yayını | Compose UI |
+| `registryCoversEveryHtmlModule` | HTML modül kimlikleri + route zorunluluğu | JVM |
+| `navigationHasFiveTargetsIncludingMoreHub` | 5 hedef ve dock/hub ayrımı | JVM |
+| `wideScreensSwitchToRailAt840Dp` | Responsive eşik | JVM |
+| `moreHubOpensAvailableModulesOnly` | Hazır modül açılır, planlı modül tıklanamaz | Compose UI |
+| `moreHubRowsRespectTouchTargets` | 48dp dokunma hedefi | Compose UI |
+| `moreHubSurvivesLargeFontScale` | fontScale 1.3 | Compose UI |
+
+Ekran görüntüsü karşılaştırması ve TalkBack cihaz taraması bu matriste **NOT RUN** olarak kalır.
+
 ## 2. Zorunlu parity fixture seti
 
 Fixture'lar gerçek HTML kaynak fonksiyonlarının çalıştırılmasıyla üretilmeli; elle tahmin edilerek beklenen değer yazılmamalı. Kişisel veri kullanılmamalı.

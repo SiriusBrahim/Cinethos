@@ -1159,3 +1159,37 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Loglarda dört CINETHOS_DEBUG_* secret değerinin boş olduğu açıkça görüldü; bu nedenle run geçici runner debug anahtarı kullandı. Kalıcı imza henüz aktif değil.
 - Commit efb22e8 ile yalnız MavenArtifactFetcher imzası içeren test raporlarında üç denemeye kadar retry eklendi. Assertion hataları retry edilmeden doğrudan başarısız sayılır.
 - Yeni push run 47650205434 ve PR run 47650209444 başlatıldı; sonuçlar bekleniyor.
+
+## Oturum 17 — 2026-12-06 — Faz 3: tasarım token haritası, modül registry ve "Daha Fazla" hub'ı
+
+**1. Başlangıç durumu**
+- Uzak `ANDROID_NATIVE` bu oturum başında `9084f8a` idi; yerel `944caf7` onun atasıydı. `git merge --ff-only` ile ilerletildi, çakışma/force/rebase yok.
+
+**2. Faz hedefi**
+- Faz 3: CSS token envanterinin Compose karşılığı, 5 hedefli kabuk + "Daha Fazla" hub'ı, ortak bileşen ve durum yüzeylerinin doğrulanması.
+
+**3. Yapılan işler**
+- `ui/theme/Tokens.kt`: `CinethosPalette` (gold/accent/danger/success/purple + yumuşak ve kenar tonları, scrim, medya overlay), açık/koyu palet, `LocalCinethosPalette`, `Motion` (120/220ms), `ShellSizes` (header 56dp, control 38dp, rail 232dp, poster 84–260dp). `CinethosTheme` paleti composition local olarak yayınlıyor.
+- `ui/navigation/ModuleRegistry.kt`: HTML `src/app/module-registry.ts` kimlikleriyle birebir eşleşen 11 kayıt (`home`, `discover`, `list`, `taste-map`, `relationships`, `series`, `season-calendar`, `operations`, `profile`, `backup`, `settings`), `ModuleStatus.AVAILABLE/PLANNED`, `moreHub` türetimi ve test edilebilir `AppLayout` (840dp raf eşiği).
+- `ui/navigation/AppDestination.kt`: beşinci hedef `MORE` ("Daha Fazla") + `Routes.MORE`.
+- `ui/screens/MoreScreen.kt`: gruplu hub; yalnız route + ekranı olan modüller tıklanabilir, planlı modüller "Yakında" etiketiyle pasif satır. Boş placeholder ekran açılmıyor.
+- `ui/CinethosApp.kt`: `more` route'u, `MoreScreen` bağlantısı, sabit breakpoint yerine `AppLayout.useNavigationRail`.
+- `docs/ANDROID_NATIVE_DESIGN_SYSTEM_MAP.md`: CSS değişkeni → Compose sembolü tabloları (renk, tipografi, boşluk/yarıçap/gölge/hareket, kabuk ölçüleri), bileşen sahipliği ve doğrulama notları.
+- Durum yüzeyleri tarandı: `StatePanel`/`ErrorPanel`/`NoticeCard` Home, Discover, Library, Search, Detail, Backup ekranlarında kullanılıyor; ayrı ham hata kutuları yok.
+
+**4. HTML kaynakları**
+- `src/styles/tokens.css`, `src/index.css`, `src/utils/theme.ts`, `src/shared/brand.ts`, `src/design-system/cards/*`, `src/app/navigation.ts`, `src/app/module-registry.ts`, `src/components/Header.tsx`, `src/components/ui-states.tsx`.
+
+**5. Testler**
+- Yeni `ui/DesignSystemTest`: 8 test — palet/ölçek token değerleri, tema palet yayını (koyu/açık), registry kapsamı ve route zorunluluğu, 5 hedef + dock/hub ayrımı, 840dp raf eşiği, hub'da yalnız hazır modülün tıklanabilir olması (planlı satırda `OnClick` semantiği yok), 48dp dokunma hedefi, fontScale 1.3.
+- Odaklı çalıştırma: `DesignSystemTest` 8/8 başarılı (ilk denemede testin kendi `setContent` çift çağrısı düzeltildi; üretim kodu değişmedi).
+- Tam Android paketi: **213 test / 0 failure / 0 error / 8 skipped** (`:app:testDebugUnitTest --rerun`); atlanan 8 test yalnız `TmdbLiveIntegrationTest` (yerelde TMDB anahtarı yok).
+
+**6. Cihaz / görsel doğrulama**
+- Ekran görüntüsü karşılaştırması ve TalkBack taraması **NOT RUN**: emülatör/cihaz yok.
+- Küçük/geniş ekran davranışı yalnız birim düzeyinde (840dp eşiği) doğrulandı; gerçek layout ölçümü yapılmadı.
+
+**7. Açık işler**
+- Faz 3 kabulü için ekran görüntüsü seti ve TalkBack taraması cihazda tamamlanmalı.
+- `HeroCard`, `MetricCard`, `ProgressCard`, `RelationshipCard` bileşenleri kendi ekran fazlarıyla gelecek.
+- Zevkim/İlişki Keşfi/Seriler/Sezon Takvimi/İşlem Merkezi ekranları Faz 8–11 kapsamında; hub'da "Yakında" olarak duruyor.

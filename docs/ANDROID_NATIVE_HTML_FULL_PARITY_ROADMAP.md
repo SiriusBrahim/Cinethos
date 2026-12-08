@@ -535,14 +535,16 @@ Android hedef:
 - `ui/CinethosApp.kt`, `ui/navigation/AppDestination.kt`
 
 İşler:
-- [ ] CSS token envanteri ve Compose token map.
-- [ ] Navigasyon 5 ana hedef + More hub.
-- [ ] Tüm ekranlarda ortak poster, card, chip, button, dialog ve sheet.
-- [ ] Empty/loading/offline/error/not-configured durumları.
-- [ ] Küçük/geniş ekran, fontScale, açık/koyu tema screenshot karşılaştırması.
-- [ ] TalkBack, 48dp dokunma, sistem inset ve geri tuşu.
+- [x] CSS token envanteri ve Compose token map. → `ui/theme/Tokens.kt`, `docs/ANDROID_NATIVE_DESIGN_SYSTEM_MAP.md`.
+- [x] Navigasyon 5 ana hedef + More hub. → `TopLevelDestination` (Ana Sayfa/Keşfet/Kütüphane/Profil/Daha Fazla), `ui/navigation/ModuleRegistry.kt`, `ui/screens/MoreScreen.kt`.
+- [x] Tüm ekranlarda ortak poster, card, chip, button, dialog ve sheet. → `ui/components/Components.kt` + `LibraryActionsSheet` + `CustomItemDialog`; sahiplik tablosu tasarım haritasında.
+- [x] Empty/loading/offline/error/not-configured durumları. → `StatePanel`/`ErrorPanel` Home, Discover, Library, Search, Detail, Backup ekranlarında doğrulandı.
+- [ ] Küçük/geniş ekran, fontScale, açık/koyu tema screenshot karşılaştırması. → Yalnız 840dp raf eşiği, 360dp alt gezinme, fontScale 1.3 ve açık/koyu palet test edildi; **ekran görüntüsü karşılaştırması NOT RUN** (emülatör/cihaz yok).
+- [ ] TalkBack, 48dp dokunma, sistem inset ve geri tuşu. → 48dp dokunma hedefi, tek-dokunuşla çıkış koruması ve inset padding kodu var; **TalkBack cihaz taraması NOT RUN**.
 
 Kabul: Ekran görüntüleri ve responsive checklist onaylanır; ekranlar aynı tasarım sistemini kullanır.
+
+**Faz 3 — 2026-12-06 Oturum 17 kanıtı:** Token haritası (`docs/ANDROID_NATIVE_DESIGN_SYSTEM_MAP.md`), `CinethosPalette` + `ShellSizes` + `Motion`, HTML modül kayıt defterinin `ModuleRegistry.kt` karşılığı, 5 hedefli kabuk ve `MoreScreen` hub'ı eklendi. Yeni `DesignSystemTest` 8 test; tam paket **213 test / 0 failure / 0 error / 8 skipped**. Ekran görüntüsü ve TalkBack kabulü cihaz gerektirdiği için açık; bu nedenle faz **YARIM** kabul edilir.
 
 ### Faz 4 — Ana sayfa ve keşfet
 **Öncelik:** Yüksek.

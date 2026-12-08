@@ -37,8 +37,14 @@
 | `relationships` | `#/relationships` | Yok | EKSİK | Relationship Explorer native module |
 | `series` | `#/series` | Yok | EKSİK | Series/Universes native module |
 | `operations` | `#/operations` | Yok | EKSİK | Operations native module |
+| (hub) | `MOBILE_OVERFLOW_ITEMS` | `more` / MoreScreen | TAMAMLANDI (kabuk) | Hub; planlı modüller "Yakında" olarak listelenir |
+| (roadmap §6 alt hedefi) | `#/series` içinde sezon takvimi | `season-calendar` kaydı, ekran yok | EKSİK | Faz 10 |
 
 HTML registry'de Profil ve Ayarlar birincil modül değildir; bunlar kabuk pencereleri/sistem alanlarıdır. Native Profile/Settings rotalarının bulunması bu yedi modülün parity'sini tek başına karşılamaz.
+
+Android tarafında registry karşılığı `ui/navigation/ModuleRegistry.kt` dosyasıdır; kimlikler HTML ile birebir aynıdır (`season-calendar` yalnız yol haritası §6 alt hedefi olarak eklenmiştir). Her modül `AVAILABLE`/`PLANNED` durumu taşır; `PLANNED` olanlar `MoreScreen` içinde tıklanamaz "Yakında" satırı olarak görünür, boş ekran açılmaz.
+
+Faz 3 kabuk dosyaları: `ui/theme/Tokens.kt`, `ui/navigation/ModuleRegistry.kt`, `ui/screens/MoreScreen.kt`; token eşlemesi `docs/ANDROID_NATIVE_DESIGN_SYSTEM_MAP.md`.
 
 ## C. Server-only ve doğrudan taşınmayan alanlar
 
