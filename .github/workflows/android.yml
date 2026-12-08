@@ -114,7 +114,31 @@ jobs:
           # An empty TMDB key is a supported configuration. Keep APK compilation
           # available for fork PRs and environments without repository secrets.
           chmod +x ./gradlew
-          ./gradlew :app:assembleDebug --no-daemon --console=plain
+          # Maven Central can temporarily rate-limit fresh GitHub runners.
+          # Retry only dependency-fetch HTTP failures; real build errors fail immediately.
+          for attempt in 1 2 3; do
+            echo "Android APK build attempt $attempt/3"
+            set +e
+            ./gradlew :app:assembleDebug --no-daemon --console=plain 2>&1 | tee /tmp/cinethos-apk-build.log
+            build_status=${PIPESTATUS[0]}
+            set -e
+            if [ "$build_status" -eq 0 ]; then
+              exit 0
+            fi
+
+            if grep -Eiq "Could not (GET|HEAD)|Could not download|Received status code (429|5[0-9][0-9])|HTTP (429|5[0-9][0-9])" /tmp/cinethos-apk-build.log; then
+              if [ "$attempt" -lt 3 ]; then
+                echo "::warning::Transient Maven artifact fetch failure; retrying in 30 seconds."
+                sleep 30
+              else
+                echo "::error::Maven artifact fetch failed after 3 APK build attempts."
+                exit 1
+              fi
+            else
+              echo "::error::Android APK build failed for a non-network reason."
+              exit "$build_status"
+            fi
+          done
 
       - name: Verify Room schema export
         run: |
