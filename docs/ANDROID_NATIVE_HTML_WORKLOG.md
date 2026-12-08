@@ -1289,3 +1289,8 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 **Testler (yerel)**
 - `LibrarySortTest` 7 test, `ItemTimestampsTest` +2 test; odaklı koşu (`domain.library.*`, `MediaUiTest`, `LibraryStateTest`) **BUILD SUCCESSFUL**.
 - Cihaz/emülatör: NOT RUN (Faz 13).
+
+### Kapanış — Faz 4 ilk iş denetimi
+
+- Denetim kararı: **KABUL EDİLEBİLİR**. Sözleşme HTML referansıyla uyumlu, şema ertelemesi gerekçeli, test kapsamı iddialarla örtüşüyor, CI `bfb9371` yeşil.
+- Açık kalan tek madde: sıralama pill'lerinin görsel kontrolü. Emülatör/cihaz olmadığı için NOT VIEWED; Faz 13 cihaz turuna bağlı.

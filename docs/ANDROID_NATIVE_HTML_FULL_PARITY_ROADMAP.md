@@ -582,6 +582,7 @@ Android hedef:
   **Yeniden değerlendirme tetiği:** kütüphane > 5.000 kayıt, sıralama p95 > 16 ms (referans cihaz) veya sıralamanın SQL içinde/paging ile yapılması gerekirse `addedAtMs`/`activityAtMs` INTEGER kolonları + `(profileId, activityAtMs)` indeksi eklenir; migration 2→3 ve `MigrationTestHelper` veri korunumu testi zorunlu olur.
   **UI:** `LibraryScreen` "Sırala" satırı (`library_sort_row`), seçim ekran durumunda tutulur; `filterLibrary` varsayılan sırası `LibrarySort.DEFAULT` üzerinden üretilir.
   **Testler:** `LibrarySortTest` (7 test: varsayılan, null sonda, TR collation, eşitlik kırıcıları, girdi mutasyonsuzluğu) ve `ItemTimestampsTest.addedTime*` (2 test).
+  **Denetim sonucu: KABUL EDİLEBİLİR** (2026-12-08, CI `bfb9371` yeşil). Cihazda sıralama pill'leri NOT VIEWED; Faz 13 cihaz turunda kontrol edilir.
 - [ ] Selamlama, aktif profil, toplam/film/dizi/izlenen/izlenecek/izleniyor sayaçları.
 - [ ] Kişisel ortalama puan ve tahmini izleme süresi.
 - [ ] Devam eden dizi + bölüm ilerlemesi + tek dokunuş +1 bölüm.
