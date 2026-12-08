@@ -83,6 +83,17 @@ describe('legacy browser inventory and Room comparison', () => {
     assert.deepEqual(report.roomOnlyProfileIds, ['profile-a']);
   });
 
+  it('flags duplicate source media keys instead of silently collapsing them', () => {
+    const value = snapshot();
+    const list = value.localStorage.entries.find((entry) => entry.key === 'cinethos.profile.Profile-A.watchlist.v1');
+    list.value = JSON.stringify([
+      { id: 11, media_type: 'movie', title: 'Arrival' },
+      { id: 11, media_type: 'movie', title: 'Arrival duplicate' },
+    ]);
+    const report = inspectLegacyBrowserSnapshot(value);
+    assert.ok(report.issues.some((issue) => issue.includes('duplicate:items:movie:11')));
+  });
+
   it('rejects legacy single-profile documents as an incomplete comparison baseline', () => {
     assert.throws(
       () => compareLegacySnapshotToRoomDocument(snapshot(), JSON.stringify({ version: 3, items: [] })),
