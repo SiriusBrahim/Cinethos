@@ -1,5 +1,7 @@
 package app.cinethos.mobile
 
+import android.os.Bundle
+import app.cinethos.mobile.bridge.CinethosNativePlugin
 import com.getcapacitor.BridgeActivity
 
 /**
@@ -8,4 +10,9 @@ import com.getcapacitor.BridgeActivity
  * Native Compose screens are retained in source for comparison, but are not
  * the first-stage product UI.
  */
-class MainActivity : BridgeActivity()
+class MainActivity : BridgeActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        registerPlugin(CinethosNativePlugin::class.java)
+        super.onCreate(savedInstanceState)
+    }
+}
