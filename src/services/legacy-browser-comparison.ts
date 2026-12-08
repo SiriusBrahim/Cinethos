@@ -256,6 +256,9 @@ export function compareLegacySnapshotToRoomDocument(
   const matchedRoomIds = new Set<string>();
 
   const profiles = inventory.profiles.map((source) => {
+    const sourceItems = valuesForProfile(snapshot, source.storageKeys.items, 'items');
+    const sourceActors = valuesForProfile(snapshot, source.storageKeys.favoriteActors, 'favoriteActors');
+    const sourceTombstones = valuesForProfile(snapshot, source.storageKeys.tombstones, 'tombstones');
     const roomProfile = roomById.get(source.rawProfileId);
     if (!roomProfile) {
       const hasNormalizedCandidate = roomProfiles.some((profile) =>
@@ -265,9 +268,9 @@ export function compareLegacySnapshotToRoomDocument(
         rawProfileId: source.rawProfileId,
         roomProfileId: null,
         status: hasNormalizedCandidate ? 'unresolved-id-mapping' as const : 'missing-in-room' as const,
-        items: makeCategory([], []),
-        favoriteActors: makeCategory([], []),
-        tombstones: makeCategory([], []),
+        items: makeCategory(sourceItems, []),
+        favoriteActors: makeCategory(sourceActors, []),
+        tombstones: makeCategory(sourceTombstones, []),
         preferencesMatch: null,
       };
     }
@@ -277,9 +280,6 @@ export function compareLegacySnapshotToRoomDocument(
     const roomDeleted = roomProfile.deleted_keys && typeof roomProfile.deleted_keys === 'object' && !Array.isArray(roomProfile.deleted_keys)
       ? Object.entries(roomProfile.deleted_keys as Record<string, unknown>).map(([key, value]) => ({ key, value }))
       : [];
-    const sourceItems = valuesForProfile(snapshot, source.storageKeys.items, 'items');
-    const sourceActors = valuesForProfile(snapshot, source.storageKeys.favoriteActors, 'favoriteActors');
-    const sourceTombstones = valuesForProfile(snapshot, source.storageKeys.tombstones, 'tombstones');
     return {
       rawProfileId: source.rawProfileId,
       roomProfileId: String(roomProfile.id),
