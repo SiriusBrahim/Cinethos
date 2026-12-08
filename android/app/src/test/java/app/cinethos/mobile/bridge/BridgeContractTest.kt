@@ -1,11 +1,14 @@
 package app.cinethos.mobile.bridge
 
 import com.getcapacitor.JSObject
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class BridgeContractTest {
     @Test
     fun successEnvelopeHasStableVersionAndRequestId() {
@@ -14,10 +17,11 @@ class BridgeContractTest {
             "ct-test-1"
         )
 
-        assertTrue(response.toString().contains("\"contractVersion\":1"))
-        assertTrue(response.toString().contains("\"requestId\":\"ct-test-1\""))
-        assertTrue(response.toString().contains("\"ok\":true"))
-        assertTrue(response.toString().contains("\"platform\":\"android\""))
+        val json = response.toString()
+        assertTrue(json.contains("\"contractVersion\":1"))
+        assertTrue(json.contains("\"requestId\":\"ct-test-1\""))
+        assertTrue(json.contains("\"ok\":true"))
+        assertTrue(json.contains("\"platform\":\"android\""))
     }
 
     @Test
@@ -29,10 +33,11 @@ class BridgeContractTest {
             requestId = "ct-test-2"
         )
 
-        assertTrue(response.toString().contains("\"contractVersion\":1"))
-        assertTrue(response.toString().contains("\"requestId\":\"ct-test-2\""))
-        assertTrue(response.toString().contains("\"ok\":false"))
-        assertTrue(response.toString().contains("\"code\":\"SNAPSHOT_EXPORT_FAILED\""))
-        assertTrue(response.toString().contains("\"retryable\":true"))
+        val json = response.toString()
+        assertTrue(json.contains("\"contractVersion\":1"))
+        assertTrue(json.contains("\"requestId\":\"ct-test-2\""))
+        assertTrue(json.contains("\"ok\":false"))
+        assertTrue(json.contains("\"code\":\"SNAPSHOT_EXPORT_FAILED\""))
+        assertTrue(json.contains("\"retryable\":true"))
     }
 }
