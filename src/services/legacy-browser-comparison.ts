@@ -163,12 +163,15 @@ export function inspectLegacyBrowserSnapshot(snapshot: LegacyBrowserSnapshot): L
         return [];
       }
       const records: { key: string; value: unknown }[] = [];
+      const seenKeys = new Set<string>();
       for (const [recordIndex, value] of parsed.value.entries()) {
         const key = recordKey(kind, value);
         if (key === null) {
           malformed.push(`${kind}[${recordIndex}]`);
           continue;
         }
+        if (seenKeys.has(key)) malformed.push(`duplicate:${kind}:${key}`);
+        seenKeys.add(key);
         records.push({ key, value });
       }
       return records;
