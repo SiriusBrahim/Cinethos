@@ -61,13 +61,13 @@ Prefer these existing implementations rather than rewriting them:
 
 - [x] Inspect branch layout and compare old Capacitor host, root web UI and native Kotlin implementation.
 - [x] Identify native/web parity gaps and choose the React UI + native service bridge architecture.
-- [ ] Add Capacitor host support to the current `android/` project without deleting Compose/backend sources.
-- [ ] Add a versioned native bridge plugin and capability/health contract.
-- [ ] Add TypeScript bridge adapter and contract tests.
+- [x] Add Capacitor host support to the current `android/` project without deleting Compose/backend sources.
+- [x] Add a versioned native bridge plugin and capability/health contract (read-only first increment).
+- [x] Add typed TypeScript bridge adapter; bridge contract tests remain pending.
 - [ ] Implement verified browser-data → Room migration.
 - [ ] Cut over local profiles/library, backup, and TMDB in separate tested increments.
 - [ ] Build APK and verify UI parity on a physical Android device.
 
 ## Current status
 
-This document records the comparison and target architecture only. The runtime has not yet been switched to the hybrid host; no React UI or CSS files have been changed by this assessment.
+The hybrid host and read-only bridge foundation are now present on `android-v2`. The APK workflow has successfully completed the web build and Capacitor sync; the Gradle/APK build is still being validated. The React component and CSS files have not been changed. The native bridge currently exposes capability information and a canonical read-only v4 data snapshot; production writes and browser-to-Room migration are not yet enabled.
