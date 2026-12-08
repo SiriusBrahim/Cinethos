@@ -60,9 +60,9 @@ class CinethosNativePlugin : Plugin() {
 
         ioScope.launch {
             try {
-                app.localRepository.ensureDefaultProfile()
                 val dao = app.database.cinethosDao()
                 val profiles = dao.getAllProfiles()
+                check(profiles.isNotEmpty()) { "Dışa aktarılacak profil bulunamadı." }
                 val bundles = profiles.map { profile ->
                     ProfileBundle(
                         profile = profile,
