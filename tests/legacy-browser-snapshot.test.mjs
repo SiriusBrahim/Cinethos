@@ -21,7 +21,7 @@ function requestResult(request) {
 }
 
 async function createDatabase(name, records) {
-  const openRequest = indexedDB.open(name, 1);
+  const openRequest = globalThis.indexedDB.open(name, 1);
   openRequest.onupgradeneeded = () => {
     const store = openRequest.result.createObjectStore('records');
     for (const [key, value] of records) store.put(value, key);
@@ -31,7 +31,7 @@ async function createDatabase(name, records) {
 }
 
 async function deleteDatabase(name) {
-  await requestResult(indexedDB.deleteDatabase(name));
+  await requestResult(globalThis.indexedDB.deleteDatabase(name));
 }
 
 function installWindowStorage(entries = { theme: 'dark' }) {
