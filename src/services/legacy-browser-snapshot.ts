@@ -68,22 +68,29 @@ async function readDatabase(name: string): Promise<LegacyIndexedDbStoreSnapshot[
       const request = indexedDB.open(name);
       request.onerror = () => reject(request.error ?? new Error('IndexedDB open failed.'));
       request.onblocked = () => reject(new Error('IndexedDB open was blocked.'));
+      // If a listed database disappeared between enumeration and open, abort
+      // the implicit create/upgrade rather than leaving a new empty database.
+      request.onupgradeneeded = () => {
+        request.transaction?.abort();
+        reject(new Error('IndexedDB database changed during snapshot capture.'));
+      };
       request.onsuccess = async () => {
         database = request.result;
         try {
           const snapshots: LegacyIndexedDbStoreSnapshot[] = [];
           for (const storeName of Array.from(database.objectStoreNames)) {
             const transaction = database.transaction(storeName, 'readonly');
+            const completed = new Promise<void>((done, fail) => {
+              transaction.oncomplete = () => done();
+              transaction.onerror = () => fail(transaction.error ?? new Error('IndexedDB transaction failed.'));
+              transaction.onabort = () => fail(transaction.error ?? new Error('IndexedDB transaction aborted.'));
+            });
             const store = transaction.objectStore(storeName);
             const [keys, values] = await Promise.all([
               requestResult(store.getAllKeys()),
               requestResult(store.getAll()),
             ]);
-            await new Promise<void>((done, fail) => {
-              transaction.oncomplete = () => done();
-              transaction.onerror = () => fail(transaction.error ?? new Error('IndexedDB transaction failed.'));
-              transaction.onabort = () => fail(transaction.error ?? new Error('IndexedDB transaction aborted.'));
-            });
+            await completed;
             snapshots.push({
               databaseName: name,
               storeName,
