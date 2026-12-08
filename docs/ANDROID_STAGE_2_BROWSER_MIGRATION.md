@@ -22,6 +22,14 @@ The snapshot is sorted by storage key/database/store for repeatable inspection. 
 
 IndexedDB databases are opened only after enumeration. If a database changes between enumeration and open, an implicit create/upgrade is aborted. All reads use readonly transactions. Every database connection is closed after capture.
 
+### Serialization safety
+
+IndexedDB uses structured cloning, not JSON serialization. A plain `JSON.stringify` pass can silently corrupt values such as `Date`, `Map`, `Set`, `Blob`, `ArrayBuffer`, typed arrays, `undefined`, non-finite numbers, or cyclic structures.
+
+Until a versioned tagged serializer/deserializer is implemented, the snapshot deliberately accepts only finite JSON primitives, dense arrays, and plain objects. Unsupported values, symbol keys, accessors, sparse arrays, cycles, and non-plain object instances cause an `UNSERIALIZABLE_VALUE` failure. No partial snapshot is returned. This is a fail-closed boundary, not a claim that these structured-clone types do not exist in the user's data.
+
+The snapshot helper currently returns an in-memory object. A user-facing export/download and durable external copy are still required before any migration can begin.
+
 ## Current source-of-truth map
 
 The user profile model currently reads profile definitions from `cinetrack.profiles.v1` and per-profile values from localStorage keys:
@@ -45,4 +53,4 @@ IndexedDB depots such as `ct_profile` and `ct_user_lists` may be mirrors/fallbac
 7. Test rollback and interrupted/repeated import behavior.
 8. Only after explicit verification may a later stage consider changing browser reads/writes. Browser data deletion is not part of this stage.
 
-A snapshot that cannot enumerate IndexedDB or exceeds the size limit is incomplete and must not be treated as migration-ready.
+A snapshot that cannot enumerate IndexedDB, contains unsupported structured-clone values, or exceeds the size limit is incomplete and must not be treated as migration-ready.
