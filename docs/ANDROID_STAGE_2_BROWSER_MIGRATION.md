@@ -1,0 +1,48 @@
+# Legacy browser storage migration — Stage 2
+
+## Safety boundary
+
+The first Stage 2 implementation is intentionally read-only. It does not:
+- write to or delete from localStorage;
+- create, upgrade, clear, or delete IndexedDB databases;
+- write to Room;
+- change application persistence routing.
+
+Implementation: `src/services/legacy-browser-snapshot.ts`.
+
+## Snapshot contract
+
+`captureLegacyBrowserSnapshot()` captures:
+- every accessible localStorage key/value pair;
+- every existing IndexedDB database returned by `indexedDB.databases()`;
+- every object store in each database, including its keys and values;
+- per-store, per-database, and total entry counts.
+
+The snapshot is sorted by storage key/database/store for repeatable inspection. It has a format version and capture timestamp. A 24 MiB serialized-size ceiling is enforced; oversize snapshots fail rather than returning partial data.
+
+IndexedDB databases are opened only after enumeration. If a database changes between enumeration and open, an implicit create/upgrade is aborted. All reads use readonly transactions. Every database connection is closed after capture.
+
+## Current source-of-truth map
+
+The user profile model currently reads profile definitions from `cinetrack.profiles.v1` and per-profile values from localStorage keys:
+- `cinetrack.profile.<profileId>.watchlist.v1`
+- `cinetrack.profile.<profileId>.preferences.v1`
+- `cinetrack_fav_actors_<profileId>`
+- `cinetrack_deleted_keys_<profileId>`
+
+Legacy profile IDs may differ from normalized IDs. Migration must preserve the original key and ID mapping until equivalence is proven.
+
+IndexedDB depots such as `ct_profile` and `ct_user_lists` may be mirrors/fallbacks rather than the authoritative profile model. They must be inventoried and compared, not blindly merged. Derived caches, catalog stock, surfaced history, series index, and offline queue must be classified separately from user-owned profile records.
+
+## Next acceptance gates
+
+1. Capture a complete browser snapshot and persist it outside the source browser storage (download/export or a separately verified durable location).
+2. Parse and normalize the snapshot without mutating it.
+3. Produce deterministic source key sets and per-profile counts for profiles, saved items, favorite actors, preferences, and tombstones.
+4. Compare those sets and payload digests with Room export; report missing, extra, and conflicting keys.
+5. Add an idempotent, transactional import path that refuses unresolved conflicts.
+6. Re-run comparison after import and prove equality.
+7. Test rollback and interrupted/repeated import behavior.
+8. Only after explicit verification may a later stage consider changing browser reads/writes. Browser data deletion is not part of this stage.
+
+A snapshot that cannot enumerate IndexedDB or exceeds the size limit is incomplete and must not be treated as migration-ready.
