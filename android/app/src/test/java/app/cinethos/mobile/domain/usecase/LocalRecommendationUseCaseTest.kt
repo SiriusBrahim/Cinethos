@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
 
 /** Profile isolation and hidden/disliked semantics of the local recommendation pass. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [34])
+@Config(sdk = [35])
 class LocalRecommendationUseCaseTest {
     private lateinit var database: CinethosDatabase
     private lateinit var useCase: LocalRecommendationUseCase

@@ -116,18 +116,20 @@ jobs:
       - name: Run Room, backup and resilience tests with Robolectric
         working-directory: android
         run: |
-          # Robolectric downloads Android framework artifacts on first use.
-          # Retry only when that external Maven fetch fails; assertion failures
-          # are not retried or hidden.
+          # Robolectric framework jars are pinned Gradle dependencies, but Maven
+          # Central can still throttle the first download (HTTP 429). Retry only
+          # that external fetch; assertion failures are never retried or hidden.
+          set -o pipefail
+          LOG="$RUNNER_TEMP/robolectric-tests.log"
           for attempt in 1 2 3; do
             echo "Robolectric test attempt $attempt/3"
-            if ./gradlew :app:testDebugUnitTest --no-daemon --console=plain; then
+            if ./gradlew :app:testDebugUnitTest --no-daemon --console=plain 2>&1 | tee "$LOG"; then
               exit 0
             fi
-            if grep -R -q "MavenArtifactFetcher" app/build/test-results/testDebugUnitTest 2>/dev/null; then
+            if grep -Eq "MavenArtifactFetcher|android-all-instrumented|status code 429|Could not download|Could not resolve all files" "$LOG"; then
               if [ "$attempt" -lt 3 ]; then
                 echo "::warning::Robolectric framework artifact download failed; retrying after a short delay."
-                sleep 15
+                sleep 20
               else
                 echo "::error::Robolectric framework artifact download failed after 3 attempts."
                 exit 1

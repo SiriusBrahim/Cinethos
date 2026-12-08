@@ -1236,9 +1236,9 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Roadmap Faz 3 kabul metni bu kararla güncellendi; cihazda yapılmayan test “yapıldı” sayılmadı.
 
 **4. P2 — Robolectric artifact indirmesi**
-- `app/build.gradle`: `robolectricSdk35` ve `robolectricSdk34` configuration'ları ile `android-all-instrumented:15-robolectric-12650502-i7` ve `14-robolectric-10818077-i7` sabitlendi (aynı modülün iki sürümü tek configuration'da çakıştığı için ayrı tutuldu).
-- `prepareRobolectricSdk` Copy görevi jar'ları `build/robolectric-sdk/` dizinine kopyalıyor; test görevleri `robolectric.offline=true` ve `robolectric.dependency.dir` ile çalışıyor. Test JVM'i artık Maven Central'a bağlı değil.
-- Yerel doğrulama: tam paket 220 test, indirme olmadan 1 dk 16 sn.
+- `app/build.gradle`: `android-all-instrumented:15-robolectric-12650502-i7` `robolectricSdk35` configuration'ı ile sabitlendi. Başta SDK 34 jar'ı da sabitlenmişti; CI'da Maven Central bu jar için HTTP 429 (Too Many Requests) döndürdüğü ve SDK 34 kullanan tek test (`LocalRecommendationUseCaseTest`, Room in-memory) sürüme bağlı olmadığı için `@Config(sdk = [35])` yapıldı ve ikinci jar kaldırıldı.
+- `prepareRobolectricSdk` Copy görevi jar'ı `build/robolectric-sdk/` dizinine kopyalıyor; test görevleri `robolectric.offline=true` ve `robolectric.dependency.dir` ile çalışıyor. Test JVM'i artık framework jar'ını ağdan çekmiyor; yalnız Gradle bağımlılık çözümü Maven Central'a bakıyor.
+- Yerel doğrulama: tek jar ile tam paket 220 test / 0 hata / 8 atlandı, indirme olmadan ~1 dk 20 sn.
 
 **5. P3 — npm audit kapısı**
 - `package.json` overrides: `glob ^14.0.9`, `unzipper ^0.12.5` (exceljs 4.4.0 korunuyor, major yükseltme yok). `package-lock.json` yeniden üretildi.
@@ -1262,3 +1262,5 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - `Lint, Test, Build & Production Smoke Test` **success**, `Salt okunur bakım analizi` **success**, `Playwright E2E` **success** → npm audit kırmızısı kapandı.
 - Android işi `Live TMDB integration test` adımında düştü; Robolectric adımı bu kez **indirme olmadan** geçti (P2 tuttu). Tek hata: `TmdbLiveIntegrationTest.pagingReturnsTheNextPage` — canlı discover sıralaması iki istek arasında kaydığı için "page 1 ∩ page 2 boş" iddiası kırılgan.
 - Düzeltme: iddia "sayfa 2 boş değil ve kesişim sayfa boyutunun yarısından az" olarak değiştirildi; sunucu `page` parametresini yok sayarsa kesişim %100 olur ve test yine yakalar.
+- İkinci turda (ae1b73f) paging testi geçti ancak `prepareRobolectricSdk` Maven Central'dan `android-all-instrumented:14-...` için HTTP 429 aldı. Bu yüzden SDK 34 jar'ı kaldırıldı (`LocalRecommendationUseCaseTest` → `@Config(sdk = [35])`), tek jar kaldı.
+- Workflow adımı da sağlamlaştırıldı: Gradle çıktısı log'a alınıp `MavenArtifactFetcher|android-all-instrumented|status code 429|Could not download|Could not resolve all files` durumunda 3 denemeye kadar 20 sn arayla yeniden deneniyor; assertion hataları yeniden denenmiyor.
