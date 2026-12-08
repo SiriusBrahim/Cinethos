@@ -1,6 +1,7 @@
 package app.cinethos.mobile.bridge
 
 import app.cinethos.mobile.CinethosApplication
+import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.backup.CinethosBackupCodec
 import app.cinethos.mobile.data.local.backup.CinethosBackupCodec.ProfileBundle
 import com.getcapacitor.JSArray
@@ -15,13 +16,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.time.Instant
 
-/**
- * Versioned boundary between the unchanged React UI and native Kotlin services.
- *
- * The first bridge increment is deliberately read-only: it proves that the
- * Capacitor WebView can reach the one Room database and can export the canonical
- * web-compatible document before any production writes are routed to Room.
- */
+/** Versioned, read-only boundary between React and native Kotlin services. */
 @CapacitorPlugin(name = "CinethosNative")
 class CinethosNativePlugin : Plugin() {
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -30,39 +25,57 @@ class CinethosNativePlugin : Plugin() {
     fun getCapabilities(call: PluginCall) {
         val app = activity.application as? CinethosApplication
         if (app == null) {
-            call.reject("Cinethos native services are unavailable.")
+            call.resolve(BridgeContract.failure(
+                code = "NATIVE_SERVICES_UNAVAILABLE",
+                message = "Cinethos native services are unavailable.",
+                requestId = call.getString("requestId")
+            ))
             return
         }
 
         val features = JSArray()
-            .put("room")
-            .put("webBackupV4")
-            .put("tmdbRepository")
-            .put("nativeRecommendationEngine")
+        if (app.database.isOpen) features.put("local.room")
+        features.put("local.snapshot.export")
+        if (app.catalogGateway.isConfigured) features.put("tmdb.catalog")
 
-        call.resolve(
-            JSObject()
-                .put("bridgeVersion", BRIDGE_VERSION)
-                .put("platform", "android")
-                .put("databaseReady", app.database.isOpen)
-                .put("tmdbConfigured", app.catalogGateway.isConfigured)
-                .put("features", features)
-        )
+        val data = JSObject()
+            .put("bridgeVersion", BridgeContract.VERSION)
+            .put("platform", "android")
+            .put("databaseReady", app.database.isOpen)
+            .put("databaseSchemaVersion", CinethosDatabase.SCHEMA_VERSION)
+            .put("tmdbConfigured", app.catalogGateway.isConfigured)
+            .put("features", features)
+        call.resolve(BridgeContract.success(data, call.getString("requestId")))
     }
 
     @PluginMethod
     fun exportDocument(call: PluginCall) {
         val app = activity.application as? CinethosApplication
         if (app == null) {
-            call.reject("Cinethos native services are unavailable.")
+            call.resolve(BridgeContract.failure(
+                code = "NATIVE_SERVICES_UNAVAILABLE",
+                message = "Cinethos native services are unavailable.",
+                requestId = call.getString("requestId")
+            ))
             return
         }
 
+        val requestId = call.getString("requestId")
         ioScope.launch {
             try {
                 val dao = app.database.cinethosDao()
                 val profiles = dao.getAllProfiles()
-                check(profiles.isNotEmpty()) { "Dışa aktarılacak profil bulunamadı." }
+                if (profiles.isEmpty()) {
+                    activity.runOnUiThread {
+                        call.resolve(BridgeContract.failure(
+                            code = "NO_PROFILES",
+                            message = "Dışa aktarılacak profil bulunamadı.",
+                            requestId = requestId
+                        ))
+                    }
+                    return@launch
+                }
+
                 val bundles = profiles.map { profile ->
                     ProfileBundle(
                         profile = profile,
@@ -81,21 +94,24 @@ class CinethosNativePlugin : Plugin() {
                     metadata = dao.getAllMetadata(),
                     nowIso = Instant.now().toString()
                 )
-                val result = JSObject()
-                    .put("bridgeVersion", BRIDGE_VERSION)
+                val data = JSObject()
+                    .put("bridgeVersion", BridgeContract.VERSION)
                     .put("json", document)
                     .put("profileCount", bundles.size)
                     .put("itemCount", bundles.sumOf { it.items.size })
-                activity.runOnUiThread { call.resolve(result) }
-            } catch (error: Exception) {
                 activity.runOnUiThread {
-                    call.reject("Native data snapshot could not be created.", error)
+                    call.resolve(BridgeContract.success(data, requestId))
+                }
+            } catch (_: Exception) {
+                activity.runOnUiThread {
+                    call.resolve(BridgeContract.failure(
+                        code = "SNAPSHOT_EXPORT_FAILED",
+                        message = "Native data snapshot could not be created.",
+                        retryable = true,
+                        requestId = requestId
+                    ))
                 }
             }
         }
-    }
-
-    companion object {
-        const val BRIDGE_VERSION = 1
     }
 }
