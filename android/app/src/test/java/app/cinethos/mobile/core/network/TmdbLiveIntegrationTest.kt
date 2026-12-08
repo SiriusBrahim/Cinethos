@@ -121,7 +121,15 @@ class TmdbLiveIntegrationTest {
         assertEquals(2, second.data.page)
         val firstIds = first.data.items.map { it.id }.toSet()
         val secondIds = second.data.items.map { it.id }.toSet()
-        assertTrue("Page 2 must differ from page 1.", firstIds.intersect(secondIds).isEmpty())
+        assertTrue("Page 2 must not be empty.", secondIds.isNotEmpty())
+        // Canlı TMDB sıralaması iki istek arasında birkaç sıra kayabiliyor; bu yüzden
+        // kesişimin tamamen boş olması beklenmez. Sunucu page parametresini yok sayarsa
+        // iki sayfa birebir aynı olur ve kesişim %100'e çıkar.
+        val overlap = firstIds.intersect(secondIds)
+        assertTrue(
+            "Page 2 must advance past page 1 (overlap ${overlap.size}/${secondIds.size}).",
+            overlap.size < secondIds.size / 2,
+        )
     }
 
     @Test

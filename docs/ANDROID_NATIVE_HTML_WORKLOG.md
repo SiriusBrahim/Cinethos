@@ -1257,3 +1257,8 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 
 **8. CI**
 - Bu commit'ler için CI sonucu push sonrası ayrıca izlenecek; önceki turda görülen iki kırmızı (Robolectric indirme, npm audit) bu oturumda kökten ele alındı.
+
+**9. İlk CI turu (80ebae8) ve paging düzeltmesi**
+- `Lint, Test, Build & Production Smoke Test` **success**, `Salt okunur bakım analizi` **success**, `Playwright E2E` **success** → npm audit kırmızısı kapandı.
+- Android işi `Live TMDB integration test` adımında düştü; Robolectric adımı bu kez **indirme olmadan** geçti (P2 tuttu). Tek hata: `TmdbLiveIntegrationTest.pagingReturnsTheNextPage` — canlı discover sıralaması iki istek arasında kaydığı için "page 1 ∩ page 2 boş" iddiası kırılgan.
+- Düzeltme: iddia "sayfa 2 boş değil ve kesişim sayfa boyutunun yarısından az" olarak değiştirildi; sunucu `page` parametresini yok sayarsa kesişim %100 olur ve test yine yakalar.
