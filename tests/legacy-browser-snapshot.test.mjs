@@ -1,0 +1,111 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import 'fake-indexeddb/auto';
+import {
+  captureLegacyBrowserSnapshot,
+  LegacySnapshotError,
+  summarizeLegacyBrowserSnapshot,
+} from '../src/services/legacy-browser-snapshot.ts';
+
+let databaseSequence = 0;
+function makeDatabaseName() {
+  databaseSequence += 1;
+  return `cinethos-snapshot-test-${databaseSequence}`;
+}
+
+function requestResult(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function createDatabase(name, records) {
+  const openRequest = indexedDB.open(name, 1);
+  openRequest.onupgradeneeded = () => {
+    const store = openRequest.result.createObjectStore('records');
+    for (const [key, value] of records) store.put(value, key);
+  };
+  const database = await requestResult(openRequest);
+  database.close();
+}
+
+async function deleteDatabase(name) {
+  await requestResult(indexedDB.deleteDatabase(name));
+}
+
+function installWindowStorage(entries = { theme: 'dark' }) {
+  const values = new Map(Object.entries(entries));
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      localStorage: {
+        get length() { return values.size; },
+        key(index) { return [...values.keys()][index] ?? null; },
+        getItem(key) { return values.has(key) ? values.get(key) : null; },
+      },
+    },
+  });
+}
+
+describe('legacy browser snapshot serialization safety', () => {
+  it('captures JSON-safe localStorage and IndexedDB values with stable counts', async () => {
+    const name = makeDatabaseName();
+    installWindowStorage({ theme: 'dark', activeProfile: 'profile-1' });
+    await createDatabase(name, [
+      ['profile', { id: 'profile-1', labels: ['A', 'B'], enabled: true }],
+      ['counter', 7],
+    ]);
+
+    try {
+      const snapshot = await captureLegacyBrowserSnapshot();
+      assert.equal(snapshot.localStorage.entryCount, 2);
+      assert.equal(snapshot.indexedDb.databaseCount, 1);
+      assert.equal(snapshot.indexedDb.storeCount, 1);
+      assert.equal(snapshot.indexedDb.entryCount, 2);
+      assert.deepEqual(snapshot.indexedDb.stores[0].entries.map((entry) => entry.key), ['counter', 'profile']);
+      assert.deepEqual(
+        summarizeLegacyBrowserSnapshot(snapshot),
+        {
+          localStorageEntryCount: 2,
+          indexedDbDatabaseCount: 1,
+          indexedDbStoreCount: 1,
+          indexedDbEntryCount: 2,
+          totalEntryCount: 4,
+        },
+      );
+    } finally {
+      await deleteDatabase(name);
+    }
+  });
+
+  it('fails closed instead of converting Date values to strings', async () => {
+    const name = makeDatabaseName();
+    installWindowStorage({});
+    await createDatabase(name, [['date', new Date('2025-01-02T03:04:05.000Z')]]);
+
+    try {
+      await assert.rejects(
+        captureLegacyBrowserSnapshot(),
+        (error) => error instanceof LegacySnapshotError && error.code === 'UNSERIALIZABLE_VALUE',
+      );
+    } finally {
+      await deleteDatabase(name);
+    }
+  });
+
+  it('fails closed instead of silently dropping Map contents', async () => {
+    const name = makeDatabaseName();
+    installWindowStorage({});
+    await createDatabase(name, [['map', new Map([['important', 'value']])]]);
+
+    try {
+      await assert.rejects(
+        captureLegacyBrowserSnapshot(),
+        (error) => error instanceof LegacySnapshotError && error.code === 'UNSERIALIZABLE_VALUE',
+      );
+    } finally {
+      await deleteDatabase(name);
+    }
+  });
+});
