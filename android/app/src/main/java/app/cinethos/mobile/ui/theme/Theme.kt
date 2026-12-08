@@ -8,6 +8,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
@@ -258,10 +259,14 @@ fun CinethosTheme(
             controller.isAppearanceLightNavigationBars = !dark
         }
     }
-    MaterialTheme(
-        colorScheme = if (dark) CinethosDarkColors else CinethosLightColors,
-        typography = CinethosTypography,
-        shapes = CinethosShapes,
-        content = content
-    )
+    CompositionLocalProvider(
+        LocalCinethosPalette provides if (dark) CinethosDarkPalette else CinethosLightPalette
+    ) {
+        MaterialTheme(
+            colorScheme = if (dark) CinethosDarkColors else CinethosLightColors,
+            typography = CinethosTypography,
+            shapes = CinethosShapes,
+            content = content
+        )
+    }
 }

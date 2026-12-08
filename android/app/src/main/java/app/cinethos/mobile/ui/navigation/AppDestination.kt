@@ -3,10 +3,15 @@ package app.cinethos.mobile.ui.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.graphics.vector.ImageVector
 
+/**
+ * Alt gezinme / raf hedefleri. Sıra HTML mobil dock'unu izler: en sık
+ * kullanılan üç bölüm + profil, kalan her şey "Daha Fazla" hub'ında.
+ */
 enum class TopLevelDestination(
     val route: String,
     val label: String,
@@ -15,7 +20,8 @@ enum class TopLevelDestination(
     HOME("home", "Ana Sayfa", Icons.Filled.Home),
     DISCOVER("discover", "Keşfet", Icons.Filled.Search),
     LIBRARY("library", "Kütüphane", Icons.Filled.Favorite),
-    PROFILE("profile", "Profil", Icons.Filled.Person)
+    PROFILE("profile", "Profil", Icons.Filled.Person),
+    MORE("more", "Daha Fazla", Icons.Filled.MoreVert)
 }
 
 object Routes {
@@ -23,6 +29,7 @@ object Routes {
     const val DISCOVER = "discover"
     const val LIBRARY = "library"
     const val PROFILE = "profile"
+    const val MORE = "more"
     const val SEARCH = "search"
     const val SETTINGS = "settings"
     const val BACKUP = "backup"

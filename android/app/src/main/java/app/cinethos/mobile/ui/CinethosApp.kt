@@ -67,6 +67,7 @@ import app.cinethos.mobile.ui.model.WatchStatus
 import app.cinethos.mobile.ui.model.buildLibraryIndex
 import app.cinethos.mobile.ui.model.toMediaUi
 import app.cinethos.mobile.ui.model.withLibraryState
+import app.cinethos.mobile.ui.navigation.AppLayout
 import app.cinethos.mobile.ui.navigation.BackPressExitHandler
 import app.cinethos.mobile.ui.navigation.Routes
 import app.cinethos.mobile.ui.navigation.TopLevelDestination
@@ -75,6 +76,7 @@ import app.cinethos.mobile.ui.screens.DetailScreen
 import app.cinethos.mobile.ui.screens.DiscoverScreen
 import app.cinethos.mobile.ui.screens.HomeScreen
 import app.cinethos.mobile.ui.screens.LibraryScreen
+import app.cinethos.mobile.ui.screens.MoreScreen
 import app.cinethos.mobile.ui.screens.ProfileScreen
 import app.cinethos.mobile.ui.screens.SearchScreen
 import app.cinethos.mobile.ui.screens.SettingsScreen
@@ -88,8 +90,6 @@ import app.cinethos.mobile.ui.theme.Space
 import app.cinethos.mobile.ui.theme.ThemeMode
 import kotlinx.coroutines.launch
 import java.net.URLDecoder
-
-private const val WIDE_LAYOUT_BREAKPOINT_DP = 840
 
 @Composable
 fun CinethosApp(
@@ -320,7 +320,7 @@ fun CinethosApp(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth >= WIDE_LAYOUT_BREAKPOINT_DP.dp
+        val wide = AppLayout.useNavigationRail(maxWidth)
         Row(Modifier.fillMaxSize()) {
             if (wide && isTopLevel) {
                 NavigationRail(
@@ -474,6 +474,18 @@ fun CinethosApp(
                             items = media,
                             onOpenItem = ::openDetail,
                             onActions = ::openActions
+                        )
+                    }
+
+                    composable(Routes.MORE) {
+                        MoreScreen(
+                            onOpenRoute = { target ->
+                                if (target == Routes.PROFILE) {
+                                    navigateTopLevel(TopLevelDestination.PROFILE)
+                                } else {
+                                    navController.navigate(target)
+                                }
+                            }
                         )
                     }
 
