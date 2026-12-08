@@ -91,6 +91,13 @@ android {
     tasks.withType(Test).configureEach {
         systemProperty 'tmdb.apiKey', System.getenv('TMDB_API_KEY') ?: ''
         systemProperty 'tmdb.readToken', System.getenv('TMDB_READ_TOKEN') ?: ''
+        // P2: Robolectric çerçeve jar'ı Gradle ile indirildiği için test JVM'i
+        // çalışma anında Maven Central'a bağlı değildir; CI'daki geçici
+        // indirme hataları bu adımı düşüremez.
+        dependsOn 'prepareRobolectricSdk'
+        systemProperty 'robolectric.offline', 'true'
+        systemProperty 'robolectric.dependency.dir',
+            layout.buildDirectory.dir('robolectric-sdk').get().asFile.absolutePath
     }
 
     packaging {
@@ -98,7 +105,34 @@ android {
     }
 }
 
+// P2 — Robolectric'in SDK 35 çerçeve jar'ı sabit sürümle tanımlıdır. Testler
+// offline modda bu dizinden okur; sürüm yükseltilirken ikisi birlikte güncellenir.
+configurations {
+    // Aynı modülün iki sürümü tek configuration'da çakışacağı için SDK başına
+    // ayrı configuration tutulur (35 ve 34).
+    robolectricSdk35
+    robolectricSdk34
+}
+
+// Her `@Config(sdk = [n])` değeri kendi çerçeve jar'ını gerektirir: 35 ve 34.
+final String ROBOELECTRIC_SDK_VERSION = '15-robolectric-12650502-i7'
+final String ROBOELECTRIC_SDK_VERSION_34 = '14-robolectric-10818077-i7'
+
+if (project.hasProperty('robolectricSdkVersionOverride')) {
+    throw new GradleException('robolectricSdkVersionOverride desteklenmiyor; sürümü build.gradle içinde güncelleyin.')
+}
+
+tasks.register('prepareRobolectricSdk', Copy) {
+    description = 'Robolectric android-all jar dosyasını testlerden önce build dizinine kopyalar.'
+    from configurations.robolectricSdk35
+    from configurations.robolectricSdk34
+    into layout.buildDirectory.dir('robolectric-sdk')
+}
+
 dependencies {
+    robolectricSdk35 "org.robolectric:android-all-instrumented:${ROBOELECTRIC_SDK_VERSION}"
+    robolectricSdk34 "org.robolectric:android-all-instrumented:${ROBOELECTRIC_SDK_VERSION_34}"
+
     implementation platform('androidx.compose:compose-bom:2024.12.01')
     implementation 'androidx.activity:activity-compose:1.9.3'
     implementation 'androidx.compose.ui:ui'
