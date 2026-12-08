@@ -1,0 +1,39 @@
+name: Refresh npm lockfile (temporary)
+
+on:
+  push:
+    branches: [android-v2]
+    paths:
+      - 'package.json'
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-lockfile:
+    if: github.ref == 'refs/heads/android-v2'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: android-v2
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+      - name: Regenerate lockfile without running lifecycle scripts
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit only the regenerated lockfile
+        run: |
+          git status --short
+          test -z "$(git status --short --untracked-files=no | grep -v '^ M package-lock.json$' || true)"
+          git diff --quiet -- package.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet -- package-lock.json; then
+            git add package-lock.json
+            git commit -m "chore(deps): refresh lockfile for unzipper security fix"
+            git push origin HEAD:android-v2
+          else
+            echo "package-lock.json already up to date"
+          fi
