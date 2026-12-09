@@ -68,7 +68,13 @@ The browser active profile is `PROFILE-DEFAULT`; the Room snapshot contains a se
 
 The browser `ct_user_lists` main-profile mirror was verified against all 900 localStorage media keys and statuses with no missing IDs or status mismatches. The `ct_profile` preference mirror also matched the localStorage preferences. These IndexedDB records are mirrors for this baseline and must not be imported as a second copy. The 455 `ct:cinema-kunye` entries are a separate global dataset and are currently absent from Room.
 
-No migration has been executed. The next implementation must construct a v4 document from the authoritative localStorage keys, preserve both profile IDs, include the global CinemaKunye document, and reject malformed/duplicate records before the Room transaction is invoked.
+No migration has been executed. The read-only document builder is now implemented in `src/services/legacy-browser-migration.ts` as `buildLegacyBrowserMigrationDocument()`. It constructs a v4 document from authoritative localStorage keys, preserves exact profile IDs and the active profile, includes global CinemaKunye, and rejects malformed/duplicate records, non-default unmapped UI preferences, and unknown localStorage keys.
+
+The builder treats IndexedDB `ct_user_lists` and `ct_profile` as consistency mirrors only. It verifies list keys/statuses and preference equality without importing those records twice. The `ct_profile` theme is preserved in the Room profile preference JSON; its derived taste DNA is deliberately not imported because it can be recomputed from the migrated history. A non-default `cinetrack_hide_listed_items` setting is a hard stop until its native UI-preference destination is defined.
+
+`JsonBackupService` now verifies a full v4 `REPLACE_ALL` import against exact Room contents across profiles, saved items, favorite actors, tombstones, CinemaKunye and metadata/active-profile ID. Rollback verification uses the same exact comparison, rather than checking only profile and item counts. A Robolectric test covers a multi-profile full replacement, all backup-owned tables, and repeating the same replacement idempotently. A synthetic browser fixture covers two profiles and the observed 900-item / 19-preference / 455-CinemaKunye shape.
+
+The remaining Stage 2 work is to expose the builder through the versioned Capacitor bridge with a Room-side preview and an explicit destructive confirmation, then run the migration in the user's app and compare the resulting Room snapshot. Until that path and the post-import comparison are complete, Stage 2 remains open and browser data must remain untouched.
 
 ## Next acceptance gates
 
