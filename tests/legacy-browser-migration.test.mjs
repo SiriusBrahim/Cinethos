@@ -70,6 +70,6 @@ describe('legacy browser migration document builder', () => {
       { id: 11, media_type: 'movie', title: 'Arrival', status: 'completed' },
       { id: 11, media_type: 'movie', title: 'Duplicate', status: 'watchlist' },
     ]);
-    assert.throws(() => buildLegacyBrowserMigrationDocument(value), /yinelenen medya kaydı/);
+    assert.throws(() => buildLegacyBrowserMigrationDocument(value), /duplicate:items:movie:11/);
   });
 });
