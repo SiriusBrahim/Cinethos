@@ -1361,3 +1361,13 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Kapsam değişimi (profil/tür) ve filtre değişimi birikimi sıfırlar; detay ekranından dönüş birikimi korur (durum `DiscoverSessionState` içinde).
 - Testler: yeni `CatalogPagingTest` 4 (ekleme sırası/tekrar, boş sayfa, sayfa 1 devri, sayfalamayan ağ geçidinde durma). Tam paket **270 test / 0 hata / 8 atlandı** (44 XML).
 - Şema değişmedi (DB v2). Cihazda NOT VIEWED (emülatör yok, Faz 13).
+
+## Oturum 26 — 2026-12-09 — Faz 4 dilim 6: keşfet tür filtresi ve sıfırlama
+
+- HTML `matchesSelectedGenre` gibi istemci tarafı: ek TMDB isteği yok, yüklenen kayıtların `genre_ids` alanı kullanılır.
+- `domain/catalog/TmdbGenres.kt`: film ve dizi tür kimlikleri için Türkçe adlar. Bilinmeyen kimlik listelenmez.
+- `filterCatalogByGenre(items, genreId)`: `null` tüm kayıtları döndürür.
+- `DiscoverScreen`: katalog listesinin üstünde "Tüm türler" ve yüklenen kayıtlarda görülen türler için pill'ler (`discover_genre_*`). Seçim tekrar dokunuşla veya "Tüm türler" ile sıfırlanır; tür/profil kapsamı değişince temizlenir. Sayaç görünen kayıt sayısını gösterir.
+- Testler: yeni `GenreFilterTest` 4 (null tür, eşleşme, bilinmeyen tür, film/dizi etiketleri). Tam paket **274 test / 0 hata / 8 atlandı** (45 XML).
+- Bilinçli sınırlar: tür listesi yüklü kayıtlardan türetilir; mood Faz 5 zevk motoruna, sağlayıcı filtresi TMDB watch-provider verisine bağlı.
+- Şema değişmedi (DB v2). Cihazda NOT VIEWED (Faz 13).

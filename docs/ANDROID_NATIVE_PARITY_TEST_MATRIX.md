@@ -49,6 +49,7 @@ Ekran görüntüsü karşılaştırması ve TalkBack cihaz taraması bu matriste
 | `EpisodeProgressTest` (9 test) | Faz 4 +1 bölüm: aktif sezon +1, sezon seçimi, kapak, tamamlanma, film reddi, girdi mutasyonsuzluğu | JVM |
 | `EpisodeProgressRepositoryTest` (7 test) | Faz 4 +1 bölüm yazma: satır+payload, kapakta `completed`, yabancı alan koruma, `watched_episodes`, film reddi, backup export | Room/Robolectric |
 | `EpisodeAdvanceUiTest` (3 test) | Faz 4: "+1 bölüm" satırı yalnız kayıtlı dizide; tıklama callback'i | Compose UI |
+| `GenreFilterTest` (4 test) | Faz 4 keşfet tür filtresi: null tür, `genre_ids` eşleşmesi, bilinmeyen tür, film/dizi etiketleri | JVM |
 | `CatalogPagingTest` (4 test) | Faz 4 keşfet sayfalama: sonraki sayfa birleşimi/tekrar engeli, boş sayfa, sayfa 1 devri, sayfalamayan ağ geçidinde durma | JVM |
 | `SeriesEpisodeCountSaveTest` (6 test) | Faz 4 kaydetme: TMDB detayındaki `number_of_episodes` payload'a yazılır, geri okunur; film/bilinen toplamda istek yok; hata kaydı engellemez; Room'da son bölüm `completed` | Room/Robolectric |
 

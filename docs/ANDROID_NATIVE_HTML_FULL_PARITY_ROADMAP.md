@@ -588,7 +588,7 @@ Android hedef:
 - [x] Devam eden dizi + bölüm ilerlemesi + tek dokunuş +1 bölüm. → Raf/etiket, **+1 bölüm yazma yolu** ve **kaydetme yolunda bölüm toplamı** hazır (2026-12-09); sezon devri ve sırasız işaret kuralı Faz 6'da. Ayrıntı: "Faz 4 dilim 2" ve "Faz 4 dilim 3".
 - [x] Son eklenenler ve son aktiviteler zaman çizelgesi. → "Son eklenenler" rafı `addedAt` sırasıyla; "Son aktiviteler" listesi etkinliğe göre hazır (2026-12-09). Ayrıntı: "Faz 4 dilim 4".
 - [ ] Sana Özel rafı ve genel keşif rafları. → Faz 5 öneri motoru verisine bağlı.
-- [ ] Mood/genre/provider filtreleri ve filtre sıfırlama.
+- [ ] Mood/genre/provider filtreleri ve filtre sıfırlama. → **Tür filtresi ve sıfırlama hazır** (2026-12-09, "Faz 4 dilim 6"); mood Faz 5 zevk motorunun tercih alanı, sağlayıcı (provider) filtresi TMDB watch-provider verisi gerektirir.
 - [ ] Pagination, loading skeleton, offline, empty, retry. → Keşfet kataloğunda **saydalama** hazır (sonraki sayfa, alt yükleme göstergesi); iskelet yükleme, çevrimdışı/boş/tekrar dene durumları zaten `CatalogLoadState` ile karşılanıyor. Ayrıntı: "Faz 4 dilim 5".
 - [ ] Kütüphanedeki içeriklerin keşifte tekrar önerilmemesi.
 
@@ -634,6 +634,15 @@ Android hedef:
 - `TmdbCatalogGateway`: iki metot gerçek TMDB sayfasını okur; "Tümü" filtresinde film ve dizi sayfaları aynı numarayla birleşir, `hasMore` iki listenin `totalPages` değerinden gelir.
 - `DiscoverScreen`: ilk sayfa yüklendiğinde satırlar saklanır; ızgara sona yaklaşınca sonraki sayfa istenir ve `appendCatalogPage` ile eklenir (aynı `key` iki kez görünmez). Sayfa hatası/boşluğu satırları silmez, sayfalamayı durdurur. Alt yükleme göstergesi `MediaPosterGrid.loadingMore` ile gösterilir. Filtre, tür veya profil kapsamı değişince birikim sıfırlanır; detay ekranından dönüş birikimi korur.
 - Testler: `CatalogPagingTest` 4 (ekleme sırası/tekrar, boş sayfa, sayfa 1 devri, sayfalamayan ağ geçidinde durma).
+- Şema değişmedi. Cihazda NOT VIEWED (emülatör yok, Faz 13).
+
+**Faz 4 dilim 6 — keşfet tür filtresi ve sıfırlama (2026-12-09):**
+- HTML `matchesSelectedGenre` gibi istemci tarafında çalışır: ek TMDB isteği yok, yüklenen satırların `genre_ids` alanı kullanılır.
+- `domain/catalog/TmdbGenres.kt`: film ve dizi tür kimliklerinin Türkçe adları. Bilinmeyen kimlik listelenmez.
+- `filterCatalogByGenre(items, genreId)`: `null` tüm kayıtları döndürür; kimlik `genre_ids` içinde aranır.
+- `DiscoverScreen`: katalog listesinin üstünde "Tüm türler" + yüklenen kayıtlarda görülen türler için pill'ler (`discover_genre_*`). Seçim tekrar dokunuşla veya "Tüm türler" ile sıfırlanır; tür/profil kapsamı değişince seçim temizlenir. Sayaç görünen kayıt sayısını gösterir.
+- Testler: `GenreFilterTest` 4 (null tür, eşleşme, bilinmeyen tür, etiketler).
+- Bilinçli sınırlar: tür listesi yüklü kayıtlardan türetilir (HTML `genresMap` tüm kataloğu bilir); mood ve sağlayıcı filtresi bu dilimde yok.
 - Şema değişmedi. Cihazda NOT VIEWED (emülatör yok, Faz 13).
 
 Kabul: HTML dashboard'un her bölümü Android'de gerçek Room/remote data ile beslenir.
