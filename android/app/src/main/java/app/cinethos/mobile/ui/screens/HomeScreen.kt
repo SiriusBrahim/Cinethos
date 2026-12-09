@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.cinethos.mobile.domain.profile.activityDateLabel
 import app.cinethos.mobile.domain.profile.buildHomeDashboard
 import app.cinethos.mobile.domain.profile.formatWatchTime
 import app.cinethos.mobile.ui.components.SectionHeader
@@ -200,6 +201,30 @@ fun HomeScreen(
             }
         }
 
+        if (dashboard.recentActivity.isNotEmpty()) {
+            item {
+                SectionHeader(
+                    title = "Son aktiviteler",
+                    subtitle = "Kütüphanendeki son hareketler",
+                    actionLabel = "Kütüphane",
+                    onAction = onOpenLibrary,
+                    modifier = Modifier.padding(horizontal = horizontalPadding)
+                )
+            }
+            item {
+                Column(
+                    Modifier
+                        .padding(horizontal = horizontalPadding)
+                        .testTag("home_recent_activity"),
+                    verticalArrangement = Arrangement.spacedBy(Space.sm)
+                ) {
+                    dashboard.recentActivity.forEach { entry ->
+                        RecentActivityRow(entry, onOpen = { onOpenItem(entry) })
+                    }
+                }
+            }
+        }
+
         if (visible.any { it.watchStatus == WatchStatus.WATCHLIST }) {
             item {
                 SectionHeader(
@@ -268,6 +293,55 @@ fun HomeScreen(
                         }
                         Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentActivityRow(
+    item: MediaUi,
+    onOpen: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+    ) {
+        Row(
+            Modifier.padding(Space.md),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    item.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    listOfNotNull(
+                        item.displayYear,
+                        item.typeLabel,
+                        item.scoreText?.let { "TMDB $it" }
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                StatusPill(item.watchStatus, compact = true)
+                activityDateLabel(item.activityAtMs)?.let { date ->
+                    Text(
+                        date,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

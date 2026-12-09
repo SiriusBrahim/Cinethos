@@ -128,10 +128,38 @@ class HomeDashboardTest {
     }
 
     @Test
+    fun recentActivitySortsEveryStatusByLatestActivityAndHonoursTheLimit() {
+        val dashboard = buildHomeDashboard(
+            listOf(
+                media("1", watch = WatchStatus.COMPLETED, activityAtMs = 1_000),
+                media("2", watch = WatchStatus.WATCHLIST, activityAtMs = 9_000),
+                media("3", watch = WatchStatus.WATCHING),
+                media("4", watch = WatchStatus.WATCHING, activityAtMs = 5_000)
+            ),
+            limit = 2
+        )
+        assertEquals(listOf("2", "4"), dashboard.recentActivity.map { it.mediaId })
+    }
+
+    @Test
+    fun activityDateLabelUsesTheGivenZone() {
+        val epoch = java.time.Instant.parse("2026-01-01T22:30:00Z").toEpochMilli()
+        assertEquals("01.01.2026", activityDateLabel(epoch, java.time.ZoneId.of("UTC")))
+        assertEquals("02.01.2026", activityDateLabel(epoch, java.time.ZoneId.of("Europe/Istanbul")))
+    }
+
+    @Test
+    fun missingOrZeroActivityHasNoDateLabel() {
+        assertNull(activityDateLabel(null))
+        assertNull(activityDateLabel(0))
+    }
+
+    @Test
     fun emptyLibraryHasNoStats() {
         val dashboard = buildHomeDashboard(emptyList())
         assertFalse(dashboard.hasLibrary)
         assertEquals(0, dashboard.stats.total)
         assertTrue(dashboard.continueWatching.isEmpty())
+        assertTrue(dashboard.recentActivity.isEmpty())
     }
 }

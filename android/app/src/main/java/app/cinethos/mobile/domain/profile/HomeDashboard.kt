@@ -5,6 +5,9 @@ import app.cinethos.mobile.domain.library.LibrarySortKey
 import app.cinethos.mobile.domain.library.LibrarySorter
 import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.WatchStatus
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
 /**
@@ -19,8 +22,9 @@ import kotlin.math.roundToInt
  * - Tahmini izleme süresi: film → `runtime`, yoksa 110 dk; dizi → izlenen
  *   bölüm × 45 dk. HTML `episode_run_time` alanını okur; Android payload'ı bu
  *   alanı `MediaUi`'ye taşımıyor, bu yüzden dizi için 45 dk sabiti kullanılır.
- * - "Devam edenler" ve "Son eklenenler" rafları A4 zaman damgalarıyla sıralanır
- *   (`LibrarySort.RECENT` / `LibrarySort.ADDED`); eksik tarih sonda kalır.
+ * - "Devam edenler", "Son eklenenler" ve "Son aktiviteler" A4 zaman
+ *   damgalarıyla sıralanır (`LibrarySort.RECENT` / `LibrarySort.ADDED`); eksik
+ *   tarih sonda kalır. HTML `recentActivity` gibi tüm durumlar dahildir.
  */
 const val MOVIE_MINUTES_FALLBACK = 110
 const val TV_MINUTES_PER_EPISODE_FALLBACK = 45
@@ -40,7 +44,8 @@ data class HomeStats(
 data class HomeDashboard(
     val stats: HomeStats,
     val continueWatching: List<MediaUi>,
-    val recentlyAdded: List<MediaUi>
+    val recentlyAdded: List<MediaUi>,
+    val recentActivity: List<MediaUi> = emptyList()
 ) {
     val hasLibrary: Boolean get() = stats.total > 0
 }
@@ -77,8 +82,24 @@ fun buildHomeDashboard(items: List<MediaUi>, limit: Int = HOME_RAIL_LIMIT): Home
             estimatedMinutes = estimatedMinutes
         ),
         continueWatching = sortedFor(watching, LibrarySort.RECENT).take(bounded),
-        recentlyAdded = sortedFor(items, LibrarySort.ADDED).take(bounded)
+        recentlyAdded = sortedFor(items, LibrarySort.ADDED).take(bounded),
+        // HTML `recentActivity`: tüm kayıtlar, en yeni etkinlik önce.
+        recentActivity = sortedFor(items, LibrarySort.RECENT).take(bounded)
     )
+}
+
+/**
+ * Son aktivite satırının tarihi (`gg.AA.yyyy`). Değer yoksa `null` döner;
+ * uydurma tarih üretilmez. Saat dilimi test için verilebilir.
+ */
+fun activityDateLabel(
+    activityAtMs: Long?,
+    zoneId: ZoneId = ZoneId.systemDefault()
+): String? {
+    val millis = activityAtMs?.takeIf { it > 0 } ?: return null
+    return DateTimeFormatter.ofPattern("dd.MM.yyyy")
+        .withZone(zoneId)
+        .format(Instant.ofEpochMilli(millis))
 }
 
 private fun sortedFor(items: List<MediaUi>, sort: LibrarySort): List<MediaUi> =
