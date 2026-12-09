@@ -265,8 +265,8 @@ class JsonBackupService(
 
             ImportSummary(
                 mode = mode,
-                profileCount = profiles.size,
-                itemCount = items.size,
+                profileCount = expectedSnapshot.profiles.size,
+                itemCount = expectedSnapshot.items.size,
                 favoriteActorCount = decoded.profiles.sumOf { it.favoriteActors.size },
                 tombstoneCount = decoded.profiles.sumOf { it.tombstones.size },
                 activeProfileId = decoded.activeProfileId,
