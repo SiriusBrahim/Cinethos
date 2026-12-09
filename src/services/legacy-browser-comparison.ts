@@ -23,6 +23,8 @@ export interface LegacyProfileInventory {
 
 export interface LegacyBrowserInventory {
   profileDefinitionCount: number;
+  activeProfileId: string | null;
+  cinemaKunyeCount: number;
   profiles: LegacyProfileInventory[];
   unclassifiedLocalStorageKeys: string[];
   indexedDbStores: Array<{ databaseName: string; storeName: string; entryCount: number }>;
@@ -52,11 +54,17 @@ export interface LegacyRoomComparison {
   roomProfileCount: number;
   profiles: ProfileComparison[];
   roomOnlyProfileIds: string[];
+  sourceActiveProfileId: string | null;
+  roomActiveProfileId: string | null;
+  activeProfileStatus: 'matched' | 'missing-in-room' | 'unresolved-id-mapping' | 'unknown';
+  cinemaKunye: CategoryComparison;
   inventoryIssues: string[];
   migrationReady: false;
 }
 
-const PROFILE_DEFINITIONS_KEY = 'cinethos.profiles.v1';
+const PROFILE_DEFINITIONS_KEY = 'cinetrack.profiles.v1';
+const ACTIVE_PROFILE_KEY = 'cinetrack.activeProfile.v1';
+const CINEMA_KUNYE_KEY = 'ct:cinema-kunye';
 
 function parseJson(value: string | undefined): { ok: true; value: unknown } | { ok: false } {
   if (value === undefined) return { ok: true, value: undefined };
@@ -144,10 +152,10 @@ export function inspectLegacyBrowserSnapshot(snapshot: LegacyBrowserSnapshot): L
     seen.add(rawProfileId);
 
     const storageKeys = {
-      items: `cinethos.profile.${rawProfileId}.watchlist.v1`,
-      preferences: `cinethos.profile.${rawProfileId}.preferences.v1`,
-      favoriteActors: `cinethos_fav_actors_${rawProfileId}`,
-      tombstones: `cinethos_deleted_keys_${rawProfileId}`,
+      items: `cinetrack.profile.${rawProfileId}.watchlist.v1`,
+      preferences: `cinetrack.profile.${rawProfileId}.preferences.v1`,
+      favoriteActors: `cinetrack_fav_actors_${rawProfileId}`,
+      tombstones: `cinetrack_deleted_keys_${rawProfileId}`,
     };
     Object.values(storageKeys).forEach((key) => classified.add(key));
     const malformed: string[] = [];
@@ -210,6 +218,23 @@ export function inspectLegacyBrowserSnapshot(snapshot: LegacyBrowserSnapshot): L
     });
   }
 
+  classified.add(ACTIVE_PROFILE_KEY);
+  classified.add(CINEMA_KUNYE_KEY);
+  const activeProfileId = values.get(ACTIVE_PROFILE_KEY)?.trim() || null;
+  const cinemaParsed = parseJson(values.get(CINEMA_KUNYE_KEY));
+  let cinemaKunyeCount = 0;
+  if (!cinemaParsed.ok) {
+    issues.push(`Malformed JSON in ${CINEMA_KUNYE_KEY}`);
+  } else if (cinemaParsed.value !== undefined) {
+    const document = cinemaParsed.value as Record<string, unknown> | null;
+    const entries = document && typeof document === 'object' && !Array.isArray(document)
+      ? (document as Record<string, unknown>).entries : undefined;
+    if (!entries || typeof entries !== 'object' || Array.isArray(entries)) {
+      issues.push(`${CINEMA_KUNYE_KEY}.entries is not an object`);
+    } else {
+      cinemaKunyeCount = Object.keys(entries as Record<string, unknown>).length;
+    }
+  }
   const unclassifiedLocalStorageKeys = [...values.keys()].filter((key) => !classified.has(key)).sort();
   const indexedDbStores = snapshot.indexedDb.stores.map((store) => ({
     databaseName: store.databaseName,
@@ -218,6 +243,8 @@ export function inspectLegacyBrowserSnapshot(snapshot: LegacyBrowserSnapshot): L
   }));
   return {
     profileDefinitionCount: rawProfiles.length,
+    activeProfileId,
+    cinemaKunyeCount,
     profiles,
     unclassifiedLocalStorageKeys,
     indexedDbStores,
@@ -302,14 +329,42 @@ export function compareLegacySnapshotToRoomDocument(
     };
   });
 
+  const sourceCinema = readCinemaKunye(snapshot);
+  const roomCinemaDoc = root.cinemaKunye && typeof root.cinemaKunye === 'object' && !Array.isArray(root.cinemaKunye)
+    ? root.cinemaKunye as Record<string, unknown> : {};
+  const roomCinemaEntries = roomCinemaDoc.entries && typeof roomCinemaDoc.entries === 'object' && !Array.isArray(roomCinemaDoc.entries)
+    ? Object.entries(roomCinemaDoc.entries as Record<string, unknown>).map(([key, value]) => ({ key, value })) : [];
+  const roomActiveProfileId = typeof root.activeProfileId === 'string' ? root.activeProfileId : null;
+  const sourceActiveProfileId = inventory.activeProfileId;
+  const activeProfile = sourceActiveProfileId
+    ? roomById.has(sourceActiveProfileId) ? 'matched' as const
+      : roomProfiles.some((profile) => String(profile.id).trim().toLowerCase() === sourceActiveProfileId.trim().toLowerCase())
+        ? 'unresolved-id-mapping' as const : 'missing-in-room' as const
+    : 'unknown' as const;
+
   return {
     sourceProfileCount: inventory.profiles.length,
     roomProfileCount: roomProfiles.length,
     profiles,
     roomOnlyProfileIds: roomProfiles.map((profile) => String(profile.id)).filter((id) => !matchedRoomIds.has(id)).sort(),
+    sourceActiveProfileId,
+    roomActiveProfileId,
+    activeProfileStatus: activeProfile,
+    cinemaKunye: makeCategory(sourceCinema, roomCinemaEntries),
     inventoryIssues: inventory.issues,
     migrationReady: false,
   };
+}
+
+function readCinemaKunye(snapshot: LegacyBrowserSnapshot): { key: string; value: unknown }[] {
+  const raw = snapshot.localStorage.entries.find((entry) => entry.key === CINEMA_KUNYE_KEY)?.value;
+  if (raw === undefined) return [];
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw) as unknown; } catch { return []; }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return [];
+  const entries = (parsed as Record<string, unknown>).entries;
+  if (!entries || typeof entries !== 'object' || Array.isArray(entries)) return [];
+  return Object.entries(entries as Record<string, unknown>).map(([key, value]) => ({ key, value }));
 }
 
 function valuesForProfile(
