@@ -18,7 +18,7 @@ function makeSnapshot(overrides = {}) {
   ];
   const stores = [
     { databaseName: 'cinetrack-user-lists-db', storeName: 'ct_user_lists', keyCount: 1, entries: [{ key: 'lists:PROFILE-A', value: items }] },
-    { databaseName: 'cinetrack-profile-db', storeName: 'ct_profile', keyCount: 1, entries: [{ key: 'profile:PROFILE-A', value: { profileId: 'PROFILE-A', preferences } }] },
+    { databaseName: 'cinetrack-profile-db', storeName: 'ct_profile', keyCount: 1, entries: [{ key: 'profile:PROFILE-A', value: { profileId: 'PROFILE-A', theme: 'dark-navy', preferences } }] },
   ];
   return {
     format: 'cinethos-legacy-browser-snapshot',
@@ -40,6 +40,7 @@ describe('legacy browser migration document builder', () => {
     assert.equal(document.profiles[0].id, 'PROFILE-A');
     assert.deepEqual(document.profiles[0].items.map((item) => item.id), [11]);
     assert.deepEqual(document.profiles[0].preferences.disliked, ['movie:99']);
+    assert.equal(document.profiles[0].preferences.theme, 'dark-navy');
     assert.equal(Object.keys(document.cinemaKunye.entries).length, 1);
   });
 
