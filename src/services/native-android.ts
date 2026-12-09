@@ -7,6 +7,7 @@ export interface NativeDocumentSnapshot { readonly bridgeVersion: 1; readonly js
 interface CinethosNativePlugin {
   getCapabilities(options: { requestId: string }): Promise<NativeBridgeResponse<CinethosNativeCapabilities>>;
   exportDocument(options: { requestId: string }): Promise<NativeBridgeResponse<NativeDocumentSnapshot>>;
+  saveTextFile(options: { requestId: string; fileName: string; mimeType: string; content: string }): Promise<NativeBridgeResponse<{ fileName: string; savedLocation: string; byteLength: number }>>;
 }
 const NativeBridge = registerPlugin<CinethosNativePlugin>('CinethosNative');
 export const NATIVE_BRIDGE_CONTRACT_VERSION = 1 as const;
@@ -36,6 +37,19 @@ export async function getNativeCapabilities(): Promise<CinethosNativeCapabilitie
   if (value.bridgeVersion !== NATIVE_BRIDGE_CONTRACT_VERSION || value.platform !== 'android' || typeof value.databaseReady !== 'boolean' || !Number.isInteger(value.databaseSchemaVersion) || value.databaseSchemaVersion < 1 || typeof value.tmdbConfigured !== 'boolean' || !Array.isArray(value.features) || !value.features.every((x) => typeof x === 'string')) throw new Error('Android yetenek yanıtı şema doğrulamasından geçemedi.');
   return value;
 }
+export async function saveNativeTextFile(input: { fileName: string; mimeType: 'application/json'; content: string }): Promise<{ fileName: string; savedLocation: string; byteLength: number }> {
+  if (!isNativeAndroid()) throw new Error('Yerel dosya kaydetme bu platformda kullanılamaz.');
+  if (!/^[A-Za-z0-9._-]{1,120}$/.test(input.fileName) || input.fileName.startsWith('.') || input.mimeType !== 'application/json' || typeof input.content !== 'string' || input.content.length === 0) {
+    throw new Error('Dosya kaydetme isteği geçersiz.');
+  }
+  const requestId = createRequestId();
+  const result = unwrapNativeResponse(await NativeBridge.saveTextFile({ ...input, requestId }), requestId);
+  if (result.fileName !== input.fileName || typeof result.savedLocation !== 'string' || result.savedLocation.length === 0 || !Number.isInteger(result.byteLength) || result.byteLength <= 0) {
+    throw new Error('Android dosya kaydetme yanıtı geçersiz.');
+  }
+  return result;
+}
+
 /** Read-only snapshot; never imports, overwrites, or deletes data. */
 export async function exportNativeDocument(): Promise<NativeDocumentSnapshot> {
   if (!isNativeAndroid()) throw new Error('Yerel Android veri köprüsü bu platformda kullanılamaz.');
