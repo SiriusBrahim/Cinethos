@@ -35,6 +35,13 @@ async function deleteDatabase(name) {
   await requestResult(globalThis.indexedDB.deleteDatabase(name));
 }
 
+async function createEmptyDatabase(name) {
+  const openRequest = globalThis.indexedDB.open(name, 1);
+  const database = await requestResult(openRequest);
+  database.close();
+}
+
+
 function installWindowStorage(entries = { theme: 'dark' }) {
   const values = new Map(Object.entries(entries));
   Object.defineProperty(globalThis, 'window', {
@@ -97,6 +104,24 @@ describe('legacy browser snapshot serialization safety', () => {
       assert.equal(parsed.format, 'cinethos-legacy-browser-snapshot');
       assert.equal(parsed.indexedDb.entryCount, 1);
       assert.equal(JSON.stringify(snapshot), before);
+    } finally {
+      await deleteDatabase(name);
+    }
+  });
+
+  it('exports a valid IndexedDB database that has no object stores', async () => {
+    const name = makeDatabaseName();
+    installWindowStorage({});
+    await createEmptyDatabase(name);
+
+    try {
+      const snapshot = await captureLegacyBrowserSnapshot();
+      assert.equal(snapshot.indexedDb.databaseCount, 1);
+      assert.equal(snapshot.indexedDb.storeCount, 0);
+      const exported = createLegacyBrowserSnapshotExport(snapshot);
+      const parsed = JSON.parse(await exported.blob.text());
+      assert.equal(parsed.indexedDb.databaseCount, 1);
+      assert.deepEqual(parsed.indexedDb.stores, []);
     } finally {
       await deleteDatabase(name);
     }
