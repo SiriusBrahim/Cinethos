@@ -2,6 +2,11 @@ package app.cinethos.mobile.bridge
 
 import app.cinethos.mobile.CinethosApplication
 import app.cinethos.mobile.data.local.CinethosDatabase
+import app.cinethos.mobile.data.backup.BackupFailure
+import app.cinethos.mobile.data.backup.BackupFailureCode
+import app.cinethos.mobile.data.backup.BackupFileGateway
+import app.cinethos.mobile.data.backup.JsonBackupService
+import app.cinethos.mobile.data.local.backup.CinethosBackupRepository
 import app.cinethos.mobile.data.local.backup.CinethosBackupCodec
 import android.content.ContentValues
 import android.os.Build
@@ -41,6 +46,8 @@ class CinethosNativePlugin : Plugin() {
         val features = JSArray()
         if (app.database.isOpen) features.put("local.room")
         features.put("local.snapshot.export")
+        features.put("local.backup.inspect")
+        features.put("local.backup.import")
         if (app.catalogGateway.isConfigured) features.put("tmdb.catalog")
 
         val data = JSObject()
@@ -115,6 +122,187 @@ class CinethosNativePlugin : Plugin() {
             }
         }
     }
+
+
+    @PluginMethod
+    fun inspectBackupDocument(call: PluginCall) {
+        val requestId = call.getString("requestId")
+        val app = activity.application as? CinethosApplication
+        val content = call.getString("content")
+        val fileName = call.getString("fileName")?.takeIf {
+            it.matches(Regex("[A-Za-z0-9._-]{1,120}")) && !it.startsWith(".")
+        }
+        val mode = parseBackupMode(call.getString("mode"))
+        val validation = validateBackupRequest(app, content, fileName, mode, requestId)
+        if (validation != null) {
+            call.resolve(validation)
+            return
+        }
+        val json = content!!
+        val name = fileName!!
+        val importMode = mode!!
+        ioScope.launch {
+            try {
+                val dao = app!!.database.cinethosDao()
+                val service = JsonBackupService(app.database, dao, inlineBackupGateway(json))
+                val preview = service.inspect("memory://$name", name, importMode).getOrThrow()
+                val conflicts = JSArray()
+                preview.conflicts.forEach { conflict ->
+                    conflicts.put(
+                        JSObject()
+                            .put("profileId", conflict.profileId)
+                            .put("mediaKey", conflict.mediaKey)
+                            .put("localUpdatedAt", conflict.localUpdatedAt)
+                            .put("tombstoneDeletedAt", conflict.tombstoneDeletedAt)
+                    )
+                }
+                val data = JSObject()
+                    .put("bridgeVersion", BridgeContract.VERSION)
+                    .put("fileName", preview.fileName)
+                    .put("version", preview.version)
+                    .put("activeProfileId", preview.activeProfileId)
+                    .put("exportedAt", preview.exportedAt)
+                    .put("profileCount", preview.profileCount)
+                    .put("itemCount", preview.itemCount)
+                    .put("favoriteActorCount", preview.favoriteActorCount)
+                    .put("tombstoneCount", preview.tombstoneCount)
+                    .put("cinemaKunyeCount", preview.cinemaKunyeCount)
+                    .put("currentProfileCount", preview.currentProfileCount)
+                    .put("currentItemCount", preview.currentItemCount)
+                    .put("currentCinemaKunyeCount", preview.currentCinemaKunyeCount)
+                    .put("added", preview.added)
+                    .put("updated", preview.updated)
+                    .put("unchanged", preview.unchanged)
+                    .put("removed", preview.removed)
+                    .put("mode", preview.mode.name)
+                    .put("conflicts", conflicts)
+                activity.runOnUiThread {
+                    call.resolve(BridgeContract.success(data, requestId))
+                }
+            } catch (error: Exception) {
+                activity.runOnUiThread {
+                    call.resolve(BridgeContract.failure(
+                        code = "BACKUP_INSPECT_FAILED",
+                        message = error.message ?: "Yedek önizlemesi oluşturulamadı.",
+                        requestId = requestId
+                    ))
+                }
+            }
+        }
+    }
+
+    @PluginMethod
+    fun importBackupDocument(call: PluginCall) {
+        val requestId = call.getString("requestId")
+        val app = activity.application as? CinethosApplication
+        val content = call.getString("content")
+        val fileName = call.getString("fileName")?.takeIf {
+            it.matches(Regex("[A-Za-z0-9._-]{1,120}")) && !it.startsWith(".")
+        }
+        val mode = parseBackupMode(call.getString("mode"))
+        val confirmed = call.getBoolean("confirmed", false)
+        val validation = validateBackupRequest(app, content, fileName, mode, requestId)
+        if (validation != null) {
+            call.resolve(validation)
+            return
+        }
+        if (!confirmed) {
+            call.resolve(BridgeContract.failure(
+                code = "CONFIRMATION_REQUIRED",
+                message = "Room verisini değiştirmek için açık onay gerekli.",
+                requestId = requestId
+            ))
+            return
+        }
+        val json = content!!
+        val name = fileName!!
+        val importMode = mode!!
+        ioScope.launch {
+            try {
+                val dao = app!!.database.cinethosDao()
+                val service = JsonBackupService(app.database, dao, inlineBackupGateway(json))
+                val summary = service.import("memory://$name", importMode, confirmed = true).getOrThrow()
+                val currentActive = app.localRepository.activeProfileId()
+                val targetProfile = if (
+                    importMode == CinethosBackupRepository.ImportMode.MERGE &&
+                    currentActive != null && dao.getProfile(currentActive) != null
+                ) currentActive else summary.activeProfileId
+                if (dao.getProfile(targetProfile) != null) {
+                    app.localRepository.selectProfile(targetProfile)
+                }
+                val data = JSObject()
+                    .put("bridgeVersion", BridgeContract.VERSION)
+                    .put("mode", summary.mode.name)
+                    .put("profileCount", summary.profileCount)
+                    .put("itemCount", summary.itemCount)
+                    .put("favoriteActorCount", summary.favoriteActorCount)
+                    .put("tombstoneCount", summary.tombstoneCount)
+                    .put("cinemaKunyeCount", summary.cinemaKunyeCount)
+                    .put("activeProfileId", summary.activeProfileId)
+                activity.runOnUiThread {
+                    call.resolve(BridgeContract.success(data, requestId))
+                }
+            } catch (error: Exception) {
+                activity.runOnUiThread {
+                    call.resolve(BridgeContract.failure(
+                        code = "BACKUP_IMPORT_FAILED",
+                        message = error.message ?: "Room verisi içe aktarılamadı.",
+                        requestId = requestId
+                    ))
+                }
+            }
+        }
+    }
+
+    private fun parseBackupMode(value: String?): CinethosBackupRepository.ImportMode? =
+        when (value) {
+            "MERGE" -> CinethosBackupRepository.ImportMode.MERGE
+            "REPLACE_ALL" -> CinethosBackupRepository.ImportMode.REPLACE_ALL
+            else -> null
+        }
+
+    private fun validateBackupRequest(
+        app: CinethosApplication?,
+        content: String?,
+        fileName: String?,
+        mode: CinethosBackupRepository.ImportMode?,
+        requestId: String?
+    ): JSObject? {
+        val code: String
+        val message: String
+        when {
+            app == null -> {
+                code = "NATIVE_SERVICES_UNAVAILABLE"
+                message = "Cinethos native services are unavailable."
+            }
+            requestId.isNullOrBlank() || content.isNullOrEmpty() || fileName == null || mode == null -> {
+                code = "INVALID_BACKUP_REQUEST"
+                message = "Yedek içe aktarma isteği geçersiz."
+            }
+            content.toByteArray(Charsets.UTF_8).size > 24 * 1024 * 1024 -> {
+                code = "BACKUP_TOO_LARGE"
+                message = "Yedek dosyası 24 MiB sınırını aşıyor."
+            }
+            else -> return null
+        }
+        return BridgeContract.failure(code, message, requestId = requestId)
+    }
+
+    private fun inlineBackupGateway(content: String): BackupFileGateway =
+        object : BackupFileGateway {
+            private val bytes = content.toByteArray(Charsets.UTF_8)
+
+            override suspend fun readBytes(uri: String, maxBytes: Long): ByteArray {
+                if (bytes.size.toLong() > maxBytes) {
+                    throw BackupFailure(BackupFailureCode.TOO_LARGE, "Yedek dosyası izin verilen boyutu aşıyor.")
+                }
+                return bytes.copyOf()
+            }
+
+            override suspend fun writeBytes(uri: String, bytes: ByteArray) {
+                throw BackupFailure(BackupFailureCode.WRITE_FAILED, "Bellek içi yedek köprüsü dosya yazmayı desteklemiyor.")
+            }
+        }
 
     @PluginMethod
     fun exportDocument(call: PluginCall) {
