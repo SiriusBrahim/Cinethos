@@ -58,6 +58,11 @@ data class MediaUi(
     val episodesWatched: Int? = null,
     /** Sezon numarası → izlenen bölüm sayısı (payload `season_progress`). */
     val seasonProgress: Map<Int, Int> = emptyMap(),
+    /**
+     * Sezon → izlenmiş bölüm numaraları (payload `watched_episodes`). Web
+     * yedeğinden gelen kayıtlarda bulunur; boşsa alan yoktur ve üretilmez.
+     */
+    val watchedEpisodes: Map<Int, List<Int>> = emptyMap(),
     /** Aktif sezon (payload `current_season`). */
     val currentSeason: Int? = null,
     /** Kullanıcının el ile eklediği içerik (payload `custom`). */
@@ -199,6 +204,7 @@ fun SavedItemEntity.toMediaUi(specialStatus: String? = null): MediaUi {
         numberOfEpisodes = payload.optInt("number_of_episodes", 0).takeIf { it > 0 },
         episodesWatched = seasonProgress.values.sum().takeIf { it > 0 },
         seasonProgress = seasonProgress,
+        watchedEpisodes = payload.optJSONObject("watched_episodes").toWatchedEpisodeMarks(),
         currentSeason = payload.optInt("current_season", 0).takeIf { it > 0 }
             ?: seasonProgress.keys.maxOrNull(),
         isCustom = payload.optBoolean("custom", false),
@@ -217,6 +223,26 @@ private fun JSONObject?.toSeasonCounts(): Map<Int, Int> {
         val season = key.toIntOrNull()?.takeIf { it >= 1 } ?: continue
         val count = optInt(key, 0)
         if (count > 0) result[season] = count
+    }
+    return result.toSortedMap()
+}
+
+/** `{ "1": [1,2,3] }` biçimini güvenli okur; bozuk girdi atlanır. */
+private fun JSONObject?.toWatchedEpisodeMarks(): Map<Int, List<Int>> {
+    if (this == null) return emptyMap()
+    val result = mutableMapOf<Int, List<Int>>()
+    val keys = keys()
+    while (keys.hasNext()) {
+        val key = keys.next()
+        val season = key.toIntOrNull()?.takeIf { it >= 1 } ?: continue
+        val array = optJSONArray(key) ?: continue
+        val marks = buildList {
+            for (index in 0 until array.length()) {
+                val episode = array.optInt(index, 0)
+                if (episode > 0) add(episode)
+            }
+        }.distinct().sorted()
+        if (marks.isNotEmpty()) result[season] = marks
     }
     return result.toSortedMap()
 }

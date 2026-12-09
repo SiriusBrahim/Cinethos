@@ -309,6 +309,22 @@ fun CinethosApp(
         }
     }
 
+    fun advanceEpisode(item: MediaUi) {
+        val existing = savedEntityFor(item) ?: return
+        report {
+            val updated = store.advanceEpisode(existing)
+            snackbar.showSnackbar(
+                when {
+                    updated == null -> "${item.title} · İlerletilecek bölüm bulunamadı."
+                    updated == existing -> "${item.title} · Dizi son bölümünde; sayaç değişmedi."
+                    updated.status == WatchStatus.COMPLETED && existing.status != WatchStatus.COMPLETED ->
+                        "${item.title} · Son bölüm izlendi, dizi tamamlandı."
+                    else -> "${item.title} · 1 bölüm ilerlendi."
+                }
+            )
+        }
+    }
+
     fun openActions(item: MediaUi) {
         actionItem = item.withLibraryState(libraryIndex)
     }
@@ -650,7 +666,8 @@ fun CinethosApp(
                 { customDraft = CustomItemDraft.from(item) }
             } else {
                 null
-            }
+            },
+            onAdvanceEpisode = { advanceEpisode(item) }
         )
     }
 

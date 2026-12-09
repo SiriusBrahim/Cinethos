@@ -25,6 +25,9 @@ interface LocalStore {
     suspend fun setWatchStatus(item: SavedItemEntity, status: String)
     suspend fun setSpecialStatus(item: SavedItemEntity, status: String?)
     suspend fun setRating(item: SavedItemEntity, rating: Double?)
+
+    /** Faz 4 daraltılmış dilim: bir TV kaydını bir bölüm ilerletir. */
+    suspend fun advanceEpisode(item: SavedItemEntity): SavedItemEntity?
     suspend fun getSpecialStatuses(profileId: String): Map<String, String>
 
     /** Gizleme ve ilgilenmeme bayrakları birbirinden bağımsızdır. */
@@ -75,6 +78,9 @@ class RepositoryLocalStore(
 
     override suspend fun setRating(item: SavedItemEntity, rating: Double?) =
         repository.setRating(item, rating)
+
+    override suspend fun advanceEpisode(item: SavedItemEntity): SavedItemEntity? =
+        repository.advanceEpisode(item)
 
     override suspend fun getSpecialStatuses(profileId: String): Map<String, String> =
         repository.getSpecialStatuses(profileId)

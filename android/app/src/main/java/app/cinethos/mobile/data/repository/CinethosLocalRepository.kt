@@ -12,6 +12,8 @@ import app.cinethos.mobile.domain.library.DuplicateCandidate
 import app.cinethos.mobile.domain.library.DuplicateDetector
 import app.cinethos.mobile.domain.library.ItemPreferences
 import app.cinethos.mobile.domain.library.MediaKeys
+import app.cinethos.mobile.domain.series.advanceTvEpisode
+import app.cinethos.mobile.ui.model.toMediaUi
 import kotlinx.coroutines.flow.Flow
 import org.json.JSONArray
 import org.json.JSONObject
@@ -127,6 +129,55 @@ class CinethosLocalRepository(
             updatedAt = payload.optString("updatedAt"),
             payloadJson = payload.toString()
         )))
+    }
+
+    /**
+     * Faz 4 daraltılmış "+1 bölüm" yazma yolu.
+     *
+     * Kural domain'de (`advanceTvEpisode`): aktif sezon sayacı +1, bilinen
+     * toplam bölümde kapak ve `completed`. Sezon devri yoktur. Yazma yalnız
+     * ilerleme alanlarına dokunur; puan, eklenme tarihi ve bilinmeyen payload
+     * alanları korunur. Değişiklik yoksa satır olduğu gibi döner.
+     */
+    suspend fun advanceEpisode(item: SavedItemEntity, nowIso: String = nowIso()): SavedItemEntity? {
+        require(item.mediaType == "tv") { "Yalnızca dizilerde bölüm ilerletilebilir." }
+        val advance = advanceTvEpisode(item.toMediaUi()) ?: return null
+        val nextStatus = if (advance.reachedEnd) "completed" else "watching"
+        if (!advance.added && nextStatus == item.status) return item
+
+        val payload = runCatching { JSONObject(item.payloadJson) }.getOrDefault(JSONObject())
+        payload.put(
+            "season_progress",
+            JSONObject().also { seasons ->
+                advance.seasonProgress.forEach { (season, count) -> seasons.put(season.toString(), count) }
+            }
+        )
+        payload.put("episodes_watched", advance.episodesWatched)
+        payload.put("current_season", advance.season)
+        payload.put("status", nextStatus)
+        payload.put("watchedAt", nowIso)
+        payload.put("updatedAt", nowIso)
+        advance.watchedEpisodes?.let { marks ->
+            payload.put(
+                "watched_episodes",
+                JSONObject().also { seasons ->
+                    marks.forEach { (season, episodes) ->
+                        seasons.put(season.toString(), JSONArray(episodes))
+                    }
+                }
+            )
+        }
+        if (advance.reachedEnd && payload.optString("completedAt").isBlank()) {
+            payload.put("completedAt", nowIso)
+        }
+
+        val updated = item.copy(
+            status = nextStatus,
+            updatedAt = nowIso,
+            payloadJson = payload.toString()
+        )
+        dao.upsertSavedItems(listOf(updated))
+        return updated
     }
 
     suspend fun currentSpecialStatus(profileId: String, mediaType: String, mediaId: String): String? =

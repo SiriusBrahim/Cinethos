@@ -49,7 +49,8 @@ fun LibraryActionsSheet(
     onStatus: (String) -> Unit,
     onSpecialStatus: (String?) -> Unit,
     onRemove: (() -> Unit)? = null,
-    onEdit: (() -> Unit)? = null
+    onEdit: (() -> Unit)? = null,
+    onAdvanceEpisode: (() -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -65,7 +66,8 @@ fun LibraryActionsSheet(
             onStatus = onStatus,
             onSpecialStatus = onSpecialStatus,
             onRemove = onRemove,
-            onEdit = onEdit
+            onEdit = onEdit,
+            onAdvanceEpisode = onAdvanceEpisode
         )
     }
 }
@@ -82,7 +84,8 @@ fun LibraryActionList(
     onStatus: (String) -> Unit,
     onSpecialStatus: (String?) -> Unit,
     onRemove: (() -> Unit)? = null,
-    onEdit: (() -> Unit)? = null
+    onEdit: (() -> Unit)? = null,
+    onAdvanceEpisode: (() -> Unit)? = null
 ) {
     Column(
         Modifier
@@ -130,6 +133,17 @@ fun LibraryActionList(
             ) {
                 onStatus(WatchStatus.COMPLETED)
                 onDismiss()
+            }
+            if (isSaved && item.mediaType == "tv" && onAdvanceEpisode != null) {
+                ActionRow(
+                    symbol = "＋",
+                    label = "+1 bölüm",
+                    selected = false,
+                    testTag = "action_advance_episode"
+                ) {
+                    onAdvanceEpisode()
+                    onDismiss()
+                }
             }
             ActionRow(
                 symbol = "⊘",

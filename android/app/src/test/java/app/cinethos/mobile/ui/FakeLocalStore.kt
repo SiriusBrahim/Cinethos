@@ -99,6 +99,10 @@ class FakeLocalStore(
         }
     }
 
+    // UI testleri bu yolu tetiklemez; gerçek kural domain ve repository testinde
+    // doğrulanır. Sahte depo satırı değiştirmeden döndürür.
+    override suspend fun advanceEpisode(item: SavedItemEntity): SavedItemEntity? = item
+
     override suspend fun getSpecialStatuses(profileId: String): Map<String, String> =
         specialFlow.value
 
