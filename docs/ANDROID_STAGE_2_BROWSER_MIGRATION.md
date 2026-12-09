@@ -50,6 +50,26 @@ IndexedDB depots such as `ct_profile` and `ct_user_lists` may be mirrors/fallbac
 
 Tests cover exact matches, missing/extra/conflicting records, unresolved IDs, duplicate source keys, rejection of legacy v1-v3 documents as an incomplete comparison baseline, JSON-safe snapshot export, and rejection of inconsistent export counts.
 
+## Observed snapshot baseline — 2026-12-09
+
+The supplied read-only snapshots establish the following baseline (counts only; no user payload is committed):
+
+| Dataset | Browser source | Room export |
+|---|---:|---:|
+| Profile definitions | 2 | 1 |
+| Main profile saved items | 900 | 0 |
+| Saved-item statuses | 445 watchlist / 453 completed / 2 watching | 0 |
+| Main profile disliked preferences | 19 | 0 |
+| Favorite actors | 0 | 0 |
+| Tombstones | 0 | 0 |
+| Global CinemaKunye entries | 455 | 0 |
+
+The browser active profile is `PROFILE-DEFAULT`; the Room snapshot contains a separately generated empty profile ID. This is consistent with the native `ensureDefaultProfile()` path creating a new Room profile before any legacy import. It is not evidence that browser data was deleted.
+
+The browser `ct_user_lists` main-profile mirror was verified against all 900 localStorage media keys and statuses with no missing IDs or status mismatches. The `ct_profile` preference mirror also matched the localStorage preferences. These IndexedDB records are mirrors for this baseline and must not be imported as a second copy. The 455 `ct:cinema-kunye` entries are a separate global dataset and are currently absent from Room.
+
+No migration has been executed. The next implementation must construct a v4 document from the authoritative localStorage keys, preserve both profile IDs, include the global CinemaKunye document, and reject malformed/duplicate records before the Room transaction is invoked.
+
 ## Next acceptance gates
 
 1. Run the new snapshot download action on the source device and verify that the complete JSON file was actually saved outside the source browser storage.
