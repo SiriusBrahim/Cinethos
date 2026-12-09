@@ -1,6 +1,6 @@
 # Cinethos Android Bridge Contract
 
-Status: **v1 — read-only foundation**  
+Status: **v1 — typed snapshot, previewed backup import and file-save bridge**  
 Target branch: `android-v2`
 
 ## Boundary rules
@@ -11,7 +11,7 @@ Target branch: `android-v2`
 - Every request carries a caller-generated `requestId`; native code echoes it.
 - Version mismatch, malformed payload, or request-ID mismatch is a hard contract error.
 - Native application errors are typed failures, not ambiguous success-shaped objects.
-- v1 is read-only: no migration, Room writes, dual writes, or browser-data deletion.
+- Room writes are permitted only through the typed backup import method after a successful preview and explicit user confirmation. The import service validates the complete document, applies it transactionally, verifies exact full-replacement equality, and verifies rollback. No dual writes or browser-data deletion are performed.
 
 ## Envelope
 Success: `{ contractVersion: 1, requestId, ok: true, data }`  
@@ -22,21 +22,29 @@ Messages must not contain secrets, SQL, stack traces, or raw provider responses.
 ## v1 methods
 ### `getCapabilities({ requestId })`
 Returns `bridgeVersion`, `platform`, `databaseReady`, `databaseSchemaVersion`, `tmdbConfigured`, and `features`.
-Feature identifiers: `local.room`, `local.snapshot.export`, `tmdb.catalog`. Recommendation parity is intentionally not advertised.
+Feature identifiers: `local.room`, `local.snapshot.export`, `local.backup.inspect`, `local.backup.import`, `tmdb.catalog`. Recommendation parity is intentionally not advertised.
 
 ### `exportDocument({ requestId })`
 Returns `bridgeVersion`, canonical web-compatible `json`, `profileCount`, and `itemCount`.
 Failures: `NATIVE_SERVICES_UNAVAILABLE`, `NO_PROFILES`, `SNAPSHOT_EXPORT_FAILED`.
 
+### `inspectBackupDocument({ requestId, content, fileName, mode })`
+Accepts an in-memory JSON document and `MERGE` or `REPLACE_ALL` mode. It returns the validated v4 version, active profile, profile/item/favorite/tombstone/CinemaKunye counts, current Room counts, change counts, and conflict details. It does not write to Room.
+Failures: `INVALID_BACKUP_REQUEST`, `BACKUP_TOO_LARGE`, `BACKUP_INSPECT_FAILED`.
+
+### `importBackupDocument({ requestId, content, fileName, mode, confirmed })`
+Requires `confirmed: true`; the UI must only send this after displaying the preview and obtaining explicit user confirmation. The service re-reads and validates the exact in-memory document, applies the import in a Room transaction, verifies all backup-owned tables and metadata for full v4 `REPLACE_ALL`, and restores the previous snapshot if post-apply verification fails. It then synchronizes the active profile with Room metadata and SharedPreferences.
+Failures: `CONFIRMATION_REQUIRED`, `INVALID_BACKUP_REQUEST`, `BACKUP_TOO_LARGE`, `BACKUP_IMPORT_FAILED`.
+
 ## Compatibility
 - Adding optional fields is backward-compatible.
 - Removing/renaming fields, changing semantics, or changing envelope rules requires a new contract version.
 - Clients reject unknown versions; they must not guess.
-- Future write methods require dedicated DTOs, validation, idempotency semantics, and migration safety tests.
+- Write methods require dedicated DTOs, strict validation, explicit confirmation, idempotency semantics, transaction rollback, and migration safety tests.
 - Capabilities describe availability, not feature parity or quality.
 
 ## Verification
-TypeScript tests cover envelope parsing, version checks, request correlation, and typed errors. Kotlin unit tests verify envelope serialization. v1 remains read-only.
+TypeScript tests cover envelope parsing, version checks, request correlation, and typed errors. Kotlin unit tests verify envelope serialization, backup preview, exact full-replacement verification, idempotence, and rollback.
 
 ## Native file save
 
