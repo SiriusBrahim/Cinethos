@@ -586,7 +586,7 @@ Android hedef:
 - [x] Selamlama, aktif profil, toplam/film/dizi/izlenen/izlenecek/izleniyor sayaçları — `domain/profile/HomeDashboard.kt` (2026-12-08).
 - [x] Kişisel ortalama puan ve tahmini izleme süresi — aynı dosya, HTML `dashboard.ts` kuralları.
 - [x] Devam eden dizi + bölüm ilerlemesi + tek dokunuş +1 bölüm. → Raf/etiket, **+1 bölüm yazma yolu** ve **kaydetme yolunda bölüm toplamı** hazır (2026-12-09); sezon devri ve sırasız işaret kuralı Faz 6'da. Ayrıntı: "Faz 4 dilim 2" ve "Faz 4 dilim 3".
-- [ ] Son eklenenler ve son aktiviteler zaman çizelgesi. → "Son eklenenler" rafı `addedAt` sırasıyla hazır; **zaman çizelgesi görünümü** henüz yok.
+- [x] Son eklenenler ve son aktiviteler zaman çizelgesi. → "Son eklenenler" rafı `addedAt` sırasıyla; "Son aktiviteler" listesi etkinliğe göre hazır (2026-12-09). Ayrıntı: "Faz 4 dilim 4".
 - [ ] Sana Özel rafı ve genel keşif rafları. → Faz 5 öneri motoru verisine bağlı.
 - [ ] Mood/genre/provider filtreleri ve filtre sıfırlama.
 - [ ] Pagination, loading skeleton, offline, empty, retry.
@@ -618,6 +618,14 @@ Android hedef:
 - `toLibraryPayload`: `number_of_episodes` yalnız biliniyorsa yazılır; bilinmiyorsa alan eklenmez ve yedek biçimi değişmez. `SavedItemEntity.toMediaUi` alanı geri okur.
 - Böylece Android'de eklenen dizi de son bölümde `completed` olur. Kapsam dışı: `season_episode_counts`, sezon devri ve sırasız işaret kuralı (Faz 6).
 - Testler: `SeriesEpisodeCountSaveTest` 6 (payload yaz/oku, bilinmeyen toplam, detay araması, film/bilinen toplamı atlama, hata toleransı, Room'da son bölümde tamamlanma). Tam paket **262 test / 0 hata / 8 atlandı**.
+- Şema değişmedi (DB v2). Cihazda NOT VIEWED (emülatör yok, Faz 13).
+
+**Faz 4 dilim 4 — Ana Sayfa "Son aktiviteler" (2026-12-09):**
+- HTML `dashboard.ts` `recentActivity`: tüm kayıtlar, en yeni etkileşim (A4 etkinlik zamanı) önce, `limit` ile sınırlı. Android `HomeDashboard.recentActivity` aynı kuralı `LibrarySort.RECENT` ile uygular; gizleme/ilgilenmeme kaydı silmez, listede kalır.
+- Etkinlik zamanı `activityAtMs` (`ItemTimestamps.effectiveMs`): `completedAt → watchedAt → ratedAt → addedAt/firstAddedAt → updatedAt`. Not düzenlemesi tek başına en yeni etkinlik sayılmaz.
+- `HomeScreen`: "Son aktiviteler" başlığı (`home_recent_activity` etiketi) ve satırlar; satırda başlık, yıl/tür/TMDB puanı, izleme durumu ve `dd.MM.yyyy` tarih. Tarih yoksa gösterilmez; uydurma değer yok.
+- Bilinçli sapma: HTML tarihi `d MMM yyyy` ("9 Ara 2026") biçiminde gösterir; Android `dd.MM.yyyy` kullanır. Aynı günü gösterir, yerel ayar verisine bağlı kırılgan testten kaçınır.
+- Testler: `HomeDashboardTest` +3 (etkinlik sırası/limit, saat dilimli tarih, boş tarih) → 10 test; `HomeActivityUiTest` 1 (Compose: bölüm ve satır sırası). Tam paket **266 test / 0 hata / 8 atlandı**.
 - Şema değişmedi (DB v2). Cihazda NOT VIEWED (emülatör yok, Faz 13).
 
 Kabul: HTML dashboard'un her bölümü Android'de gerçek Room/remote data ile beslenir.

@@ -43,7 +43,8 @@ Ekran görüntüsü karşılaştırması ve TalkBack cihaz taraması bu matriste
 | `LibrarySortTest` (7 test) | Faz 4 sıralama sözleşmesi: RECENT/ADDED/TITLE/RATING, null sonda, TR collation, deterministik eşitlik | JVM |
 | `ItemTimestampsTest.addedTime*` (2 test) | Faz 4: `addedAt` en eski değer, `updatedAt` eklenme sayılmaz | Robolectric |
 
-| `HomeDashboardTest` (7 test) | Faz 4 pano: tür/durum sayaçları, ortalama puan, süre varsayılanları, raf sırası/limit | JVM |
+| `HomeDashboardTest` (10 test) | Faz 4 pano: tür/durum sayaçları, ortalama puan, süre varsayılanları, raf sırası/limit, son aktivite sırası ve tarih etiketi | JVM |
+| `HomeActivityUiTest` (1 test) | Faz 4: "Son aktiviteler" bölümü ve satır sırası | Compose UI |
 
 | `EpisodeProgressTest` (9 test) | Faz 4 +1 bölüm: aktif sezon +1, sezon seçimi, kapak, tamamlanma, film reddi, girdi mutasyonsuzluğu | JVM |
 | `EpisodeProgressRepositoryTest` (7 test) | Faz 4 +1 bölüm yazma: satır+payload, kapakta `completed`, yabancı alan koruma, `watched_episodes`, film reddi, backup export | Room/Robolectric |

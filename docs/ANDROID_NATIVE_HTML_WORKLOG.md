@@ -1342,3 +1342,12 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Testler: `SeriesEpisodeCountSaveTest` 6 (payload turu, bilinmeyen toplam, detay araması, atlama kuralları, ağ hatası, Room'da tamamlanma). Tam paket **262 test / 0 hata / 8 atlandı** (42 XML).
 - Şema değişmedi (DB v2). Cihazda NOT VIEWED (Faz 13).
 - Kapsam dışı: `season_episode_counts`, sezon devri ve sırasız işaret kuralı (Faz 6).
+
+## Oturum 24 — 2026-12-09 — Faz 4 dilim 4: Ana Sayfa "Son aktiviteler"
+
+- HTML `dashboard.ts` `recentActivity` kuralı eklendi: tüm kayıtlar etkinliğe göre azalan, `limit` ile sınırlı. Android `HomeDashboard.recentActivity` `LibrarySort.RECENT` kullanır.
+- `HomeScreen`: `home_recent_activity` etiketli "Son aktiviteler" bölümü; satırda başlık, yıl/tür/puan, durum ve `dd.MM.yyyy` tarih. Tarih yoksa gösterilmez.
+- `activityDateLabel(activityAtMs, zoneId)`: test edilebilir, saat dilimi parametreli; 0/negatif değer `null`.
+- Bilinçli sapma: HTML `d MMM yyyy` biçimi; Android `dd.MM.yyyy`. Aynı gün, yerel ayar verisinden bağımsız.
+- Testler: `HomeDashboardTest` +3 (10 toplam), yeni `HomeActivityUiTest` 1 (Compose). Tam paket **266 test / 0 hata / 8 atlandı** (43 XML).
+- Şema değişmedi (DB v2). Cihazda NOT VIEWED (Faz 13).
