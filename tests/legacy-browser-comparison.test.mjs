@@ -21,8 +21,9 @@ function snapshot(overrides = {}) {
     formatVersion: 1,
     capturedAt: '2026-12-01T00:00:00.000Z',
     localStorage: { entryCount: entries.length, entries },
-    indexedDb: { databaseCount: 1, storeCount: 1, entryCount: 1, stores: [
+    indexedDb: { databaseCount: 2, storeCount: 2, entryCount: 2, stores: [
       { databaseName: 'ct_user_lists', storeName: 'lists', keyCount: 1, entries: [{ key: 'Profile-A', value: { items: [] } }] },
+      { databaseName: 'cinetrack-profile-db', storeName: 'ct_profile', keyCount: 1, entries: [{ key: 'profile:Profile-A', value: { preferences: { mood: 'sci-fi', disliked: ['horror'], theme: 'dark-navy' }, theme: 'dark-navy' } }] },
     ] },
     ...overrides,
   };
@@ -53,7 +54,10 @@ describe('legacy browser inventory and Room comparison', () => {
     assert.equal(report.profiles[0].rawProfileId, 'Profile-A');
     assert.deepEqual(report.profiles[0].counts, { items: 1, favoriteActors: 1, tombstones: 1 });
     assert.deepEqual(report.unclassifiedLocalStorageKeys, ['unclassified-cache-key']);
-    assert.deepEqual(report.indexedDbStores, [{ databaseName: 'ct_user_lists', storeName: 'lists', entryCount: 1 }]);
+    assert.deepEqual(report.indexedDbStores, [
+      { databaseName: 'ct_user_lists', storeName: 'lists', entryCount: 1 },
+      { databaseName: 'cinetrack-profile-db', storeName: 'ct_profile', entryCount: 1 },
+    ]);
     assert.deepEqual(report.issues, []);
   });
 
@@ -66,6 +70,7 @@ describe('legacy browser inventory and Room comparison', () => {
     assert.deepEqual(report.profiles[0].favoriteActors.missingInRoom, []);
     assert.deepEqual(report.profiles[0].tombstones.extraInRoom, []);
     assert.equal(report.profiles[0].preferencesMatch, true);
+    assert.equal(report.profiles[0].themeMatch, true);
     assert.deepEqual(report.cinemaKunye, { sourceCount: 1, roomCount: 1, missingInRoom: [], extraInRoom: [], payloadConflicts: [] });
     assert.equal(report.sourceActiveProfileId, 'Profile-A');
     assert.equal(report.roomActiveProfileId, 'Profile-A');
