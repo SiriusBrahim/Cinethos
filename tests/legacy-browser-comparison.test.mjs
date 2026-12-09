@@ -7,11 +7,13 @@ import {
 
 function snapshot(overrides = {}) {
   const entries = [
-    { key: 'cinethos.profiles.v1', value: JSON.stringify([{ id: 'Profile-A', name: 'A' }]) },
-    { key: 'cinethos.profile.Profile-A.watchlist.v1', value: JSON.stringify([{ id: 11, media_type: 'movie', title: 'Arrival' }]) },
-    { key: 'cinethos.profile.Profile-A.preferences.v1', value: JSON.stringify({ mood: 'sci-fi', disliked: ['horror'] }) },
-    { key: 'cinethos_fav_actors_Profile-A', value: JSON.stringify([{ id: 42, name: 'Actor A' }]) },
-    { key: 'cinethos_deleted_keys_Profile-A', value: JSON.stringify({ 'tv:99': '2026-01-01T00:00:00.000Z' }) },
+    { key: 'cinetrack.profiles.v1', value: JSON.stringify([{ id: 'Profile-A', name: 'A' }]) },
+    { key: 'cinetrack.profile.Profile-A.watchlist.v1', value: JSON.stringify([{ id: 11, media_type: 'movie', title: 'Arrival' }]) },
+    { key: 'cinetrack.profile.Profile-A.preferences.v1', value: JSON.stringify({ mood: 'sci-fi', disliked: ['horror'] }) },
+    { key: 'cinetrack_fav_actors_Profile-A', value: JSON.stringify([{ id: 42, name: 'Actor A' }]) },
+    { key: 'cinetrack_deleted_keys_Profile-A', value: JSON.stringify({ 'tv:99': '2026-01-01T00:00:00.000Z' }) },
+    { key: 'cinetrack.activeProfile.v1', value: 'Profile-A' },
+    { key: 'ct:cinema-kunye', value: JSON.stringify({ schemaVersion: 1, updatedAt: '2026-12-01T00:00:00.000Z', entries: { 'arrival-2016': { contentId: 'arrival-2016', title: 'Arrival', year: 2016, mediaType: 'movie', updatedAt: '2026-12-01T00:00:00.000Z' } } }) },
     { key: 'unclassified-cache-key', value: 'keep-me-visible' },
   ];
   return {
@@ -30,6 +32,7 @@ function roomDocument(profileId = 'Profile-A') {
   return JSON.stringify({
     version: 4,
     activeProfileId: profileId,
+    cinemaKunye: { schemaVersion: 1, updatedAt: '2026-12-01T00:00:00.000Z', entries: { 'arrival-2016': { contentId: 'arrival-2016', title: 'Arrival', year: 2016, mediaType: 'movie', updatedAt: '2026-12-01T00:00:00.000Z' } } },
     profiles: [{
       id: profileId,
       name: 'A',
@@ -45,6 +48,8 @@ describe('legacy browser inventory and Room comparison', () => {
   it('inventories raw profile IDs, profile records, unknown keys and IndexedDB stores', () => {
     const report = inspectLegacyBrowserSnapshot(snapshot());
     assert.equal(report.profileDefinitionCount, 1);
+    assert.equal(report.activeProfileId, 'Profile-A');
+    assert.equal(report.cinemaKunyeCount, 1);
     assert.equal(report.profiles[0].rawProfileId, 'Profile-A');
     assert.deepEqual(report.profiles[0].counts, { items: 1, favoriteActors: 1, tombstones: 1 });
     assert.deepEqual(report.unclassifiedLocalStorageKeys, ['unclassified-cache-key']);
@@ -61,6 +66,10 @@ describe('legacy browser inventory and Room comparison', () => {
     assert.deepEqual(report.profiles[0].favoriteActors.missingInRoom, []);
     assert.deepEqual(report.profiles[0].tombstones.extraInRoom, []);
     assert.equal(report.profiles[0].preferencesMatch, true);
+    assert.deepEqual(report.cinemaKunye, { sourceCount: 1, roomCount: 1, missingInRoom: [], extraInRoom: [], payloadConflicts: [] });
+    assert.equal(report.sourceActiveProfileId, 'Profile-A');
+    assert.equal(report.roomActiveProfileId, 'Profile-A');
+    assert.equal(report.activeProfileStatus, 'matched');
     assert.equal(report.migrationReady, false);
   });
 
@@ -92,11 +101,12 @@ describe('legacy browser inventory and Room comparison', () => {
     assert.deepEqual(report.profiles[0].favoriteActors.missingInRoom, ['42']);
     assert.deepEqual(report.profiles[0].tombstones.missingInRoom, ['tv:99']);
     assert.deepEqual(report.roomOnlyProfileIds, ['profile-a']);
+    assert.equal(report.activeProfileStatus, 'unresolved-id-mapping');
   });
 
   it('flags duplicate source media keys instead of silently collapsing them', () => {
     const value = snapshot();
-    const list = value.localStorage.entries.find((entry) => entry.key === 'cinethos.profile.Profile-A.watchlist.v1');
+    const list = value.localStorage.entries.find((entry) => entry.key === 'cinetrack.profile.Profile-A.watchlist.v1');
     list.value = JSON.stringify([
       { id: 11, media_type: 'movie', title: 'Arrival' },
       { id: 11, media_type: 'movie', title: 'Arrival duplicate' },
