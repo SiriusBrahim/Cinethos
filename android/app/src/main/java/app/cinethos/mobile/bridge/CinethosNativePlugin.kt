@@ -207,7 +207,7 @@ class CinethosNativePlugin : Plugin() {
             call.resolve(validation)
             return
         }
-        if (!confirmed) {
+        if (confirmed != true) {
             call.resolve(BridgeContract.failure(
                 code = "CONFIRMATION_REQUIRED",
                 message = "Room verisini değiştirmek için açık onay gerekli.",
