@@ -23,7 +23,7 @@ function snapshot(overrides = {}) {
     localStorage: { entryCount: entries.length, entries },
     indexedDb: { databaseCount: 2, storeCount: 2, entryCount: 2, stores: [
       { databaseName: 'ct_user_lists', storeName: 'lists', keyCount: 1, entries: [{ key: 'Profile-A', value: { items: [] } }] },
-      { databaseName: 'cinetrack-profile-db', storeName: 'ct_profile', keyCount: 1, entries: [{ key: 'profile:Profile-A', value: { preferences: { mood: 'sci-fi', disliked: ['horror'], theme: 'dark-navy' }, theme: 'dark-navy' } }] },
+      { databaseName: 'cinetrack-profile-db', storeName: 'ct_profile', keyCount: 1, entries: [{ key: 'profile:Profile-A', value: { preferences: { mood: 'sci-fi', disliked: ['horror'] }, theme: 'dark-navy' } }] },
     ] },
     ...overrides,
   };
@@ -37,7 +37,7 @@ function roomDocument(profileId = 'Profile-A') {
     profiles: [{
       id: profileId,
       name: 'A',
-      preferences: { mood: 'sci-fi', disliked: ['horror'] },
+      preferences: { mood: 'sci-fi', disliked: ['horror'], theme: 'dark-navy' },
       items: [{ id: 11, media_type: 'movie', title: 'Arrival' }],
       favoriteActors: [{ id: 42, name: 'Actor A' }],
       deleted_keys: { 'tv:99': '2026-01-01T00:00:00.000Z' },
