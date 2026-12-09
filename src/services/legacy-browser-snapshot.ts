@@ -272,11 +272,35 @@ export interface LegacyBrowserSnapshotExport {
  * partial or JSON-lossy object assembled outside captureLegacyBrowserSnapshot.
  */
 export function createLegacyBrowserSnapshotExport(snapshot: LegacyBrowserSnapshot): LegacyBrowserSnapshotExport {
+  if (!snapshot || typeof snapshot !== 'object') {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'Anlık görüntü nesnesi geçersiz.');
+  }
+  try {
+    assertJsonSafe(snapshot, 'snapshot');
+  } catch (error) {
+    if (error instanceof LegacySnapshotError) throw error;
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'Anlık görüntü JSON açısından güvenli değil.');
+  }
   if (snapshot.format !== 'cinethos-legacy-browser-snapshot' || snapshot.formatVersion !== 1) {
     throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'Desteklenmeyen anlık görüntü biçimi veya sürümü.');
   }
   if (!Number.isFinite(Date.parse(snapshot.capturedAt))) {
     throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'Anlık görüntü tarihi geçersiz.');
+  }
+  if (!snapshot.localStorage || !Array.isArray(snapshot.localStorage.entries)) {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'localStorage anlık görüntüsü geçersiz.');
+  }
+  if (snapshot.localStorage.entries.some((entry) =>
+    !entry || typeof entry.key !== 'string' || typeof entry.value !== 'string'
+  )) {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'localStorage anahtar/değer biçimi geçersiz.');
+  }
+  if (!snapshot.indexedDb || !Array.isArray(snapshot.indexedDb.stores)) {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'IndexedDB anlık görüntüsü geçersiz.');
+  }
+  if (![snapshot.indexedDb.databaseCount, snapshot.indexedDb.storeCount, snapshot.indexedDb.entryCount]
+    .every((count) => Number.isSafeInteger(count) && count >= 0)) {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'IndexedDB kayıt sayıları geçersiz.');
   }
   if (snapshot.localStorage.entryCount !== snapshot.localStorage.entries.length) {
     throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'localStorage kayıt sayısı anlık görüntüyle uyuşmuyor.');
@@ -296,7 +320,11 @@ export function createLegacyBrowserSnapshotExport(snapshot: LegacyBrowserSnapsho
   const storeNames = new Set<string>();
   let indexedDbEntryCount = 0;
   for (const store of snapshot.indexedDb.stores) {
-    const storeIdentity = `${store.databaseName}\\u0000${store.storeName}`;
+    if (!store || typeof store.databaseName !== 'string' || typeof store.storeName !== 'string'
+      || !Number.isSafeInteger(store.keyCount) || store.keyCount < 0 || !Array.isArray(store.entries)) {
+      throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'IndexedDB store kaydı geçersiz.');
+    }
+    const storeIdentity = JSON.stringify([store.databaseName, store.storeName]);
     if (storeNames.has(storeIdentity)) {
       throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'Anlık görüntüde yinelenen IndexedDB store bulundu.');
     }
