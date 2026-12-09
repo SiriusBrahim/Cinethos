@@ -25,7 +25,17 @@ import {
   createLegacyBrowserSnapshotExport,
   summarizeLegacyBrowserSnapshot,
 } from '../services/legacy-browser-snapshot.ts';
-import { exportNativeDocument, isNativeAndroid, saveNativeTextFile } from '../services/native-android.ts';
+import {
+  exportNativeDocument,
+  importNativeBackupDocument,
+  inspectNativeBackupDocument,
+  isNativeAndroid,
+  saveNativeTextFile,
+  type NativeBackupPreview,
+} from '../services/native-android.ts';
+import { buildLegacyBrowserMigrationDocument } from '../services/legacy-browser-migration.ts';
+import { compareLegacySnapshotToRoomDocument } from '../services/legacy-browser-comparison.ts';
+import type { LegacyBrowserSnapshot } from '../services/legacy-browser-snapshot.ts';
 
 interface ProfileBackupTabProps {
   activeProfileId: string;
@@ -85,6 +95,11 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
   const [legacySnapshotStatus, setLegacySnapshotStatus] = useState('');
   const [roomSnapshotBusy, setRoomSnapshotBusy] = useState(false);
   const [roomSnapshotStatus, setRoomSnapshotStatus] = useState('');
+  const [legacyMigrationBusy, setLegacyMigrationBusy] = useState<'preview' | 'import' | null>(null);
+  const [legacyMigrationStatus, setLegacyMigrationStatus] = useState('');
+  const [legacyMigrationPreview, setLegacyMigrationPreview] = useState<NativeBackupPreview | null>(null);
+  const [legacyMigrationDocument, setLegacyMigrationDocument] = useState<string | null>(null);
+  const [legacyMigrationSnapshot, setLegacyMigrationSnapshot] = useState<LegacyBrowserSnapshot | null>(null);
 
   const pendingCsvRef = useRef<CsvImportResult | null>(null);
   const pendingExcelItemsRef = useRef<SavedItem[] | null>(null);
@@ -158,6 +173,96 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
       );
     } finally {
       setRoomSnapshotBusy(false);
+    }
+  };
+
+  const handleLegacyRoomMigrationPreview = async () => {
+    setLegacyMigrationBusy('preview');
+    setLegacyMigrationStatus('Tarayıcı verileri doğrulanıyor; Room veritabanına henüz yazılmıyor…');
+    setLegacyMigrationPreview(null);
+    setLegacyMigrationDocument(null);
+    setLegacyMigrationSnapshot(null);
+    try {
+      const snapshot = await captureLegacyBrowserSnapshot();
+      const migrationDocument = buildLegacyBrowserMigrationDocument(snapshot);
+      const content = JSON.stringify(migrationDocument);
+      const stamp = new Date().toISOString().slice(0, 10);
+      const fileName = `cinethos-legacy-migration-${stamp}.json`;
+      const preview = await inspectNativeBackupDocument({
+        content,
+        fileName,
+        mode: 'REPLACE_ALL',
+      });
+      setLegacyMigrationSnapshot(snapshot);
+      setLegacyMigrationDocument(content);
+      setLegacyMigrationPreview(preview);
+      setLegacyMigrationStatus('Önizleme hazır. Bu adımda Room ve tarayıcı verileri değiştirilmedi.');
+    } catch (error) {
+      setLegacyMigrationStatus(
+        error instanceof Error
+          ? `Aktarım önizlemesi oluşturulamadı: ${error.message}`
+          : 'Aktarım önizlemesi oluşturulamadı; mevcut veriler değiştirilmedi.'
+      );
+    } finally {
+      setLegacyMigrationBusy(null);
+    }
+  };
+
+  const handleLegacyRoomMigrationImport = async () => {
+    if (!legacyMigrationDocument || !legacyMigrationSnapshot || !legacyMigrationPreview) return;
+    setLegacyMigrationBusy('import');
+    setLegacyMigrationStatus('Room verileri aktarılıyor ve tüm veri tabloları doğrulanıyor…');
+    try {
+      const imported = await importNativeBackupDocument({
+        content: legacyMigrationDocument,
+        fileName: legacyMigrationPreview.fileName,
+        mode: 'REPLACE_ALL',
+        confirmed: true,
+      });
+      const roomSnapshot = await exportNativeDocument();
+      const comparison = compareLegacySnapshotToRoomDocument(legacyMigrationSnapshot, roomSnapshot.json);
+      const categoryMatches = (category: {
+        missingInRoom: string[];
+        extraInRoom: string[];
+        payloadConflicts: string[];
+      }) => category.missingInRoom.length === 0 &&
+        category.extraInRoom.length === 0 &&
+        category.payloadConflicts.length === 0;
+      const profilesMatch = comparison.profiles.length === comparison.sourceProfileCount &&
+        comparison.profiles.every((profile) =>
+          profile.status === 'matched' &&
+          categoryMatches(profile.items) &&
+          categoryMatches(profile.favoriteActors) &&
+          categoryMatches(profile.tombstones) &&
+          profile.preferencesMatch === true &&
+          profile.themeMatch === true
+        );
+      const fullyMatched =
+        comparison.roomProfileCount === comparison.sourceProfileCount &&
+        comparison.roomOnlyProfileIds.length === 0 &&
+        comparison.activeProfileStatus === 'matched' &&
+        comparison.sourceActiveProfileId === comparison.roomActiveProfileId &&
+        comparison.inventoryIssues.length === 0 &&
+        profilesMatch &&
+        categoryMatches(comparison.cinemaKunye);
+
+      if (fullyMatched) {
+        setLegacyMigrationStatus(
+          `Room aktarımı ve kaynak karşılaştırması başarılı: ${imported.profileCount} profil, ${imported.itemCount} izleme kaydı, ${imported.favoriteActorCount} favori oyuncu, ${imported.tombstoneCount} silme işareti ve ${imported.cinemaKunyeCount} sinema künyesi. Tarayıcı verileri korunuyor. Uygulamanın canlı ekranları Stage 3 tamamlanana kadar tarayıcı deposunu kullanmaya devam eder.`
+        );
+      } else {
+        setLegacyMigrationStatus(
+          'Room aktarımı tamamlandı ancak son kaynak karşılaştırmasında uyuşmazlık bulundu. Tarayıcı verilerini kesinlikle silmeyin; Room snapshot dosyasını saklayın ve Stage 2 doğrulaması tamamlanmadan Stage 3’e geçmeyin.'
+        );
+      }
+    } catch (error) {
+      setLegacyMigrationStatus(
+        error instanceof Error
+          ? `Room aktarımı başarısız: ${error.message}. Kaynak tarayıcı verileri değiştirilmedi.`
+          : 'Room aktarımı başarısız; kaynak tarayıcı verileri değiştirilmedi.'
+      );
+    } finally {
+      setLegacyMigrationBusy(null);
     }
   };
 
@@ -365,6 +470,78 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
           {roomSnapshotStatus && (
             <p className="provider-message mt-2" role="status" aria-live="polite">
               {roomSnapshotStatus}
+            </p>
+          )}
+        </section>
+      )}
+
+      {isNativeAndroid() && (
+        <section className="profile-tools-section" aria-labelledby="legacy-room-migration-title">
+          <strong className="profile-tools-heading" id="legacy-room-migration-title">
+            Tarayıcı verisini Room'a güvenli aktar
+          </strong>
+          <p className="provider-message">
+            Önceki tarayıcı deposundaki profilleri, izleme kayıtlarını, tercihleri ve 455'e kadar çıkabilen
+            CinemaKunye kayıtlarını Room'a kopyalar. Önizleme aşaması salt okunurdur. Onay verirseniz
+            Room'daki mevcut profiller ve veriler tamamen değiştirilecek; tarayıcıdaki kaynak kayıtlar
+            silinmeyecek. Uygulamanın canlı ekranları Stage 3 tamamlanana kadar tarayıcı deposunu kullanır.
+          </p>
+          <div className="csv-actions-row">
+            <button
+              type="button"
+              className="btn btn-primary whitespace-nowrap shrink-0"
+              disabled={legacyMigrationBusy !== null}
+              onClick={() => void handleLegacyRoomMigrationPreview()}
+            >
+              {legacyMigrationBusy === 'preview' ? 'Aktarım önizlemesi hazırlanıyor…' : 'Room Aktarımını Önizle'}
+            </button>
+          </div>
+          {legacyMigrationPreview && (
+            <div className="provider-message mt-3" role="status">
+              <p>
+                **Yedek v{legacyMigrationPreview.version}** · {legacyMigrationPreview.profileCount} profil ·{' '}
+                {legacyMigrationPreview.itemCount} izleme kaydı · {legacyMigrationPreview.favoriteActorCount} favori oyuncu ·{' '}
+                {legacyMigrationPreview.tombstoneCount} silme işareti · {legacyMigrationPreview.cinemaKunyeCount} sinema künyesi
+              </p>
+              <p>
+                Room'da şu an {legacyMigrationPreview.currentProfileCount} profil, {legacyMigrationPreview.currentItemCount} izleme kaydı
+                ve {legacyMigrationPreview.currentCinemaKunyeCount} sinema künyesi var.{' '}
+                {legacyMigrationPreview.added} yeni, {legacyMigrationPreview.updated} güncellenecek,{' '}
+                {legacyMigrationPreview.unchanged} aynı kayıt; {legacyMigrationPreview.removed} izleme kaydı kaldırılacak.
+              </p>
+              <p>
+                **Dikkat:** Onay, Room veritabanındaki mevcut profilleri ve tüm yedek kapsamındaki tabloları
+                gelen belgeyle değiştirecek. Bu işlem geri alınamaz bir tarayıcı silme işlemi değildir;
+                ancak Room'daki mevcut verinin yerini alır.
+              </p>
+              <div className="csv-actions-row">
+                <button
+                  type="button"
+                  className="btn btn-primary whitespace-nowrap shrink-0"
+                  disabled={legacyMigrationBusy !== null || !legacyMigrationDocument}
+                  onClick={() => void handleLegacyRoomMigrationImport()}
+                >
+                  {legacyMigrationBusy === 'import' ? 'Room'a aktarılıyor…' : 'Room Aktarımını Onayla'}
+                </button>
+                <button
+                  type="button"
+                  className="btn whitespace-nowrap shrink-0"
+                  disabled={legacyMigrationBusy !== null}
+                  onClick={() => {
+                    setLegacyMigrationPreview(null);
+                    setLegacyMigrationDocument(null);
+                    setLegacyMigrationSnapshot(null);
+                    setLegacyMigrationStatus('Önizleme iptal edildi; hiçbir veri değiştirilmedi.');
+                  }}
+                >
+                  İptal
+                </button>
+              </div>
+            </div>
+          )}
+          {legacyMigrationStatus && (
+            <p className="provider-message mt-2" role="status" aria-live="polite">
+              {legacyMigrationStatus}
             </p>
           )}
         </section>
