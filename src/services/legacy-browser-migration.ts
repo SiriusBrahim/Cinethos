@@ -96,7 +96,7 @@ function verifyKnownMirrors(
   profileId: string,
   items: Record<string, unknown>[],
   preferences: Record<string, unknown>,
-): void {
+): string | null {
   const listStore = indexedDbStore(snapshot, 'cinetrack-user-lists-db', 'ct_user_lists');
   const mirrorList = listStore?.entries.find((entry) => entry.key === `lists:${profileId}`)?.value;
   if (mirrorList !== undefined) {
@@ -122,7 +122,12 @@ function verifyKnownMirrors(
     if (canonicalJson(preferences) !== canonicalJson(mirrorPreferences)) {
       throw new Error(`localStorage / ct_profile tercihleri uyuşmuyor: ${profileId}`);
     }
+    if (mirror.theme !== undefined && typeof mirror.theme !== 'string') {
+      throw new Error(`ct_profile tema değeri geçersiz: ${profileId}`);
+    }
+    return typeof mirror.theme === 'string' && mirror.theme.trim() ? mirror.theme : null;
   }
+  return null;
 }
 
 /**
@@ -216,12 +221,13 @@ export function buildLegacyBrowserMigrationDocument(
       deletedKeys[canonicalKey] = timestamp;
     }
 
-    verifyKnownMirrors(snapshot, source.rawProfileId, items, preferences);
+    const legacyTheme = verifyKnownMirrors(snapshot, source.rawProfileId, items, preferences);
+    const preservedPreferences = legacyTheme ? { ...preferences, theme: legacyTheme } : preferences;
     return {
       id: source.rawProfileId,
       name: source.name || (typeof definition.name === 'string' ? definition.name : 'Profilim'),
       createdAt: typeof definition.createdAt === 'string' ? definition.createdAt : '',
-      preferences,
+      preferences: preservedPreferences,
       items,
       favoriteActors,
       deleted_keys: deletedKeys,
