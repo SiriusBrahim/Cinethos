@@ -69,6 +69,8 @@ class JsonBackupServiceTest {
         assertEquals(2, preview.unchanged)
         assertEquals(0, preview.updated)
         assertEquals(0, preview.removed)
+        assertEquals(0, preview.cinemaKunyeCount)
+        assertEquals(0, preview.currentCinemaKunyeCount)
     }
 
     @Test
@@ -177,6 +179,7 @@ class JsonBackupServiceTest {
         assertEquals(1, first.itemCount)
         assertEquals(1, first.favoriteActorCount)
         assertEquals(1, first.tombstoneCount)
+        assertEquals(1, first.cinemaKunyeCount)
         assertEquals("PROFILE-A", first.activeProfileId)
         assertEquals(setOf("PROFILE-A", "PROFILE-B"), dao.getAllProfiles().map { it.profileId }.toSet())
         assertEquals(1, dao.countAllSavedItems())
