@@ -127,6 +127,12 @@ jobs:
 
       - name: Run Android Lint (debug)
         working-directory: android
+        env:
+          # Lint, generateDebugBuildConfig'i yeniden çalıştırır. Anahtar burada
+          # verilmezse BuildConfig.java boş değerle yeniden yazılır ve sonraki
+          # doğrulama adımı anahtarı "eksik" sanır. APK sağlam kalır ama
+          # üretilen kaynak APK ile tutarsız olur.
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: |
           chmod +x ./gradlew
           ./gradlew :app:lintDebug --no-daemon --console=plain
