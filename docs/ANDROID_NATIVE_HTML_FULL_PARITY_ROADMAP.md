@@ -590,7 +590,7 @@ Android hedef:
 - [ ] Sana Özel rafı ve genel keşif rafları. → Faz 5 öneri motoru verisine bağlı.
 - [ ] Mood/genre/provider filtreleri ve filtre sıfırlama. → **Tür filtresi ve sıfırlama hazır** (2026-12-09, "Faz 4 dilim 6"); mood Faz 5 zevk motorunun tercih alanı, sağlayıcı (provider) filtresi TMDB watch-provider verisi gerektirir.
 - [ ] Pagination, loading skeleton, offline, empty, retry. → Keşfet kataloğunda **saydalama** hazır (sonraki sayfa, alt yükleme göstergesi); iskelet yükleme, çevrimdışı/boş/tekrar dene durumları zaten `CatalogLoadState` ile karşılanıyor. Ayrıntı: "Faz 4 dilim 5".
-- [ ] Kütüphanedeki içeriklerin keşifte tekrar önerilmemesi.
+- [x] Kütüphanedeki içeriklerin keşifte tekrar önerilmemesi. → "Listemdekileri Gizle" toggle'ı hazır (Faz 4 dilim 7, varsayılan kapalı; HTML `filterHiddenUserRegisteredItems` karşılığı).
 
 **Faz 4 dilim 1 — Ana Sayfa panosu (2026-12-08):** `buildHomeDashboard(items, limit)` HTML `dashboard.ts` `buildHomeDashboard` karşılığıdır.
 - Sayaçlar: toplam, film, dizi, izliyorum, sırada, izledim, puanlı kayıt sayısı.

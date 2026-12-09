@@ -1,7 +1,7 @@
 # Cinethos HTML ↔ Android Native Parity Test Matrix
 
-**Baseline:** HTML `master@051a746068169f27ffad69e705b6c6e2ab81c59e`; Android `ANDROID_NATIVE@8307233bc9a9e55de013fb5b81af1a8e3fb3c31a`.  
-**Durum:** Test tasarımı; bu belge hazırlanırken hiçbir test komutu çalıştırılmadı.
+**Baseline:** HTML `master@051a746068169f27ffad69e705b6c6e2ab81c59e`; Android `ANDROID_NATIVE@de74412db0745811cd88c81a75e6c85ffaf870fb` (P0-1 düzeltmesi sonrası).  
+**Durum:** Test tasarımı ve çalıştırma kanıtı. Android birim testleri düzenli olarak koşulur (son kanıt: 274 test / 0 hata / 8 atlandı, `de74412`); bu belge statik tasarım notunu korur ve çalıştırma sonuçları worklog'da tutulur.
 
 ## 1. Test sınıfları ve kanıt seviyesi
 
