@@ -36,6 +36,7 @@ const MEDIA_KEY_PATTERN = /^(movie|tv)[:\-]([1-9][0-9]{0,11}|custom-[A-Za-z0-9_-
 const NON_PROFILE_KEYS = new Set([
   'cinethos.cloud.device.v1',
   'cinetrack.profile.v1',
+  'cinetrack_hide_listed_items',
   'cinetrack_idb_depot_versions_v1',
   'ct:auto-backup-meta',
   'cinetrack.dirty.v2',
