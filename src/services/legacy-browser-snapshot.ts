@@ -259,6 +259,84 @@ export async function captureLegacyBrowserSnapshot(): Promise<LegacyBrowserSnaps
   }
 }
 
+export interface LegacyBrowserSnapshotExport {
+  fileName: string;
+  mimeType: 'application/json';
+  byteLength: number;
+  blob: Blob;
+}
+
+/**
+ * Builds a standalone JSON export without touching browser storage.
+ * Revalidates the complete snapshot so callers cannot accidentally export a
+ * partial or JSON-lossy object assembled outside captureLegacyBrowserSnapshot.
+ */
+export function createLegacyBrowserSnapshotExport(snapshot: LegacyBrowserSnapshot): LegacyBrowserSnapshotExport {
+  if (snapshot.format !== 'cinethos-legacy-browser-snapshot' || snapshot.formatVersion !== 1) {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'Desteklenmeyen anlık görüntü biçimi veya sürümü.');
+  }
+  if (!Number.isFinite(Date.parse(snapshot.capturedAt))) {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'Anlık görüntü tarihi geçersiz.');
+  }
+  if (snapshot.localStorage.entryCount !== snapshot.localStorage.entries.length) {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'localStorage kayıt sayısı anlık görüntüyle uyuşmuyor.');
+  }
+  if (new Set(snapshot.localStorage.entries.map((entry) => entry.key)).size !== snapshot.localStorage.entries.length) {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'Anlık görüntüde yinelenen localStorage anahtarı bulundu.');
+  }
+  if (snapshot.indexedDb.storeCount !== snapshot.indexedDb.stores.length) {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'IndexedDB store sayısı anlık görüntüyle uyuşmuyor.');
+  }
+
+  const databaseNames = new Set(snapshot.indexedDb.stores.map((store) => store.databaseName));
+  if (snapshot.indexedDb.databaseCount !== databaseNames.size) {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'IndexedDB database sayısı anlık görüntüyle uyuşmuyor.');
+  }
+
+  const storeNames = new Set<string>();
+  let indexedDbEntryCount = 0;
+  for (const store of snapshot.indexedDb.stores) {
+    const storeIdentity = `${store.databaseName}\\u0000${store.storeName}`;
+    if (storeNames.has(storeIdentity)) {
+      throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'Anlık görüntüde yinelenen IndexedDB store bulundu.');
+    }
+    storeNames.add(storeIdentity);
+    if (store.keyCount !== store.entries.length) {
+      throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', `IndexedDB kayıt sayısı uyuşmuyor: ${store.databaseName}.${store.storeName}`);
+    }
+    indexedDbEntryCount += store.keyCount;
+    for (let index = 0; index < store.entries.length; index += 1) {
+      assertJsonSafe(store.entries[index].key, `indexedDb.${store.databaseName}.${store.storeName}.keys[${index}]`);
+      assertJsonSafe(store.entries[index].value, `indexedDb.${store.databaseName}.${store.storeName}.values[${index}]`);
+    }
+  }
+  if (snapshot.indexedDb.entryCount !== indexedDbEntryCount) {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'IndexedDB toplam kayıt sayısı anlık görüntüyle uyuşmuyor.');
+  }
+
+  let serialized: string;
+  try {
+    serialized = JSON.stringify(snapshot, null, 2);
+  } catch {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'Anlık görüntü JSON biçimine dönüştürülemedi.');
+  }
+  const byteLength = new TextEncoder().encode(serialized).byteLength;
+  if (byteLength > MAX_SNAPSHOT_BYTES) {
+    throw new LegacySnapshotError(
+      'SNAPSHOT_TOO_LARGE',
+      `Dışa aktarılacak anlık görüntü 24 MiB sınırını aşıyor (${byteLength} bayt).`
+    );
+  }
+
+  const timestamp = snapshot.capturedAt.replace(/[^0-9T]/g, '-').replace(/-+/g, '-');
+  return {
+    fileName: `cinethos-legacy-browser-snapshot-${timestamp}.json`,
+    mimeType: 'application/json',
+    byteLength,
+    blob: new Blob([serialized], { type: 'application/json;charset=utf-8' }),
+  };
+}
+
 export function summarizeLegacyBrowserSnapshot(snapshot: LegacyBrowserSnapshot): LegacySnapshotSummary {
   const localStorageEntryCount = snapshot.localStorage.entryCount;
   const indexedDbEntryCount = snapshot.indexedDb.entryCount;
