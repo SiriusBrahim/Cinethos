@@ -53,6 +53,8 @@ import app.cinethos.mobile.ui.contract.CatalogMediaType
 import app.cinethos.mobile.ui.contract.RecommendationItem
 import app.cinethos.mobile.ui.contract.RecommendationLoadState
 import app.cinethos.mobile.ui.contract.appendCatalogPage
+import app.cinethos.mobile.ui.contract.filterCatalogByGenre
+import app.cinethos.mobile.domain.catalog.TmdbGenres
 import app.cinethos.mobile.ui.model.LibraryIndex
 import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.withLibraryState
@@ -112,6 +114,7 @@ fun DiscoverScreen(
     var catalogHasMore by session.catalogHasMoreState
     var catalogLoadingMore by session.catalogLoadingMoreState
     var catalogPageToken by session.catalogPageTokenState
+    var selectedGenreId by session.selectedGenreIdState
 
     var forYouState by session.forYouStateState
     var seenKeys by session.seenKeysState
@@ -136,6 +139,7 @@ fun DiscoverScreen(
             catalogHasMore = false
             catalogLoadingMore = false
             catalogPageToken = 0
+            selectedGenreId = null
             session.lastCatalogPageRequestKeyState.value = null
         }
         if (selectedFilterId != FOR_YOU && filters.none { it.id == selectedFilterId }) {
@@ -403,7 +407,42 @@ fun DiscoverScreen(
                     )
 
                     is CatalogLoadState.Content -> {
+                        val baseItems = if (catalogItems.isNotEmpty()) catalogItems else current.items
+                        val genreOptions = baseItems
+                            .flatMap { item ->
+                                item.genreIds.mapNotNull { id ->
+                                    TmdbGenres.label(id, item.mediaType)?.let { id to it }
+                                }
+                            }
+                            .distinctBy { it.first }
+                            .sortedBy { it.second }
+                        val visibleItems = filterCatalogByGenre(baseItems, selectedGenreId)
                         Column {
+                            if (genreOptions.isNotEmpty()) {
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                                    contentPadding = PaddingValues(vertical = Space.xs)
+                                ) {
+                                    item(key = "all_genres") {
+                                        FilterPill(
+                                            label = "Tüm türler",
+                                            selected = selectedGenreId == null,
+                                            onClick = { selectedGenreId = null },
+                                            modifier = Modifier.testTag("discover_genre_all")
+                                        )
+                                    }
+                                    items(genreOptions, key = { it.first }) { (id, label) ->
+                                        FilterPill(
+                                            label = label,
+                                            selected = selectedGenreId == id,
+                                            onClick = {
+                                                selectedGenreId = if (selectedGenreId == id) null else id
+                                            },
+                                            modifier = Modifier.testTag("discover_genre_$id")
+                                        )
+                                    }
+                                }
+                            }
                             Row(
                                 Modifier
                                     .fillMaxWidth()
@@ -411,7 +450,7 @@ fun DiscoverScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    "${(if (catalogItems.isNotEmpty()) catalogItems else current.items).size} yapım",
+                                    "${visibleItems.size} yapım",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -423,8 +462,7 @@ fun DiscoverScreen(
                                 )
                             }
                             MediaPosterGrid(
-                                items = (if (catalogItems.isNotEmpty()) catalogItems else current.items)
-                                    .map { it.withLibraryState(libraryIndex) },
+                                items = visibleItems.map { it.withLibraryState(libraryIndex) },
                                 onOpen = onOpenItem,
                                 contentPadding = PaddingValues(bottom = Space.xxl),
                                 modifier = Modifier.testTag("discover_catalog"),

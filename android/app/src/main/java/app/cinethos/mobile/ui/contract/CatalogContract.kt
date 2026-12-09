@@ -49,6 +49,10 @@ sealed interface CatalogLoadState {
 fun appendCatalogPage(existing: List<MediaUi>, next: List<MediaUi>): List<MediaUi> =
     (existing + next).distinctBy { it.key }
 
+/** Tür filtresi: `null` tüm kayıtları döndürür; kimlik `genre_ids` içinde aranır. */
+fun filterCatalogByGenre(items: List<MediaUi>, genreId: Int?): List<MediaUi> =
+    if (genreId == null) items else items.filter { genreId in it.genreIds }
+
 sealed interface SearchLoadState {
     data object Idle : SearchLoadState
     data object NotConfigured : SearchLoadState
