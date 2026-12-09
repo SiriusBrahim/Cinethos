@@ -28,7 +28,7 @@ IndexedDB uses structured cloning, not JSON serialization. A plain `JSON.stringi
 
 Until a versioned tagged serializer/deserializer is implemented, the snapshot deliberately accepts only finite JSON primitives, dense arrays, and plain objects. Unsupported values, symbol keys, accessors, sparse arrays, cycles, and non-plain object instances cause an `UNSERIALIZABLE_VALUE` failure. No partial snapshot is returned. This is a fail-closed boundary, not a claim that these structured-clone types do not exist in the user's data.
 
-The snapshot helper currently returns an in-memory object. A user-facing export/download and durable external copy are still required before any migration can begin.
+`createLegacyBrowserSnapshotExport()` revalidates the snapshot's format, record counts, key/value types, and JSON-safety, then creates a standalone JSON `Blob` with a deterministic filename and byte length. It rejects inconsistent counts and oversized output. This helper does not trigger a browser download by itself; a user-facing action still needs to call it and let the user save the file outside the source browser storage. That saved copy must be verified before any migration can begin.
 
 ## Current source-of-truth map
 
@@ -46,7 +46,7 @@ IndexedDB depots such as `ct_profile` and `ct_user_lists` may be mirrors/fallbac
 
 `compareLegacySnapshotToRoomDocument()` accepts only a full v4 Room backup document. It compares each exact raw profile ID against the matching Room profile and reports missing keys, extra keys, payload conflicts, and preference equality separately for saved items, favorite actors, and tombstones. A raw ID that only resembles a Room ID after case/whitespace normalization is reported as `unresolved-id-mapping`; the tool never guesses that they are equivalent. Malformed source data is surfaced as an inventory issue. The report always sets `migrationReady: false`: equality in this preliminary comparison is not authorization to import or delete browser data.
 
-Tests cover exact matches, missing/extra/conflicting records, unresolved IDs, duplicate source keys, and rejection of legacy v1-v3 documents as an incomplete comparison baseline.
+Tests cover exact matches, missing/extra/conflicting records, unresolved IDs, duplicate source keys, rejection of legacy v1-v3 documents as an incomplete comparison baseline, JSON-safe snapshot export, and rejection of inconsistent export counts.
 
 ## Next acceptance gates
 
