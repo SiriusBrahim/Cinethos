@@ -1371,3 +1371,13 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Testler: yeni `GenreFilterTest` 4 (null tür, eşleşme, bilinmeyen tür, film/dizi etiketleri). Tam paket **274 test / 0 hata / 8 atlandı** (45 XML).
 - Bilinçli sınırlar: tür listesi yüklü kayıtlardan türetilir; mood Faz 5 zevk motoruna, sağlayıcı filtresi TMDB watch-provider verisine bağlı.
 - Şema değişmedi (DB v2). Cihazda NOT VIEWED (Faz 13).
+
+## Oturum 27 — 2026-12-09 — Denetim düzeltmesi: "Listemdekileri Gizle" ve CI kanıtı
+
+- Denetim P2-5: kutucuk yalnız `popular`/`top_rated` listelerinde görünüyor ama süzgeç öteki listelerde de uygulanıyordu. `HideListedCatalogFilterIds` (`isHideListedAvailable`) tek kaynak oldu; süzgeç de yalnız bu listelerde çalışır.
+- Denetim P2-6: tercih artık `DiscoverPreferencesStore` ile profil bazında `SharedPreferences` (`cinethos-ui-settings`) üstünde saklanır. Profil/tür değişimi tercihi sıfırlamaz; testler `InMemoryDiscoverPreferences` kullanır.
+- Denetim P2-7: gizleme ızgarayı 20'nin altına düşürdüğünde `shouldRequestMoreDiscoverPage` sonraki sayfayı ister; HTML'in sayfa tamamlama davranışıyla aynı.
+- Denetim P1-7 açık: HTML "Gizli Cevherler" (gems) listesi Android'de yok; yeni TMDB keşif sorgusu gerektirir. Yol haritası maddesi bu yüzden `[ ]` YARIM.
+- Denetim P0-2: assemble adımı üç denemede de düşüyor, iş logu 403. Kök neden hâlâ kanıtlanmadı. Adım artık tam Gradle çıktısını (`--stacktrace`) dosyaya yazıyor, runner ortamını (disk/bellek/Java) yazdırıyor ve ikinci denemede derleme önbelleğini kapatıyor. Başarısızlıkta `assemble-diagnostics` artifact'ı yüklenir.
+- Testler: yeni `DiscoverHideListedTest` 5. Tam paket **283 test / 0 hata / 8 atlandı** (47 XML); `assembleDebug` ve `lintDebug` yeşil.
+- Şema değişmedi (DB v2). Cihazda NOT VIEWED (emülatör yok, Faz 13).

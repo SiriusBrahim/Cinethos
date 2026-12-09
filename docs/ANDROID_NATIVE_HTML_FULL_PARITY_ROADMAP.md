@@ -590,7 +590,7 @@ Android hedef:
 - [ ] Sana Özel rafı ve genel keşif rafları. → Faz 5 öneri motoru verisine bağlı.
 - [ ] Mood/genre/provider filtreleri ve filtre sıfırlama. → **Tür filtresi ve sıfırlama hazır** (2026-12-09, "Faz 4 dilim 6"); mood Faz 5 zevk motorunun tercih alanı, sağlayıcı (provider) filtresi TMDB watch-provider verisi gerektirir.
 - [ ] Pagination, loading skeleton, offline, empty, retry. → Keşfet kataloğunda **saydalama** hazır (sonraki sayfa, alt yükleme göstergesi); iskelet yükleme, çevrimdışı/boş/tekrar dene durumları zaten `CatalogLoadState` ile karşılanıyor. Ayrıntı: "Faz 4 dilim 5".
-- [x] Kütüphanedeki içeriklerin keşifte tekrar önerilmemesi. → "Listemdekileri Gizle" toggle'ı hazır (Faz 4 dilim 7, varsayılan kapalı; HTML `filterHiddenUserRegisteredItems` karşılığı).
+- [ ] Kütüphanedeki içeriklerin keşifte tekrar önerilmemesi. → **YARIM**: "Listemdekileri Gizle" toggle'ı var (varsayılan kapalı, HTML `filterHiddenUserRegisteredItems`). Denetim düzeltmesiyle kutucuk yalnız `popular`/`top_rated` listelerinde görünür ve yalnız orada uygulanır, tercih profilde saklanır, gizleme sonrası sayfa 20'ye tamamlanır. Eksik: HTML'deki "Gizli Cevherler" (gems) listesi Android'de yok, bu yüzden kutucuk o listede sunulamıyor (P1-7). Ayrıntı: "Faz 4 dilim 7".
 
 **Faz 4 dilim 1 — Ana Sayfa panosu (2026-12-08):** `buildHomeDashboard(items, limit)` HTML `dashboard.ts` `buildHomeDashboard` karşılığıdır.
 - Sayaçlar: toplam, film, dizi, izliyorum, sırada, izledim, puanlı kayıt sayısı.
@@ -643,6 +643,15 @@ Android hedef:
 - `DiscoverScreen`: katalog listesinin üstünde "Tüm türler" + yüklenen kayıtlarda görülen türler için pill'ler (`discover_genre_*`). Seçim tekrar dokunuşla veya "Tüm türler" ile sıfırlanır; tür/profil kapsamı değişince seçim temizlenir. Sayaç görünen kayıt sayısını gösterir.
 - Testler: `GenreFilterTest` 4 (null tür, eşleşme, bilinmeyen tür, etiketler).
 - Bilinçli sınırlar: tür listesi yüklü kayıtlardan türetilir (HTML `genresMap` tüm kataloğu bilir); mood ve sağlayıcı filtresi bu dilimde yok.
+- Şema değişmedi. Cihazda NOT VIEWED (emülatör yok, Faz 13).
+
+**Faz 4 dilim 7 — "Listemdekileri Gizle" (2026-12-09, denetim düzeltmesi):**
+- HTML `HIDE_LISTED_CATEGORIES = ['trending','top-rated','gems']`: kutucuk yalnız bu listelerde görünür ve gizleme yalnız orada uygulanır. Android karşılığı `HideListedCatalogFilterIds = {"popular", "top_rated"}` (`isHideListedAvailable`).
+- Önceki hata (P2-5): kutucuk gizliyken süzgeç `now_playing`, `upcoming`, `airing_today`, `on_the_air` listelerinde de çalışıyordu; kullanıcı kapatamıyordu. Artık uygulanmıyor.
+- Tercih (P2-6): `DiscoverPreferencesStore` (SharedPreferences `cinethos-ui-settings`, profil bazlı anahtar). `CinethosApp` gerçek depoyu, testler `InMemoryDiscoverPreferences` kullanır. Profil veya tür değişimi tercihi sıfırlamaz.
+- Sayfa tamamlama (P2-7): gizleme ızgarayı 20'nin altına düşürürse `shouldRequestMoreDiscoverPage` sonraki sayfayı ister; HTML de listeyi aynı hedefe tamamlar.
+- Testler: `DiscoverHideListedTest` 5 (kutucuk kapsamı, süzgeç uygulanmaması, eksik ızgarada sonraki sayfa, dolu ızgarada istek yok, gizleme/kapalı/sayfa yokken istek yok).
+- Açık kalan: HTML "Gizli Cevherler" listesi Android'de yok (P1-7); TMDB keşif sorgusu ve yeni filtre kimliği gerektirir.
 - Şema değişmedi. Cihazda NOT VIEWED (emülatör yok, Faz 13).
 
 Kabul: HTML dashboard'un her bölümü Android'de gerçek Room/remote data ile beslenir.

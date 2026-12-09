@@ -51,6 +51,8 @@ Ekran görüntüsü karşılaştırması ve TalkBack cihaz taraması bu matriste
 | `EpisodeAdvanceUiTest` (3 test) | Faz 4: "+1 bölüm" satırı yalnız kayıtlı dizide; tıklama callback'i | Compose UI |
 | `GenreFilterTest` (4 test) | Faz 4 keşfet tür filtresi: null tür, `genre_ids` eşleşmesi, bilinmeyen tür, film/dizi etiketleri | JVM |
 | `CatalogPagingTest` (4 test) | Faz 4 keşfet sayfalama: sonraki sayfa birleşimi/tekrar engeli, boş sayfa, sayfa 1 devri, sayfalamayan ağ geçidinde durma | JVM |
+| `ListedDiscoverFilterTest` (4 test) | Faz 4 "Listemdekileri Gizle": kapalıyken liste değişmez, kayıtlı yapım çıkar, boş kütüphane, tür eşleşmesi | JVM |
+| `DiscoverHideListedTest` (5 test) | Faz 4 denetim düzeltmesi: kutucuk yalnız `popular`/`top_rated`, süzgeç gizli listelerde uygulanmaz, eksik ızgarada sonraki sayfa, dolu/gizlemesiz/sayfasız durumda istek yok | JVM |
 | `SeriesEpisodeCountSaveTest` (6 test) | Faz 4 kaydetme: TMDB detayındaki `number_of_episodes` payload'a yazılır, geri okunur; film/bilinen toplamda istek yok; hata kaydı engellemez; Room'da son bölüm `completed` | Room/Robolectric |
 
 A6 instrumented job ve Faz 3 görsel/TalkBack kabulü **Faz 13 NOT RUN** olarak izlenir.
