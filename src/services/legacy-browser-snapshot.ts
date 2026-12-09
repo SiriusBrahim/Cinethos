@@ -313,8 +313,8 @@ export function createLegacyBrowserSnapshotExport(snapshot: LegacyBrowserSnapsho
   }
 
   const databaseNames = new Set(snapshot.indexedDb.stores.map((store) => store.databaseName));
-  if (snapshot.indexedDb.databaseCount !== databaseNames.size) {
-    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'IndexedDB database sayısı anlık görüntüyle uyuşmuyor.');
+  if (snapshot.indexedDb.databaseCount < databaseNames.size) {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'IndexedDB database sayısı, store kayıtlarıyla uyuşmuyor.');
   }
 
   const storeNames = new Set<string>();
