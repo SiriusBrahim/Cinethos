@@ -18,6 +18,7 @@ export interface LegacyProfileInventory {
   };
   keys: Record<LegacyRecordKind, string[]>;
   preferences: unknown;
+  theme: string | null;
   malformed: string[];
 }
 
@@ -47,6 +48,7 @@ export interface ProfileComparison {
   favoriteActors: CategoryComparison;
   tombstones: CategoryComparison;
   preferencesMatch: boolean | null;
+  themeMatch: boolean | null;
 }
 
 export interface LegacyRoomComparison {
@@ -214,8 +216,24 @@ export function inspectLegacyBrowserSnapshot(snapshot: LegacyBrowserSnapshot): L
         tombstones: tombstoneEntries.map((entry) => entry.key).sort(),
       },
       preferences,
+      theme: null,
       malformed,
     });
+  }
+
+  const profileMirrorStore = snapshot.indexedDb.stores.find((store) =>
+    store.databaseName === 'cinetrack-profile-db' && store.storeName === 'ct_profile'
+  );
+  for (const profile of profiles) {
+    const mirrorValue = profileMirrorStore?.entries.find((entry) => entry.key === `profile:${profile.rawProfileId}`)?.value;
+    if (mirrorValue && typeof mirrorValue === 'object' && !Array.isArray(mirrorValue)) {
+      const theme = (mirrorValue as Record<string, unknown>).theme;
+      if (theme !== undefined && typeof theme !== 'string') {
+        issues.push(`Profile ${profile.rawProfileId} has invalid IndexedDB theme metadata`);
+      } else if (typeof theme === 'string' && theme.trim()) {
+        profile.theme = theme;
+      }
+    }
   }
 
   classified.add(ACTIVE_PROFILE_KEY);
@@ -304,6 +322,7 @@ export function compareLegacySnapshotToRoomDocument(
         favoriteActors: makeCategory(sourceActors, []),
         tombstones: makeCategory(sourceTombstones, []),
         preferencesMatch: null,
+        themeMatch: null,
       };
     }
     matchedRoomIds.add(source.rawProfileId);
@@ -325,7 +344,20 @@ export function compareLegacySnapshotToRoomDocument(
         return key === null ? [] : [{ key, value }];
       })),
       tombstones: makeCategory(sourceTombstones, roomDeleted),
-      preferencesMatch: canonicalJson(source.preferences) === canonicalJson(roomProfile.preferences),
+      preferencesMatch: (() => {
+        const roomPreferences = roomProfile.preferences && typeof roomProfile.preferences === 'object' && !Array.isArray(roomProfile.preferences)
+          ? { ...(roomProfile.preferences as Record<string, unknown>) } : roomProfile.preferences;
+        if (roomPreferences && typeof roomPreferences === 'object' && !Array.isArray(roomPreferences)) {
+          delete (roomPreferences as Record<string, unknown>).theme;
+        }
+        return canonicalJson(source.preferences) === canonicalJson(roomPreferences);
+      })(),
+      themeMatch: (() => {
+        const roomPreferences = roomProfile.preferences && typeof roomProfile.preferences === 'object' && !Array.isArray(roomProfile.preferences)
+          ? roomProfile.preferences as Record<string, unknown> : {};
+        const roomTheme = typeof roomPreferences.theme === 'string' ? roomPreferences.theme : null;
+        return source.theme === roomTheme;
+      })(),
     };
   });
 
