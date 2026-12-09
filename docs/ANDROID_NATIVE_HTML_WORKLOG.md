@@ -1351,3 +1351,13 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - Bilinçli sapma: HTML `d MMM yyyy` biçimi; Android `dd.MM.yyyy`. Aynı gün, yerel ayar verisinden bağımsız.
 - Testler: `HomeDashboardTest` +3 (10 toplam), yeni `HomeActivityUiTest` 1 (Compose). Tam paket **266 test / 0 hata / 8 atlandı** (43 XML).
 - Şema değişmedi (DB v2). Cihazda NOT VIEWED (Faz 13).
+
+## Oturum 25 — 2026-12-09 — Faz 4 dilim 5: keşfet kataloğunda sayfalama
+
+- HTML `discover/state.ts` `catalogPage`, `catalogTotalPages` ve `loadingMore` karşılığı eklendi; Android katalog listesi önce tek sayfada kalıyordu.
+- `CatalogGateway` iki yeni metot kazandı: `discoverPage(type, filter, page)` ve `discoverAllPage(filter, page)`. Varsayılan gövde sayfa 1'i mevcut metoda devreder; sonraki sayfada `Empty` döner, böylece sayfalamayan ağ geçidi sonsuz istek üretmez.
+- `TmdbCatalogGateway`: metotlar gerçek TMDB sayfasını okur. "Tümü" filtresinde film ve dizi sayfası aynı numarayla birleşir; `hasMore` iki listenin `totalPages` değerinden gelir.
+- `DiscoverScreen`: ilk sayfa satırları saklanır; ızgara sona yaklaşınca sonraki sayfa istenir ve `appendCatalogPage` ile eklenir. Aynı `key` iki kez görünmez. Sayfa hatası veya boşluğu satırları silmez, sayfalamayı durdurur. Alt yükleme göstergesi `MediaPosterGrid.loadingMore` ile gösterilir.
+- Kapsam değişimi (profil/tür) ve filtre değişimi birikimi sıfırlar; detay ekranından dönüş birikimi korur (durum `DiscoverSessionState` içinde).
+- Testler: yeni `CatalogPagingTest` 4 (ekleme sırası/tekrar, boş sayfa, sayfa 1 devri, sayfalamayan ağ geçidinde durma). Tam paket **270 test / 0 hata / 8 atlandı** (44 XML).
+- Şema değişmedi (DB v2). Cihazda NOT VIEWED (emülatör yok, Faz 13).

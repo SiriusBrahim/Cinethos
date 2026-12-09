@@ -589,7 +589,7 @@ Android hedef:
 - [x] Son eklenenler ve son aktiviteler zaman çizelgesi. → "Son eklenenler" rafı `addedAt` sırasıyla; "Son aktiviteler" listesi etkinliğe göre hazır (2026-12-09). Ayrıntı: "Faz 4 dilim 4".
 - [ ] Sana Özel rafı ve genel keşif rafları. → Faz 5 öneri motoru verisine bağlı.
 - [ ] Mood/genre/provider filtreleri ve filtre sıfırlama.
-- [ ] Pagination, loading skeleton, offline, empty, retry.
+- [ ] Pagination, loading skeleton, offline, empty, retry. → Keşfet kataloğunda **saydalama** hazır (sonraki sayfa, alt yükleme göstergesi); iskelet yükleme, çevrimdışı/boş/tekrar dene durumları zaten `CatalogLoadState` ile karşılanıyor. Ayrıntı: "Faz 4 dilim 5".
 - [ ] Kütüphanedeki içeriklerin keşifte tekrar önerilmemesi.
 
 **Faz 4 dilim 1 — Ana Sayfa panosu (2026-12-08):** `buildHomeDashboard(items, limit)` HTML `dashboard.ts` `buildHomeDashboard` karşılığıdır.
@@ -627,6 +627,14 @@ Android hedef:
 - Bilinçli sapma: HTML tarihi `d MMM yyyy` ("9 Ara 2026") biçiminde gösterir; Android `dd.MM.yyyy` kullanır. Aynı günü gösterir, yerel ayar verisine bağlı kırılgan testten kaçınır.
 - Testler: `HomeDashboardTest` +3 (etkinlik sırası/limit, saat dilimli tarih, boş tarih) → 10 test; `HomeActivityUiTest` 1 (Compose: bölüm ve satır sırası). Tam paket **266 test / 0 hata / 8 atlandı**.
 - Şema değişmedi (DB v2). Cihazda NOT VIEWED (emülatör yok, Faz 13).
+
+**Faz 4 dilim 5 — keşfet kataloğunda sayfalama (2026-12-09):**
+- HTML `state.ts` `catalogPage`/`catalogTotalPages`/`loadingMore` karşılığı; Android katalog listesi tek sayfada kalıyordu.
+- `CatalogGateway`: yeni `discoverPage(type, filter, page)` ve `discoverAllPage(filter, page)` metotları. Varsayılan gövde sayfa 1'i mevcut metoda devreder, sonraki sayfada `Empty` döner; böylece sayfalamayan ağ geçidi (test sahteleri, yapılandırılmamış katalog) sonsuz istek üretmez.
+- `TmdbCatalogGateway`: iki metot gerçek TMDB sayfasını okur; "Tümü" filtresinde film ve dizi sayfaları aynı numarayla birleşir, `hasMore` iki listenin `totalPages` değerinden gelir.
+- `DiscoverScreen`: ilk sayfa yüklendiğinde satırlar saklanır; ızgara sona yaklaşınca sonraki sayfa istenir ve `appendCatalogPage` ile eklenir (aynı `key` iki kez görünmez). Sayfa hatası/boşluğu satırları silmez, sayfalamayı durdurur. Alt yükleme göstergesi `MediaPosterGrid.loadingMore` ile gösterilir. Filtre, tür veya profil kapsamı değişince birikim sıfırlanır; detay ekranından dönüş birikimi korur.
+- Testler: `CatalogPagingTest` 4 (ekleme sırası/tekrar, boş sayfa, sayfa 1 devri, sayfalamayan ağ geçidinde durma).
+- Şema değişmedi. Cihazda NOT VIEWED (emülatör yok, Faz 13).
 
 Kabul: HTML dashboard'un her bölümü Android'de gerçek Room/remote data ile beslenir.
 
