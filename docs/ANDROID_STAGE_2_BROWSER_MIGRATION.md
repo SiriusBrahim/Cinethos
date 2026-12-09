@@ -28,7 +28,7 @@ IndexedDB uses structured cloning, not JSON serialization. A plain `JSON.stringi
 
 Until a versioned tagged serializer/deserializer is implemented, the snapshot deliberately accepts only finite JSON primitives, dense arrays, and plain objects. Unsupported values, symbol keys, accessors, sparse arrays, cycles, and non-plain object instances cause an `UNSERIALIZABLE_VALUE` failure. No partial snapshot is returned. This is a fail-closed boundary, not a claim that these structured-clone types do not exist in the user's data.
 
-`createLegacyBrowserSnapshotExport()` revalidates the snapshot's format, record counts, key/value types, and JSON-safety, then creates a standalone JSON `Blob` with a deterministic filename and byte length. It rejects inconsistent counts and oversized output. This helper does not trigger a browser download by itself; a user-facing action still needs to call it and let the user save the file outside the source browser storage. That saved copy must be verified before any migration can begin.
+`createLegacyBrowserSnapshotExport()` revalidates the snapshot's format, record counts, key/value types, and JSON-safety, then creates a standalone JSON `Blob` with a deterministic filename and byte length. It rejects inconsistent counts and oversized output. `ProfileBackupTab` now exposes an explicit **Tarayıcı Verisi Snapshot İndir** action. The action captures the full read-only snapshot, validates it, starts a browser download, and reports captured counts. It does not write to browser storage or Room, and does not migrate or delete data. The user must save the downloaded file outside the source browser storage; the saved copy still needs to be supplied/verified before any migration can begin.
 
 ## Current source-of-truth map
 
@@ -50,7 +50,7 @@ Tests cover exact matches, missing/extra/conflicting records, unresolved IDs, du
 
 ## Next acceptance gates
 
-1. Capture a complete browser snapshot and persist it outside the source browser storage (download/export or a separately verified durable location).
+1. Run the new snapshot download action on the source device and verify that the complete JSON file was actually saved outside the source browser storage.
 2. Parse and normalize the snapshot without mutating it.
 3. Produce deterministic source key sets and per-profile counts for profiles, saved items, favorite actors, preferences, and tombstones.
 4. Compare those sets and payload digests with Room export; report missing, extra, and conflicting keys.
