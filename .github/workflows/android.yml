@@ -152,9 +152,18 @@ jobs:
           test -x "$AAPT" || { echo "aapt not found"; exit 1; }
           "$AAPT" dump badging "$APK" | head -5
           "$AAPT" dump badging "$APK" | grep -q "package: name='app.cinethos.mobile'"
-          BUILD_CONFIG=$(find android/app/build/generated -name BuildConfig.java | head -1)
-          test -n "$BUILD_CONFIG"
-          grep -Eq 'TMDB_API_KEY = "[^"]+"' "$BUILD_CONFIG"
+          echo "::group::BuildConfig files"
+          find android/app/build/generated -name 'BuildConfig.java' -print || true
+          echo "::endgroup::"
+          BUILD_CONFIG=$(find android/app/build/generated -name 'BuildConfig.java' | head -1)
+          if [ -z "$BUILD_CONFIG" ]; then
+            echo "::error::No generated BuildConfig.java found under android/app/build/generated"
+            exit 1
+          fi
+          if ! grep -Eq 'TMDB_API_KEY = "[^"]+"' "$BUILD_CONFIG"; then
+            echo "::error::TMDB_API_KEY is empty in $BUILD_CONFIG"
+            exit 1
+          fi
           echo "TMDB API key is configured in the APK BuildConfig (value not displayed)."
 
       - name: Run Room, backup and resilience tests with Robolectric
