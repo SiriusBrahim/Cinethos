@@ -1332,3 +1332,13 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 **Bilinçli sınırlar**
 - Sezon devri yok; sırasız işaretlerde "ilk izlenmemiş bölüm" seçilmez; Android kayıtlarında toplam bölüm bilinmediği için `completed` yalnız toplamı olan kayıtlarda oluşur.
 - Şema değişmedi (DB v2); cihazda NOT VIEWED (Faz 13).
+
+## Oturum 23 — 2026-12-09 — Faz 4 dilim 3: kaydetme yolunda bölüm toplamı
+
+- Sorun: `number_of_episodes` yalnız TMDB detay yanıtında var; Android kaydı bu alanı yazmadığı için listeye eklenen dizi son bölümde `completed` olamıyordu.
+- `TmdbDetailsDto`, `MediaDetails` ve `TmdbMapper.details` alanı taşır; 0/negatif değer `null` sayılır.
+- `TmdbCatalogGateway.addToLibrary`: dizi için değer yoksa detay bir kez okunur (`withTmdbEpisodeCount`). Hata kaydı engellemez; film ve bilinen toplamda istek yok.
+- `toLibraryPayload` değeri yalnız biliniyorsa yazar; `toMediaUi` geri okur. Böylece kayıt +1 bölümde kapağı ve `completed` durumunu kullanır.
+- Testler: `SeriesEpisodeCountSaveTest` 6 (payload turu, bilinmeyen toplam, detay araması, atlama kuralları, ağ hatası, Room'da tamamlanma). Tam paket **262 test / 0 hata / 8 atlandı** (42 XML).
+- Şema değişmedi (DB v2). Cihazda NOT VIEWED (Faz 13).
+- Kapsam dışı: `season_episode_counts`, sezon devri ve sırasız işaret kuralı (Faz 6).

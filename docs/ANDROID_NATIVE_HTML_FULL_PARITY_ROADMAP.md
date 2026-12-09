@@ -585,7 +585,7 @@ Android hedef:
   **Denetim sonucu: KABUL EDİLEBİLİR** (2026-12-08, CI `bfb9371` yeşil). Cihazda sıralama pill'leri NOT VIEWED; Faz 13 cihaz turunda kontrol edilir.
 - [x] Selamlama, aktif profil, toplam/film/dizi/izlenen/izlenecek/izleniyor sayaçları — `domain/profile/HomeDashboard.kt` (2026-12-08).
 - [x] Kişisel ortalama puan ve tahmini izleme süresi — aynı dosya, HTML `dashboard.ts` kuralları.
-- [x] Devam eden dizi + bölüm ilerlemesi + tek dokunuş +1 bölüm. → Raf/etiket ve **+1 bölüm yazma yolu** hazır (2026-12-09); sezon devri ve sırasız işaret kuralı Faz 6'da. Ayrıntı: "Faz 4 dilim 2".
+- [x] Devam eden dizi + bölüm ilerlemesi + tek dokunuş +1 bölüm. → Raf/etiket, **+1 bölüm yazma yolu** ve **kaydetme yolunda bölüm toplamı** hazır (2026-12-09); sezon devri ve sırasız işaret kuralı Faz 6'da. Ayrıntı: "Faz 4 dilim 2" ve "Faz 4 dilim 3".
 - [ ] Son eklenenler ve son aktiviteler zaman çizelgesi. → "Son eklenenler" rafı `addedAt` sırasıyla hazır; **zaman çizelgesi görünümü** henüz yok.
 - [ ] Sana Özel rafı ve genel keşif rafları. → Faz 5 öneri motoru verisine bağlı.
 - [ ] Mood/genre/provider filtreleri ve filtre sıfırlama.
@@ -610,6 +610,15 @@ Android hedef:
 - Bilinçli sınırlar: (1) sezon devri yok; (2) sırasız işaretlerde "ilk izlenmemiş bölüm" seçilmez, sayaç+1 yazılır; (3) Android kayıtlarında toplam bölüm bilinmediği için `completed` yalnız toplamı olan kayıtlarda oluşur. Üçü de Faz 6 sezon izleyicisine bağlı.
 - Testler: `EpisodeProgressTest` 9 (JVM), `EpisodeProgressRepositoryTest` 7 (Room/Robolectric, backup export dahil), `EpisodeAdvanceUiTest` 3 (Compose). Tam paket **256 test / 0 hata / 8 atlandı**.
 - Cihazda NOT VIEWED (emülatör yok, Faz 13).
+
+**Faz 4 dilim 3 — kaydetme yolunda bölüm toplamı (2026-12-09):**
+- Sorun: TMDB liste yanıtlarında (`search/multi`, `discover/tv`) `number_of_episodes` yoktur; yalnız detay yanıtı taşır. Android kayıtları bu alanı yazmadığı için +1 bölüm kapaksız çalışıyordu.
+- `TmdbDetailsDto` + `MediaDetails` + `TmdbMapper.details`: `number_of_episodes` alanı eklendi; 0 ve negatif değer `null` sayılır.
+- `TmdbCatalogGateway.addToLibrary`: dizi kaydında, değer yoksa detay yanıtı bir kez okunur (`withTmdbEpisodeCount`). Ağ hatası kaydı engellemez; öğe değişmeden yazılır. Film ve değeri zaten bilinen kayıt için ek istek yapılmaz.
+- `toLibraryPayload`: `number_of_episodes` yalnız biliniyorsa yazılır; bilinmiyorsa alan eklenmez ve yedek biçimi değişmez. `SavedItemEntity.toMediaUi` alanı geri okur.
+- Böylece Android'de eklenen dizi de son bölümde `completed` olur. Kapsam dışı: `season_episode_counts`, sezon devri ve sırasız işaret kuralı (Faz 6).
+- Testler: `SeriesEpisodeCountSaveTest` 6 (payload yaz/oku, bilinmeyen toplam, detay araması, film/bilinen toplamı atlama, hata toleransı, Room'da son bölümde tamamlanma). Tam paket **262 test / 0 hata / 8 atlandı**.
+- Şema değişmedi (DB v2). Cihazda NOT VIEWED (emülatör yok, Faz 13).
 
 Kabul: HTML dashboard'un her bölümü Android'de gerçek Room/remote data ile beslenir.
 
