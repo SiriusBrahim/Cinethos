@@ -7,6 +7,7 @@ import app.cinethos.mobile.ui.contract.CatalogLoadState
 import app.cinethos.mobile.ui.contract.CatalogMediaType
 import app.cinethos.mobile.ui.contract.RecommendationItem
 import app.cinethos.mobile.ui.contract.RecommendationLoadState
+import app.cinethos.mobile.ui.model.MediaUi
 
 /**
  * NavHost-independent Discover session. The state is owned by CinethosApp,
@@ -18,6 +19,14 @@ class DiscoverSessionState {
     val selectedFilterIdState = mutableStateOf("for_you")
     val catalogState: MutableState<CatalogLoadState> = mutableStateOf(CatalogLoadState.Idle)
     val reloadTokenState = mutableIntStateOf(0)
+
+    /** Pages loaded so far for the active filter, kept across detail routes. */
+    val catalogItemsState = mutableStateOf<List<MediaUi>>(emptyList())
+    val catalogPageState = mutableIntStateOf(1)
+    val catalogHasMoreState = mutableStateOf(false)
+    val catalogLoadingMoreState = mutableStateOf(false)
+    val catalogPageTokenState = mutableIntStateOf(0)
+    val lastCatalogPageRequestKeyState = mutableStateOf<String?>(null)
 
     val forYouStateState: MutableState<RecommendationLoadState> =
         mutableStateOf(RecommendationLoadState.Idle)

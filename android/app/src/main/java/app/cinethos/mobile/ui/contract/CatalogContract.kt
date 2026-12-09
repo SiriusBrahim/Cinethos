@@ -42,6 +42,13 @@ sealed interface CatalogLoadState {
     data class Error(val message: String) : CatalogLoadState
 }
 
+/**
+ * Appends a later catalogue page to the rows already on screen. The first copy
+ * of a key wins, so a repeated TMDB row cannot appear twice.
+ */
+fun appendCatalogPage(existing: List<MediaUi>, next: List<MediaUi>): List<MediaUi> =
+    (existing + next).distinctBy { it.key }
+
 sealed interface SearchLoadState {
     data object Idle : SearchLoadState
     data object NotConfigured : SearchLoadState
@@ -93,6 +100,21 @@ interface CatalogGateway {
     /** Combined movie + TV catalogue for the explicit "Tümü" filter. */
     suspend fun discoverAll(filter: CatalogFilter): CatalogLoadState =
         discover(CatalogMediaType.MOVIE, filter)
+
+    /**
+     * A later catalogue page. A gateway that cannot page returns
+     * [CatalogLoadState.Empty] so the UI stops asking instead of showing page
+     * one twice.
+     */
+    suspend fun discoverPage(
+        type: CatalogMediaType,
+        filter: CatalogFilter,
+        page: Int
+    ): CatalogLoadState = if (page <= 1) discover(type, filter) else CatalogLoadState.Empty()
+
+    /** Later page of the combined movie + TV catalogue. */
+    suspend fun discoverAllPage(filter: CatalogFilter, page: Int): CatalogLoadState =
+        if (page <= 1) discoverAll(filter) else CatalogLoadState.Empty()
 
     suspend fun search(query: String, type: CatalogMediaType?): SearchLoadState
 

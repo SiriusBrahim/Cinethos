@@ -46,18 +46,36 @@ class TmdbCatalogGateway(
     override suspend fun discover(
         type: CatalogMediaType,
         filter: CatalogFilter
+    ): CatalogLoadState = loadDiscover(type, filter, page = 1)
+
+    override suspend fun discoverPage(
+        type: CatalogMediaType,
+        filter: CatalogFilter,
+        page: Int
+    ): CatalogLoadState = loadDiscover(type, filter, page)
+
+    private suspend fun loadDiscover(
+        type: CatalogMediaType,
+        filter: CatalogFilter,
+        page: Int
     ): CatalogLoadState {
         if (!repository.isConfigured) return CatalogLoadState.NotConfigured()
-        return when (val result = repository.discover(type.value, sortBy = sortFor(type, filter))) {
+        return when (val result = repository.discover(type.value, page = page, sortBy = sortFor(type, filter))) {
             is CatalogResult.Failure -> stateFor(result)
             is CatalogResult.Success -> pageState(result.data, result.fromCache)
         }
     }
 
-    override suspend fun discoverAll(filter: CatalogFilter): CatalogLoadState {
+    override suspend fun discoverAll(filter: CatalogFilter): CatalogLoadState =
+        loadDiscoverAll(filter, page = 1)
+
+    override suspend fun discoverAllPage(filter: CatalogFilter, page: Int): CatalogLoadState =
+        loadDiscoverAll(filter, page)
+
+    private suspend fun loadDiscoverAll(filter: CatalogFilter, page: Int): CatalogLoadState {
         if (!repository.isConfigured) return CatalogLoadState.NotConfigured()
         if (filter.id == "popular") {
-            return when (val result = repository.trending()) {
+            return when (val result = repository.trending(page)) {
                 is CatalogResult.Failure -> stateFor(result)
                 is CatalogResult.Success -> pageState(result.data, result.fromCache)
             }
@@ -65,10 +83,12 @@ class TmdbCatalogGateway(
 
         val movieResult = repository.discover(
             CatalogMediaType.MOVIE.value,
+            page = page,
             sortBy = sortFor(CatalogMediaType.MOVIE, filter)
         )
         val tvResult = repository.discover(
             CatalogMediaType.TV.value,
+            page = page,
             sortBy = sortFor(CatalogMediaType.TV, filter)
         )
         val moviePage = (movieResult as? CatalogResult.Success)?.data
@@ -82,7 +102,7 @@ class TmdbCatalogGateway(
         if (combined.isEmpty()) return CatalogLoadState.Empty()
         val hasMore = (moviePage?.let { it.page < it.totalPages } == true) ||
             (tvPage?.let { it.page < it.totalPages } == true)
-        return CatalogLoadState.Content(items = combined, page = 1, hasMore = hasMore)
+        return CatalogLoadState.Content(items = combined, page = page, hasMore = hasMore)
     }
 
     override suspend fun search(query: String, type: CatalogMediaType?): SearchLoadState {

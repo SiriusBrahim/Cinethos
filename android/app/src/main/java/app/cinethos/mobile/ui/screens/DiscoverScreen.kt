@@ -52,6 +52,7 @@ import app.cinethos.mobile.ui.contract.CatalogLoadState
 import app.cinethos.mobile.ui.contract.CatalogMediaType
 import app.cinethos.mobile.ui.contract.RecommendationItem
 import app.cinethos.mobile.ui.contract.RecommendationLoadState
+import app.cinethos.mobile.ui.contract.appendCatalogPage
 import app.cinethos.mobile.ui.model.LibraryIndex
 import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.withLibraryState
@@ -106,6 +107,11 @@ fun DiscoverScreen(
     var selectedFilterId by session.selectedFilterIdState
     var state by session.catalogState
     var reloadToken by session.reloadTokenState
+    var catalogItems by session.catalogItemsState
+    var catalogPage by session.catalogPageState
+    var catalogHasMore by session.catalogHasMoreState
+    var catalogLoadingMore by session.catalogLoadingMoreState
+    var catalogPageToken by session.catalogPageTokenState
 
     var forYouState by session.forYouStateState
     var seenKeys by session.seenKeysState
@@ -125,6 +131,12 @@ fun DiscoverScreen(
             forYouState = RecommendationLoadState.Idle
             loadingMore = false
             session.lastForYouRequestKeyState.value = null
+            catalogItems = emptyList()
+            catalogPage = 1
+            catalogHasMore = false
+            catalogLoadingMore = false
+            catalogPageToken = 0
+            session.lastCatalogPageRequestKeyState.value = null
         }
         if (selectedFilterId != FOR_YOU && filters.none { it.id == selectedFilterId }) {
             selectedFilterId = filters.first().id
@@ -143,12 +155,50 @@ fun DiscoverScreen(
         val filter = filters.firstOrNull { it.id == selectedFilterId } ?: filters.first()
         val selectedMediaType = mediaType
         state = CatalogLoadState.Loading
-        state = if (selectedMediaType == null) {
+        val loaded = if (selectedMediaType == null) {
             catalog.discoverAll(filter)
         } else {
             catalog.discover(selectedMediaType, filter)
         }
+        if (loaded is CatalogLoadState.Content) {
+            catalogItems = loaded.items
+            catalogPage = loaded.page
+            catalogHasMore = loaded.hasMore
+        } else {
+            catalogItems = emptyList()
+            catalogPage = 1
+            catalogHasMore = false
+        }
+        catalogLoadingMore = false
+        session.lastCatalogPageRequestKeyState.value = null
+        state = loaded
         session.lastCatalogRequestKeyState.value = requestKey
+    }
+
+    // Loads the next catalogue page when the grid nears its end. A failed or
+    // empty page stops paging and keeps the rows that already loaded.
+    LaunchedEffect(mediaType, selectedFilterId, catalogPageToken, catalog) {
+        if (selectedFilterId == FOR_YOU || catalogPageToken == 0) return@LaunchedEffect
+        if (!catalogHasMore || catalogLoadingMore) return@LaunchedEffect
+        val pageRequestKey = "${mediaType?.value ?: "all"}:$selectedFilterId:$catalogPageToken"
+        if (session.lastCatalogPageRequestKeyState.value == pageRequestKey) return@LaunchedEffect
+        session.lastCatalogPageRequestKeyState.value = pageRequestKey
+        val filter = filters.firstOrNull { it.id == selectedFilterId } ?: filters.first()
+        val selectedMediaType = mediaType
+        catalogLoadingMore = true
+        val next = if (selectedMediaType == null) {
+            catalog.discoverAllPage(filter, catalogPage + 1)
+        } else {
+            catalog.discoverPage(selectedMediaType, filter, catalogPage + 1)
+        }
+        if (next is CatalogLoadState.Content) {
+            catalogItems = appendCatalogPage(catalogItems, next.items)
+            catalogPage = next.page
+            catalogHasMore = next.hasMore
+        } else {
+            catalogHasMore = false
+        }
+        catalogLoadingMore = false
     }
 
     LaunchedEffect(profileId, mediaType, forYouToken, catalog) {
@@ -327,12 +377,21 @@ fun DiscoverScreen(
                         message = "Yerel kütüphanen ve izleme durumların çalışmaya devam eder. Bağlantı geri geldiğinde kataloğu yeniden deneyebilirsin.",
                         symbol = "⌁",
                         primaryLabel = "Tekrar dene",
-                        onPrimary = { reloadToken += 1 },
+                        onPrimary = {
+                            catalogPageToken = 0
+                            reloadToken += 1
+                        },
                         modifier = Modifier.testTag("discover_offline")
                     )
 
                     is CatalogLoadState.Error -> Column {
-                        ErrorPanel(current.message, onRetry = { reloadToken += 1 })
+                        ErrorPanel(
+                            current.message,
+                            onRetry = {
+                                catalogPageToken = 0
+                                reloadToken += 1
+                            }
+                        )
                     }
 
                     is CatalogLoadState.Empty -> StatePanel(
@@ -352,7 +411,7 @@ fun DiscoverScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    "${current.items.size} yapım",
+                                    "${(if (catalogItems.isNotEmpty()) catalogItems else current.items).size} yapım",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -364,11 +423,18 @@ fun DiscoverScreen(
                                 )
                             }
                             MediaPosterGrid(
-                                items = current.items.map { it.withLibraryState(libraryIndex) },
+                                items = (if (catalogItems.isNotEmpty()) catalogItems else current.items)
+                                    .map { it.withLibraryState(libraryIndex) },
                                 onOpen = onOpenItem,
                                 contentPadding = PaddingValues(bottom = Space.xxl),
                                 modifier = Modifier.testTag("discover_catalog"),
                                 onActions = onActions,
+                                onEndReached = if (catalogHasMore && !catalogLoadingMore) {
+                                    { catalogPageToken += 1 }
+                                } else {
+                                    null
+                                },
+                                loadingMore = catalogLoadingMore,
                                 gridState = persistentGridState
                             )
                         }
