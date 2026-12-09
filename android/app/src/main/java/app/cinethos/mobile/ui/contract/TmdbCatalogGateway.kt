@@ -6,6 +6,7 @@ import app.cinethos.mobile.data.local.dao.CinethosDao
 import app.cinethos.mobile.data.repository.CinethosLocalRepository
 import app.cinethos.mobile.data.repository.TmdbCatalogRepository
 import app.cinethos.mobile.domain.model.CatalogPage
+import app.cinethos.mobile.domain.model.MediaDetails
 import app.cinethos.mobile.domain.model.MediaSummary
 import app.cinethos.mobile.domain.recommendation.CandidateSignals
 import app.cinethos.mobile.domain.recommendation.RecommendationSelector
@@ -107,7 +108,7 @@ class TmdbCatalogGateway(
         profileId: String,
         status: String
     ): Result<MediaUi> {
-        val repository = localRepository
+        val local = localRepository
             ?: return Result.failure(
                 UnsupportedOperationException("Yerel kütüphane bu katalogla bağlı değil.")
             )
@@ -118,15 +119,18 @@ class TmdbCatalogGateway(
             return Result.failure(IllegalArgumentException("Desteklenmeyen içerik türü."))
         }
         return runCatching {
-            val saved = repository.saveItem(
+            val enriched = withTmdbEpisodeCount(item) { mediaType, id ->
+                (repository.details(mediaType, id) as? CatalogResult.Success)?.data
+            }
+            val saved = local.saveItem(
                 profileId = profileId,
-                mediaType = item.mediaType,
-                mediaId = item.mediaId,
-                title = item.title,
+                mediaType = enriched.mediaType,
+                mediaId = enriched.mediaId,
+                title = enriched.title,
                 status = status,
-                payloadJson = item.toLibraryPayload()
+                payloadJson = enriched.toLibraryPayload()
             )
-            item.copy(
+            enriched.copy(
                 key = "${saved.mediaType}:${saved.mediaId}",
                 mediaId = saved.mediaId,
                 mediaType = saved.mediaType,
@@ -347,4 +351,21 @@ class TmdbCatalogGateway(
         // each recommendation request still returns a small page to the UI.
         const val POOL_PAGES = 8
     }
+}
+
+/**
+ * Kaydetme yolu: TMDB liste yanıtlarında `number_of_episodes` yoktur; yalnız
+ * detay yanıtı taşır. Dizi kaydı için değer bir kez okunur ve kayda yazılır.
+ * Böylece "+1 bölüm" son bölümde `completed` olur. Arama başarısız olursa kayıt
+ * engellenmez; öğe değişmeden döner.
+ */
+internal suspend fun withTmdbEpisodeCount(
+    item: MediaUi,
+    loadDetails: suspend (String, Long) -> MediaDetails?
+): MediaUi {
+    if (item.mediaType != "tv" || item.numberOfEpisodes != null) return item
+    val id = item.mediaId.toLongOrNull() ?: return item
+    val details = runCatching { loadDetails(item.mediaType, id) }.getOrNull() ?: return item
+    val episodes = details.numberOfEpisodes?.takeIf { it > 0 } ?: return item
+    return item.copy(numberOfEpisodes = episodes)
 }

@@ -51,6 +51,7 @@ class TmdbMapper(private val config: TmdbConfig) {
             genres = dto.genres.map { it.name }.filter { it.isNotBlank() },
             runtimeMinutes = dto.runtime,
             seasonCount = dto.numberOfSeasons,
+            numberOfEpisodes = dto.numberOfEpisodes?.takeIf { it > 0 },
             collectionId = dto.belongsToCollection?.id,
             cast = dto.credits?.cast.orEmpty().take(10).map {
                 CastMember(id = it.id, name = it.name, character = it.character)

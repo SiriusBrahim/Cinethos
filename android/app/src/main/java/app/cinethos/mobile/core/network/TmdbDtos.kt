@@ -71,6 +71,7 @@ data class TmdbDetailsDto(
     val genres: List<TmdbGenreDto> = emptyList(),
     val runtime: Int? = null,
     @SerialName("number_of_seasons") val numberOfSeasons: Int? = null,
+    @SerialName("number_of_episodes") val numberOfEpisodes: Int? = null,
     @SerialName("belongs_to_collection") val belongsToCollection: TmdbCollectionDto? = null,
     val credits: TmdbCreditsDto? = null,
     val similar: TmdbPageDto? = null,

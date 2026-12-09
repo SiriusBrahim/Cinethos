@@ -30,6 +30,10 @@ fun MediaUi.toLibraryPayload(): String {
     payload.put("status", watchStatus.ifBlank { WatchStatus.WATCHLIST })
     payload.put("personal_rating", personalRating ?: JSONObject.NULL)
     payload.put("season_progress", JSONObject())
+    // Kaydetme yolunda TMDB detay yanıtından gelen toplam bölüm sayısı yazılır.
+    // Böylece Android'de eklenen dizi de son bölümde `completed` olur. Değer
+    // bilinmiyorsa alan eklenmez ve mevcut yedek biçimi değişmez.
+    numberOfEpisodes?.takeIf { it > 0 }?.let { payload.put("number_of_episodes", it) }
     payload.put("cast", JSONArray().also { array ->
         cast.take(12).forEach { person ->
             array.put(

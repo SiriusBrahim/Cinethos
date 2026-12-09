@@ -36,6 +36,8 @@ data class MediaDetails(
     val genres: List<String>,
     val runtimeMinutes: Int?,
     val seasonCount: Int?,
+    /** `number_of_episodes`; yalnız dizi detay yanıtında bulunur, yoksa null. */
+    val numberOfEpisodes: Int? = null,
     val collectionId: Long?,
     val cast: List<CastMember>,
     val similar: List<MediaSummary>
