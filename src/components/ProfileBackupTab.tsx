@@ -225,6 +225,9 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
       const pendingExportedAt = (JSON.parse(legacyMigrationDocument) as { exportedAt: string }).exportedAt;
       latestDocument.exportedAt = pendingExportedAt;
       if (JSON.stringify(latestDocument) !== legacyMigrationDocument) {
+        setLegacyMigrationPreview(null);
+        setLegacyMigrationDocument(null);
+        setLegacyMigrationSnapshot(null);
         throw new Error('Önizleme oluşturulduktan sonra tarayıcı kaynak verisi değişti. Yeni önizleme oluşturup tekrar kontrol edin.');
       }
       const imported = await importNativeBackupDocument({
