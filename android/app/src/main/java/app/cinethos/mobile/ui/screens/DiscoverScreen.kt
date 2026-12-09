@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
@@ -54,6 +55,7 @@ import app.cinethos.mobile.ui.contract.RecommendationItem
 import app.cinethos.mobile.ui.contract.RecommendationLoadState
 import app.cinethos.mobile.ui.contract.appendCatalogPage
 import app.cinethos.mobile.ui.contract.filterCatalogByGenre
+import app.cinethos.mobile.ui.contract.filterListedDiscoverItems
 import app.cinethos.mobile.domain.catalog.TmdbGenres
 import app.cinethos.mobile.ui.model.LibraryIndex
 import app.cinethos.mobile.ui.model.MediaUi
@@ -115,6 +117,7 @@ fun DiscoverScreen(
     var catalogLoadingMore by session.catalogLoadingMoreState
     var catalogPageToken by session.catalogPageTokenState
     var selectedGenreId by session.selectedGenreIdState
+    var hideListedItems by session.hideListedItemsState
 
     var forYouState by session.forYouStateState
     var seenKeys by session.seenKeysState
@@ -140,6 +143,7 @@ fun DiscoverScreen(
             catalogLoadingMore = false
             catalogPageToken = 0
             selectedGenreId = null
+            hideListedItems = false
             session.lastCatalogPageRequestKeyState.value = null
         }
         if (selectedFilterId != FOR_YOU && filters.none { it.id == selectedFilterId }) {
@@ -416,7 +420,8 @@ fun DiscoverScreen(
                             }
                             .distinctBy { it.first }
                             .sortedBy { it.second }
-                        val visibleItems = filterCatalogByGenre(baseItems, selectedGenreId)
+                        val listedFiltered = filterListedDiscoverItems(baseItems, libraryIndex, hideListedItems)
+                        val visibleItems = filterCatalogByGenre(listedFiltered, selectedGenreId)
                         Column {
                             if (genreOptions.isNotEmpty()) {
                                 LazyRow(
@@ -449,6 +454,15 @@ fun DiscoverScreen(
                                     .padding(vertical = Space.sm),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                if (selectedFilterId == "popular" || selectedFilterId == "top_rated") {
+                                    FilterPill(
+                                        label = "Listemdekileri Gizle",
+                                        selected = hideListedItems,
+                                        onClick = { hideListedItems = !hideListedItems },
+                                        modifier = Modifier.testTag("discover_hide_listed")
+                                    )
+                                    Spacer(Modifier.width(Space.sm))
+                                }
                                 Text(
                                     "${visibleItems.size} yapım",
                                     style = MaterialTheme.typography.labelMedium,

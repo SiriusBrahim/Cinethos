@@ -85,6 +85,20 @@ jobs:
         run: |
           test -n "$TMDB_API_KEY" || { echo "::error::TMDB_API_KEY secret is missing"; exit 1; }
           chmod +x ./gradlew
+          # Maven/Google deposu erişiminde geçici hata olabiliyor (P0-2); assemble
+          # adımını birkaç kez dene. Gerçek derleme hatası tekrarda da düşer.
+          DELAYS="30 60"
+          attempt=1
+          for delay in $DELAYS; do
+            echo "Assemble attempt $attempt/3"
+            if ./gradlew :app:assembleDebug --no-daemon --console=plain; then
+              exit 0
+            fi
+            echo "::warning::Assemble failed; retrying after ${delay}s."
+            sleep "$delay"
+            attempt=$((attempt + 1))
+          done
+          echo "Assemble attempt 3/3"
           ./gradlew :app:assembleDebug --no-daemon --console=plain
 
       - name: Run Android Lint (debug)

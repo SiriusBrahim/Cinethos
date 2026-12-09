@@ -1,5 +1,6 @@
 package app.cinethos.mobile.ui.contract
 
+import app.cinethos.mobile.ui.model.LibraryIndex
 import app.cinethos.mobile.ui.model.MediaUi
 
 /**
@@ -52,6 +53,21 @@ fun appendCatalogPage(existing: List<MediaUi>, next: List<MediaUi>): List<MediaU
 /** Tür filtresi: `null` tüm kayıtları döndürür; kimlik `genre_ids` içinde aranır. */
 fun filterCatalogByGenre(items: List<MediaUi>, genreId: Int?): List<MediaUi> =
     if (genreId == null) items else items.filter { genreId in it.genreIds }
+
+/**
+ * "Listemdekileri Gizle" süzgeci (HTML `filterHiddenUserRegisteredItems`):
+ * `hideListedItems` seçiliyse ve yapım yerel kütüphanede/kayıtlı listede
+ * (tamamlandı, izlenecek, izliyorum, ilgilenmiyorum, gizli) varsa çıkarılır.
+ * Varsayılan kapalıdır; kapalıyken liste değişmez.
+ */
+fun filterListedDiscoverItems(
+    items: List<MediaUi>,
+    libraryIndex: LibraryIndex,
+    hideListedItems: Boolean
+): List<MediaUi> =
+    if (!hideListedItems) items else items.filter { item ->
+        libraryIndex.resolve(item.mediaType, item.mediaId, item.title) == null
+    }
 
 sealed interface SearchLoadState {
     data object Idle : SearchLoadState
