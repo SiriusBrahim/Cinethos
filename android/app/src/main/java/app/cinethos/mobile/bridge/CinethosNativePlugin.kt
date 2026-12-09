@@ -141,10 +141,11 @@ class CinethosNativePlugin : Plugin() {
         val json = content!!
         val name = fileName!!
         val importMode = mode!!
+        val nativeApp = app!!
         ioScope.launch {
             try {
-                val dao = app!!.database.cinethosDao()
-                val service = JsonBackupService(app.database, dao, inlineBackupGateway(json))
+                val dao = nativeApp.database.cinethosDao()
+                val service = JsonBackupService(nativeApp.database, dao, inlineBackupGateway(json))
                 val preview = service.inspect("memory://$name", name, importMode).getOrThrow()
                 val conflicts = JSArray()
                 preview.conflicts.forEach { conflict ->
@@ -217,18 +218,19 @@ class CinethosNativePlugin : Plugin() {
         val json = content!!
         val name = fileName!!
         val importMode = mode!!
+        val nativeApp = app!!
         ioScope.launch {
             try {
-                val dao = app!!.database.cinethosDao()
-                val service = JsonBackupService(app.database, dao, inlineBackupGateway(json))
+                val dao = nativeApp.database.cinethosDao()
+                val service = JsonBackupService(nativeApp.database, dao, inlineBackupGateway(json))
                 val summary = service.import("memory://$name", importMode, confirmed = true).getOrThrow()
-                val currentActive = app.localRepository.activeProfileId()
+                val currentActive = nativeApp.localRepository.activeProfileId()
                 val targetProfile = if (
                     importMode == CinethosBackupRepository.ImportMode.MERGE &&
                     currentActive != null && dao.getProfile(currentActive) != null
                 ) currentActive else summary.activeProfileId
                 if (dao.getProfile(targetProfile) != null) {
-                    app.localRepository.selectProfile(targetProfile)
+                    nativeApp.localRepository.selectProfile(targetProfile)
                 }
                 val data = JSObject()
                     .put("bridgeVersion", BridgeContract.VERSION)
@@ -279,7 +281,7 @@ class CinethosNativePlugin : Plugin() {
                 code = "INVALID_BACKUP_REQUEST"
                 message = "Yedek içe aktarma isteği geçersiz."
             }
-            content.toByteArray(Charsets.UTF_8).size > 24 * 1024 * 1024 -> {
+            content!!.toByteArray(Charsets.UTF_8).size > 24 * 1024 * 1024 -> {
                 code = "BACKUP_TOO_LARGE"
                 message = "Yedek dosyası 24 MiB sınırını aşıyor."
             }
