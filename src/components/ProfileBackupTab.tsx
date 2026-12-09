@@ -499,7 +499,7 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
           {legacyMigrationPreview && (
             <div className="provider-message mt-3" role="status">
               <p>
-                **Yedek v{legacyMigrationPreview.version}** · {legacyMigrationPreview.profileCount} profil ·{' '}
+                <strong>Yedek v{legacyMigrationPreview.version}</strong> · {legacyMigrationPreview.profileCount} profil ·{' '}
                 {legacyMigrationPreview.itemCount} izleme kaydı · {legacyMigrationPreview.favoriteActorCount} favori oyuncu ·{' '}
                 {legacyMigrationPreview.tombstoneCount} silme işareti · {legacyMigrationPreview.cinemaKunyeCount} sinema künyesi
               </p>
@@ -510,7 +510,7 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
                 {legacyMigrationPreview.unchanged} aynı kayıt; {legacyMigrationPreview.removed} izleme kaydı kaldırılacak.
               </p>
               <p>
-                **Dikkat:** Onay, Room veritabanındaki mevcut profilleri ve tüm yedek kapsamındaki tabloları
+                <strong>Dikkat:</strong> Onay, Room veritabanındaki mevcut profilleri ve tüm yedek kapsamındaki tabloları
                 gelen belgeyle değiştirecek. Bu işlem geri alınamaz bir tarayıcı silme işlemi değildir;
                 ancak Room'daki mevcut verinin yerini alır.
               </p>
@@ -521,7 +521,7 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
                   disabled={legacyMigrationBusy !== null || !legacyMigrationDocument}
                   onClick={() => void handleLegacyRoomMigrationImport()}
                 >
-                  {legacyMigrationBusy === 'import' ? 'Room'a aktarılıyor…' : 'Room Aktarımını Onayla'}
+                  {legacyMigrationBusy === 'import' ? "Room'a aktarılıyor…" : 'Room Aktarımını Onayla'}
                 </button>
                 <button
                   type="button"
