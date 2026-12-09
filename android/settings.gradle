@@ -1,5 +1,9 @@
 pluginManagement {
     repositories {
+        // Maven Central, CI runner IP'lerinde HTTP 429 (Too Many Requests)
+        // döndürebiliyor; önce Google'ın Maven Central aynası denenir. Ayna bir
+        // eseri bulamazsa Gradle sıradaki depoya geçer.
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -9,6 +13,7 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         google()
         mavenCentral()
     }
