@@ -44,6 +44,41 @@ describe('legacy browser migration document builder', () => {
     assert.equal(Object.keys(document.cinemaKunye.entries).length, 1);
   });
 
+  it('preserves the observed 900-item / 19-preference / 455-CinemaKunye source shape', () => {
+    const value = makeSnapshot();
+    const items = Array.from({ length: 900 }, (_, index) => ({
+      id: index + 1,
+      media_type: index % 4 === 0 ? 'tv' : 'movie',
+      title: `Title ${index + 1}`,
+      status: index % 3 === 0 ? 'watchlist' : index % 3 === 1 ? 'completed' : 'watching',
+    }));
+    const preferences = {
+      disliked: Array.from({ length: 19 }, (_, index) => `movie:${1000 + index}`),
+      hidden: [],
+      providers: [],
+      mood: '',
+      reminders: false,
+      notified: [],
+    };
+    const cinemaEntries = Object.fromEntries(Array.from({ length: 455 }, (_, index) => {
+      const key = `title-${index + 1}`;
+      return [key, { contentId: key, title: `Cinema ${index + 1}`, year: 2000, mediaType: 'movie', updatedAt: '2026-01-01T00:00:00.000Z' }];
+    }));
+    const setLocal = (key, nextValue) => {
+      const entry = value.localStorage.entries.find((item) => item.key === key);
+      entry.value = JSON.stringify(nextValue);
+    };
+    setLocal('cinetrack.profile.PROFILE-A.watchlist.v1', items);
+    setLocal('cinetrack.profile.PROFILE-A.preferences.v1', preferences);
+    setLocal('ct:cinema-kunye', { schemaVersion: 1, updatedAt: '2026-01-01T00:00:00.000Z', entries: cinemaEntries });
+    value.indexedDb.stores[0].entries[0].value = items;
+    value.indexedDb.stores[1].entries[0].value.preferences = preferences;
+    const document = buildLegacyBrowserMigrationDocument(value);
+    assert.equal(document.profiles[0].items.length, 900);
+    assert.equal(document.profiles[0].preferences.disliked.length, 19);
+    assert.equal(Object.keys(document.cinemaKunye.entries).length, 455);
+  });
+
   it('rejects unknown localStorage keys instead of silently omitting possible user data', () => {
     const value = makeSnapshot();
     value.localStorage.entries.push({ key: 'unknown-user-setting', value: 'important' });
