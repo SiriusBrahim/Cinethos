@@ -20,6 +20,11 @@ import {
 import { recordManualBackupSuccess } from '../services/auto-backup-service.ts';
 import { brandProfileFileName } from '../shared/brand.ts';
 import { BackupRestorePanel } from './BackupRestorePanel.tsx';
+import {
+  captureLegacyBrowserSnapshot,
+  createLegacyBrowserSnapshotExport,
+  summarizeLegacyBrowserSnapshot,
+} from '../services/legacy-browser-snapshot.ts';
 
 interface ProfileBackupTabProps {
   activeProfileId: string;
@@ -75,9 +80,44 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
   const [sqliteBusy, setSqliteBusy] = useState<'export' | 'restore' | null>(null);
   const sqliteInputRef = useRef<HTMLInputElement>(null);
   const [excelExportReport, setExcelExportReport] = useState<ProfileBackupExportReportClient | null>(null);
+  const [legacySnapshotBusy, setLegacySnapshotBusy] = useState(false);
+  const [legacySnapshotStatus, setLegacySnapshotStatus] = useState('');
 
   const pendingCsvRef = useRef<CsvImportResult | null>(null);
   const pendingExcelItemsRef = useRef<SavedItem[] | null>(null);
+
+  const handleLegacySnapshotDownload = async () => {
+    setLegacySnapshotBusy(true);
+    setLegacySnapshotStatus('Tarayıcı verileri salt okunur olarak taranıyor…');
+    try {
+      const snapshot = await captureLegacyBrowserSnapshot();
+      const exported = createLegacyBrowserSnapshotExport(snapshot);
+      const url = URL.createObjectURL(exported.blob);
+      try {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = exported.fileName;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      } finally {
+        window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      }
+      const summary = summarizeLegacyBrowserSnapshot(snapshot);
+      setLegacySnapshotStatus(
+        `Snapshot hazırlandı: ${summary.localStorageEntryCount} LocalStorage kaydı, ${summary.indexedDbDatabaseCount} IndexedDB veritabanı, ${summary.indexedDbStoreCount} tablo ve ${summary.indexedDbEntryCount} IndexedDB kaydı. Dosyayı cihazınıza kaydedip saklayın. Bu işlem verileri taşımadı veya silmedi.`
+      );
+    } catch (error) {
+      setLegacySnapshotStatus(
+        error instanceof Error
+          ? `Snapshot oluşturulamadı: ${error.message}`
+          : 'Snapshot oluşturulamadı; mevcut veriler değiştirilmedi.'
+      );
+    } finally {
+      setLegacySnapshotBusy(false);
+    }
+  };
 
   const handleDownloadCsv = () => {
     const csvContent = exportItemsToCsv(savedItems, {
@@ -234,6 +274,32 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
 
   return (
     <div className="profile-tab-panel">
+      <section className="profile-tools-section" aria-labelledby="legacy-browser-snapshot-title">
+        <strong className="profile-tools-heading" id="legacy-browser-snapshot-title">
+          Android geçişi için tarayıcı verisi kopyası
+        </strong>
+        <p className="provider-message">
+          Room verilerine geçişten önce bu cihazdaki LocalStorage ve IndexedDB kayıtlarının
+          salt okunur bir kopyasını JSON dosyası olarak dışa aktarır. Bu işlem uygulama verilerini
+          değiştirmez, taşımaz veya silmez.
+        </p>
+        <div className="csv-actions-row">
+          <button
+            type="button"
+            className="btn btn-primary whitespace-nowrap shrink-0"
+            disabled={legacySnapshotBusy}
+            onClick={() => void handleLegacySnapshotDownload()}
+          >
+            {legacySnapshotBusy ? 'Tarayıcı verileri taranıyor…' : 'Tarayıcı Verisi Snapshot İndir'}
+          </button>
+        </div>
+        {legacySnapshotStatus && (
+          <p className="provider-message mt-2" role="status" aria-live="polite">
+            {legacySnapshotStatus}
+          </p>
+        )}
+      </section>
+
       <BackupRestorePanel
         onDownload={handleDownload}
         onPreview={handlePreview}
