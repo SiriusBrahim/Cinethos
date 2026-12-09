@@ -37,3 +37,10 @@ Failures: `NATIVE_SERVICES_UNAVAILABLE`, `NO_PROFILES`, `SNAPSHOT_EXPORT_FAILED`
 
 ## Verification
 TypeScript tests cover envelope parsing, version checks, request correlation, and typed errors. Kotlin unit tests verify envelope serialization. v1 remains read-only.
+
+## Native file save
+
+- `saveTextFile` accepts a validated filename, JSON MIME type, and UTF-8 text content.
+- Android 10+ writes to the public Downloads collection under `Downloads/Cinethos` using MediaStore; older Android versions use the app-specific Downloads directory.
+- The response includes the saved URI/path and byte length. Failures return a typed `FILE_SAVE_FAILED` error.
+- This method is used for explicit legacy-browser snapshot export. It does not import, modify, or delete browser or Room data.
