@@ -29,7 +29,7 @@ const MAX_FAVORITE_ACTORS = 100;
 const MAX_TOMBSTONES = 2_000;
 const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
 const ITEM_ID_PATTERN = /^([1-9][0-9]{0,11}|custom-[A-Za-z0-9_-]{1,80})$/;
-const MEDIA_KEY_PATTERN = /^(movie|tv)[:\-]([1-9][0-9]{0,11}|custom-[A-Za-z0-9_-]{1,80})$/;
+const MEDIA_KEY_PATTERN = /^(movie|tv)[:-]([1-9][0-9]{0,11}|custom-[A-Za-z0-9_-]{1,80})$/;
 
 // These are device, cache, legacy-fallback or default UI metadata, not profile data.
 // A non-default hide-listed setting is rejected because it needs a separate UI-preference migration.
