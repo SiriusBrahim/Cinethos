@@ -56,6 +56,10 @@ import app.cinethos.mobile.ui.contract.RecommendationLoadState
 import app.cinethos.mobile.ui.contract.appendCatalogPage
 import app.cinethos.mobile.ui.contract.filterCatalogByGenre
 import app.cinethos.mobile.ui.contract.filterListedDiscoverItems
+import app.cinethos.mobile.ui.contract.isHideListedAvailable
+import app.cinethos.mobile.ui.contract.shouldRequestMoreDiscoverPage
+import app.cinethos.mobile.ui.store.DiscoverPreferencesStore
+import app.cinethos.mobile.ui.store.InMemoryDiscoverPreferences
 import app.cinethos.mobile.domain.catalog.TmdbGenres
 import app.cinethos.mobile.ui.model.LibraryIndex
 import app.cinethos.mobile.ui.model.MediaUi
@@ -102,9 +106,11 @@ fun DiscoverScreen(
     libraryIndex: LibraryIndex = LibraryIndex.EMPTY,
     onActions: (MediaUi) -> Unit = {},
     sessionState: DiscoverSessionState? = null,
-    gridState: LazyGridState? = null
+    gridState: LazyGridState? = null,
+    preferences: DiscoverPreferencesStore? = null
 ) {
     val session = sessionState ?: remember { DiscoverSessionState() }
+    val preferenceStore = preferences ?: remember { InMemoryDiscoverPreferences() }
     val persistentGridState = gridState ?: rememberLazyGridState()
     var mediaType by session.mediaTypeState
     val filters = filtersFor(mediaType)
@@ -143,7 +149,9 @@ fun DiscoverScreen(
             catalogLoadingMore = false
             catalogPageToken = 0
             selectedGenreId = null
-            hideListedItems = false
+            // Tercih profilde saklanır (HTML `ui-prefs`); tür/profil değişimi
+            // kullanıcı seçimini sıfırlamaz.
+            hideListedItems = preferenceStore.isHideListedItems(profileId.orEmpty())
             session.lastCatalogPageRequestKeyState.value = null
         }
         if (selectedFilterId != FOR_YOU && filters.none { it.id == selectedFilterId }) {
@@ -420,8 +428,32 @@ fun DiscoverScreen(
                             }
                             .distinctBy { it.first }
                             .sortedBy { it.second }
-                        val listedFiltered = filterListedDiscoverItems(baseItems, libraryIndex, hideListedItems)
+                        val hideListedActive =
+                            hideListedItems && isHideListedAvailable(selectedFilterId)
+                        val listedFiltered =
+                            filterListedDiscoverItems(baseItems, libraryIndex, hideListedActive)
                         val visibleItems = filterCatalogByGenre(listedFiltered, selectedGenreId)
+                        // Gizleme ızgarayı 20'nin altına düşürürse sonraki sayfa
+                        // istenir; HTML de listeyi aynı hedefe tamamlar.
+                        LaunchedEffect(
+                            mediaType,
+                            selectedFilterId,
+                            visibleItems.size,
+                            catalogHasMore,
+                            catalogLoadingMore,
+                            hideListedItems
+                        ) {
+                            if (shouldRequestMoreDiscoverPage(
+                                    visibleItems.size,
+                                    catalogHasMore,
+                                    catalogLoadingMore,
+                                    hideListedActive,
+                                    selectedFilterId
+                                )
+                            ) {
+                                catalogPageToken += 1
+                            }
+                        }
                         Column {
                             if (genreOptions.isNotEmpty()) {
                                 LazyRow(
@@ -454,11 +486,18 @@ fun DiscoverScreen(
                                     .padding(vertical = Space.sm),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                if (selectedFilterId == "popular" || selectedFilterId == "top_rated") {
+                                if (isHideListedAvailable(selectedFilterId)) {
                                     FilterPill(
                                         label = "Listemdekileri Gizle",
                                         selected = hideListedItems,
-                                        onClick = { hideListedItems = !hideListedItems },
+                                        onClick = {
+                                            val next = !hideListedItems
+                                            hideListedItems = next
+                                            preferenceStore.setHideListedItems(
+                                                profileId.orEmpty(),
+                                                next
+                                            )
+                                        },
                                         modifier = Modifier.testTag("discover_hide_listed")
                                     )
                                     Spacer(Modifier.width(Space.sm))

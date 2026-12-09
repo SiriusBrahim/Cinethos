@@ -81,6 +81,7 @@ import app.cinethos.mobile.ui.screens.ProfileScreen
 import app.cinethos.mobile.ui.screens.SearchScreen
 import app.cinethos.mobile.ui.screens.SettingsScreen
 import app.cinethos.mobile.ui.state.DiscoverSessionState
+import app.cinethos.mobile.ui.store.SharedPreferencesDiscoverPreferences
 import app.cinethos.mobile.ui.state.LibraryEdit
 import app.cinethos.mobile.ui.state.OptimisticLibraryEdits
 import app.cinethos.mobile.ui.state.libraryEditKey
@@ -107,6 +108,11 @@ fun CinethosApp(
     // the exact loaded pages and visible card position.
     val discoverSessionState = remember { DiscoverSessionState() }
     val discoverGridState = rememberLazyGridState()
+    // "Listemdekileri Gizle" tercihi profilde saklanır (HTML `ui-prefs`).
+    val appContext = LocalContext.current.applicationContext
+    val discoverPreferences = remember {
+        SharedPreferencesDiscoverPreferences(appContext)
+    }
     val profiles by store.observeProfiles().collectAsState(initial = emptyList())
     // A3: aktif profil tek kanonik kaynaktan (Room metadata) asenkron okunur.
     var activeProfileId by remember { mutableStateOf<String?>(null) }
@@ -450,7 +456,8 @@ fun CinethosApp(
                             libraryIndex = libraryIndex,
                             onActions = ::openActions,
                             sessionState = discoverSessionState,
-                            gridState = discoverGridState
+                            gridState = discoverGridState,
+                            preferences = discoverPreferences
                         )
                     }
 

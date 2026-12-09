@@ -55,6 +55,35 @@ fun filterCatalogByGenre(items: List<MediaUi>, genreId: Int?): List<MediaUi> =
     if (genreId == null) items else items.filter { genreId in it.genreIds }
 
 /**
+ * HTML `HIDE_LISTED_CATEGORIES` karşılığı olan Android filtre kimlikleri.
+ * Kutucuk yalnız bu listelerde görünür ve yalnız bu listelerde uygulanır;
+ * kullanıcı kutucuğu göremediği bir listede süzgeç sessizce çalışmaz.
+ */
+val HideListedCatalogFilterIds = setOf("popular", "top_rated")
+
+fun isHideListedAvailable(filterId: String): Boolean = filterId in HideListedCatalogFilterIds
+
+/** HTML'in gizleme sonrası doldurduğu hedef sayfa boyutu. */
+const val DISCOVER_PAGE_TARGET = 20
+
+/**
+ * Gizleme sonrası sayfa 20'nin altına düştüyse sonraki sayfa istenir, böylece
+ * kullanıcı eksik bir ızgarayla kalmaz.
+ */
+fun shouldRequestMoreDiscoverPage(
+    visibleCount: Int,
+    hasMore: Boolean,
+    loadingMore: Boolean,
+    hideListedItems: Boolean,
+    filterId: String,
+    target: Int = DISCOVER_PAGE_TARGET
+): Boolean = hideListedItems &&
+    isHideListedAvailable(filterId) &&
+    hasMore &&
+    !loadingMore &&
+    visibleCount < target
+
+/**
  * "Listemdekileri Gizle" süzgeci (HTML `filterHiddenUserRegisteredItems`):
  * `hideListedItems` seçiliyse ve yapım yerel kütüphanede/kayıtlı listede
  * (tamamlandı, izlenecek, izliyorum, ilgilenmiyorum, gizli) varsa çıkarılır.
