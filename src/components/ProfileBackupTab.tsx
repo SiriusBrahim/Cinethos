@@ -25,7 +25,7 @@ import {
   createLegacyBrowserSnapshotExport,
   summarizeLegacyBrowserSnapshot,
 } from '../services/legacy-browser-snapshot.ts';
-import { isNativeAndroid, saveNativeTextFile } from '../services/native-android.ts';
+import { exportNativeDocument, isNativeAndroid, saveNativeTextFile } from '../services/native-android.ts';
 
 interface ProfileBackupTabProps {
   activeProfileId: string;
@@ -83,6 +83,8 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
   const [excelExportReport, setExcelExportReport] = useState<ProfileBackupExportReportClient | null>(null);
   const [legacySnapshotBusy, setLegacySnapshotBusy] = useState(false);
   const [legacySnapshotStatus, setLegacySnapshotStatus] = useState('');
+  const [roomSnapshotBusy, setRoomSnapshotBusy] = useState(false);
+  const [roomSnapshotStatus, setRoomSnapshotStatus] = useState('');
 
   const pendingCsvRef = useRef<CsvImportResult | null>(null);
   const pendingExcelItemsRef = useRef<SavedItem[] | null>(null);
@@ -130,6 +132,32 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
       );
     } finally {
       setLegacySnapshotBusy(false);
+    }
+  };
+
+  const handleRoomSnapshotDownload = async () => {
+    setRoomSnapshotBusy(true);
+    setRoomSnapshotStatus('Room veritabanı salt okunur olarak dışa aktarılıyor…');
+    try {
+      const snapshot = await exportNativeDocument();
+      const now = new Date();
+      const stamp = now.toISOString().replace(/[:.]/g, '-');
+      const saved = await saveNativeTextFile({
+        fileName: `cinethos-room-snapshot-${stamp}.json`,
+        mimeType: 'application/json',
+        content: snapshot.json,
+      });
+      setRoomSnapshotStatus(
+        `Room snapshot kaydedildi: ${saved.fileName} (${saved.byteLength.toLocaleString('tr-TR')} bayt). ${snapshot.profileCount} profil, ${snapshot.itemCount} izleme kaydı. İndirmeler/Cinethos klasörünü kontrol edin. Room ve tarayıcı verileri değiştirilmedi.`
+      );
+    } catch (error) {
+      setRoomSnapshotStatus(
+        error instanceof Error
+          ? `Room snapshot oluşturulamadı: ${error.message}`
+          : 'Room snapshot oluşturulamadı; mevcut veriler değiştirilmedi.'
+      );
+    } finally {
+      setRoomSnapshotBusy(false);
     }
   };
 
@@ -313,6 +341,34 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
           </p>
         )}
       </section>
+
+      {isNativeAndroid() && (
+        <section className="profile-tools-section" aria-labelledby="room-snapshot-title">
+          <strong className="profile-tools-heading" id="room-snapshot-title">
+            Android Room veritabanı kopyası
+          </strong>
+          <p className="provider-message">
+            Android'in yerel Room veritabanındaki profilleri, izleme kayıtlarını, favori oyuncuları,
+            silme işaretlerini ve sinema künyelerini salt okunur JSON snapshot olarak dışa aktarır.
+            Tarayıcı snapshot'ından ayrı bir dosyadır; hiçbir veriyi içe aktarmaz, değiştirmez veya silmez.
+          </p>
+          <div className="csv-actions-row">
+            <button
+              type="button"
+              className="btn btn-primary whitespace-nowrap shrink-0"
+              disabled={roomSnapshotBusy}
+              onClick={() => void handleRoomSnapshotDownload()}
+            >
+              {roomSnapshotBusy ? 'Room verileri dışa aktarılıyor…' : 'Room Verisi Snapshot İndir'}
+            </button>
+          </div>
+          {roomSnapshotStatus && (
+            <p className="provider-message mt-2" role="status" aria-live="polite">
+              {roomSnapshotStatus}
+            </p>
+          )}
+        </section>
+      )}
 
       <BackupRestorePanel
         onDownload={handleDownload}
