@@ -280,6 +280,11 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
       });
       const roomSnapshot = await exportNativeDocument();
       const comparison = compareLegacySnapshotToRoomDocument(legacyMigrationSnapshot, roomSnapshot.json);
+      setLegacyMigrationPreview(null);
+      setLegacyMigrationDocument(null);
+      setLegacyMigrationSnapshot(null);
+      setLegacyMigrationRoomFingerprint(null);
+      setLegacyMigrationDislikedCount(0);
       const categoryMatches = (category: {
         missingInRoom: string[];
         extraInRoom: string[];
