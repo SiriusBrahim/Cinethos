@@ -500,14 +500,14 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
             <div className="provider-message mt-3" role="status">
               <p>
                 <strong>Yedek v{legacyMigrationPreview.version}</strong> · {legacyMigrationPreview.profileCount} profil ·{' '}
-                {legacyMigrationPreview.itemCount} izleme kaydı · {legacyMigrationPreview.favoriteActorCount} favori oyuncu ·{' '}
+                aktif profil {legacyMigrationPreview.activeProfileId} · {legacyMigrationPreview.itemCount} izleme kaydı · {legacyMigrationPreview.favoriteActorCount} favori oyuncu ·{' '}
                 {legacyMigrationPreview.tombstoneCount} silme işareti · {legacyMigrationPreview.cinemaKunyeCount} sinema künyesi
               </p>
               <p>
                 Room'da şu an {legacyMigrationPreview.currentProfileCount} profil, {legacyMigrationPreview.currentItemCount} izleme kaydı
                 ve {legacyMigrationPreview.currentCinemaKunyeCount} sinema künyesi var.{' '}
-                {legacyMigrationPreview.added} yeni, {legacyMigrationPreview.updated} güncellenecek,{' '}
-                {legacyMigrationPreview.unchanged} aynı kayıt; {legacyMigrationPreview.removed} izleme kaydı kaldırılacak.
+                İzleme kayıtlarında: {legacyMigrationPreview.added} yeni, {legacyMigrationPreview.updated} güncellenecek,{' '}
+                {legacyMigrationPreview.unchanged} aynı; {legacyMigrationPreview.removed} kaldırılacak.
               </p>
               <p>
                 <strong>Dikkat:</strong> Onay, Room veritabanındaki mevcut profilleri ve tüm yedek kapsamındaki tabloları
