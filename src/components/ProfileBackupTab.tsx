@@ -100,6 +100,7 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
   const [legacyMigrationPreview, setLegacyMigrationPreview] = useState<NativeBackupPreview | null>(null);
   const [legacyMigrationDocument, setLegacyMigrationDocument] = useState<string | null>(null);
   const [legacyMigrationSnapshot, setLegacyMigrationSnapshot] = useState<LegacyBrowserSnapshot | null>(null);
+  const [legacyMigrationDislikedCount, setLegacyMigrationDislikedCount] = useState(0);
 
   const pendingCsvRef = useRef<CsvImportResult | null>(null);
   const pendingExcelItemsRef = useRef<SavedItem[] | null>(null);
@@ -182,9 +183,14 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
     setLegacyMigrationPreview(null);
     setLegacyMigrationDocument(null);
     setLegacyMigrationSnapshot(null);
+    setLegacyMigrationDislikedCount(0);
     try {
       const snapshot = await captureLegacyBrowserSnapshot();
       const migrationDocument = buildLegacyBrowserMigrationDocument(snapshot);
+      const dislikedCount = migrationDocument.profiles.reduce((total, profile) => {
+        const disliked = profile.preferences.disliked;
+        return total + (Array.isArray(disliked) ? disliked.length : 0);
+      }, 0);
       const content = JSON.stringify(migrationDocument);
       const stamp = new Date().toISOString().slice(0, 10);
       const fileName = `cinethos-legacy-migration-${stamp}.json`;
@@ -194,6 +200,7 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
         mode: 'REPLACE_ALL',
       });
       setLegacyMigrationSnapshot(snapshot);
+      setLegacyMigrationDislikedCount(dislikedCount);
       setLegacyMigrationDocument(content);
       setLegacyMigrationPreview(preview);
       setLegacyMigrationStatus('Önizleme hazır. Bu adımda Room ve tarayıcı verileri değiştirilmedi.');
@@ -500,7 +507,7 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
             <div className="provider-message mt-3" role="status">
               <p>
                 <strong>Yedek v{legacyMigrationPreview.version}</strong> · {legacyMigrationPreview.profileCount} profil ·{' '}
-                aktif profil {legacyMigrationPreview.activeProfileId} · {legacyMigrationPreview.itemCount} izleme kaydı · {legacyMigrationPreview.favoriteActorCount} favori oyuncu ·{' '}
+                aktif profil {legacyMigrationPreview.activeProfileId} · {legacyMigrationPreview.itemCount} izleme kaydı · {legacyMigrationDislikedCount} olumsuz tercih · {legacyMigrationPreview.favoriteActorCount} favori oyuncu ·{' '}
                 {legacyMigrationPreview.tombstoneCount} silme işareti · {legacyMigrationPreview.cinemaKunyeCount} sinema künyesi
               </p>
               <p>
@@ -531,6 +538,7 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
                     setLegacyMigrationPreview(null);
                     setLegacyMigrationDocument(null);
                     setLegacyMigrationSnapshot(null);
+                    setLegacyMigrationDislikedCount(0);
                     setLegacyMigrationStatus('Önizleme iptal edildi; hiçbir veri değiştirilmedi.');
                   }}
                 >
