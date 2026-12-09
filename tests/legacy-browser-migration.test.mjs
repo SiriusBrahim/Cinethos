@@ -12,7 +12,7 @@ function makeSnapshot(overrides = {}) {
     { key: 'cinetrack.profile.PROFILE-A.preferences.v1', value: JSON.stringify(preferences) },
     { key: 'cinetrack_fav_actors_PROFILE-A', value: '[]' },
     { key: 'cinetrack_deleted_keys_PROFILE-A', value: '{}' },
-    { key: 'ct:cinema-kunye', value: JSON.stringify({ schemaVersion: 1, updatedAt: '2026-01-01T00:00:00.000Z', entries: { 'arrival-2016': { contentId: 'arrival-2016', title: 'Arrival', year: 2016, mediaType: 'movie', updatedAt: '2026-01-01T00:00:00.000Z' } } }) },
+    { key: 'ct:cinema-kunye', value: JSON.stringify({ schemaVersion: 1, updatedAt: '2026-01-01T00:00:00.000Z', entries: { 'arrival-2016': { contentId: 'arrival-2016', title: 'Arrival', year: 2016, mediaType: 'movie', tmdbId: 329865, genreIds: [18, 878], genres: [], actors: [], updatedAt: '2026-01-01T00:00:00.000Z' } } }) },
     { key: 'cinetrack_hide_listed_items', value: '0' },
     { key: 'cinetrack.profile.v1', value: 'A' },
   ];
@@ -76,7 +76,7 @@ describe('legacy browser migration document builder', () => {
     };
     const cinemaEntries = Object.fromEntries(Array.from({ length: 455 }, (_, index) => {
       const key = `title-${index + 1}`;
-      return [key, { contentId: key, title: `Cinema ${index + 1}`, year: 2000, mediaType: 'movie', updatedAt: '2026-01-01T00:00:00.000Z' }];
+      return [key, { contentId: key, title: `Cinema ${index + 1}`, year: 2000, mediaType: 'movie', tmdbId: index + 1, genreIds: [], genres: [], actors: [], updatedAt: '2026-01-01T00:00:00.000Z' }];
     }));
     const setLocal = (key, nextValue) => {
       const entry = value.localStorage.entries.find((item) => item.key === key);
