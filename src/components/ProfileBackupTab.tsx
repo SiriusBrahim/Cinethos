@@ -213,12 +213,16 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
       const content = JSON.stringify(migrationDocument);
       const stamp = new Date().toISOString().slice(0, 10);
       const fileName = `cinethos-legacy-migration-${stamp}.json`;
+      const roomBeforePreview = await exportNativeDocument();
       const preview = await inspectNativeBackupDocument({
         content,
         fileName,
         mode: 'REPLACE_ALL',
       });
       const roomBeforeImport = await exportNativeDocument();
+      if (stableRoomSnapshotFingerprint(roomBeforePreview.json) !== stableRoomSnapshotFingerprint(roomBeforeImport.json)) {
+        throw new Error('Room verisi önizleme sırasında değişti. Yeni önizleme oluşturun.');
+      }
       const roomBeforeDocument = JSON.parse(roomBeforeImport.json) as {
         cinemaKunye?: { entries?: Record<string, unknown> };
       };
