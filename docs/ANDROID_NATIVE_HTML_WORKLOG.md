@@ -1308,3 +1308,27 @@ Sınıf bazında: `Phase1DataContractTest` 21, `DuplicateMergeTest` 7, `Duplicat
 - `ba7fea3` ilk turda Android işi kırmızıydı. Neden kod değil: `prepareRobolectricSdk` görevi `android-all-instrumented-15-robolectric-12650502-i7.jar` dosyasını Maven Central'dan indirirken **HTTP 429 (Too Many Requests)** aldı. Yerelde 236 test geçti, derleme ve şema adımları CI'da da geçti.
 - Yapılan: iş yeniden çalıştırıldı ve **6/6 kontrol yeşil** oldu (aynı `ba7fea3`).
 - Kalıcı önlem: Robolectric test adımındaki retry 3 denemeden 5 denemeye çıkarıldı, bekleme 20/40/80/120 sn olarak arttırıldı. 429 uzun sürdüğünde ilk 20 sn'lik tek deneme yetmiyordu.
+
+## Oturum 22 — 2026-12-09 — Faz 4 dilim 2: daraltılmış +1 bölüm
+
+**Önce veri denetimi**
+- `TmdbDetailsDto` ve `toLibraryPayload` ne `number_of_episodes` ne `season_episode_counts` yazıyor; `MediaUi` yalnız `number_of_episodes` okuyor.
+- Repo genelinde dolu `season_episode_counts` yok: tüm fixture'larda `{}`. Yalnız `scripts/generate-parity-fixtures.ts` içindeki bellekte kalan bir test nesnesi dolu.
+- `number_of_episodes` yalnız web yedeğinden gelen bazı kayıtlarda var (`p-013`: 62; gerçek web fixture: 20 ve 73).
+- Sonuç: sezon devri bu dilimden çıkarıldı. Sayaç +1, bilinen toplamda kapak ve `completed` kaldı.
+
+**Kod**
+- `domain/series/EpisodeProgress.kt`: `advanceTvEpisode` aktif sezonu seçer (current → en yüksek sezon → 1), sayacı +1 artırır, `number_of_episodes` ile kapaklar, `reachedEnd` döner. Film `null`.
+- `MediaUi`: `watchedEpisodes` alanı (`watched_episodes`) eklendi; bozuk girdi atlanır.
+- `CinethosLocalRepository.advanceEpisode`: payload'a `season_progress`, `episodes_watched`, `current_season`, `status`, `watchedAt`, `updatedAt`, gerekirse `completedAt` yazar. `watched_episodes` varsa yeni bölüm numarası eklenir; yoksa alan yaratılmaz. Diğer payload alanları korunur. Kapakta ve zaten `completed` ise satır değişmez.
+- `LocalStore.advanceEpisode` eklendi; `FakeLocalStore` satırı değiştirmeden döndürür.
+- `LibraryActions`: kayıtlı dizide "+1 bölüm" satırı (`action_advance_episode`). `CinethosApp.advanceEpisode` yazar ve snackbar ile bildirir; iyimser katman yok.
+
+**Testler**
+- `EpisodeProgressTest` 9 (JVM), `EpisodeProgressRepositoryTest` 7 (Room/Robolectric + backup export), `EpisodeAdvanceUiTest` 3 (Compose).
+- Odaklı koşu BUILD SUCCESSFUL; tam paket **256 test / 0 hata / 8 atlandı** (41 XML).
+- İlk koşuda iki hata: eksik `toMediaUi` importu ve testte aynı başlık yüzünden `saveItem` tekrarının 1397 kaydını 1399'a katması. İkisi de düzeltildi; testler gevşetilmedi.
+
+**Bilinçli sınırlar**
+- Sezon devri yok; sırasız işaretlerde "ilk izlenmemiş bölüm" seçilmez; Android kayıtlarında toplam bölüm bilinmediği için `completed` yalnız toplamı olan kayıtlarda oluşur.
+- Şema değişmedi (DB v2); cihazda NOT VIEWED (Faz 13).

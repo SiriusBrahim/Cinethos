@@ -45,6 +45,10 @@ Ekran görüntüsü karşılaştırması ve TalkBack cihaz taraması bu matriste
 
 | `HomeDashboardTest` (7 test) | Faz 4 pano: tür/durum sayaçları, ortalama puan, süre varsayılanları, raf sırası/limit | JVM |
 
+| `EpisodeProgressTest` (9 test) | Faz 4 +1 bölüm: aktif sezon +1, sezon seçimi, kapak, tamamlanma, film reddi, girdi mutasyonsuzluğu | JVM |
+| `EpisodeProgressRepositoryTest` (7 test) | Faz 4 +1 bölüm yazma: satır+payload, kapakta `completed`, yabancı alan koruma, `watched_episodes`, film reddi, backup export | Room/Robolectric |
+| `EpisodeAdvanceUiTest` (3 test) | Faz 4: "+1 bölüm" satırı yalnız kayıtlı dizide; tıklama callback'i | Compose UI |
+
 A6 instrumented job ve Faz 3 görsel/TalkBack kabulü **Faz 13 NOT RUN** olarak izlenir.
 
 ## 2. Zorunlu parity fixture seti
