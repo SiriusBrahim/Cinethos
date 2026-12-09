@@ -121,6 +121,81 @@ class JsonBackupServiceTest {
     }
 
     @Test
+    fun fullV4ReplaceAllVerifiesEveryBackupOwnedTableAndIsIdempotent() = runBlocking {
+        seed(v4Document(profileId = "PROFILE-OLD", items = listOf(1L to "Old")))
+        gateway.content = """
+            {
+              "version": 4,
+              "schemaVersion": 3,
+              "activeProfileId": "PROFILE-A",
+              "exportedAt": "2026-12-09T00:00:00.000Z",
+              "profiles": [
+                {
+                  "id": "PROFILE-A",
+                  "name": "Main",
+                  "createdAt": "2026-01-01T00:00:00.000Z",
+                  "preferences": {"disliked": ["movie:5"], "theme": "dark-navy"},
+                  "items": [
+                    {"id": 42, "media_type": "movie", "title": "Arrival", "status": "completed"}
+                  ],
+                  "favoriteActors": [{"id": 22, "name": "Actor One"}],
+                  "deleted_keys": {"tv:99": "2026-12-01T00:00:00.000Z"},
+                  "isDemo": false
+                },
+                {
+                  "id": "PROFILE-B",
+                  "name": "Second",
+                  "createdAt": "2026-01-02T00:00:00.000Z",
+                  "preferences": {},
+                  "items": [],
+                  "favoriteActors": [],
+                  "isDemo": false
+                }
+              ],
+              "cinemaKunye": {
+                "schemaVersion": 1,
+                "updatedAt": "2026-12-09T00:00:00.000Z",
+                "entries": {
+                  "arrival-2016": {
+                    "contentId": "arrival-2016",
+                    "title": "Arrival",
+                    "year": 2016,
+                    "mediaType": "movie",
+                    "tmdbId": 329865,
+                    "genreIds": [18, 878],
+                    "genres": [{"id": 18, "name": "Dram"}, {"id": 878, "name": "Bilim Kurgu"}],
+                    "actors": [],
+                    "updatedAt": "2026-12-09T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+
+        val first = service.import("content://test/legacy-v4.json", ImportMode.REPLACE_ALL, confirmed = true).getOrThrow()
+        assertEquals(2, first.profileCount)
+        assertEquals(1, first.itemCount)
+        assertEquals(1, first.favoriteActorCount)
+        assertEquals(1, first.tombstoneCount)
+        assertEquals("PROFILE-A", first.activeProfileId)
+        assertEquals(setOf("PROFILE-A", "PROFILE-B"), dao.getAllProfiles().map { it.profileId }.toSet())
+        assertEquals(1, dao.countAllSavedItems())
+        assertEquals(1, dao.getFavoriteActorsForProfile("PROFILE-A").size)
+        assertEquals(1, dao.getAllTombstones().size)
+        assertEquals(1, dao.getAllCinemaKunye().size)
+        assertEquals("PROFILE-A", dao.getMetadata("activeProfileId"))
+        assertTrue(dao.getProfile("PROFILE-A")!!.preferencesJson.contains("dark-navy"))
+
+        val second = service.import("content://test/legacy-v4.json", ImportMode.REPLACE_ALL, confirmed = true).getOrThrow()
+        assertEquals(first, second)
+        assertEquals(2, dao.getAllProfiles().size)
+        assertEquals(1, dao.countAllSavedItems())
+        assertEquals(1, dao.getFavoriteActorsForProfile("PROFILE-A").size)
+        assertEquals(1, dao.getAllTombstones().size)
+        assertEquals(1, dao.getAllCinemaKunye().size)
+    }
+
+    @Test
     fun failedApplyRestoresPreviousSnapshot() = runBlocking {
         seed(v4Document(profileId = "PROFILE-A", items = listOf(1L to "Keep me")))
         // Deterministic mid-apply failure: the incoming row aborts the insert, so the
