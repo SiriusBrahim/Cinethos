@@ -236,10 +236,21 @@ class JsonBackupService(
                 )
             }
 
-            val profiles = decoded.profiles.map { it.profile }
-            val items = decoded.profiles.flatMap { it.items }
-            val verified = dao.getAllProfiles().size >= profiles.size &&
-                dao.countAllSavedItems() >= items.size
+            val expectedSnapshot = Snapshot(
+                profiles = decoded.profiles.map { it.profile },
+                items = decoded.profiles.flatMap { it.items },
+                favoriteActors = decoded.profiles.flatMap { it.favoriteActors },
+                tombstones = decoded.profiles.flatMap { it.tombstones },
+                cinemaKunye = decoded.cinemaKunye,
+                metadata = decoded.metadata,
+                activeProfileId = decoded.activeProfileId
+            )
+            val verified = if (mode == CinethosBackupRepository.ImportMode.REPLACE_ALL && decoded.fullDocument) {
+                matchesSnapshot(expectedSnapshot)
+            } else {
+                dao.getAllProfiles().size >= expectedSnapshot.profiles.size &&
+                    dao.countAllSavedItems() >= expectedSnapshot.items.size
+            }
             if (!verified) {
                 val restored = restore(before)
                 throw BackupFailure(
@@ -333,6 +344,37 @@ class JsonBackupService(
         )
     }
 
+    private suspend fun matchesSnapshot(expected: Snapshot): Boolean = database.withTransaction {
+        val profiles = dao.getAllProfiles()
+        val items = dao.getAllSavedItems()
+        val actors = profiles.flatMap { dao.getFavoriteActorsForProfile(it.profileId) }
+        val tombstones = dao.getAllTombstones()
+        val cinemaKunye = dao.getAllCinemaKunye()
+        val metadata = dao.getAllMetadata()
+        val activeProfileId = metadata.firstOrNull { it.key == "activeProfileId" }?.value
+            ?: profiles.firstOrNull()?.profileId.orEmpty()
+
+        sameRecords(expected.profiles, profiles) { it.profileId } &&
+            sameRecords(expected.items, items) { Triple(it.profileId, it.mediaType, it.mediaId) } &&
+            sameRecords(expected.favoriteActors, actors) { it.profileId to it.actorId } &&
+            sameRecords(expected.tombstones, tombstones) { it.profileId to it.mediaKey } &&
+            sameRecords(expected.cinemaKunye, cinemaKunye) { it.contentId } &&
+            sameRecords(expected.metadata, metadata) { it.key } &&
+            activeProfileId == expected.activeProfileId
+    }
+
+    private fun <T, K> sameRecords(
+        expected: List<T>,
+        actual: List<T>,
+        key: (T) -> K
+    ): Boolean {
+        if (expected.size != actual.size) return false
+        val expectedByKey = expected.associateBy(key)
+        val actualByKey = actual.associateBy(key)
+        if (expectedByKey.size != expected.size || actualByKey.size != actual.size) return false
+        return expectedByKey.all { (recordKey, value) -> actualByKey[recordKey] == value }
+    }
+
     private suspend fun restore(snapshot: Snapshot): Boolean = try {
         dao.applyBackupAtomically(
             profiles = snapshot.profiles,
@@ -343,8 +385,7 @@ class JsonBackupService(
             metadata = snapshot.metadata,
             replaceAll = true
         )
-        dao.getAllProfiles().size == snapshot.profiles.size &&
-            dao.countAllSavedItems() == snapshot.items.size
+        matchesSnapshot(snapshot)
     } catch (_: Exception) {
         false
     }
