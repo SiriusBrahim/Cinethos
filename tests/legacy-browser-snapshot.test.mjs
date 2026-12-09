@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
 import {
   captureLegacyBrowserSnapshot,
+  createLegacyBrowserSnapshotExport,
   LegacySnapshotError,
   summarizeLegacyBrowserSnapshot,
 } from '../src/services/legacy-browser-snapshot.ts';
@@ -77,6 +78,42 @@ describe('legacy browser snapshot serialization safety', () => {
     } finally {
       await deleteDatabase(name);
     }
+  });
+
+  it('creates a validated standalone JSON export without mutating the snapshot', async () => {
+    const name = makeDatabaseName();
+    installWindowStorage({ theme: 'dark' });
+    await createDatabase(name, [['profile', { id: 'profile-1', enabled: true }]]);
+
+    try {
+      const snapshot = await captureLegacyBrowserSnapshot();
+      const before = JSON.stringify(snapshot);
+      const exported = createLegacyBrowserSnapshotExport(snapshot);
+      const json = await exported.blob.text();
+      const parsed = JSON.parse(json);
+      assert.match(exported.fileName, /^cinethos-legacy-browser-snapshot-2026-.*\.json$/);
+      assert.equal(exported.mimeType, 'application/json');
+      assert.equal(exported.byteLength, new TextEncoder().encode(json).byteLength);
+      assert.equal(parsed.format, 'cinethos-legacy-browser-snapshot');
+      assert.equal(parsed.indexedDb.entryCount, 1);
+      assert.equal(JSON.stringify(snapshot), before);
+    } finally {
+      await deleteDatabase(name);
+    }
+  });
+
+  it('rejects an export when declared snapshot counts do not match the records', () => {
+    const snapshot = {
+      format: 'cinethos-legacy-browser-snapshot',
+      formatVersion: 1,
+      capturedAt: '2026-12-01T00:00:00.000Z',
+      localStorage: { entryCount: 2, entries: [{ key: 'theme', value: 'dark' }] },
+      indexedDb: { databaseCount: 0, storeCount: 0, entryCount: 0, stores: [] },
+    };
+    assert.throws(
+      () => createLegacyBrowserSnapshotExport(snapshot),
+      (error) => error instanceof LegacySnapshotError && error.code === 'UNSERIALIZABLE_VALUE',
+    );
   });
 
   it('fails closed instead of converting Date values to strings', async () => {
