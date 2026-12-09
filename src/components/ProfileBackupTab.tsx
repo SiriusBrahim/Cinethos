@@ -25,6 +25,7 @@ import {
   createLegacyBrowserSnapshotExport,
   summarizeLegacyBrowserSnapshot,
 } from '../services/legacy-browser-snapshot.ts';
+import { isNativeAndroid, saveNativeTextFile } from '../services/native-android.ts';
 
 interface ProfileBackupTabProps {
   activeProfileId: string;
@@ -92,22 +93,35 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
     try {
       const snapshot = await captureLegacyBrowserSnapshot();
       const exported = createLegacyBrowserSnapshotExport(snapshot);
-      const url = URL.createObjectURL(exported.blob);
-      try {
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = exported.fileName;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-      } finally {
-        window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      if (isNativeAndroid()) {
+        const json = await exported.blob.text();
+        const saved = await saveNativeTextFile({
+          fileName: exported.fileName,
+          mimeType: 'application/json',
+          content: json,
+        });
+        const summary = summarizeLegacyBrowserSnapshot(snapshot);
+        setLegacySnapshotStatus(
+          `Snapshot cihaza kaydedildi: ${saved.fileName} (${saved.byteLength.toLocaleString('tr-TR')} bayt). ${summary.localStorageEntryCount} LocalStorage kaydı, ${summary.indexedDbDatabaseCount} IndexedDB veritabanı, ${summary.indexedDbStoreCount} tablo ve ${summary.indexedDbEntryCount} IndexedDB kaydı. İndirmeler/Cinethos klasörünü kontrol edin. Kaynak veriler değiştirilmedi.`
+        );
+      } else {
+        const url = URL.createObjectURL(exported.blob);
+        try {
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = exported.fileName;
+          link.style.display = 'none';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        } finally {
+          window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+        }
+        const summary = summarizeLegacyBrowserSnapshot(snapshot);
+        setLegacySnapshotStatus(
+          `Snapshot indirme işlemi başlatıldı: ${summary.localStorageEntryCount} LocalStorage kaydı, ${summary.indexedDbDatabaseCount} IndexedDB veritabanı, ${summary.indexedDbStoreCount} tablo ve ${summary.indexedDbEntryCount} IndexedDB kaydı. Dosyayı cihazınıza kaydedip saklayın. Kaynak veriler değiştirilmedi.`
+        );
       }
-      const summary = summarizeLegacyBrowserSnapshot(snapshot);
-      setLegacySnapshotStatus(
-        `Snapshot hazırlandı: ${summary.localStorageEntryCount} LocalStorage kaydı, ${summary.indexedDbDatabaseCount} IndexedDB veritabanı, ${summary.indexedDbStoreCount} tablo ve ${summary.indexedDbEntryCount} IndexedDB kaydı. Dosyayı cihazınıza kaydedip saklayın. Bu işlem verileri taşımadı veya silmedi.`
-      );
     } catch (error) {
       setLegacySnapshotStatus(
         error instanceof Error
