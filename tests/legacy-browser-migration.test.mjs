@@ -40,7 +40,7 @@ describe('legacy browser migration document builder', () => {
     assert.equal(document.profiles[0].id, 'PROFILE-A');
     assert.deepEqual(document.profiles[0].items.map((item) => item.id), [11]);
     assert.deepEqual(document.profiles[0].preferences.disliked, ['movie:99']);
-    assert.equal(Object.keys(document.cinemaKunye.entries as Record<string, unknown>).length, 1);
+    assert.equal(Object.keys(document.cinemaKunye.entries).length, 1);
   });
 
   it('rejects unknown localStorage keys instead of silently omitting possible user data', () => {
