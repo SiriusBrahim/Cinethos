@@ -78,6 +78,8 @@ class JsonBackupService(
         val itemCount: Int,
         val favoriteActorCount: Int,
         val tombstoneCount: Int,
+        val cinemaKunyeCount: Int,
+        val currentCinemaKunyeCount: Int,
         val currentProfileCount: Int,
         val currentItemCount: Int,
         val added: Int,
@@ -94,6 +96,7 @@ class JsonBackupService(
         val itemCount: Int,
         val favoriteActorCount: Int,
         val tombstoneCount: Int,
+        val cinemaKunyeCount: Int,
         val activeProfileId: String,
         val conflicts: List<LiveTombstoneConflict>
     )
@@ -176,6 +179,8 @@ class JsonBackupService(
                 itemCount = incomingItems.size,
                 favoriteActorCount = decoded.profiles.sumOf { it.favoriteActors.size },
                 tombstoneCount = decoded.profiles.sumOf { it.tombstones.size },
+                cinemaKunyeCount = decoded.cinemaKunye.size,
+                currentCinemaKunyeCount = dao.getAllCinemaKunye().size,
                 currentProfileCount = dao.getAllProfiles().size,
                 currentItemCount = currentItems.size,
                 added = added,
@@ -269,6 +274,7 @@ class JsonBackupService(
                 itemCount = expectedSnapshot.items.size,
                 favoriteActorCount = decoded.profiles.sumOf { it.favoriteActors.size },
                 tombstoneCount = decoded.profiles.sumOf { it.tombstones.size },
+                cinemaKunyeCount = expectedSnapshot.cinemaKunye.size,
                 activeProfileId = decoded.activeProfileId,
                 conflicts = conflicts
             )
