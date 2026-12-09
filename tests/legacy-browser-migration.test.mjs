@@ -46,6 +46,20 @@ describe('legacy browser migration document builder', () => {
 
   it('preserves the observed 900-item / 19-preference / 455-CinemaKunye source shape', () => {
     const value = makeSnapshot();
+    const profileDefinitions = value.localStorage.entries.find((entry) => entry.key === 'cinetrack.profiles.v1');
+    profileDefinitions.value = JSON.stringify([
+      { id: 'PROFILE-A', name: 'A', createdAt: '2026-01-01T00:00:00.000Z', isDemo: false },
+      { id: 'PROFILE-B', name: 'B', createdAt: '2026-01-02T00:00:00.000Z', isDemo: false },
+    ]);
+    value.localStorage.entries.push(
+      { key: 'cinetrack.profile.PROFILE-B.watchlist.v1', value: '[]' },
+      { key: 'cinetrack.profile.PROFILE-B.preferences.v1', value: '{}' },
+      { key: 'cinetrack_fav_actors_PROFILE-B', value: '[]' },
+      { key: 'cinetrack_deleted_keys_PROFILE-B', value: '{}' },
+    );
+    value.localStorage.entryCount += 4;
+    value.indexedDb.stores[0].entries.push({ key: 'lists:PROFILE-B', value: [] });
+    value.indexedDb.stores[0].keyCount += 1;
     const items = Array.from({ length: 900 }, (_, index) => ({
       id: index + 1,
       media_type: index % 4 === 0 ? 'tv' : 'movie',
@@ -74,7 +88,9 @@ describe('legacy browser migration document builder', () => {
     value.indexedDb.stores[0].entries[0].value = items;
     value.indexedDb.stores[1].entries[0].value.preferences = preferences;
     const document = buildLegacyBrowserMigrationDocument(value);
+    assert.equal(document.profiles.length, 2);
     assert.equal(document.profiles[0].items.length, 900);
+    assert.equal(document.profiles[1].id, 'PROFILE-B');
     assert.equal(document.profiles[0].preferences.disliked.length, 19);
     assert.equal(Object.keys(document.cinemaKunye.entries).length, 455);
   });
