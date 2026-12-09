@@ -49,6 +49,10 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
         targetCompatibility JavaVersion.VERSION_21
+        // minSdk 23 cihazlarda java.time (API 26) ve ilgili sınıfları kullanabilmek
+        // için core library desugaring etkinleştirilir. putIfAbsent gibi API 24+
+        // metotlar ayrıca Kotlin tarafında containsKey kontrolüyle değiştirildi.
+        coreLibraryDesugaringEnabled true
     }
 
     kotlinOptions {
@@ -126,6 +130,7 @@ tasks.register('prepareRobolectricSdk', Copy) {
 }
 
 dependencies {
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.3'
     robolectricSdk35 "org.robolectric:android-all-instrumented:${ROBOELECTRIC_SDK_VERSION}"
 
     implementation platform('androidx.compose:compose-bom:2024.12.01')

@@ -249,7 +249,7 @@ class TmdbCatalogGateway(
             fun add(page: CatalogPage) {
                 page.items.forEach { summary ->
                     val key = "${summary.mediaType}:${summary.id}"
-                    collected.putIfAbsent(key, summary.toSignals())
+                    if (!collected.containsKey(key)) collected[key] = summary.toSignals()
                 }
             }
             for (page in 1..POOL_PAGES) {

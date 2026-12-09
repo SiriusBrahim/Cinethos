@@ -87,6 +87,12 @@ jobs:
           chmod +x ./gradlew
           ./gradlew :app:assembleDebug --no-daemon --console=plain
 
+      - name: Run Android Lint (debug)
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:lintDebug --no-daemon --console=plain
+
       - name: Verify Room schema export
         run: |
           SCHEMA=android/app/schemas/app.cinethos.mobile.data.local.CinethosDatabase/2.json

@@ -86,11 +86,12 @@ class LibraryIndex private constructor(
                     specialStatus = item.specialStatus
                 )
                 if (id.isEmpty()) continue
-                byKey.putIfAbsent(entry.key, entry)
-                byId.putIfAbsent(id, entry)
+                if (!byKey.containsKey(entry.key)) byKey[entry.key] = entry
+                if (!byId.containsKey(id)) byId[id] = entry
                 val normalizedTitle = normalizeTitle(item.title)
                 if (normalizedTitle.isNotEmpty()) {
-                    byTitle.putIfAbsent(keyOf(type, normalizedTitle), entry)
+                    val titleKey = keyOf(type, normalizedTitle)
+                    if (!byTitle.containsKey(titleKey)) byTitle[titleKey] = entry
                 }
             }
             return LibraryIndex(byKey, byId, byTitle)
