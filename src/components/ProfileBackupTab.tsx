@@ -220,6 +220,13 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
     setLegacyMigrationBusy('import');
     setLegacyMigrationStatus('Room verileri aktarılıyor ve tüm veri tabloları doğrulanıyor…');
     try {
+      const latestSnapshot = await captureLegacyBrowserSnapshot();
+      const latestDocument = buildLegacyBrowserMigrationDocument(latestSnapshot);
+      const pendingExportedAt = (JSON.parse(legacyMigrationDocument) as { exportedAt: string }).exportedAt;
+      latestDocument.exportedAt = pendingExportedAt;
+      if (JSON.stringify(latestDocument) !== legacyMigrationDocument) {
+        throw new Error('Önizleme oluşturulduktan sonra tarayıcı kaynak verisi değişti. Yeni önizleme oluşturup tekrar kontrol edin.');
+      }
       const imported = await importNativeBackupDocument({
         content: legacyMigrationDocument,
         fileName: legacyMigrationPreview.fileName,
