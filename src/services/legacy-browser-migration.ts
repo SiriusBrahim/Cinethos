@@ -182,6 +182,24 @@ export function buildLegacyBrowserMigrationDocument(
       parseStoredJson(values.get(source.storageKeys.tombstones) ?? '{}', source.storageKeys.tombstones),
       source.storageKeys.tombstones,
     );
+    for (const field of ['disliked', 'hidden'] as const) {
+      const rawKeys = preferences[field];
+      if (rawKeys === undefined) continue;
+      if (!Array.isArray(rawKeys) || rawKeys.length > 500) {
+        throw new Error(`${source.rawProfileId}: ${field} tercih listesi geçersiz veya sınırı aşıyor.`);
+      }
+      const seenKeys = new Set<string>();
+      for (const rawKey of rawKeys) {
+        if (typeof rawKey !== 'string') {
+          throw new Error(`${source.rawProfileId}: ${field} içinde metin olmayan medya anahtarı var.`);
+        }
+        const match = rawKey.match(MEDIA_KEY_PATTERN);
+        if (!match || rawKey !== `${match[1]}:${match[2]}` || seenKeys.has(rawKey)) {
+          throw new Error(`${source.rawProfileId}: ${field} içinde geçersiz veya yinelenen medya anahtarı var: ${rawKey}`);
+        }
+        seenKeys.add(rawKey);
+      }
+    }
     if (!Array.isArray(itemsRaw) || itemsRaw.length > MAX_ITEMS_PER_PROFILE) {
       throw new Error(`${source.rawProfileId}: items dizisi geçersiz veya sınırı aşıyor.`);
     }
