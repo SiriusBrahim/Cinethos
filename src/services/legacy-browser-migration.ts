@@ -258,8 +258,20 @@ export function buildLegacyBrowserMigrationDocument(
   const entries = asRecord(cinemaKunye.entries, 'ct:cinema-kunye.entries');
   for (const [key, raw] of Object.entries(entries)) {
     const entry = asRecord(raw, `ct:cinema-kunye.entries[${key}]`);
-    if (!key || typeof entry.title !== 'string' || !entry.title.trim()) {
-      throw new Error(`CinemaKunye kaydı geçersiz: ${key}`);
+    if (
+      !key ||
+      entry.contentId !== key ||
+      typeof entry.title !== 'string' ||
+      !entry.title.trim() ||
+      (entry.mediaType !== 'movie' && entry.mediaType !== 'tv') ||
+      typeof entry.updatedAt !== 'string' ||
+      !Array.isArray(entry.genreIds) ||
+      !Array.isArray(entry.genres) ||
+      !Array.isArray(entry.actors) ||
+      (entry.year !== null && !Number.isInteger(entry.year)) ||
+      (entry.tmdbId !== null && !Number.isSafeInteger(entry.tmdbId))
+    ) {
+      throw new Error(`CinemaKunye kaydı geçersiz veya Room dönüşümünde değişebilir: ${key}`);
     }
   }
 
