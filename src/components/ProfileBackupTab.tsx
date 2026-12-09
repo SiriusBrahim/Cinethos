@@ -37,6 +37,23 @@ import { buildLegacyBrowserMigrationDocument } from '../services/legacy-browser-
 import { compareLegacySnapshotToRoomDocument } from '../services/legacy-browser-comparison.ts';
 import type { LegacyBrowserSnapshot } from '../services/legacy-browser-snapshot.ts';
 
+function stableRoomSnapshotFingerprint(json: string): string {
+  const parsed = JSON.parse(json) as Record<string, unknown>;
+  delete parsed.exportedAt;
+  const canonicalize = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(canonicalize);
+    if (value && typeof value === 'object') {
+      return Object.fromEntries(
+        Object.entries(value as Record<string, unknown>)
+          .sort(([left], [right]) => left.localeCompare(right))
+          .map(([key, nested]) => [key, canonicalize(nested)])
+      );
+    }
+    return value;
+  };
+  return JSON.stringify(canonicalize(parsed));
+}
+
 interface ProfileBackupTabProps {
   activeProfileId: string;
   effectiveActiveProfile: Profile;
@@ -101,6 +118,7 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
   const [legacyMigrationDocument, setLegacyMigrationDocument] = useState<string | null>(null);
   const [legacyMigrationSnapshot, setLegacyMigrationSnapshot] = useState<LegacyBrowserSnapshot | null>(null);
   const [legacyMigrationDislikedCount, setLegacyMigrationDislikedCount] = useState(0);
+  const [legacyMigrationRoomFingerprint, setLegacyMigrationRoomFingerprint] = useState<string | null>(null);
 
   const pendingCsvRef = useRef<CsvImportResult | null>(null);
   const pendingExcelItemsRef = useRef<SavedItem[] | null>(null);
@@ -184,6 +202,7 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
     setLegacyMigrationDocument(null);
     setLegacyMigrationSnapshot(null);
     setLegacyMigrationDislikedCount(0);
+    setLegacyMigrationRoomFingerprint(null);
     try {
       const snapshot = await captureLegacyBrowserSnapshot();
       const migrationDocument = buildLegacyBrowserMigrationDocument(snapshot);
@@ -199,6 +218,19 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
         fileName,
         mode: 'REPLACE_ALL',
       });
+      const roomBeforeImport = await exportNativeDocument();
+      const roomBeforeDocument = JSON.parse(roomBeforeImport.json) as {
+        cinemaKunye?: { entries?: Record<string, unknown> };
+      };
+      const roomCinemaCount = Object.keys(roomBeforeDocument.cinemaKunye?.entries ?? {}).length;
+      if (
+        roomBeforeImport.profileCount !== preview.currentProfileCount ||
+        roomBeforeImport.itemCount !== preview.currentItemCount ||
+        roomCinemaCount !== preview.currentCinemaKunyeCount
+      ) {
+        throw new Error('Room verisi önizleme sırasında değişti. Yeni önizleme oluşturun.');
+      }
+      setLegacyMigrationRoomFingerprint(stableRoomSnapshotFingerprint(roomBeforeImport.json));
       setLegacyMigrationSnapshot(snapshot);
       setLegacyMigrationDislikedCount(dislikedCount);
       setLegacyMigrationDocument(content);
@@ -224,11 +256,17 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
       const latestDocument = buildLegacyBrowserMigrationDocument(latestSnapshot);
       const pendingExportedAt = (JSON.parse(legacyMigrationDocument) as { exportedAt: string }).exportedAt;
       latestDocument.exportedAt = pendingExportedAt;
-      if (JSON.stringify(latestDocument) !== legacyMigrationDocument) {
+      const currentRoomBeforeImport = await exportNativeDocument();
+      if (
+        JSON.stringify(latestDocument) !== legacyMigrationDocument ||
+        !legacyMigrationRoomFingerprint ||
+        stableRoomSnapshotFingerprint(currentRoomBeforeImport.json) !== legacyMigrationRoomFingerprint
+      ) {
         setLegacyMigrationPreview(null);
         setLegacyMigrationDocument(null);
         setLegacyMigrationSnapshot(null);
-        throw new Error('Önizleme oluşturulduktan sonra tarayıcı kaynak verisi değişti. Yeni önizleme oluşturup tekrar kontrol edin.');
+        setLegacyMigrationRoomFingerprint(null);
+        throw new Error('Önizleme sonrasında tarayıcı veya Room kaynağı değişti. Yeni önizleme oluşturup tekrar kontrol edin.');
       }
       const imported = await importNativeBackupDocument({
         content: legacyMigrationDocument,
@@ -549,6 +587,7 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
                     setLegacyMigrationDocument(null);
                     setLegacyMigrationSnapshot(null);
                     setLegacyMigrationDislikedCount(0);
+                    setLegacyMigrationRoomFingerprint(null);
                     setLegacyMigrationStatus('Önizleme iptal edildi; hiçbir veri değiştirilmedi.');
                   }}
                 >
