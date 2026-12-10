@@ -41,25 +41,30 @@ class TmdbApi(
             )
         )
 
+    /**
+     * `discover/{movie|tv}`. [extra] ek ölçütleri (ör. gems) taşır ve aynı
+     * anahtarı ezmesine izin verilir; böylece çağıran `vote_count.gte`
+     * varsayılanını değiştirebilir.
+     */
     suspend fun discover(
         mediaType: String,
         page: Int = 1,
         language: String = "tr-TR",
-        sortBy: String = "popularity.desc"
+        sortBy: String = "popularity.desc",
+        extra: Map<String, String> = emptyMap()
     ): TmdbPageDto {
         require(mediaType == "movie" || mediaType == "tv") { "Unsupported media type: $mediaType" }
+        val params = linkedMapOf(
+            "page" to page.toString(),
+            "language" to language,
+            "sort_by" to sortBy,
+            "include_adult" to "false",
+            "vote_count.gte" to "50"
+        )
+        params.putAll(extra)
         return json.decodeFromString(
             TmdbPageDto.serializer(),
-            get(
-                "discover/$mediaType",
-                mapOf(
-                    "page" to page.toString(),
-                    "language" to language,
-                    "sort_by" to sortBy,
-                    "include_adult" to "false",
-                    "vote_count.gte" to "50"
-                )
-            )
+            get("discover/$mediaType", params)
         )
     }
 

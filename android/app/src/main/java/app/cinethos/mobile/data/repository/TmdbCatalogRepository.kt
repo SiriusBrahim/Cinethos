@@ -10,6 +10,7 @@ import app.cinethos.mobile.core.network.TmdbMapper
 import app.cinethos.mobile.core.network.TmdbPageDto
 import app.cinethos.mobile.data.local.dao.CinethosDao
 import app.cinethos.mobile.data.local.entity.CatalogCacheEntity
+import app.cinethos.mobile.domain.catalog.DiscoverGems
 import app.cinethos.mobile.domain.model.CatalogPage
 import app.cinethos.mobile.domain.model.MediaDetails
 import kotlinx.coroutines.Dispatchers
@@ -55,14 +56,33 @@ class TmdbCatalogRepository(
         mediaType: String,
         page: Int = 1,
         language: String = "tr-TR",
-        sortBy: String = "popularity.desc"
+        sortBy: String = "popularity.desc",
+        extra: Map<String, String> = emptyMap()
     ): CatalogResult<CatalogPage> {
-        val key = "discover:$mediaType:$sortBy:$language:$page"
+        val key = buildString {
+            append("discover:").append(mediaType).append(':').append(sortBy)
+            extra.entries.sortedBy { it.key }.forEach { (name, value) -> append(':').append(name).append('=').append(value) }
+            append(':').append(language).append(':').append(page)
+        }
         return request(key, mediaType = mediaType, mediaId = null) {
-            val dto = api.discover(mediaType, page, language, sortBy)
+            val dto = api.discover(mediaType, page, language, sortBy, extra)
             json.encodeToString(TmdbPageDto.serializer(), dto) to mapper.page(dto, mediaType)
         }
     }
+
+    /** HTML `gems` keşif sorgusu; ölçütler [DiscoverGems.paramsFor] içinde. */
+    suspend fun discoverGems(
+        mediaType: String,
+        page: Int = 1,
+        language: String = "tr-TR",
+        cutoffDate: String = DiscoverGems.cutoffDate()
+    ): CatalogResult<CatalogPage> = discover(
+        mediaType = mediaType,
+        page = page,
+        language = language,
+        sortBy = DiscoverGems.SORT_BY,
+        extra = DiscoverGems.paramsFor(mediaType, cutoffDate, page)
+    )
 
     suspend fun trending(page: Int = 1, language: String = "tr-TR"): CatalogResult<CatalogPage> {
         val key = "trending:$language:$page"

@@ -59,7 +59,7 @@ fun filterCatalogByGenre(items: List<MediaUi>, genreId: Int?): List<MediaUi> =
  * Kutucuk yalnız bu listelerde görünür ve yalnız bu listelerde uygulanır;
  * kullanıcı kutucuğu göremediği bir listede süzgeç sessizce çalışmaz.
  */
-val HideListedCatalogFilterIds = setOf("popular", "top_rated")
+val HideListedCatalogFilterIds = setOf("popular", "top_rated", "gems")
 
 fun isHideListedAvailable(filterId: String): Boolean = filterId in HideListedCatalogFilterIds
 

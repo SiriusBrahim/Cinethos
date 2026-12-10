@@ -5,6 +5,7 @@ import app.cinethos.mobile.core.network.CatalogResult
 import app.cinethos.mobile.data.local.dao.CinethosDao
 import app.cinethos.mobile.data.repository.CinethosLocalRepository
 import app.cinethos.mobile.data.repository.TmdbCatalogRepository
+import app.cinethos.mobile.domain.catalog.DiscoverGems
 import app.cinethos.mobile.domain.model.CatalogPage
 import app.cinethos.mobile.domain.model.MediaDetails
 import app.cinethos.mobile.domain.model.MediaSummary
@@ -60,7 +61,13 @@ class TmdbCatalogGateway(
         page: Int
     ): CatalogLoadState {
         if (!repository.isConfigured) return CatalogLoadState.NotConfigured()
-        return when (val result = repository.discover(type.value, page = page, sortBy = sortFor(type, filter))) {
+        // P1-7: "Gizli Cevherler" sıralama dışında kendi keşif ölçütlerini taşır.
+        val result = if (filter.id == DiscoverGems.FILTER_ID) {
+            repository.discoverGems(type.value, page = page)
+        } else {
+            repository.discover(type.value, page = page, sortBy = sortFor(type, filter))
+        }
+        return when (result) {
             is CatalogResult.Failure -> stateFor(result)
             is CatalogResult.Success -> pageState(result.data, result.fromCache)
         }
@@ -74,6 +81,25 @@ class TmdbCatalogGateway(
 
     private suspend fun loadDiscoverAll(filter: CatalogFilter, page: Int): CatalogLoadState {
         if (!repository.isConfigured) return CatalogLoadState.NotConfigured()
+        if (filter.id == DiscoverGems.FILTER_ID) {
+            // HTML `mergeDiscoverResults('gems')`: iki tür birleşir ve
+            // vote_average azalan sırada gösterilir.
+            val movieResult = repository.discoverGems(CatalogMediaType.MOVIE.value, page = page)
+            val tvResult = repository.discoverGems(CatalogMediaType.TV.value, page = page)
+            val moviePage = (movieResult as? CatalogResult.Success)?.data
+            val tvPage = (tvResult as? CatalogResult.Success)?.data
+            if (moviePage == null && tvPage == null) {
+                return stateFor(movieResult as CatalogResult.Failure)
+            }
+            val combined = (moviePage?.items.orEmpty() + tvPage?.items.orEmpty())
+                .distinctBy { "${it.mediaType}:${it.id}" }
+                .sortedByDescending { it.voteAverage ?: 0.0 }
+                .map { it.toMediaUi() }
+            if (combined.isEmpty()) return CatalogLoadState.Empty()
+            val hasMore = (moviePage?.let { it.page < it.totalPages } == true) ||
+                (tvPage?.let { it.page < it.totalPages } == true)
+            return CatalogLoadState.Content(items = combined, page = page, hasMore = hasMore)
+        }
         if (filter.id == "popular") {
             return when (val result = repository.trending(page)) {
                 is CatalogResult.Failure -> stateFor(result)

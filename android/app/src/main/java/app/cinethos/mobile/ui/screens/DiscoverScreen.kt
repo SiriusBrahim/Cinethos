@@ -60,29 +60,36 @@ import app.cinethos.mobile.ui.contract.isHideListedAvailable
 import app.cinethos.mobile.ui.contract.shouldRequestMoreDiscoverPage
 import app.cinethos.mobile.ui.store.DiscoverPreferencesStore
 import app.cinethos.mobile.ui.store.InMemoryDiscoverPreferences
+import app.cinethos.mobile.domain.catalog.DiscoverGems
 import app.cinethos.mobile.domain.catalog.TmdbGenres
 import app.cinethos.mobile.ui.model.LibraryIndex
 import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.withLibraryState
 import app.cinethos.mobile.ui.theme.Space
 import app.cinethos.mobile.ui.state.DiscoverSessionState
+import app.cinethos.mobile.ui.viewmodel.DiscoverViewModel
+
+private val GEMS_FILTER = CatalogFilter(DiscoverGems.FILTER_ID, DiscoverGems.LABEL)
 
 private fun filtersFor(type: CatalogMediaType?): List<CatalogFilter> = when (type) {
     null -> listOf(
         CatalogFilter("popular", "Popüler"),
-        CatalogFilter("top_rated", "En yüksek puan")
+        CatalogFilter("top_rated", "En yüksek puan"),
+        GEMS_FILTER
     )
     CatalogMediaType.MOVIE -> listOf(
         CatalogFilter("popular", "Popüler"),
         CatalogFilter("top_rated", "En yüksek puan"),
         CatalogFilter("now_playing", "Vizyonda"),
-        CatalogFilter("upcoming", "Yakında")
+        CatalogFilter("upcoming", "Yakında"),
+        GEMS_FILTER
     )
     CatalogMediaType.TV -> listOf(
         CatalogFilter("popular", "Popüler"),
         CatalogFilter("top_rated", "En yüksek puan"),
         CatalogFilter("airing_today", "Bugün yayında"),
-        CatalogFilter("on_the_air", "Yayında")
+        CatalogFilter("on_the_air", "Yayında"),
+        GEMS_FILTER
     )
 }
 
@@ -107,9 +114,22 @@ fun DiscoverScreen(
     onActions: (MediaUi) -> Unit = {},
     sessionState: DiscoverSessionState? = null,
     gridState: LazyGridState? = null,
-    preferences: DiscoverPreferencesStore? = null
+    preferences: DiscoverPreferencesStore? = null,
+    stateModel: DiscoverViewModel? = null
 ) {
-    val session = sessionState ?: remember { DiscoverSessionState() }
+    // P1-3 / A14: süreç ölümünden sonra seçimler SavedStateHandle'dan gelir.
+    // Yalnız yeni oturum kurulurken uygulanır; mevcut oturum korunur.
+    val session = sessionState ?: remember(stateModel) {
+        DiscoverSessionState().also { fresh ->
+            if (stateModel != null) {
+                fresh.restoreSelection(
+                    mediaType = stateModel.restoredMediaType(),
+                    filterId = stateModel.restoredFilterId(),
+                    genreId = stateModel.restoredGenreId()
+                )
+            }
+        }
+    }
     val preferenceStore = preferences ?: remember { InMemoryDiscoverPreferences() }
     val persistentGridState = gridState ?: rememberLazyGridState()
     var mediaType by session.mediaTypeState
@@ -130,6 +150,17 @@ fun DiscoverScreen(
     var accumulatedRecommendations by session.accumulatedRecommendationsState
     var loadingMore by session.loadingMoreState
     var forYouToken by session.forYouTokenState
+
+    // P1-3 / A14: dışarıdan verilen oturumda da kurtarılmış seçimler uygulanır.
+    // Kapsam anahtarı boşsa oturum henüz kurulmamıştır.
+    LaunchedEffect(stateModel) {
+        val model = stateModel ?: return@LaunchedEffect
+        if (session.scopeKeyState.value == null) {
+            mediaType = model.restoredMediaType()
+            selectedFilterId = model.restoredFilterId()
+            selectedGenreId = model.restoredGenreId()
+        }
+    }
 
     // This key changes only when the active profile or media-type scope changes.
     // Returning from a detail route therefore preserves the loaded recommendation
@@ -157,6 +188,10 @@ fun DiscoverScreen(
         if (selectedFilterId != FOR_YOU && filters.none { it.id == selectedFilterId }) {
             selectedFilterId = filters.first().id
         }
+    }
+
+    LaunchedEffect(stateModel, mediaType, selectedFilterId, selectedGenreId) {
+        stateModel?.persist(mediaType, selectedFilterId, selectedGenreId)
     }
 
     LaunchedEffect(mediaType, selectedFilterId, reloadToken, catalog) {
@@ -377,8 +412,8 @@ fun DiscoverScreen(
                         message = current.message,
                         symbol = "◎",
                         steps = listOf(
-                            "TMDB erişimi için güvenli bir API anahtarı yapılandırılmalı.",
-                            "Anahtar APK içine gömülmez; cihaz/derleme yapılandırmasından okunur.",
+                            "TMDB erişimi için sunucu tarafı bir proxy adresi yapılandırılmalı.",
+                            "API anahtarı APK içine gömülmez; istekler proxy üzerinden gider.",
                             "Yapılandırma yokken uygulama çökmez; yerel kütüphane çalışmaya devam eder."
                         ),
                         primaryLabel = "Yerel kütüphaneye git",
