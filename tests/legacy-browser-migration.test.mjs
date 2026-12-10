@@ -177,10 +177,7 @@ describe('legacy browser migration document builder', () => {
       });
       value.indexedDb.storeCount += 1;
       value.indexedDb.entryCount += 1;
-      assert.throws(
-        () => buildLegacyBrowserMigrationDocument(value),
-        new RegExp(databaseName.replace(/[.*+?^${}()|[\]\\]/g, '\\  it('rejects duplicate or invalid list records before creating an import document', () => {')),
-      );
+      assert.throws(() => buildLegacyBrowserMigrationDocument(value), new RegExp(databaseName));
     }
   });
 

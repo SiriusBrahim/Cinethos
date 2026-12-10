@@ -601,6 +601,14 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
                 </p>
               )}
               <ul>
+                {legacyMigrationInventory.indexedDbDatabases.map((database) => (
+                  <li key={database.databaseName}>
+                    <strong>{database.databaseName}</strong>: {database.storeNames.length} store · {database.entryCount} kayıt · {database.classification} · {database.decision}
+                    {database.blocking ? ' · ENGEL' : ''}
+                  </li>
+                ))}
+              </ul>
+              <ul>
                 {legacyMigrationInventory.indexedDbStores.map((store) => (
                   <li key={`${store.databaseName}/${store.storeName}`}>
                     {store.databaseName}/{store.storeName}: {store.entryCount} kayıt · {store.classification} · {store.decision}

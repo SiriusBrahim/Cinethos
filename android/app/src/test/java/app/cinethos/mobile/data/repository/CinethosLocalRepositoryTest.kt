@@ -63,13 +63,25 @@ class CinethosLocalRepositoryTest {
         dao.insertProfiles(listOf(stale, imported))
         dao.putMetadata(listOf(DocumentMetadataEntity("activeProfileId", imported.profileId)))
         context.getSharedPreferences("repository-test", 0).edit()
-            .putString("active_profile_id", stale.profileId).commit()
+            .putString("activeProfileId", stale.profileId).commit()
 
         val active = repository.ensureDefaultProfile()
 
         assertEquals(imported.profileId, active.profileId)
         assertEquals(imported.profileId, repository.activeProfileId())
         assertEquals(imported.profileId, dao.getMetadata("activeProfileId"))
+    }
+
+    @Test
+    fun ensureDefaultProfileRepairsStaleSharedPreferencesWhenRoomIsEmpty() = runBlocking {
+        context.getSharedPreferences("repository-test", 0).edit()
+            .putString("activeProfileId", "PROFILE-REMOVED").commit()
+
+        val profile = repository.ensureDefaultProfile()
+
+        assertEquals(profile.profileId, repository.activeProfileId())
+        assertEquals(profile.profileId, database.cinethosDao().getMetadata("activeProfileId"))
+        assertEquals(1, database.cinethosDao().countProfiles())
     }
 
     @Test

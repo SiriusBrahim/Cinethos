@@ -76,7 +76,9 @@ class CinethosLocalRepository(
             selectProfile(profiles.first().profileId)
             return profiles.first()
         }
-        return createProfile("Profilim")
+        val profile = createProfile("Profilim")
+        selectProfile(profile.profileId)
+        return profile
     }
 
     suspend fun getItem(profileId: String, mediaType: String, mediaId: String): SavedItemEntity? =

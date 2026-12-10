@@ -257,7 +257,16 @@ export function inspectLegacyBrowserSnapshot(snapshot: LegacyBrowserSnapshot): L
 
   const seen = new Set<string>();
   const profiles: LegacyProfileInventory[] = [];
-  const classified = new Set<string>([PROFILE_DEFINITIONS_KEY]);
+  const classified = new Set<string>([
+    PROFILE_DEFINITIONS_KEY,
+    'cinetrack.profile.v1',
+    'cinetrack_hide_listed_items',
+    'cinetrack_idb_depot_versions_v1',
+    'ct:auto-backup-meta',
+    'cinethos.cloud.device.v1',
+    'cinetrack.dirty.v2',
+    'cinetrack_disliked_cache',
+  ]);
 
   for (const [index, raw] of rawProfiles.entries()) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -591,6 +600,7 @@ export function compareLegacySnapshotToRoomDocument(
     sourceActiveProfileId === roomActiveProfileId &&
     categoryMatches(makeCategory(sourceCinema, roomCinemaEntries)) &&
     inventory.issues.length === 0 &&
+    inventory.unclassifiedLocalStorageKeys.length === 0 &&
     populatedSecondaryProfiles.length === 0;
   return {
     sourceProfileCount: sourceProfiles.length,
