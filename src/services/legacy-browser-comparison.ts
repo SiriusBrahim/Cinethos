@@ -200,6 +200,7 @@ const INDEXED_DB_STORE_POLICY: Record<string, {
   'cinetrack-relationship-cache/features': { classification: 'rebuildable-cache', decision: 'skip-rebuildable', reason: 'Derived relationship feature cache can be rebuilt.' },
   'cinetrack-relationship-cache/edges': { classification: 'rebuildable-cache', decision: 'skip-rebuildable', reason: 'Derived relationship edge cache can be rebuilt.' },
   'cinetrack-poster-lru-db/ct_poster_lru': { classification: 'system-metadata', decision: 'skip-system', reason: 'Poster LRU cache metadata; poster assets can be fetched again.' },
+  'cinetrack-sw-poster-meta/poster_lru': { classification: 'system-metadata', decision: 'skip-system', reason: 'Service-worker poster LRU metadata; poster assets can be fetched again.' },
   'workbox-expiration/cache-entries': { classification: 'system-metadata', decision: 'skip-system', reason: 'Workbox cache-expiration metadata; service-worker cache is reconstructible.' },
 };
 

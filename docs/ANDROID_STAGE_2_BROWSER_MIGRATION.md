@@ -44,6 +44,33 @@ Legacy profile IDs may differ from normalized IDs. Migration must preserve the o
 
 IndexedDB depots such as `ct_profile` and `ct_user_lists` may be mirrors/fallbacks rather than the authoritative profile model. They must be inventoried and compared, not blindly merged. Derived caches, catalog stock, surfaced history, series index, and offline queue must be classified separately from user-owned profile records.
 
+### IndexedDB classification and migration decisions
+
+The inventory now classifies every enumerated database and object store by its exact database/store identity. The current codebase's known stores use the following policy:
+
+| Database / store | Classification | Decision |
+|---|---|---|
+| `cinetrack-user-lists-db/ct_user_lists` | User-data mirror | Verify against localStorage; never import twice |
+| `cinetrack-profile-db/ct_profile` | User-data mirror | Verify against localStorage; never import twice |
+| `cinetrack-offline-queue-db/cinetrack_offline_queue_store` | Offline/sync queue | Preserve separately; any records block migration |
+| `cinetrack-discovery-history-db/ct_discovery_history` | Unmapped user state | Preserve separately; any records block migration |
+| `cinetrack-surfaced-db/ct_surfaced` | Unmapped user state | Preserve separately; any records block migration |
+| `cinetrack-skip-log-db/ct_skip_log` | Unmapped user state | Preserve separately; any records block migration |
+| `cinetrack-ui-prefs-db/ct_ui_prefs` | Unmapped user state | Preserve separately; any records block migration |
+| `cinetrack-stock-db/ct_stock` | Rebuildable catalog cache | Do not import |
+| `cinetrack-candidate-pool-db/ct_candidate_pool` | Rebuildable recommendation cache | Do not import |
+| `cinetrack-series-index-db/ct_series_index` | Derived index | Do not import |
+| `cinetrack-actor-credits-db/ct_actor_credits` | Rebuildable lookup cache | Do not import |
+| `cinetrack-encodings-db/ct_encodings` | Derived cache | Do not import |
+| `cinetrack-relationship-cache/graphs, features, edges` | Derived relationship cache | Do not import |
+| `cinetrack-poster-lru-db/ct_poster_lru` | System cache metadata | Do not import |
+| `cinetrack-sw-poster-meta/poster_lru` | System cache metadata | Do not import |
+| `workbox-expiration/cache-entries` | Service-worker cache metadata | Do not import |
+
+Unknown stores and databases with no enumerated object stores block migration, even when empty. Non-empty offline queues, discovery/surfaced history, skip logs, or UI preference stores also block migration until a preservation destination is defined. This classification is based on repository storage implementations; it does not assert that every known store exists on every device.
+
+New snapshots retain the complete IndexedDB database-name list, including databases with no object stores. Older snapshots that lack this list remain exportable for inspection, but are not migration-ready because empty databases cannot be classified.
+
 ## Read-only Room comparison
 
 `compareLegacySnapshotToRoomDocument()` accepts only a full v4 Room backup document. It compares each exact raw profile ID against the matching Room profile and reports missing keys, extra keys, payload conflicts, and preference equality separately for saved items, favorite actors, and tombstones. It also compares the active-profile ID and global CinemaKunye entries independently. A raw ID that only resembles a Room ID after case/whitespace normalization is reported as `unresolved-id-mapping`; the tool never guesses that they are equivalent. Malformed source data is surfaced as an inventory issue. The report always sets `migrationReady: false`: equality in this preliminary comparison is not authorization to import or delete browser data.

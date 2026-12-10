@@ -143,6 +143,30 @@ describe('legacy browser migration document builder', () => {
     assert.throws(() => buildLegacyBrowserMigrationDocument(value), /UI tercihi için ayrı aktarım/);
   });
 
+  it('classifies service-worker poster LRU metadata as rebuildable system state', () => {
+    const value = makeSnapshot();
+    value.indexedDb.databaseNames.push('cinetrack-sw-poster-meta');
+    value.indexedDb.databaseCount += 1;
+    value.indexedDb.stores.push({
+      databaseName: 'cinetrack-sw-poster-meta',
+      storeName: 'poster_lru',
+      keyCount: 3,
+      entries: [
+        { key: 'poster-1', value: { url: 'https://image.example/1.jpg', lastAccessed: 1, size: 10 } },
+        { key: 'poster-2', value: { url: 'https://image.example/2.jpg', lastAccessed: 2, size: 10 } },
+        { key: 'poster-3', value: { url: 'https://image.example/3.jpg', lastAccessed: 3, size: 10 } },
+      ],
+    });
+    value.indexedDb.storeCount += 1;
+    value.indexedDb.entryCount += 3;
+    const inventory = inspectLegacyBrowserSnapshot(value);
+    const posterStore = inventory.indexedDbStores.find((store) => store.databaseName === 'cinetrack-sw-poster-meta');
+    assert.equal(posterStore.classification, 'system-metadata');
+    assert.equal(posterStore.decision, 'skip-system');
+    assert.equal(posterStore.blocking, false);
+    assert.equal(inventory.issues.length, 0);
+  });
+
   it('blocks unknown IndexedDB object stores even when they are empty', () => {
     const value = makeSnapshot();
     value.indexedDb.databaseNames.push('cinetrack-unknown-db');
