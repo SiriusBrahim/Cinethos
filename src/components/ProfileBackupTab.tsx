@@ -33,7 +33,7 @@ import {
   saveNativeTextFile,
   type NativeBackupPreview,
 } from '../services/native-android.ts';
-import { buildLegacyBrowserMigrationDocument } from '../services/legacy-browser-migration.ts';
+import { buildLegacyBrowserMigrationDocument } from '../services/legacy-browser-migration.ts';\nimport { buildLegacyBrowserPreservationArchive } from '../services/legacy-browser-preservation.ts';
 import { compareLegacySnapshotToRoomDocument, inspectLegacyBrowserSnapshot, validateLegacyMigrationTarget, type CategoryComparison, type LegacyBrowserInventory, type LegacyRoomComparison } from '../services/legacy-browser-comparison.ts';
 import type { LegacyBrowserSnapshot } from '../services/legacy-browser-snapshot.ts';
 
@@ -175,6 +175,55 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
         error instanceof Error
           ? `Snapshot oluşturulamadı: ${error.message}`
           : 'Snapshot oluşturulamadı; mevcut veriler değiştirilmedi.'
+      );
+    } finally {
+      setLegacySnapshotBusy(false);
+    }
+  };
+
+  const handleLegacyUserStateArchiveDownload = async () => {
+    setLegacySnapshotBusy(true);
+    setLegacySnapshotStatus('Kullanıcı davranışı ve senkronizasyon verileri arşivleniyor…');
+    try {
+      const snapshot = await captureLegacyBrowserSnapshot();
+      const archive = buildLegacyBrowserPreservationArchive(snapshot);
+      const content = JSON.stringify(archive, null, 2);
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const fileName = `cinethos-legacy-user-state-archive-${stamp}.json`;
+      const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+      if (isNativeAndroid()) {
+        const saved = await saveNativeTextFile({
+          fileName,
+          mimeType: 'application/json',
+          content,
+        });
+        const entryCount = archive.stores.reduce((total, store) => total + store.entryCount, 0);
+        setLegacySnapshotStatus(
+          `Koruma arşivi kaydedildi: ${saved.fileName}. ${archive.stores.length} IndexedDB deposu, ${entryCount} kayıt ve ${archive.localStorageEntries.length} localStorage yedeği. Bu arşiv migration engelini kaldırmaz; kaynak depolar değiştirilmedi.`
+        );
+      } else {
+        const url = URL.createObjectURL(blob);
+        try {
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = fileName;
+          link.style.display = 'none';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        } finally {
+          window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+        }
+        const entryCount = archive.stores.reduce((total, store) => total + store.entryCount, 0);
+        setLegacySnapshotStatus(
+          `Koruma arşivi indirme işlemi başlatıldı: ${archive.stores.length} IndexedDB deposu, ${entryCount} kayıt ve ${archive.localStorageEntries.length} localStorage yedeği. Arşiv migration engelini kaldırmaz; kaynak depolar değiştirilmedi.`
+        );
+      }
+    } catch (error) {
+      setLegacySnapshotStatus(
+        error instanceof Error
+          ? `Kullanıcı verisi arşivi oluşturulamadı: ${error.message}`
+          : 'Kullanıcı verisi arşivi oluşturulamadı; mevcut veriler değiştirilmedi.'
       );
     } finally {
       setLegacySnapshotBusy(false);
@@ -532,6 +581,14 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
             onClick={() => void handleLegacySnapshotDownload()}
           >
             {legacySnapshotBusy ? 'Tarayıcı verileri taranıyor…' : 'Tarayıcı Verisi Snapshot İndir'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary whitespace-nowrap shrink-0"
+            disabled={legacySnapshotBusy}
+            onClick={() => void handleLegacyUserStateArchiveDownload()}
+          >
+            Korunan Kullanıcı Verisi Arşivi İndir
           </button>
         </div>
         {legacySnapshotStatus && (
