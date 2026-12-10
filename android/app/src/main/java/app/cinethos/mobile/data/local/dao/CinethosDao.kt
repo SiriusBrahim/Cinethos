@@ -236,7 +236,7 @@ interface CinethosDao {
         metadata: List<DocumentMetadataEntity>,
         replaceAll: Boolean
     ) {
-        require(profiles.isNotEmpty()) { "Backup must contain at least one profile." }
+        require(profiles.isNotEmpty() || replaceAll) { "Backup must contain a profile unless restoring an empty snapshot." }
         if (replaceAll) {
             deleteAllTombstones()
             deleteAllFavoriteActors()
@@ -244,7 +244,7 @@ interface CinethosDao {
             deleteAllCinemaKunye()
             deleteAllMetadata()
             deleteAllProfiles()
-            insertProfiles(profiles)
+            if (profiles.isNotEmpty()) insertProfiles(profiles)
             if (items.isNotEmpty()) insertSavedItems(items)
             if (actors.isNotEmpty()) insertFavoriteActors(actors)
             if (tombstones.isNotEmpty()) insertTombstones(tombstones)
