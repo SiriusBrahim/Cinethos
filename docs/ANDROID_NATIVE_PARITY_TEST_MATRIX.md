@@ -1,7 +1,23 @@
 # Cinethos HTML ↔ Android Native Parity Test Matrix
 
 **Baseline:** HTML `master@051a746068169f27ffad69e705b6c6e2ab81c59e`; Android `ANDROID_NATIVE@de74412db0745811cd88c81a75e6c85ffaf870fb` (P0-1 düzeltmesi sonrası).  
-**Durum:** Test tasarımı ve çalıştırma kanıtı. Android birim testleri düzenli olarak koşulur (son kanıt: 274 test / 0 hata / 8 atlandı, `de74412`); bu belge statik tasarım notunu korur ve çalıştırma sonuçları worklog'da tutulur.
+**Durum:** Test tasarımı ve çalıştırma kanıtı. Android birim testleri düzenli olarak koşulur (son yerel kanıt: **305 test / 0 hata / 0 error / 8 atlandı**, 2026-12-10, `eeef9ea` sonrası P1 turu); bu belge statik tasarım notunu korur ve çalıştırma sonuçları worklog'da tutulur.
+
+### 1.0 P1 kapanış turu testleri (2026-12-10)
+
+| Sınıf / test | Kapsam | Kanıt |
+|---|---|---|
+| `TmdbCredentialBoundaryTest` (4) | P1-1/A9: APK yapılandırması anahtarsız; proxy modu anahtarsız yapılandırılabilir | JVM |
+| `MergeTimestamplessItemTest` (2) | P1-6/A2: MERGE zaman damgasız canlı satırı korur; kanıtlı yeni kayıt tombstone'u çözer | Room/Robolectric |
+| `Migration1To2Test` | P1-5: 1→2 migration veri korunumu + `catalog_cache` | Room `MigrationTestHelper` |
+| `BackupPolicyManifestTest` (2) | P1-4/A15: `allowBackup=false`, kural dosyası yok | JVM (statik manifest) |
+| `SaveItemDuplicateTitleTest` (2) | P1-2/A13: aynı başlık farklı kimlik → iki satır + onay adayı; aynı kimlik → gerçek güncelleme | Room/Robolectric |
+| `GemsDiscoverTest` (7) | P1-7: gems sorgu parametreleri, 15 yıl kesimi, gizleme kapsamı, SharedPreferences kalıcılığı | JVM + MockWebServer + Robolectric |
+| `ScreenViewModelStateTest` (4) | P1-3/A14: kütüphane ve keşfet seçimlerinin SavedStateHandle ile geri gelmesi | Robolectric |
+
+Güncellenen eski testler: `Phase1DataContractTest.saveItemKeepsDifferentIdsWithTheSameTitleAsSeparateRows`, `CatalogLibraryChainTest.savingTheSameTitleWithAnotherIdCreatesAnApprovalCandidate`. Bu iki test eski "başlıkla sessiz birleştirme" sözleşmesini doğruluyordu; P1-2 kapsamında yeni sözleşmeye çevrildi, iddialar zayıflatılmadı.
+
+Cihaz/emülatör, backup-restore, süreç ölümü ve TalkBack: **NOT RUN**.
 
 ## 1. Test sınıfları ve kanıt seviyesi
 

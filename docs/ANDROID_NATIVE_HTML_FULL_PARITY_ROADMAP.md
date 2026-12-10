@@ -590,7 +590,7 @@ Android hedef:
 - [ ] Sana Özel rafı ve genel keşif rafları. → Faz 5 öneri motoru verisine bağlı.
 - [ ] Mood/genre/provider filtreleri ve filtre sıfırlama. → **Tür filtresi ve sıfırlama hazır** (2026-12-09, "Faz 4 dilim 6"); mood Faz 5 zevk motorunun tercih alanı, sağlayıcı (provider) filtresi TMDB watch-provider verisi gerektirir.
 - [ ] Pagination, loading skeleton, offline, empty, retry. → Keşfet kataloğunda **saydalama** hazır (sonraki sayfa, alt yükleme göstergesi); iskelet yükleme, çevrimdışı/boş/tekrar dene durumları zaten `CatalogLoadState` ile karşılanıyor. Ayrıntı: "Faz 4 dilim 5".
-- [ ] Kütüphanedeki içeriklerin keşifte tekrar önerilmemesi. → **YARIM**: "Listemdekileri Gizle" toggle'ı var (varsayılan kapalı, HTML `filterHiddenUserRegisteredItems`). Denetim düzeltmesiyle kutucuk yalnız `popular`/`top_rated` listelerinde görünür ve yalnız orada uygulanır, tercih profilde saklanır, gizleme sonrası sayfa 20'ye tamamlanır. Eksik: HTML'deki "Gizli Cevherler" (gems) listesi Android'de yok, bu yüzden kutucuk o listede sunulamıyor (P1-7). Ayrıntı: "Faz 4 dilim 7".
+- [x] Kütüphanedeki içeriklerin keşifte tekrar önerilmemesi. → "Listemdekileri Gizle" toggle'ı var (varsayılan kapalı, HTML `filterHiddenUserRegisteredItems`). Kutucuk yalnız `popular`/`top_rated`/`gems` listelerinde görünür ve yalnız orada uygulanır, tercih profilde saklanır, gizleme sonrası sayfa 20'ye tamamlanır. "Gizli Cevherler" (gems) listesi 2026-12-10'da eklendi (P1-7). Ayrıntı: "Faz 4 dilim 7".
 
 **Faz 4 dilim 1 — Ana Sayfa panosu (2026-12-08):** `buildHomeDashboard(items, limit)` HTML `dashboard.ts` `buildHomeDashboard` karşılığıdır.
 - Sayaçlar: toplam, film, dizi, izliyorum, sırada, izledim, puanlı kayıt sayısı.
@@ -646,12 +646,14 @@ Android hedef:
 - Şema değişmedi. Cihazda NOT VIEWED (emülatör yok, Faz 13).
 
 **Faz 4 dilim 7 — "Listemdekileri Gizle" (2026-12-09, denetim düzeltmesi):**
-- HTML `HIDE_LISTED_CATEGORIES = ['trending','top-rated','gems']`: kutucuk yalnız bu listelerde görünür ve gizleme yalnız orada uygulanır. Android karşılığı `HideListedCatalogFilterIds = {"popular", "top_rated"}` (`isHideListedAvailable`).
+- HTML `HIDE_LISTED_CATEGORIES = ['trending','top-rated','gems']`: kutucuk yalnız bu listelerde görünür ve gizleme yalnız orada uygulanır. Android karşılığı `HideListedCatalogFilterIds = {"popular", "top_rated", "gems"}` (`isHideListedAvailable`).
 - Önceki hata (P2-5): kutucuk gizliyken süzgeç `now_playing`, `upcoming`, `airing_today`, `on_the_air` listelerinde de çalışıyordu; kullanıcı kapatamıyordu. Artık uygulanmıyor.
 - Tercih (P2-6): `DiscoverPreferencesStore` (SharedPreferences `cinethos-ui-settings`, profil bazlı anahtar). `CinethosApp` gerçek depoyu, testler `InMemoryDiscoverPreferences` kullanır. Profil veya tür değişimi tercihi sıfırlamaz.
 - Sayfa tamamlama (P2-7): gizleme ızgarayı 20'nin altına düşürürse `shouldRequestMoreDiscoverPage` sonraki sayfayı ister; HTML de listeyi aynı hedefe tamamlar.
 - Testler: `DiscoverHideListedTest` 5 (kutucuk kapsamı, süzgeç uygulanmaması, eksik ızgarada sonraki sayfa, dolu ızgarada istek yok, gizleme/kapalı/sayfa yokken istek yok).
-- Açık kalan: HTML "Gizli Cevherler" listesi Android'de yok (P1-7); TMDB keşif sorgusu ve yeni filtre kimliği gerektirir.
+- P1-7 kapanışı (2026-12-10): "Gizli Cevherler" listesi eklendi. `domain/catalog/DiscoverGems.kt` HTML `catalog-loader.ts` gems dalını taşır: `vote_average.gte=7`, `vote_count.gte=200`, `vote_count.lte=3000`, `sort_by=popularity.asc`, son 15 yıl (`primary_release_date.gte` / `first_air_date.gte`). "Tümü" kapsamında film + dizi birleşir ve `vote_average` azalan sıralanır.
+- Sapma: HTML'de ayrı `trending` kategorisi var; Android "Tümü" akışı `/trending/all/week` kullanır ve ayrı `trending` filtresi sunmaz. Bu dilimde yalnız `gems` eklendi.
+- Testler: `GemsDiscoverTest` 7 (film/dizi parametreleri, 15 yıl kesimi, gerçek HTTP isteğinde parametreler ve `vote_count.gte` ezme, gizleme kapsamı, gerçek SharedPreferences kalıcılığı, sayfalama).
 - Şema değişmedi. Cihazda NOT VIEWED (emülatör yok, Faz 13).
 
 Kabul: HTML dashboard'un her bölümü Android'de gerçek Room/remote data ile beslenir.
@@ -1108,7 +1110,7 @@ Bu bölüm, Ajan 2'nin `ANDROID_NATIVE@2430885` üzerinde hazırladığı “HTM
 - Bu nedenle secret'ın GitHub Secrets'tan gelmesi, değerin APK'da gizli kaldığı anlamına gelmez. APK içindeki sabit değer tersine mühendislikle elde edilebilir.
 
 **İşler:**
-- [ ] Üretim ve dağıtılan test APK'sı için TMDB erişimini backend proxy/BFF üzerinden yürütme seçeneğini tasarla; anahtar APK'ya konmamalı.
+- [x] Üretim ve dağıtılan test APK'sı için TMDB erişimini backend proxy/BFF üzerinden yürütme seçeneğini tasarla; anahtar APK'ya konmamalı. → 2026-12-10: `BuildConfig` artık yalnız `TMDB_BASE_URL`, `TMDB_IMAGE_BASE_URL` ve `TMDB_PROXY_MODE` taşır; anahtar/token alanları kaldırıldı. Karar: `docs/ANDROID_NATIVE_TMDB_CREDENTIAL_ADR.md`. Anahtarsız assemble + lint + test yeşil; `TmdbCredentialBoundaryTest` 4 test. Proxy uygulaması bu depoda yok; proxy modu dağıtım seçeneği olarak açık, riski ADR'de kabul edildi.
 - [ ] TMDB kullanım politikası, kota, rate limit, abuse koruması ve proxy kimlik doğrulamasını belirle.
 - [ ] Yerel geliştirici akışında kişisel anahtar kullanımını açıkça ayır; hiçbir anahtar log, crash raporu veya artifact metadata'sına yazılmasın.
 - [ ] CI'daki BuildConfig anahtar varlığı kontrolünü kaldır; bunun yerine APK içinde anahtar bulunmadığını doğrulayan güvenlik kontrolü ekle.
@@ -1315,7 +1317,7 @@ Bu rapor yalnızca GitHub API meta verisi, `android/app/build.gradle` ve bu yol 
 - [ ] `minifyEnabled false` ayarının release APK boyutu, başlatma/çalışma performansı ve dağıtım gereksinimleri açısından etkisini ölç; R8/minification etkinleştirilmesinin gerekli olup olmadığına ölçüm ve release hedefleriyle karar ver.
 - [ ] R8/minification etkinleştirilecekse Room, serialization, reflection, Compose ve kullanılan diğer runtime davranışları için keep kurallarını yalnızca gerçek kullanım ve test gereksinimlerine göre tanımla; `assembleRelease`, kritik unit/instrumented testler ve gerçek cihaz smoke testlerini çalıştır.
 - [ ] `minifyEnabled true` kararını TMDB anahtarını koruma tedbiri olarak sunma. Minification/obfuscation yalnızca kod küçültme ve tersine mühendisliği zorlaştırma amacıyla değerlendirilebilir; APK içindeki sabit sırları güvenli saklamaz.
-- [ ] A9 kapsamında `TMDB_API_KEY` yanında `TMDB_READ_TOKEN` ve uygulama paketine/BuildConfig'e gömülen diğer gizli credential'ları da envantere al. Dağıtım için TMDB credential'larını istemciden çıkaran proxy/BFF tasarımını uygula; APK analizinde credential bulunmaması ve isteklerin proxy üzerinden çalışmasıyla doğrula.
+- [x] A9 kapsamında `TMDB_API_KEY` yanında `TMDB_READ_TOKEN` ve uygulama paketine/BuildConfig'e gömülen diğer gizli credential'ları da envantere al. Dağıtım için TMDB credential'larını istemciden çıkaran proxy/BFF tasarımını uygula; APK analizinde credential bulunmaması ve isteklerin proxy üzerinden çalışmasıyla doğrula. → 2026-12-10: iki alan da BuildConfig'ten çıkarıldı; CI adımı BuildConfig'te kimlik bilgisi **olmadığını** doğrular. Proxy çalışması ve cihazda proxy uçtan uca testi NOT RUN (proxy yok).
 - [ ] APK decompile edilince anahtarın 'obfuscate edilmiş/okunamaz' olması A9 için kabul kriteri değildir. Kabul kriteri, dağıtılan APK'da kullanılabilir TMDB secret bulunmaması ve servis erişiminin kontrollü backend üzerinden yapılmasıdır.
 
 #### Yanlış eşleştirme ve kanıt sınırları
@@ -1473,10 +1475,10 @@ Bu denetim mevcut A1–A14, Faz 1–13 ve Faz 12-S yapısını değiştirmez; ya
 - [ ] JSON round-trip ve eski yedek import testleri.
 - [ ] TMDB canlı testleri gerçekten çalıştı/atlandı ayrımı; secret bulunmadığında CI'ın erken fail adımı nedeniyle SKIPPED dalının erişilemez kalmadığını doğrula.
 - [ ] API anahtarını APK'ya gömmeden production mimarisi; backend proxy kararı.
-- [ ] Room database oluşturma/migration yapılandırması için tek CinethosDatabase.build(context) fabrikası kullanıldığını doğrula; CinethosApplication ve repository/test yollarında ayrı Room.databaseBuilder(...).addMigrations(...) kopyaları kalmasın.
+- [x] Room database oluşturma/migration yapılandırması için tek CinethosDatabase.build(context) fabrikası kullanıldığını doğrula; CinethosApplication ve repository/test yollarında ayrı Room.databaseBuilder(...).addMigrations(...) kopyaları kalmasın. → 2026-12-10: `CinethosDatabase.build(context, name, allowMainThreadQueries)` tek fabrika; `CinethosApplication` ve restart testi bunu kullanır; ölü `CinethosLocalRepository.create()` kaldırıldı.
 - [ ] CI şema kontrolü sabit 2.json yoluna bağlı kalmasın; Room schema export çıktısını mevcut DB sürümünden dinamik belirlesin ve beklenen dosya/şema ile karşılaştırsın.
-- [ ] Yeni Room sürüm artışından önce her migration için MigrationTestHelper veri korunumu testi ve üretim/test DB factory eşitliği kanıtı zorunlu olsun.
-- [ ] Android Auto Backup kararı A15'e göre manifest ve kural dosyalarında statik kontrol edilsin; gerçek cihaz backup/restore testi sonucu ayrıca raporlansın.
+- [x] Yeni Room sürüm artışından önce her migration için MigrationTestHelper veri korunumu testi ve üretim/test DB factory eşitliği kanıtı zorunlu olsun. → 2026-12-10: `Migration1To2Test` (`MigrationTestHelper`, `app/schemas` 1.json/2.json) profil + kayıt korunumunu ve yeni `catalog_cache` sütunlarını doğrular. Şemalar Robolectric için yalnız debug varlıklarına eklenir.
+- [ ] Android Auto Backup kararı A15'e göre manifest ve kural dosyalarında statik kontrol edilsin; gerçek cihaz backup/restore testi sonucu ayrıca raporlansın. → Karar 2026-12-10: **kapalı** (`android:allowBackup="false"`), statik test `BackupPolicyManifestTest` 2. Cihazda backup/restore testi NOT RUN.
 - [ ] APK build, artifact, SHA-256, versionCode/versionName.
 - [ ] APK güncelleme zinciri: applicationId sabitliği, versionCode artışı, imza sertifikası sürekliliği ve kurulu sürüm üzerine veri korumalı upgrade testi.
 - [ ] Cihazda soğuk açılış, geri tuşu, liste yazma, import/export ve arka plan testi.
