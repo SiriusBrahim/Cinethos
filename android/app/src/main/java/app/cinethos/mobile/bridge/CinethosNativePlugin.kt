@@ -2,6 +2,7 @@ package app.cinethos.mobile.bridge
 
 import app.cinethos.mobile.CinethosApplication
 import app.cinethos.mobile.data.local.CinethosDatabase
+import app.cinethos.mobile.bridge.readRoomExportSnapshot
 import androidx.room.withTransaction
 import app.cinethos.mobile.data.local.entity.CinemaKunyeEntity
 import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
@@ -34,16 +35,6 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import org.json.JSONObject
 
-/** Versioned, read-only boundary between React and native Kotlin services. */
-private data class RoomExportSnapshot(
-    val profiles: List<ProfileEntity>,
-    val items: List<SavedItemEntity>,
-    val favoriteActors: List<FavoriteActorEntity>,
-    val tombstones: List<TombstoneEntity>,
-    val cinemaKunye: List<CinemaKunyeEntity>,
-    val metadata: List<DocumentMetadataEntity>,
-    val activeProfileId: String
-)
 
 @CapacitorPlugin(name = "CinethosNative")
 class CinethosNativePlugin : Plugin() {
@@ -402,21 +393,7 @@ class CinethosNativePlugin : Plugin() {
                 val dao = app.database.cinethosDao()
                 // Read every backup-owned table under one SQLite read transaction.
                 // Encode the immutable snapshot after the transaction closes.
-                val snapshot = app.database.withTransaction {
-                    val profiles = dao.getAllProfiles()
-                    val metadata = dao.getAllMetadata()
-                    RoomExportSnapshot(
-                        profiles = profiles,
-                        items = dao.getAllSavedItems(),
-                        favoriteActors = dao.getAllFavoriteActors(),
-                        tombstones = dao.getAllTombstones(),
-                        cinemaKunye = dao.getAllCinemaKunye(),
-                        metadata = metadata,
-                        activeProfileId = metadata.firstOrNull { it.key == "activeProfileId" }?.value
-                            ?.takeIf { id -> profiles.any { it.profileId == id } }
-                            ?: profiles.firstOrNull()?.profileId.orEmpty()
-                    )
-                }
+                val snapshot = readRoomExportSnapshot(app.database, dao)
 
                 if (snapshot.profiles.isEmpty()) {
                     val hasOrphanedData = snapshot.items.isNotEmpty() ||
