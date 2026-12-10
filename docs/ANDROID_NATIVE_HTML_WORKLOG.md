@@ -1430,3 +1430,17 @@ Başlangıç ucu: `b7fa358`. Yerel doğrulama anahtarsız yapıldı (`TMDB_API_K
 - `72c58d9` için `android.yml` push **#414** (run `48546318765`): yeşil.
 - Aynı uç için PR **#415** (run `48546331467`): yeşil. PR #71 açık ve taslak kaldı.
 - Bu iki run yeni APK dex kimlik taramasını, 323 testi ve lint adımını geçti.
+
+## Oturum — 2026-12-10 (5. tur: Aşama A kapanışı + Faz 5 başlangıcı)
+
+**Branch:** freebuff/27370b3859775bf8f8625920 → push ANDROID_NATIVE. **HEAD (önce):** 22cc435.
+
+**A1 / P1-3:** `DiscoverViewModel` içine `catalogLoadStateState` ve `recommendationLoadStateState` (MutableState) eklendi; `SavedStateHandle` anahtarları `discover.catalogState`, `discover.recoState`. Ekran bu durumları ViewModel'den okur (yedek: oturum nesnesi). `resetScopeState()` tür/süzgeç değişiminde sayfa + yükleme durumunu sıfırlar. Testler: `ScreenViewModelStateTest` +4 (geçişler, geri yükleme x2, kapsam sıfırlama). Toplam 327 test / 0 hata / 8 atlandı.
+
+**A2 / P3-7:** `test.assets.srcDirs` denemesi Robolectric'in uygulama varlıklarını okumadığı için Migration1To2Test düştü; geri alındı. Madde YARIM: şema JSON'ları debug varlıklarında kalır (release APK'ya girmez). Sebep ve deneme belgelendi.
+
+**A3 / P1-8:** `npm ci` (737 paket) + `npm run build` (Vite) başarılı. Sunucu `TMDB_API_KEY=dummy-key NODE_ENV=production` ile başladı. `/api/tmdb?path=/discover/movie&with_genres=28` → 401 (TMDB sahte anahtarı reddetti; proxy uç noktası çalışıyor, kimlik sunucudan ekleniyor). Gerçek 200 doğrulanmadı (geçerli anahtar yok). Dağıtım yapılmadı (yayın engeli). Node proxy testi 3/3 geçti.
+
+**Faz 5:** Adım 1 — `docs/ANDROID_NATIVE_PARITY_TEST_MATRIX.md` içine 15 skor ağırlığı tablosu (kaynak dosya:satır, normalizasyon, Android durumu; lovedSim yer tutucu). Adım 2 — `CandidateSignals` DTO'ya keywords, originalLanguage, runtimeMinutes, collectionName, providers alanları eklendi. Adımlar 3–8 (CandidateEnricher, lovedSim bağlantısı, POOL_PAGES kaldırma, cooldown kalıcılığı, explainer, parity raporu) açık.
+
+**Yerel doğrulama:** assembleDebug yeşil, lint 0 hata / 18 uyarı / 1 bilgi, test 327 / 0 hata / 8 atlandı (58 XML). Cihaz, süreç ölümü, backup/restore, TalkBack, gerçek ağ 429, gerçek proxy: NOT RUN.
