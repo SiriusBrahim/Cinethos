@@ -132,3 +132,16 @@ Android:
 - `cd android && ./gradlew :app:connectedDebugAndroidTest --no-daemon --console=plain` (emulator/device gerekir)
 
 **Önemli:** Test komutları çalıştırılmadan test sonucu, test sayısı veya parity başarı oranı beyan edilmez. Live TMDB testleri credential gereksinimiyle ayrı raporlanır; secret gerektirmeyen testlerle karıştırılmaz.
+
+## 6. 4. tur test eklemeleri — 2026-12-10
+
+| Test | Kapsam | Sonuç |
+| --- | --- | --- |
+| `TmdbProxyModeTest` (5) | Proxy yolu ve parametreleri, `api_key`/`Authorization` yokluğu, 429 `Retry-After`, boş anahtar | Geçti |
+| `DiscoverGenreServerFilterTest` (5) | `with_genres` istekte, tür değişimi, gems + tür, 20 satır dolumu | Geçti |
+| `GemsMergedDiscoverTest` (1) | Film + dizi gems birleşimi, tekrar eleme, puan azalan sıra | Geçti |
+| `TombstoneVisibilityTest` (5) | Daha yeni/eski/okunamayan tombstone, profil ve anahtar izolasyonu | Geçti |
+| `ScreenViewModelStateTest` (+2) | Sayfa ilerlemesi ve gizleme tercihinin `SavedStateHandle` turu | Geçti |
+| `tests/tmdb-proxy-retry-after.test.mjs` (3) | Sunucu proxy sözleşmesi ve 429 başlığı | Geçti (Node) |
+
+Yerel toplam: **323 test / 0 hata / 8 atlandı** (58 XML). Cihaz, süreç ölümü, gerçek proxy ve gerçek 429: **NOT RUN**.

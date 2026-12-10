@@ -1399,3 +1399,28 @@ Başlangıç uç: `eeef9ea`. Yerel doğrulama anahtarsız yapıldı (`TMDB_API_K
 - Yerel sonuç: `assembleDebug` SUCCESS, `lintDebug` 0 hata, tam birim paketi **305 test / 0 hata / 0 error / 8 atlandı (54 XML)**. Atlanan 8 test `TmdbLiveIntegrationTest`. Anahtarsız yapıldı (`TMDB_API_KEY` tanımsız).
 - CI (`2fe8fce`): `android.yml` push run **#377 / 48446679760** yeşil, `android.yml` pull_request run **#378 / 48446687566** yeşil (assemble anahtar secret'ı olmadan, lint, Room şeması, BuildConfig kimlik bilgisi kontrolü, Robolectric, canlı TMDB adımı, APK yükleme). `ci.yml` run **#746 / 48446687537** yeşil.
 - Şema değişmedi (DB v2). Cihazda NOT VIEWED. Faz 5 (öneri motoru verisi) bu turda başlamadı.
+
+## Oturum 29 — 2026-12-10 — 4. tur: P1 kapanışı ve Aşama B borçları
+
+Başlangıç ucu: `b7fa358`. Yerel doğrulama anahtarsız yapıldı (`TMDB_API_KEY` tanımsız).
+
+- **P1-8 / A1 — proxy istemcisi gerçekten bağlandı.** `TmdbApi.get` artık proxy modunda `<TMDB_BASE_URL>/api/tmdb?path=/discover/movie&...` çağırır; yol ve sorgu parametreleri aynen gider. Sunucudaki mevcut uç `src/server/tmdb-proxy.ts` bu sözleşmeyi zaten uyguluyordu (anahtar `TMDB_API_KEY` ortam değişkeninden, `api_key` sunucuda eklenir, izin listesi ve hız sınırı var). Eksik olan 429 `Retry-After` başlığı iletimi eklendi (`src/server/tmdb-proxy.ts`).
+- **P3-5 — boş `api_key=` bitti.** Anahtar boşsa parametre hiç eklenmez; proxy modunda `api_key` ve `Authorization` gönderilmez.
+- **P3-6 — kimlik kontrolü APK'ya taşındı.** `.github/workflows/android.yml` dex dosyalarında yapılandırılmış anahtarı, okuma tokenını ve JWT desenini arar; BuildConfig kontrolü de kalır.
+- **P3-1 / P3-2 — tanılama ve tetikleyici.** Başarısızlıkta `assemble-diagnostics-*` ve `android-test-diagnostics-*` artifact'ları yüklenir; push tetikleyicisi `docs/**` yolunu da kapsar.
+- **P2-8 — tür süzgeci sunucuda.** `CatalogGateway` metotları `genreId` alır; `with_genres` TMDB sorgusuna gider. Gems dalı da türü taşır. Tür değişince ilk sayfa yeniden istenir. İstemci süzgeci yalnız eski önbellek sayfaları için yedek olarak kaldı.
+- **P2-9 — canlı satır + tombstone.** Kural (b) seçildi: satır veritabanında kalır, kütüphane görünümü yalnız kanıtlı biçimde daha yeni tombstone'u olan satırı gizler (`domain/library/TombstoneVisibility.kt`). Zaman damgası okunamazsa satır korunur.
+- **P3-7 — YARIM.** Şema JSON'ları hâlâ `debug` varlıklarına ekleniyor; `MigrationTestHelper` Robolectric'te birleşik debug varlıklarını okur. `test`/`androidTest` source set'i bu okuma yolunu beslemiyor. Yorum koda uyuyor; release APK'ya girmiyor. Kalıcı çözüm için şema okuma yolunun dosya sisteminden beslenmesi gerekir.
+- **P3-8 — test fabrikası.** `CatalogLibraryChainTest` artık `CinethosDatabase.build(context, name)` kullanır.
+- **P3-9 — lint.** `DataExtractionRules` uyarısı manifestte gerekçeli `tools:ignore` ile kapandı; `allowBackup="false"` kararı ve `BackupPolicyManifestTest` sözleşmesi korundu.
+- **P3-10 — gems "Tümü".** Birleşim, tekrar eleme ve puan azalan sıra gateway testiyle doğrulandı.
+- **P1-3 / A14 — YARIM.** Sayfa ilerlemesi ve gizleme tercihi artık `SavedStateHandle`'a yazılır ve geri yüklenir. Yükleme/boş/hata geçişleri hâlâ `DiscoverSessionState` içinde. Oturum nesnesi NavHost üstünde tutulduğu için detay ekranından dönüşte sayfalar korunuyor; ViewModel'e taşıma etkinlik kapsamlı bir ViewModel ile yapılmalı.
+- **Faz 5 başlamadı.** Aşama A tam kapanmadı (P1-3 ve P3-7 YARIM).
+
+### Testler
+
+- Yeni: `TmdbProxyModeTest` 5, `TombstoneVisibilityTest` 5, `DiscoverGenreServerFilterTest` 5, `GemsMergedDiscoverTest` 1, `ScreenViewModelStateTest` +2.
+- Yerel paket: **323 test / 0 hata / 8 atlandı** (58 XML). 8 atlama `TmdbLiveIntegrationTest` (anahtar yok).
+- `assembleDebug` yeşil; `lintDebug` 0 hata, 18 uyarı, 1 bilgi.
+- Node proxy testi: `node --test tests/tmdb-proxy-retry-after.test.mjs` → 3/3 geçti.
+- Cihaz/emülatör yok: süreç ölümü, backup/restore, TalkBack, gerçek proxy, gerçek 429 → **NOT RUN**.
