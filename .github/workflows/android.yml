@@ -12,6 +12,9 @@ on:
     paths:
       - 'android/**'
       - '.github/workflows/android.yml'
+      # P3-2: belge commit'leri de APK işini tetikler; böylece rapor edilen
+      # run numarası her zaman belgeyle aynı commit'e aittir.
+      - 'docs/**'
 
 concurrency:
   group: native-android-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
@@ -111,15 +114,18 @@ jobs:
           echo "::error::Assemble failed in all 3 attempts; see the assemble-diagnostics artifact."
           exit 1
 
-      # Kanıt toplama: iş logu okunamadığında (403) hata çıktısı burada kalır.
-      - name: Upload assemble diagnostics
+      # P3-1: tanılama artifact'i her adimda yuklenir; tek bir adimin
+      # hatasiyla kanit kaybolmaz.
+      - name: Upload build diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: assemble-diagnostics
+          name: assemble-diagnostics-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/assemble.log
+            ${{ runner.temp }}/robolectric-tests.log
             android/app/build/reports/**
+            android/app/build/test-results/**
           if-no-files-found: warn
           retention-days: 7
 
@@ -167,6 +173,29 @@ jobs:
           grep -Eq 'TMDB_BASE_URL = "[^"]+"' "$BUILD_CONFIG" \
             || { echo "::error::TMDB_BASE_URL missing from $BUILD_CONFIG"; exit 1; }
           echo "APK BuildConfig carries no TMDB credential (base URL + proxy flag only)."
+          # P3-6: kontrol yalnız BuildConfig.java dosyasina bakmaz; derlenmis
+          # APK'nin dex dosyalarinda da kimlik deseni aranir.
+          DEXDIR="$RUNNER_TEMP/dex-scan"
+          rm -rf "$DEXDIR" && mkdir -p "$DEXDIR"
+          unzip -o -q "$APK" 'classes*.dex' -d "$DEXDIR"
+          test -n "$(ls "$DEXDIR"/classes*.dex 2>/dev/null)" \
+            || { echo "::error::No classes*.dex found in $APK"; exit 1; }
+          if [ -n "${TMDB_API_KEY:-}" ] && grep -aqF "$TMDB_API_KEY" "$DEXDIR"/*.dex; then
+            echo "::error::The configured TMDB API key is present in the APK dex files."
+            exit 1
+          fi
+          if [ -n "${TMDB_READ_TOKEN:-}" ] && grep -aqF "$TMDB_READ_TOKEN" "$DEXDIR"/*.dex; then
+            echo "::error::The configured TMDB read token is present in the APK dex files."
+            exit 1
+          fi
+          if grep -aqE 'eyJhbGciOi[A-Za-z0-9_-]{10,}' "$DEXDIR"/*.dex; then
+            echo "::error::A JWT-like credential is present in the APK dex files."
+            exit 1
+          fi
+          echo "APK dex files carry no TMDB credential pattern."
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
 
       - name: Run Room, backup and resilience tests with Robolectric
         working-directory: android
@@ -226,6 +255,19 @@ jobs:
           if failures or tests == 0 or skipped:
               sys.exit('live TMDB verification did not run successfully')
           PY
+
+      # P3-1: lint/test/robolectric adimlarindan sonra da tanilama kalir.
+      - name: Upload test diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-test-diagnostics-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/robolectric-tests.log
+            android/app/build/reports/**
+            android/app/build/test-results/**
+          if-no-files-found: warn
+          retention-days: 7
 
       # Publish only after all unit and live integration checks pass.
       - name: Upload native debug APK

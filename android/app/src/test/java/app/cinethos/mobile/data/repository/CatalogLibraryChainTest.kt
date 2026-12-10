@@ -78,10 +78,9 @@ class CatalogLibraryChainTest {
         context.deleteDatabase(databaseName)
     }
 
-    private fun open(name: String): CinethosDatabase =
-        Room.databaseBuilder(context, CinethosDatabase::class.java, name)
-            .addMigrations(CinethosDatabase.MIGRATION_1_2)
-            .build()
+    // P3-8: üretimle aynı fabrika. Test kendi Room kurucusunu kurmaz; böylece
+    // migration ve şema yolu tek yerde kalır.
+    private fun open(name: String): CinethosDatabase = CinethosDatabase.build(context, name)
 
     @Test
     fun savingASearchResultWritesRoomAndUpdatesTheUiFlow() = runTest {
