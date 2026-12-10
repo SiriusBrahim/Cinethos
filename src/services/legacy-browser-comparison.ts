@@ -52,7 +52,11 @@ export interface ProfileComparison {
 }
 
 export interface LegacyRoomComparison {
+  /** Profiles expected to be present in the single-profile Room target. */
   sourceProfileCount: number;
+  /** All profile definitions found in the browser snapshot, including empty shells. */
+  sourceDefinitionCount: number;
+  ignoredEmptyProfileIds: string[];
   roomProfileCount: number;
   profiles: ProfileComparison[];
   roomOnlyProfileIds: string[];
@@ -307,7 +311,30 @@ export function compareLegacySnapshotToRoomDocument(
   const roomById = new Map(roomProfiles.map((profile) => [profile.id as string, profile]));
   const matchedRoomIds = new Set<string>();
 
-  const profiles = inventory.profiles.map((source) => {
+  const activeSource = inventory.profiles.find((profile) => profile.rawProfileId === inventory.activeProfileId);
+  const sourceProfiles = activeSource ? [activeSource] : [];
+  const secondaryProfiles = inventory.profiles.filter((profile) => profile.rawProfileId !== inventory.activeProfileId);
+  const hasMeaningfulValue = (value: unknown): boolean => {
+    if (value == null || value === false || value === 0) return false;
+    if (typeof value === 'string') return value.trim().length > 0;
+    if (Array.isArray(value)) return value.some(hasMeaningfulValue);
+    if (typeof value === 'object') return Object.values(value as Record<string, unknown>).some(hasMeaningfulValue);
+    return value === true;
+  };
+  const ignoredEmptyProfileIds = secondaryProfiles
+    .filter((profile) =>
+      profile.counts.items === 0 &&
+      profile.counts.favoriteActors === 0 &&
+      profile.counts.tombstones === 0 &&
+      !hasMeaningfulValue(profile.preferences) &&
+      !hasMeaningfulValue(profile.theme)
+    )
+    .map((profile) => profile.rawProfileId)
+    .sort();
+  const populatedSecondaryProfiles = secondaryProfiles.filter(
+    (profile) => !ignoredEmptyProfileIds.includes(profile.rawProfileId),
+  );
+  const profiles = sourceProfiles.map((source) => {
     const sourceItems = valuesForProfile(snapshot, source.storageKeys.items, 'items');
     const sourceActors = valuesForProfile(snapshot, source.storageKeys.favoriteActors, 'favoriteActors');
     const sourceTombstones = valuesForProfile(snapshot, source.storageKeys.tombstones, 'tombstones');
@@ -377,7 +404,9 @@ export function compareLegacySnapshotToRoomDocument(
     : 'unknown' as const;
 
   return {
-    sourceProfileCount: inventory.profiles.length,
+    sourceProfileCount: sourceProfiles.length,
+    sourceDefinitionCount: inventory.profiles.length,
+    ignoredEmptyProfileIds,
     roomProfileCount: roomProfiles.length,
     profiles,
     roomOnlyProfileIds: roomProfiles.map((profile) => String(profile.id)).filter((id) => !matchedRoomIds.has(id)).sort(),
@@ -385,7 +414,12 @@ export function compareLegacySnapshotToRoomDocument(
     roomActiveProfileId,
     activeProfileStatus: activeProfile,
     cinemaKunye: makeCategory(sourceCinema, roomCinemaEntries),
-    inventoryIssues: inventory.issues,
+    inventoryIssues: [
+      ...inventory.issues,
+      ...populatedSecondaryProfiles.map((profile) =>
+        `Inactive profile ${profile.rawProfileId} contains data and cannot be omitted from a single-profile migration.`,
+      ),
+    ],
     migrationReady: false,
   };
 }
