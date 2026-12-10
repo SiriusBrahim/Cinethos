@@ -44,6 +44,16 @@ describe('legacy browser migration document builder', () => {
     assert.equal(Object.keys(document.cinemaKunye.entries).length, 1);
   });
 
+  it('uses the legacy active-profile scalar when the current active key is absent', () => {
+    const value = makeSnapshot();
+    value.localStorage.entries = value.localStorage.entries.filter((entry) => entry.key !== 'cinetrack.activeProfile.v1');
+    const legacy = value.localStorage.entries.find((entry) => entry.key === 'cinetrack.profile.v1');
+    legacy.value = 'PROFILE-A';
+    const document = buildLegacyBrowserMigrationDocument(value);
+    assert.equal(document.activeProfileId, 'PROFILE-A');
+    assert.equal(document.profiles.length, 1);
+  });
+
   it('preserves the observed 900-item / 19-preference / 455-CinemaKunye source shape', () => {
     const value = makeSnapshot();
     const profileDefinitions = value.localStorage.entries.find((entry) => entry.key === 'cinetrack.profiles.v1');
