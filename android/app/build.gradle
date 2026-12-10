@@ -12,14 +12,18 @@ kapt {
     }
 }
 
-// TMDB credentials are read from an untracked Gradle property (local.properties or
-// ~/.gradle/gradle.properties) or the environment. Nothing is committed; an empty
-// value is a supported state and the app reports "not configured" instead of
-// pretending remote features work.
-def tmdbApiKey = (project.findProperty('TMDB_API_KEY') ?: System.getenv('TMDB_API_KEY') ?: '')
+// P1-1 / A9 — TMDB kimlik bilgisi APK'ya gömülmez. İstemci yalnız yapılandırılabilir
+// bir taban URL'e konuşur; anahtar sunucudaki proxy/BFF katmanında kalır. Proxy
+// kullanılmıyorsa uygulama "TMDB bağlı değil" durumunu dürüstçe gösterir.
+// Karar: docs/ANDROID_NATIVE_TMDB_CREDENTIAL_ADR.md
+def tmdbBaseUrl = (project.findProperty('TMDB_BASE_URL')
+        ?: System.getenv('TMDB_BASE_URL')
+        ?: 'https://api.themoviedb.org/3/')
         .toString().replace('"', '')
-def tmdbReadToken = (project.findProperty('TMDB_READ_TOKEN') ?: System.getenv('TMDB_READ_TOKEN') ?: '')
-        .toString().replace('"', '')
+def tmdbProxyMode = (project.findProperty('TMDB_PROXY_MODE')
+        ?: System.getenv('TMDB_PROXY_MODE')
+        ?: 'false')
+        .toString().toBoolean()
 
 android {
     namespace "app.cinethos.mobile"
@@ -35,9 +39,8 @@ android {
         versionName "1.0.${Math.max(1, (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField "String", "TMDB_API_KEY", "\"${tmdbApiKey}\""
-        buildConfigField "String", "TMDB_READ_TOKEN", "\"${tmdbReadToken}\""
-        buildConfigField "String", "TMDB_BASE_URL", "\"https://api.themoviedb.org/3/\""
+        buildConfigField "String", "TMDB_BASE_URL", "\"${tmdbBaseUrl}\""
+        buildConfigField "boolean", "TMDB_PROXY_MODE", "${tmdbProxyMode}"
         buildConfigField "String", "TMDB_IMAGE_BASE_URL", "\"https://image.tmdb.org/t/p/\""
     }
 
@@ -87,6 +90,13 @@ android {
     testOptions {
         unitTests.returnDefaultValues = true
         unitTests.includeAndroidResources = true
+    }
+
+    // P1-5: MigrationTestHelper şema JSON'larını varlık (asset) olarak okur.
+    // Robolectric birim testleri debug varyantının birleşik varlıklarını görür,
+    // bu yüzden şemalar yalnız debug varlıklarına eklenir. Release APK'ya girmez.
+    sourceSets {
+        debug.assets.srcDirs += "$projectDir/schemas"
     }
 
     // The live TMDB integration test reads its credentials from the test JVM only.

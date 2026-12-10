@@ -73,18 +73,16 @@ jobs:
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v4
 
-      # The key is injected only into the build process from GitHub Actions
-      # Secrets. It is never written to the repository or printed in logs.
-      - name: Assemble native debug APK with TMDB
+      # P1-1 / A9: the APK carries no TMDB credential, so assemble does not need
+      # the secret. Only the test JVM reads it (live integration step below).
+      - name: Assemble native debug APK
         working-directory: android
         env:
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           CINETHOS_DEBUG_STORE_PASSWORD: ${{ secrets.CINETHOS_DEBUG_STORE_PASSWORD }}
           CINETHOS_DEBUG_KEY_ALIAS: ${{ secrets.CINETHOS_DEBUG_KEY_ALIAS }}
           CINETHOS_DEBUG_KEY_PASSWORD: ${{ secrets.CINETHOS_DEBUG_KEY_PASSWORD }}
         run: |
           set -o pipefail
-          test -n "$TMDB_API_KEY" || { echo "::error::TMDB_API_KEY secret is missing"; exit 1; }
           chmod +x ./gradlew
           echo "::group::Runner environment"
           df -h .
@@ -127,12 +125,6 @@ jobs:
 
       - name: Run Android Lint (debug)
         working-directory: android
-        env:
-          # Lint, generateDebugBuildConfig'i yeniden çalıştırır. Anahtar burada
-          # verilmezse BuildConfig.java boş değerle yeniden yazılır ve sonraki
-          # doğrulama adımı anahtarı "eksik" sanır. APK sağlam kalır ama
-          # üretilen kaynak APK ile tutarsız olur.
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: |
           chmod +x ./gradlew
           ./gradlew :app:lintDebug --no-daemon --console=plain
@@ -166,11 +158,15 @@ jobs:
             echo "::error::No generated BuildConfig.java found under android/app/build/generated"
             exit 1
           fi
-          if ! grep -Eq 'TMDB_API_KEY = "[^"]+"' "$BUILD_CONFIG"; then
-            echo "::error::TMDB_API_KEY is empty in $BUILD_CONFIG"
+          # P1-1 / A9: the APK must not carry a TMDB credential. Only the base
+          # URLs and the proxy flag are allowed in BuildConfig.
+          if grep -Eq 'TMDB_API_KEY|TMDB_READ_TOKEN|api_key|Bearer' "$BUILD_CONFIG"; then
+            echo "::error::A TMDB credential field is present in $BUILD_CONFIG"
             exit 1
           fi
-          echo "TMDB API key is configured in the APK BuildConfig (value not displayed)."
+          grep -Eq 'TMDB_BASE_URL = "[^"]+"' "$BUILD_CONFIG" \
+            || { echo "::error::TMDB_BASE_URL missing from $BUILD_CONFIG"; exit 1; }
+          echo "APK BuildConfig carries no TMDB credential (base URL + proxy flag only)."
 
       - name: Run Room, backup and resilience tests with Robolectric
         working-directory: android
