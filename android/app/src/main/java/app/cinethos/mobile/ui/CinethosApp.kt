@@ -48,6 +48,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.domain.library.DuplicateCandidate
 import app.cinethos.mobile.domain.library.DuplicateDetector
@@ -87,6 +88,8 @@ import app.cinethos.mobile.ui.state.OptimisticLibraryEdits
 import app.cinethos.mobile.ui.state.libraryEditKey
 import app.cinethos.mobile.ui.state.withLibraryEdit
 import app.cinethos.mobile.ui.store.LocalStore
+import app.cinethos.mobile.ui.viewmodel.DiscoverViewModel
+import app.cinethos.mobile.ui.viewmodel.LibraryViewModel
 import app.cinethos.mobile.ui.theme.Space
 import app.cinethos.mobile.ui.theme.ThemeMode
 import kotlinx.coroutines.launch
@@ -457,7 +460,8 @@ fun CinethosApp(
                             onActions = ::openActions,
                             sessionState = discoverSessionState,
                             gridState = discoverGridState,
-                            preferences = discoverPreferences
+                            preferences = discoverPreferences,
+                            stateModel = viewModel<DiscoverViewModel>()
                         )
                     }
 
@@ -474,7 +478,8 @@ fun CinethosApp(
                             onMergeDuplicate = { pendingDuplicateMerge = it },
                             onDismissDuplicate = { candidate ->
                                 dismissedDuplicates = dismissedDuplicates + candidate.pairId
-                            }
+                            },
+                            state = viewModel<LibraryViewModel>()
                         )
                     }
 

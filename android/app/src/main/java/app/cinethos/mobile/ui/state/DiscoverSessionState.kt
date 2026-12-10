@@ -41,4 +41,19 @@ class DiscoverSessionState {
     val scopeKeyState = mutableStateOf<String?>(null)
     val lastCatalogRequestKeyState = mutableStateOf<String?>(null)
     val lastForYouRequestKeyState = mutableStateOf<String?>(null)
+
+    /**
+     * P1-3 / A14: yeni oturum kurulurken [app.cinethos.mobile.ui.viewmodel.DiscoverViewModel]
+     * içindeki kurtarılmış seçimler uygulanır. Yalnız ilk oluşturmada çağrılır;
+     * mevcut oturumu ezmez.
+     */
+    fun restoreSelection(
+        mediaType: CatalogMediaType?,
+        filterId: String,
+        genreId: Int?
+    ) {
+        mediaTypeState.value = mediaType
+        selectedFilterIdState.value = filterId
+        selectedGenreIdState.value = genreId
+    }
 }

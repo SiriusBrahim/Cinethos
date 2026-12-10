@@ -16,11 +16,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
@@ -35,6 +32,8 @@ import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.filterLibrary
 import app.cinethos.mobile.ui.model.sortLibrary
 import app.cinethos.mobile.ui.theme.Space
+import app.cinethos.mobile.ui.viewmodel.LibraryViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
 fun LibraryScreen(
@@ -49,11 +48,12 @@ fun LibraryScreen(
     onAddCustom: () -> Unit = {},
     duplicateCandidates: List<DuplicateCandidate> = emptyList(),
     onMergeDuplicate: (DuplicateCandidate) -> Unit = {},
-    onDismissDuplicate: (DuplicateCandidate) -> Unit = {}
+    onDismissDuplicate: (DuplicateCandidate) -> Unit = {},
+    state: LibraryViewModel = viewModel()
 ) {
-    var filter by remember { mutableStateOf(LibraryFilter.ALL) }
-    var mediaType by remember { mutableStateOf<String?>(null) }
-    var sort by remember { mutableStateOf(LibrarySort.DEFAULT) }
+    val filter = state.filter
+    val mediaType = state.mediaType
+    val sort = state.sort
     val filtered = remember(items, filter, mediaType, sort) {
         val base = filterLibrary(items, filter, mediaType)
         // Yaklaşanlar her zaman yayın tarihine göre artan kalır; seçili
@@ -98,9 +98,9 @@ fun LibraryScreen(
                 Spacer(Modifier.height(Space.lg))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                FilterPill("Tümü", mediaType == null, onClick = { mediaType = null })
-                FilterPill("Film", mediaType == "movie", onClick = { mediaType = "movie" })
-                FilterPill("Dizi", mediaType == "tv", onClick = { mediaType = "tv" })
+                FilterPill("Tümü", mediaType == null, onClick = { state.selectMediaType(null) })
+                FilterPill("Film", mediaType == "movie", onClick = { state.selectMediaType("movie") })
+                FilterPill("Dizi", mediaType == "tv", onClick = { state.selectMediaType("tv") })
             }
             Spacer(Modifier.height(Space.sm))
             LazyRow(
@@ -111,7 +111,7 @@ fun LibraryScreen(
                     FilterPill(
                         label = entry.label,
                         selected = filter == entry,
-                        onClick = { filter = entry }
+                        onClick = { state.selectFilter(entry) }
                     )
                 }
             }
@@ -130,7 +130,7 @@ fun LibraryScreen(
                     FilterPill(
                         label = entry.label,
                         selected = sort == entry,
-                        onClick = { sort = entry },
+                        onClick = { state.selectSort(entry) },
                         modifier = Modifier.testTag("library_sort_${entry.name.lowercase()}")
                     )
                 }
@@ -163,10 +163,7 @@ fun LibraryScreen(
                 message = "Seçili tür ve durum kombinasyonunda bir yapım bulunmuyor. Filtreleri sıfırlayarak tüm kütüphaneni görebilirsin.",
                 symbol = "⌕",
                 primaryLabel = "Filtreleri sıfırla",
-                onPrimary = {
-                    filter = LibraryFilter.ALL
-                    mediaType = null
-                },
+                onPrimary = { state.resetFilters() },
                 modifier = Modifier
                     .padding(horizontal = horizontalPadding)
                     .testTag("library_filtered_empty")
