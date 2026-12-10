@@ -82,7 +82,7 @@ class CinethosNativePlugin : Plugin() {
             return
         }
         val app = activity.application as? CinethosApplication
-        if (app == null || !app.tmdbApi.let { (activity.application as CinethosApplication).catalogGateway.isConfigured }) {
+        if (app == null || !app.catalogGateway.isConfigured) {
             call.resolve(BridgeContract.failure("TMDB_NOT_CONFIGURED", "Android uygulamasında TMDB anahtarı yapılandırılmamış.", requestId = requestId))
             return
         }
