@@ -90,10 +90,20 @@ export function buildLegacyBrowserPreservationArchive(
       checksum: checksum(entries),
     };
   });
+  const localStorageEntries = snapshot.localStorage.entries
+    .filter(({ key }) =>
+      key === 'cinetrack_offline_sync_queue_v1' ||
+      key === 'cinetrack_hide_listed_items' ||
+      key.startsWith('cinetrack_taste_map_')
+    )
+    .map(({ key, value }) => ({ key, value }))
+    .sort((left, right) => left.key.localeCompare(right.key));
   return {
     format: 'cinethos-legacy-user-state-archive',
     formatVersion: 1,
     capturedAt: snapshot.capturedAt,
+    localStorageEntries,
+    localStorageChecksum: checksum(localStorageEntries),
     stores,
   };
 }
@@ -102,11 +112,23 @@ function validateArchive(archive: LegacyBrowserPreservationArchive): void {
   if (!archive || archive.format !== 'cinethos-legacy-user-state-archive' || archive.formatVersion !== 1) {
     throw new Error('Desteklenmeyen kullanıcı verisi arşivi.');
   }
-  if (!Number.isFinite(Date.parse(archive.capturedAt)) || !Array.isArray(archive.stores)) {
+  if (!Number.isFinite(Date.parse(archive.capturedAt)) || !Array.isArray(archive.stores) || !Array.isArray(archive.localStorageEntries)) {
     throw new Error('Kullanıcı verisi arşiv başlığı geçersiz.');
   }
   if (archive.stores.length !== LEGACY_PRESERVED_USER_STORES.length) {
     throw new Error('Kullanıcı verisi arşivi beklenen tüm depoları içermiyor.');
+  }
+  if (
+    archive.localStorageEntries.some((entry) =>
+      !entry || typeof entry.key !== 'string' || typeof entry.value !== 'string' ||
+      !(entry.key === 'cinetrack_offline_sync_queue_v1' ||
+        entry.key === 'cinetrack_hide_listed_items' ||
+        entry.key.startsWith('cinetrack_taste_map_'))
+    ) ||
+    new Set(archive.localStorageEntries.map((entry) => entry.key)).size !== archive.localStorageEntries.length ||
+    checksum(archive.localStorageEntries) !== archive.localStorageChecksum
+  ) {
+    throw new Error('Kullanıcı verisi localStorage arşivi bozuk veya eksik.');
   }
   for (const [index, policy] of LEGACY_PRESERVED_USER_STORES.entries()) {
     const store = archive.stores[index];
@@ -226,6 +248,27 @@ export async function restoreLegacyBrowserPreservationArchive(
   let unchangedStores = 0;
   let restoredEntries = 0;
   let unchangedEntries = 0;
+  let restoredLocalStorageEntries = 0;
+  let unchangedLocalStorageEntries = 0;
+  if (archive.localStorageEntries.length > 0) {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      throw new Error('Arşiv localStorage hedefi kullanılamıyor; localStorage verisi geri yüklenmedi.');
+    }
+    for (const entry of archive.localStorageEntries) {
+      const existing = window.localStorage.getItem(entry.key);
+      if (existing === entry.value) {
+        unchangedLocalStorageEntries += 1;
+      } else if (existing !== null) {
+        throw new Error(`Arşiv localStorage hedefi boş değil ve eşleşmiyor: ${entry.key}`);
+      } else {
+        window.localStorage.setItem(entry.key, entry.value);
+        if (window.localStorage.getItem(entry.key) !== entry.value) {
+          throw new Error(`Arşiv localStorage geri yüklemesi doğrulanamadı: ${entry.key}`);
+        }
+        restoredLocalStorageEntries += 1;
+      }
+    }
+  }
   for (const store of archive.stores) {
     const result = await restoreOneStore(store);
     if (result === 'restored') {
@@ -236,5 +279,5 @@ export async function restoreLegacyBrowserPreservationArchive(
       unchangedEntries += store.entryCount;
     }
   }
-  return { restoredStores, unchangedStores, restoredEntries, unchangedEntries };
+  return { restoredStores, unchangedStores, restoredEntries, unchangedEntries, restoredLocalStorageEntries, unchangedLocalStorageEntries };
 }
