@@ -337,14 +337,15 @@ class JsonBackupService(
 
     private suspend fun snapshot(): Snapshot = database.withTransaction {
         val profiles = dao.getAllProfiles()
+        val metadata = dao.getAllMetadata()
         Snapshot(
             profiles = profiles,
             items = dao.getAllSavedItems(),
             favoriteActors = profiles.flatMap { dao.getFavoriteActorsForProfile(it.profileId) },
-            tombstones = profiles.flatMap { dao.getTombstones(it.profileId) },
+            tombstones = dao.getAllTombstones(),
             cinemaKunye = dao.getAllCinemaKunye(),
-            metadata = dao.getAllMetadata(),
-            activeProfileId = dao.getAllMetadata().firstOrNull { it.key == "activeProfileId" }?.value
+            metadata = metadata,
+            activeProfileId = metadata.firstOrNull { it.key == "activeProfileId" }?.value
                 ?.takeIf { id -> profiles.any { it.profileId == id } }
                 ?: profiles.firstOrNull()?.profileId.orEmpty()
         )

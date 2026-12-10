@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildLegacyBrowserMigrationDocument } from '../src/services/legacy-browser-migration.ts';
-import { inspectLegacyBrowserSnapshot } from '../src/services/legacy-browser-comparison.ts';
+import { inspectLegacyBrowserSnapshot, compareLegacySnapshotToRoomDocument } from '../src/services/legacy-browser-comparison.ts';
 
 function makeSnapshot(overrides = {}) {
   const items = [{ id: 11, media_type: 'movie', title: 'Arrival', status: 'completed' }];
@@ -187,6 +187,61 @@ describe('legacy browser migration document builder', () => {
     value.indexedDb.stores[0].keyCount += 1;
     value.indexedDb.entryCount += 1;
     assert.throws(() => buildLegacyBrowserMigrationDocument(value), /profil tanımlarında bulunmayan mirror kaydı/);
+  });
+
+  it('compares profile name, createdAt and demo metadata after deterministic date normalization', () => {
+    const snapshot = makeSnapshot();
+    const items = JSON.parse(snapshot.localStorage.entries.find((entry) => entry.key === 'cinetrack.profile.PROFILE-A.watchlist.v1').value);
+    const preferences = JSON.parse(snapshot.localStorage.entries.find((entry) => entry.key === 'cinetrack.profile.PROFILE-A.preferences.v1').value);
+    const cinemaKunye = JSON.parse(snapshot.localStorage.entries.find((entry) => entry.key === 'ct:cinema-kunye').value);
+    const room = {
+      version: 4,
+      activeProfileId: 'PROFILE-A',
+      profiles: [{
+        id: 'PROFILE-A',
+        name: 'A',
+        createdAt: '2026-01-01T03:00:00+03:00',
+        isDemo: false,
+        preferences: { ...preferences, theme: 'dark-navy' },
+        items,
+        favoriteActors: [],
+        deleted_keys: {},
+      }],
+      cinemaKunye,
+    };
+    const exact = compareLegacySnapshotToRoomDocument(snapshot, JSON.stringify(room));
+    assert.equal(exact.profileMetadataMatch, true);
+    assert.equal(exact.userPreferencesMatch, true);
+    assert.equal(exact.sourceTargetEqual, true);
+
+    room.profiles[0].name = 'Renamed';
+    room.profiles[0].createdAt = '2026-01-02T00:00:00.000Z';
+    room.profiles[0].isDemo = true;
+    const mismatch = compareLegacySnapshotToRoomDocument(snapshot, JSON.stringify(room));
+    assert.equal(mismatch.profileMetadataMatch, false);
+    assert.deepEqual(mismatch.profiles[0].profileMetadata.mismatches, ['name', 'createdAt', 'isDemo']);
+    assert.equal(mismatch.sourceTargetEqual, false);
+  });
+
+  it('reports watch-status differences separately from general item payload conflicts', () => {
+    const snapshot = makeSnapshot();
+    const items = JSON.parse(snapshot.localStorage.entries.find((entry) => entry.key === 'cinetrack.profile.PROFILE-A.watchlist.v1').value);
+    const preferences = JSON.parse(snapshot.localStorage.entries.find((entry) => entry.key === 'cinetrack.profile.PROFILE-A.preferences.v1').value);
+    const cinemaKunye = JSON.parse(snapshot.localStorage.entries.find((entry) => entry.key === 'ct:cinema-kunye').value);
+    const room = {
+      version: 4,
+      activeProfileId: 'PROFILE-A',
+      profiles: [{
+        id: 'PROFILE-A', name: 'A', createdAt: '2026-01-01T00:00:00.000Z', isDemo: false,
+        preferences: { ...preferences, theme: 'dark-navy' },
+        items: items.map((item) => ({ ...item, status: 'watchlist' })),
+        favoriteActors: [], deleted_keys: {},
+      }],
+      cinemaKunye,
+    };
+    const comparison = compareLegacySnapshotToRoomDocument(snapshot, JSON.stringify(room));
+    assert.deepEqual(comparison.profiles[0].statusConflicts, ['movie:11']);
+    assert.equal(comparison.sourceTargetEqual, false);
   });
 
   it('rejects duplicate or invalid list records before creating an import document', () => {

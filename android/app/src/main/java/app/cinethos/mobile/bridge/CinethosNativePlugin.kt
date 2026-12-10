@@ -404,15 +404,15 @@ class CinethosNativePlugin : Plugin() {
                 // Encode the immutable snapshot after the transaction closes.
                 val snapshot = app.database.withTransaction {
                     val profiles = dao.getAllProfiles()
+                    val metadata = dao.getAllMetadata()
                     RoomExportSnapshot(
                         profiles = profiles,
                         items = dao.getAllSavedItems(),
                         favoriteActors = dao.getAllFavoriteActors(),
                         tombstones = dao.getAllTombstones(),
                         cinemaKunye = dao.getAllCinemaKunye(),
-                        metadata = dao.getAllMetadata(),
-                        activeProfileId = dao.getAllMetadata()
-                            .firstOrNull { it.key == "activeProfileId" }?.value
+                        metadata = metadata,
+                        activeProfileId = metadata.firstOrNull { it.key == "activeProfileId" }?.value
                             ?.takeIf { id -> profiles.any { it.profileId == id } }
                             ?: profiles.firstOrNull()?.profileId.orEmpty()
                     )
