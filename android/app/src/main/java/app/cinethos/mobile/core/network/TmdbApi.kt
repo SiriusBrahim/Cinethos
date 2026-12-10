@@ -91,10 +91,23 @@ class TmdbApi(
                 throw CatalogException(CatalogError.RateLimited(lastRetryAfterSeconds))
             }
 
-            val url = "$baseUrl/${path.trimStart('/')}".toHttpUrlOrNull()
-                ?.newBuilder()
+            // P1-8 / A1: proxy modunda istek sunucuya `path` parametresiyle
+            // iletilir; kimlik sunucuda eklenir. İstemci `api_key` veya
+            // `Authorization` göndermez. Proxy olmayan modda anahtar boşsa
+            // `api_key=` gibi boş bir parametre de gönderilmez (P3-5).
+            val url = if (config.keylessProxy) {
+                "$baseUrl/${PROXY_PATH}".toHttpUrlOrNull()
+                    ?.newBuilder()
+                    ?.addQueryParameter("path", "/" + path.trimStart('/'))
+            } else {
+                "$baseUrl/${path.trimStart('/')}".toHttpUrlOrNull()?.newBuilder()
+            }
                 ?.apply { query.forEach { (key, value) -> addQueryParameter(key, value) } }
-                ?.apply { if (config.readToken.isBlank()) addQueryParameter("api_key", config.apiKey) }
+                ?.apply {
+                    if (!config.keylessProxy && config.readToken.isBlank() && config.apiKey.isNotBlank()) {
+                        addQueryParameter("api_key", config.apiKey)
+                    }
+                }
                 ?.build()
                 ?: throw CatalogException(CatalogError.Parse)
 
@@ -135,6 +148,9 @@ class TmdbApi(
 
     companion object {
         private const val DEFAULT_COOLDOWN_SECONDS = 10
+
+        /** Sunucudaki proxy ucunun istemci sözleşmesi: `/api/tmdb?path=...`. */
+        const val PROXY_PATH = "api/tmdb"
 
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
