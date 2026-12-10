@@ -142,6 +142,7 @@ class JsonBackupServiceTest {
         writerTask.join()
 
         assertEquals("Main", snapshot.profiles.first { it.profileId == "PROFILE-A" }.name)
+        assertEquals(1, snapshot.items.count { it.profileId == "PROFILE-A" })
         assertEquals("Arrival", snapshot.items.first { it.profileId == "PROFILE-A" }.title)
         assertEquals("Actor One", snapshot.favoriteActors.first { it.profileId == "PROFILE-A" }.name)
         assertEquals("2026-12-01T00:00:00.000Z", snapshot.tombstones.first { it.profileId == "PROFILE-A" }.deletedAt)
