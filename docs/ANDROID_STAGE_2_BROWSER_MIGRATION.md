@@ -147,7 +147,7 @@ Restore is deliberately conservative:
 - An exact existing match is treated as an idempotent restore.
 - A non-empty conflicting target fails closed without overwriting it.
 - Each database restore is transactional independently; if a later database fails, retrying is safe because earlier stores are exact-match idempotent.
-- The archive also preserves localStorage fallback values for `cinetrack_taste_map_<profileId>`, `cinetrack_offline_sync_queue_v1`, and `cinetrack_hide_listed_items`. localStorage conflicts are preflighted before any localStorage archive value is written. The archive does not write to Room and is not a migration destination.
+- The archive also preserves localStorage fallback values for `cinetrack_taste_map_<profileId>`, `cinetrack_offline_sync_queue_v1`, and `cinetrack_hide_listed_items`. localStorage conflicts are preflighted before any localStorage archive value is written. The archive can be downloaded from the backup panel through **Korunan Kullanıcı Verisi Arşivi İndir**; the full browser snapshot remains a separate export. The archive does not write to Room and is not a migration destination.
 
 Tests in `tests/legacy-browser-preservation.test.mjs` verify exact keys and payloads for all five stores, localStorage fallback round-trip, counts, successful restore, idempotent repeat restore, and rejection of a conflicting non-empty target.
 
