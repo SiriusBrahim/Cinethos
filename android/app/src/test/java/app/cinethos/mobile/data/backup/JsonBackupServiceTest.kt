@@ -74,6 +74,16 @@ class JsonBackupServiceTest {
     }
 
     @Test
+    fun emptyRoomFileExportIsRejectedWithoutWritingAnImportableBackup() = runBlocking {
+        val result = service.exportTo("content://test/empty-room.json")
+
+        val failure = result.exceptionOrNull() as BackupFailure
+        assertEquals(BackupFailureCode.INVALID_DOCUMENT, failure.code)
+        assertEquals("Dışa aktarılacak profil yok.", failure.message)
+        assertNull("An empty Room database must not produce a normal v4 backup file.", gateway.written)
+    }
+
+    @Test
     fun previewSeparatesMergeFromReplaceAllDeletions() = runBlocking {
         seed(v4Document(profileId = "PROFILE-A", items = listOf(1L to "One", 2L to "Two")))
         gateway.content = v4Document(profileId = "PROFILE-A", items = listOf(1L to "One", 3L to "Three"))

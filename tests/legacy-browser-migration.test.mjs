@@ -167,6 +167,54 @@ describe('legacy browser migration document builder', () => {
     assert.equal(inventory.issues.length, 0);
   });
 
+  it('classifies every currently known IndexedDB store identity', () => {
+    const value = makeSnapshot();
+    const known = [
+      ['cinetrack-stock-db', 'ct_stock'],
+      ['cinetrack-surfaced-db', 'ct_surfaced'],
+      ['cinetrack-series-index-db', 'ct_series_index'],
+      ['cinetrack-offline-queue-db', 'cinetrack_offline_queue_store'],
+      ['cinetrack-candidate-pool-db', 'ct_candidate_pool'],
+      ['cinetrack-discovery-history-db', 'ct_discovery_history'],
+      ['cinetrack-skip-log-db', 'ct_skip_log'],
+      ['cinetrack-ui-prefs-db', 'ct_ui_prefs'],
+      ['cinetrack-actor-credits-db', 'ct_actor_credits'],
+      ['cinetrack-encodings-db', 'ct_encodings'],
+      ['cinetrack-relationship-cache', 'graphs'],
+      ['cinetrack-relationship-cache', 'features'],
+      ['cinetrack-relationship-cache', 'edges'],
+      ['cinetrack-poster-lru-db', 'ct_poster_lru'],
+      ['cinetrack-sw-poster-meta', 'poster_lru'],
+      ['workbox-expiration', 'cache-entries'],
+    ];
+    for (const [databaseName, storeName] of known) {
+      if (!value.indexedDb.databaseNames.includes(databaseName)) {
+        value.indexedDb.databaseNames.push(databaseName);
+        value.indexedDb.databaseCount += 1;
+      }
+      value.indexedDb.stores.push({ databaseName, storeName, keyCount: 0, entries: [] });
+    }
+    value.indexedDb.storeCount = value.indexedDb.stores.length;
+    const inventory = inspectLegacyBrowserSnapshot(value);
+    assert.equal(inventory.indexedDbStores.length, known.length + 2);
+    assert.equal(inventory.indexedDbStores.some((store) => store.classification === 'unknown'), false);
+    assert.equal(inventory.issues.length, 0);
+  });
+
+  it('blocks a database with no object stores and snapshots without a complete database-name list', () => {
+    const emptyDatabase = makeSnapshot();
+    emptyDatabase.indexedDb.databaseNames.push('cinetrack-empty-database');
+    emptyDatabase.indexedDb.databaseCount += 1;
+    const emptyInventory = inspectLegacyBrowserSnapshot(emptyDatabase);
+    assert.equal(emptyInventory.indexedDbDatabases.at(-1).classification, 'unknown');
+    assert.equal(emptyInventory.indexedDbDatabases.at(-1).blocking, true);
+    assert.throws(() => buildLegacyBrowserMigrationDocument(emptyDatabase), /no classifiable object store/);
+
+    const oldSnapshot = makeSnapshot();
+    delete oldSnapshot.indexedDb.databaseNames;
+    assert.throws(() => buildLegacyBrowserMigrationDocument(oldSnapshot), /database names are missing or incomplete/);
+  });
+
   it('blocks unknown IndexedDB object stores even when they are empty', () => {
     const value = makeSnapshot();
     value.indexedDb.databaseNames.push('cinetrack-unknown-db');

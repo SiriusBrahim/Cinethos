@@ -25,6 +25,17 @@ Returns `bridgeVersion`, `platform`, `databaseReady`, `databaseSchemaVersion`, `
 Feature identifiers: `local.room`, `local.snapshot.export`, `local.backup.inspect`, `local.backup.import`, `tmdb.catalog`. Recommendation parity is intentionally not advertised.
 
 ### `exportDocument({ requestId })`
+
+### Empty Room export semantics
+
+There are two intentionally different export contracts:
+
+- The native bridge `exportDocument()` is a read-only Room state snapshot used for inspection and source/target comparison. If every backup-owned table is empty, it returns a marked empty state snapshot (`snapshotKind: room-state-snapshot`, `importable: false`) and does not create a profile. If profile-dependent rows or global backup data exist without a profile, it fails instead of returning a partial document.
+- `JsonBackupService.exportTo()` creates a normal portable v4 backup. The v4 codec requires at least one profile, so an empty Room database returns `INVALID_DOCUMENT` with “Dışa aktarılacak profil yok.” and writes no file.
+
+Both paths read the Room data they export under a single transaction. The empty bridge snapshot is deliberately not a portable import document.
+
+
 Returns `bridgeVersion`, canonical web-compatible `json`, `profileCount`, and `itemCount`.
 Failures: `NATIVE_SERVICES_UNAVAILABLE`, `NO_PROFILES`, `SNAPSHOT_EXPORT_FAILED`.
 

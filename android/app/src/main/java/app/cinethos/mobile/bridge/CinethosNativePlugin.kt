@@ -433,6 +433,8 @@ class CinethosNativePlugin : Plugin() {
                         .put("schemaVersion", 3)
                         .put("engineVersion", "")
                         .put("activeProfileId", "")
+                        .put("snapshotKind", "room-state-snapshot")
+                        .put("importable", false)
                         .put("profiles", JSArray())
                         .put("cinemaKunye", JSObject()
                             .put("schemaVersion", 1)

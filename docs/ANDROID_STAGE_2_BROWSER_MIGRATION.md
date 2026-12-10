@@ -71,6 +71,15 @@ Unknown stores and databases with no enumerated object stores block migration, e
 
 New snapshots retain the complete IndexedDB database-name list, including databases with no object stores. Older snapshots that lack this list remain exportable for inspection, but are not migration-ready because empty databases cannot be classified.
 
+### Empty Room export semantics
+
+There are two intentionally different export contracts:
+
+- The native bridge `exportDocument()` is a read-only Room state snapshot used for inspection and source/target comparison. If every backup-owned table is empty, it returns a marked empty state snapshot (`snapshotKind: room-state-snapshot`, `importable: false`) and does not create a profile. If profile-dependent rows or global backup data exist without a profile, it fails instead of returning a partial document.
+- `JsonBackupService.exportTo()` creates a normal portable v4 backup. The v4 codec requires at least one profile, so an empty Room database returns `INVALID_DOCUMENT` with “Dışa aktarılacak profil yok.” and writes no file.
+
+Both paths read the Room data they export under a single transaction. The empty bridge snapshot is deliberately not a portable import document.
+
 ## Read-only Room comparison
 
 `compareLegacySnapshotToRoomDocument()` accepts only a full v4 Room backup document. It compares each exact raw profile ID against the matching Room profile and reports missing keys, extra keys, payload conflicts, and preference equality separately for saved items, favorite actors, and tombstones. It also compares the active-profile ID and global CinemaKunye entries independently. A raw ID that only resembles a Room ID after case/whitespace normalization is reported as `unresolved-id-mapping`; the tool never guesses that they are equivalent. Malformed source data is surfaced as an inventory issue. The report always sets `migrationReady: false`: equality in this preliminary comparison is not authorization to import or delete browser data.
