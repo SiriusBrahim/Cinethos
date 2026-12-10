@@ -213,7 +213,6 @@ describe('legacy browser snapshot serialization safety', () => {
 
   it('rejects when localStorage changes between the source verification passes', async () => {
     const name = makeDatabaseName();
-    let value = 'before';
     let reads = 0;
     Object.defineProperty(globalThis, 'window', {
       configurable: true,
@@ -236,7 +235,6 @@ describe('legacy browser snapshot serialization safety', () => {
         (error) => error instanceof LegacySnapshotError && error.code === 'SOURCE_CHANGED',
       );
     } finally {
-      value = 'before';
       await deleteDatabase(name);
     }
   });
