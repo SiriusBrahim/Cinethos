@@ -101,7 +101,9 @@ class JsonBackupServiceTest {
 
         val readReachedBarrier = CompletableDeferred<Unit>()
         val releaseRead = CompletableDeferred<Unit>()
-        // CinethosNativePlugin.exportDocument() calls this exact production snapshot reader.\n        // Hold its Room read transaction while a competing multi-table writer waits.\n        val snapshotTask = async(Dispatchers.IO) {
+        // CinethosNativePlugin.exportDocument() calls this exact production snapshot reader.
+        // Hold its Room read transaction while a competing multi-table writer waits.
+        val snapshotTask = async(Dispatchers.IO) {
             readRoomExportSnapshot(database, dao) {
                 readReachedBarrier.complete(Unit)
                 releaseRead.await()
