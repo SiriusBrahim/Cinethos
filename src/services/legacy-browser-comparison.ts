@@ -679,6 +679,7 @@ export interface LegacyMigrationValidation {
 export function validateLegacyMigrationTarget(
   snapshot: LegacyBrowserSnapshot,
   targetDocumentJson: string,
+  expectedSourceSnapshot?: LegacyBrowserSnapshot,
 ): LegacyMigrationValidation {
   const comparison = compareLegacySnapshotToRoomDocument(snapshot, targetDocumentJson);
   const inventory = inspectLegacyBrowserSnapshot(snapshot);
@@ -697,6 +698,15 @@ export function validateLegacyMigrationTarget(
   ];
   if (!comparison.sourceTargetEqual) {
     blockers.push('Kaynak ve hedef kayıtları, metadata veya aktif profil birebir eşleşmiyor.');
+  }
+  if (expectedSourceSnapshot) {
+    const sourceState = (value: LegacyBrowserSnapshot) => canonicalJson({
+      localStorage: value.localStorage,
+      indexedDb: value.indexedDb,
+    });
+    if (sourceState(snapshot) !== sourceState(expectedSourceSnapshot)) {
+      blockers.push('Browser Storage, import öncesi ve sonrası snapshot arasında değişti.');
+    }
   }
   return {
     accepted: blockers.length === 0 && comparison.sourceTargetEqual,
