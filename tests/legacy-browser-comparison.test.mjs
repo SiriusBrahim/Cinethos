@@ -61,6 +61,18 @@ describe('legacy browser inventory and Room comparison', () => {
     assert.deepEqual(report.issues, []);
   });
 
+  it('accepts an empty v4 Room snapshot before the first migration', () => {
+    const report = compareLegacySnapshotToRoomDocument(
+      snapshot(),
+      JSON.stringify({ version: 4, activeProfileId: null, profiles: [], cinemaKunye: { entries: {} } }),
+    );
+    assert.equal(report.roomProfileCount, 0);
+    assert.equal(report.profiles[0].status, 'missing-in-room');
+    assert.deepEqual(report.profiles[0].items.missingInRoom, ['movie:11']);
+    assert.equal(report.activeProfileStatus, 'missing-in-room');
+    assert.equal(report.migrationReady, false);
+  });
+
   it('reports exact key and payload equality without declaring migration ready', () => {
     const report = compareLegacySnapshotToRoomDocument(snapshot(), roomDocument());
     assert.equal(report.profiles[0].status, 'matched');
