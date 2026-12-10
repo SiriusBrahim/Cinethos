@@ -92,11 +92,13 @@ android {
         unitTests.includeAndroidResources = true
     }
 
-    // P1-5: MigrationTestHelper şema JSON'larını varlık (asset) olarak okur.
-    // Robolectric birim testleri debug varyantının birleşik varlıklarını görür,
-    // bu yüzden şemalar yalnız debug varlıklarına eklenir. Release APK'ya girmez.
+    // P1-5 / P3-7: MigrationTestHelper şema JSON'larını varlık (asset) olarak okur.
+    // Debug varlıklarına eklenir (release APK'ya girmez). Test kaynak setine de
+    // eklenir ki Robolectric birim testleri şemaları sınıf yolu varlıklarından
+    // okuyabilsin (process death / release build senaryosu).
     sourceSets {
         debug.assets.srcDirs += "$projectDir/schemas"
+        test.assets.srcDirs += "$projectDir/schemas"
     }
 
     // The live TMDB integration test reads its credentials from the test JVM only.
