@@ -36,6 +36,21 @@ async function readStore(databaseName, storeName) {
   }
 }
 
+function installMemoryLocalStorage(seed = []) {
+  const values = new Map(seed);
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      localStorage: {
+        getItem(key) { return values.has(key) ? values.get(key) : null; },
+        setItem(key, value) { values.set(key, String(value)); },
+        removeItem(key) { values.delete(key); },
+      },
+    },
+  });
+  return values;
+}
+
 async function deleteDatabase(databaseName) {
   await requestResult(indexedDB.deleteDatabase(databaseName));
 }
@@ -86,7 +101,14 @@ function makeSnapshot() {
     format: 'cinethos-legacy-browser-snapshot',
     formatVersion: 1,
     capturedAt: '2026-12-09T19:59:23.774Z',
-    localStorage: { entryCount: 0, entries: [] },
+    localStorage: {
+      entryCount: 3,
+      entries: [
+        { key: 'cinetrack_offline_sync_queue_v1', value: '{"queuedAt":"2026-12-09T00:00:00.000Z","payload":{"activeProfileId":"PROFILE-A"}}' },
+        { key: 'cinetrack_taste_map_PROFILE-A', value: '{"profileId":"PROFILE-A","entries":{},"archivedEntries":{},"lastRecommendedKeys":[]}' },
+        { key: 'cinetrack_hide_listed_items', value: '1' },
+      ],
+    },
     indexedDb: {
       databaseCount: databaseNames.length,
       databaseNames,
@@ -116,11 +138,16 @@ describe('legacy user-state sidecar archive', () => {
       await createEmptyStore(store.databaseName, store.storeName);
     }
 
+    const localStorageValues = installMemoryLocalStorage();
     try {
       const report = await restoreLegacyBrowserPreservationArchive(archive);
       assert.equal(report.restoredStores, 5);
       assert.equal(report.restoredEntries, 6);
       assert.equal(report.unchangedStores, 0);
+      assert.equal(report.restoredLocalStorageEntries, 3);
+      for (const entry of archive.localStorageEntries) {
+        assert.equal(localStorageValues.get(entry.key), entry.value);
+      }
 
       for (let index = 0; index < archive.stores.length; index += 1) {
         const expected = archive.stores[index];
@@ -131,7 +158,7 @@ describe('legacy user-state sidecar archive', () => {
       const repeated = await restoreLegacyBrowserPreservationArchive(archive);
       assert.equal(repeated.restoredStores, 0);
       assert.equal(repeated.unchangedStores, 5);
-      assert.equal(repeated.unchangedEntries, 6);
+      assert.equal(repeated.unchangedEntries, 6);\n      assert.equal(repeated.unchangedLocalStorageEntries, 3);
     } finally {
       for (const store of LEGACY_PRESERVED_USER_STORES) {
         await deleteDatabase(store.databaseName);
@@ -143,6 +170,7 @@ describe('legacy user-state sidecar archive', () => {
     const snapshot = makeSnapshot();
     const archive = buildLegacyBrowserPreservationArchive(snapshot);
     const first = archive.stores[0];
+    installMemoryLocalStorage(archive.localStorageEntries.map((entry) => [entry.key, entry.value]));
     await createEmptyStore(first.databaseName, first.storeName);
     const database = await requestResult(indexedDB.open(first.databaseName));
     const transaction = database.transaction(first.storeName, 'readwrite');
