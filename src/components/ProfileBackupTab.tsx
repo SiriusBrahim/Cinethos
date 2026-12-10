@@ -34,7 +34,7 @@ import {
   type NativeBackupPreview,
 } from '../services/native-android.ts';
 import { buildLegacyBrowserMigrationDocument } from '../services/legacy-browser-migration.ts';
-import { compareLegacySnapshotToRoomDocument, inspectLegacyBrowserSnapshot, type CategoryComparison, type LegacyBrowserInventory, type LegacyRoomComparison } from '../services/legacy-browser-comparison.ts';
+import { compareLegacySnapshotToRoomDocument, inspectLegacyBrowserSnapshot, validateLegacyMigrationTarget, type CategoryComparison, type LegacyBrowserInventory, type LegacyRoomComparison } from '../services/legacy-browser-comparison.ts';
 import type { LegacyBrowserSnapshot } from '../services/legacy-browser-snapshot.ts';
 
 function stableRoomSnapshotFingerprint(json: string): string {
@@ -256,6 +256,10 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
       setLegacyMigrationBaselineComparison(baselineComparison);
       const migrationDocument = buildLegacyBrowserMigrationDocument(snapshot);
       const content = JSON.stringify(migrationDocument);
+      const proposedValidation = validateLegacyMigrationTarget(snapshot, content);
+      if (!proposedValidation.accepted) {
+        throw new Error(`Önerilen aktarım ortak doğrulama sözleşmesini geçemedi: ${proposedValidation.blockers.join('; ')}`);
+      }
       const stamp = new Date().toISOString().slice(0, 10);
       const fileName = `cinethos-legacy-migration-${stamp}.json`;
       const preview = await inspectNativeBackupDocument({
@@ -304,6 +308,10 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
       const latestDocument = buildLegacyBrowserMigrationDocument(latestSnapshot);
       const pendingExportedAt = (JSON.parse(legacyMigrationDocument) as { exportedAt: string }).exportedAt;
       latestDocument.exportedAt = pendingExportedAt;
+      const preImportValidation = validateLegacyMigrationTarget(latestSnapshot, JSON.stringify(latestDocument));
+      if (!preImportValidation.accepted) {
+        throw new Error(`İçe aktarma öncesi ortak doğrulama başarısız: ${preImportValidation.blockers.join('; ')}`);
+      }
       const currentRoomBeforeImport = await exportNativeDocument();
       if (
         JSON.stringify(latestDocument) !== legacyMigrationDocument ||
@@ -323,48 +331,22 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
         confirmed: true,
       });
       const roomSnapshot = await exportNativeDocument();
-      const comparison = compareLegacySnapshotToRoomDocument(legacyMigrationSnapshot, roomSnapshot.json);
+      const postImportValidation = validateLegacyMigrationTarget(legacyMigrationSnapshot, roomSnapshot.json);
+      const comparison = postImportValidation.comparison;
       setLegacyMigrationBaselineComparison(comparison);
       setLegacyMigrationPreview(null);
       setLegacyMigrationDocument(null);
       setLegacyMigrationSnapshot(null);
       setLegacyMigrationRoomFingerprint(null);
       setLegacyMigrationDislikedCount(0);
-      const categoryMatches = (category: {
-        missingInRoom: string[];
-        extraInRoom: string[];
-        payloadConflicts: string[];
-      }) => category.missingInRoom.length === 0 &&
-        category.extraInRoom.length === 0 &&
-        category.payloadConflicts.length === 0;
-      const profilesMatch = comparison.profiles.length === comparison.sourceProfileCount &&
-        comparison.profiles.every((profile) =>
-          profile.status === 'matched' &&
-          categoryMatches(profile.items) &&
-          categoryMatches(profile.favoriteActors) &&
-          categoryMatches(profile.tombstones) &&
-          profile.preferencesMatch === true &&
-          profile.themeMatch === true
-        );
-      const fullyMatched =
-        comparison.roomProfileCount === comparison.sourceProfileCount &&
-        comparison.roomOnlyProfileIds.length === 0 &&
-        comparison.activeProfileStatus === 'matched' &&
-        comparison.sourceActiveProfileId === comparison.roomActiveProfileId &&
-        comparison.inventoryIssues.length === 0 &&
-        comparison.profileMetadataMatch &&
-        comparison.userPreferencesMatch &&
-        comparison.sourceTargetEqual &&
-        profilesMatch &&
-        categoryMatches(comparison.cinemaKunye);
 
-      if (fullyMatched) {
+      if (postImportValidation.accepted) {
         setLegacyMigrationStatus(
-          `Room aktarımı ve kaynak karşılaştırması başarılı: ${imported.profileCount} aktif profil, ${imported.itemCount} izleme kaydı, ${imported.favoriteActorCount} favori oyuncu, ${imported.tombstoneCount} silme işareti ve ${imported.cinemaKunyeCount} sinema künyesi. ${comparison.ignoredEmptyProfileIds.length} boş ikincil profil kabuğu tek-profil tasarımı nedeniyle aktarılmadı. Tarayıcı verileri korunuyor. Uygulamanın canlı ekranları Stage 3 tamamlanana kadar tarayıcı deposunu kullanmaya devam eder.`
+          `Room aktarımı ve ortak kaynak-hedef doğrulaması başarılı: ${imported.profileCount} aktif profil, ${imported.itemCount} izleme kaydı, ${imported.favoriteActorCount} favori oyuncu, ${imported.tombstoneCount} silme işareti ve ${imported.cinemaKunyeCount} sinema künyesi. ${comparison.ignoredEmptyProfileIds.length} boş ikincil profil kabuğu tek-profil tasarımı nedeniyle aktarılmadı. Tarayıcı verileri korunuyor. Uygulamanın canlı ekranları Stage 3 tamamlanana kadar tarayıcı deposunu kullanmaya devam eder.`
         );
       } else {
         setLegacyMigrationStatus(
-          'Room aktarımı tamamlandı ancak son kaynak karşılaştırmasında uyuşmazlık bulundu. Tarayıcı verilerini kesinlikle silmeyin; Room snapshot dosyasını saklayın ve Stage 2 doğrulaması tamamlanmadan Stage 3’e geçmeyin.'
+          `Room aktarımı yapıldı ancak ortak doğrulama başarısız: ${postImportValidation.blockers.join('; ')}. Tarayıcı verilerini kesinlikle silmeyin; Stage 2 doğrulaması tamamlanmadan Stage 3’e geçmeyin.`
         );
       }
     } catch (error) {
