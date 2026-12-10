@@ -71,6 +71,29 @@ class ScreenViewModelStateTest {
     }
 
     @Test
+    fun discoverPageProgressSurvivesARecreatedViewModel() {
+        val handle = SavedStateHandle()
+        val first = DiscoverViewModel(handle)
+        assertEquals(1, first.restoredCatalogPage())
+        assertEquals(false, first.restoredCatalogHasMore())
+        assertEquals(false, first.restoredHideListedItems())
+
+        first.persistProgress(page = 4, hasMore = true, hideListedItems = true)
+
+        val restored = DiscoverViewModel(handle)
+        assertEquals("Yüklenen sayfa sayısı geri gelmeli.", 4, restored.restoredCatalogPage())
+        assertEquals(true, restored.restoredCatalogHasMore())
+        assertEquals(true, restored.restoredHideListedItems())
+    }
+
+    @Test
+    fun discoverPageProgressNeverRestoresBelowOne() {
+        val handle = SavedStateHandle()
+        DiscoverViewModel(handle).persistProgress(page = 0, hasMore = false, hideListedItems = false)
+        assertEquals(1, DiscoverViewModel(handle).restoredCatalogPage())
+    }
+
+    @Test
     fun discoverAllScopeRoundTripsAsNull() {
         val handle = SavedStateHandle()
         DiscoverViewModel(handle).persist(null, "popular", null)
