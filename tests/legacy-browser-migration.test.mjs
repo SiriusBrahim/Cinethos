@@ -354,6 +354,17 @@ describe('legacy browser migration document builder', () => {
     assert.equal(matched.accepted, true);
     assert.deepEqual(matched.blockers, []);
 
+    const recaptured = { ...source, capturedAt: '2026-12-10T16:30:00.000Z' };
+    const unchanged = validateLegacyMigrationTarget(recaptured, JSON.stringify(document), source);
+    assert.equal(unchanged.accepted, true, 'capture timestamps do not count as source data changes');
+
+    const changedDuringImport = JSON.parse(JSON.stringify(recaptured));
+    changedDuringImport.localStorage.entries.push({ key: 'new-user-state', value: '1' });
+    changedDuringImport.localStorage.entryCount += 1;
+    const drifted = validateLegacyMigrationTarget(changedDuringImport, JSON.stringify(document), source);
+    assert.equal(drifted.accepted, false);
+    assert.ok(drifted.blockers.some((reason) => reason.includes('import öncesi ve sonrası snapshot arasında değişti')));
+
     source.indexedDb.databaseNames.push('cinetrack-discovery-history-db');
     source.indexedDb.databaseCount += 1;
     source.indexedDb.stores.push({
