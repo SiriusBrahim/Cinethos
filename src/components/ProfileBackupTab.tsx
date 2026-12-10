@@ -380,8 +380,13 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
         mode: 'REPLACE_ALL',
         confirmed: true,
       });
+      const postImportSourceSnapshot = await captureLegacyBrowserSnapshot();
       const roomSnapshot = await exportNativeDocument();
-      const postImportValidation = validateLegacyMigrationTarget(legacyMigrationSnapshot, roomSnapshot.json);
+      const postImportValidation = validateLegacyMigrationTarget(
+        postImportSourceSnapshot,
+        roomSnapshot.json,
+        latestSnapshot,
+      );
       const comparison = postImportValidation.comparison;
       setLegacyMigrationBaselineComparison(comparison);
       setLegacyMigrationPreview(null);
