@@ -52,3 +52,8 @@ TypeScript tests cover envelope parsing, version checks, request correlation, an
 - Android 10+ writes to the public Downloads collection under `Downloads/Cinethos` using MediaStore; older Android versions use the app-specific Downloads directory.
 - The response includes the saved URI/path and byte length. Failures return a typed `FILE_SAVE_FAILED` error.
 - This method is used for explicit legacy-browser snapshot export. It does not import, modify, or delete browser or Room data.
+
+
+## Native TMDB requests
+
+`fetchTmdb` routes bundled Android WebView catalog reads through the native TMDB client. The path and scalar query parameters are validated; credentials are supplied only by native build configuration and are never accepted from JavaScript. Successful raw JSON responses are marked `source: live`.
