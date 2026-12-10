@@ -79,7 +79,7 @@ describe('legacy browser inventory and Room comparison', () => {
     const value = snapshot();
     const definitions = value.localStorage.entries.find((entry) => entry.key === 'cinetrack.profiles.v1');
     definitions.value = JSON.stringify([
-      { id: 'Profile-A', name: 'A' },
+      { id: 'Profile-A', name: 'A', createdAt: '2026-01-01T00:00:00.000Z', isDemo: false },
       { id: 'Profile-B', name: 'Empty shell', createdAt: '2026-01-02T00:00:00.000Z', isDemo: false },
     ]);
     value.localStorage.entries.push(
