@@ -145,3 +145,27 @@ Android:
 | `tests/tmdb-proxy-retry-after.test.mjs` (3) | Sunucu proxy sözleşmesi ve 429 başlığı | Geçti (Node) |
 
 Yerel toplam: **323 test / 0 hata / 8 atlandı** (58 XML). Cihaz, süreç ölümü, gerçek proxy ve gerçek 429: **NOT RUN**.
+
+## Faz 5 — 15 skor ağırlığı (HTML kaynak) — 2026-12-10
+
+Kaynak: `src/core/cinetrack-core.ts:164-180` (`RECOMMENDATION_WEIGHTS_V3`); Android karşılığı `android/app/src/main/java/app/cinethos/mobile/domain/recommendation/RecommendationEngineV3.kt` (`RecommendationWeights`). Toplam = 1.0.
+
+| # | Bileşen | Ağırlık | HTML kaynak | Android durumu |
+|---|---|---|---|---|
+| 1 | genre | 0.16 | `src/core/cinetrack-core.ts:165` | Port edildi (`score()` genreScore) |
+| 2 | mediaType | 0.03 | `src/core/cinetrack-core.ts:166` | Port edildi |
+| 3 | keywords | 0.12 | `src/core/cinetrack-core.ts:167` | Port edildi (overview tokenları) |
+| 4 | story | 0.11 | `src/core/cinetrack-core.ts:168` | Port edildi (lovedOverviewTokens) |
+| 5 | lovedSim | 0.09 | `src/core/cinetrack-core.ts:169` | **YER TUTUCU**: Android'de `0.5` sabit (`RecommendationEngineV3.kt:17` yorumu + `lovedSimScore = 0.5`) |
+| 6 | actor | 0.12 | `src/core/cinetrack-core.ts:170` | Port edildi |
+| 7 | genreActor | 0.08 | `src/core/cinetrack-core.ts:171` | Port edildi |
+| 8 | castHarmony | 0.04 | `src/core/cinetrack-core.ts:172` | Port edildi |
+| 9 | director | 0.04 | `src/core/cinetrack-core.ts:173` | Port edildi |
+| 10 | quality | 0.08 | `src/core/cinetrack-core.ts:174` | Port edildi (bayesianRating) |
+| 11 | exploration | 0.04 | `src/core/cinetrack-core.ts:175` | Port edildi |
+| 12 | popularity | 0.03 | `src/core/cinetrack-core.ts:176` | Port edildi |
+| 13 | context | 0.03 | `src/core/cinetrack-core.ts:177` | Port edildi |
+| 14 | franchise | 0.01 | `src/core/cinetrack-core.ts:178` | Port edildi (lovedFranchiseIds) |
+| 15 | sourceSignal | 0.02 | `src/core/cinetrack-core.ts:179` | Port edildi (poolSources) |
+
+Normalizasyon: her bileşen `0..1`; `ScoreBreakdown.total` ağırlıklı toplam. `lovedSim` gerçek veriye bağlanmadan "geçti" sayılmaz. Aday DTO (`CandidateSignals`) cast/keywords/collection/runtime/original language/vote/providers alanları eklendi; `TmdbCatalogGateway` şu an `cast = emptyList()`, `genres = emptyList()` (zenginleştirme yok) → P2-1/P2-2 açık. `CandidateEnricher` + cache + `POOL_PAGES = 8` sınırının kaldırılması sonraki alt maddelerdir.

@@ -85,3 +85,12 @@ Proxy bu depoda **zaten var**; bu turda istemci ona bağlandı ve 429 başlığ�
   verilmeden derlenen APK'da uzak katalog kapalıdır. Bu, yayın için **engeldir**
   (P1-8 hâlâ YARIM: kod tamam, dağıtım yok). Gerçek ağ üzerinden proxy denemesi
   yapılmadı (NOT RUN).
+
+## Ek — 2026-12-10: A3 sunucu doğrulaması (P1-8 dağıtım)
+
+- `npm ci` başarılı (737 paket).
+- `npm run build` (Vite) başarılı (2.23 sn).
+- Sunucu başlatma: `TMDB_API_KEY=dummy-key NODE_ENV=production PORT=3099 node server.ts` → "Cinethos is running at http://127.0.0.1:3099 (production)".
+- Uç nokta denemesi: `GET /api/tmdb?path=/discover/movie&with_genres=28` → HTTP 401, gövde `{"status_code":7,"status_message":"Invalid API key..."}`. Bu, proxy'nin TMDB'ye ulaştığını ve kimliği sunucudan eklediğini gösterir; sahte anahtar nedeniyle TMDB reddetti.
+- Gerçek 200 ve `_source` alanı doğrulanmadı: geçerli `TMDB_API_KEY` yok. Dağıtım yapılmadı (barındırma/alan adı yok). P1-8 dağıtım maddesi YARIM kalır; yayın engeli olarak işaretli.
+- Node proxy testi: `node --test tests/tmdb-proxy-retry-after.test.mjs` → 3/3 geçti.
