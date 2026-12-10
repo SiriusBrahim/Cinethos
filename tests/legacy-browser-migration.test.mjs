@@ -19,7 +19,7 @@ function makeSnapshot(overrides = {}) {
   ];
   const stores = [
     { databaseName: 'cinetrack-user-lists-db', storeName: 'ct_user_lists', keyCount: 1, entries: [{ key: 'lists:PROFILE-A', value: items }] },
-    { databaseName: 'cinetrack-profile-db', storeName: 'ct_profile', keyCount: 1, entries: [{ key: 'profile:PROFILE-A', value: { profileId: 'PROFILE-A', theme: 'dark-navy', preferences } }] },
+    { databaseName: 'cinetrack-profile-db', storeName: 'ct_profile', keyCount: 1, entries: [{ key: 'profile:PROFILE-A', value: { profileId: 'PROFILE-A', name: 'A', theme: 'dark-navy', preferences, favoriteActors: [] } }] },
   ];
   return {
     format: 'cinethos-legacy-browser-snapshot',
@@ -251,6 +251,18 @@ describe('legacy browser migration document builder', () => {
       value.indexedDb.entryCount += 1;
       assert.throws(() => buildLegacyBrowserMigrationDocument(value), new RegExp(databaseName));
     }
+  });
+
+  it('rejects profile mirror metadata and favorite-actor mismatches', () => {
+    const nameMismatch = makeSnapshot();
+    const profileMirror = nameMismatch.indexedDb.stores.find((store) => store.storeName === 'ct_profile').entries[0].value;
+    profileMirror.name = 'Unexpected';
+    assert.throws(() => buildLegacyBrowserMigrationDocument(nameMismatch), /profil adı uyuşmuyor/);
+
+    const actorMismatch = makeSnapshot();
+    const actorMirror = actorMismatch.indexedDb.stores.find((store) => store.storeName === 'ct_profile').entries[0].value;
+    actorMirror.favoriteActors = [{ id: 77, name: 'Unexpected Actor' }];
+    assert.throws(() => buildLegacyBrowserMigrationDocument(actorMismatch), /favori oyuncuları uyuşmuyor/);
   });
 
   it('rejects extra mirror profile records not present in profile definitions', () => {

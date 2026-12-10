@@ -116,7 +116,9 @@ function verifyKnownMirrors(
   snapshot: LegacyBrowserSnapshot,
   profileId: string,
   items: Record<string, unknown>[],
+  favoriteActors: Record<string, unknown>[],
   preferences: Record<string, unknown>,
+  profileName: string,
 ): string | null {
   const listStore = indexedDbStore(snapshot, 'cinetrack-user-lists-db', 'ct_user_lists');
   const mirrorList = listStore?.entries.find((entry) => entry.key === `lists:${profileId}`)?.value;
@@ -139,9 +141,36 @@ function verifyKnownMirrors(
   const mirrorProfile = profileStore?.entries.find((entry) => entry.key === `profile:${profileId}`)?.value;
   if (mirrorProfile !== undefined) {
     const mirror = asRecord(mirrorProfile, `ct_profile[${profileId}]`);
+    if (mirror.profileId !== undefined && mirror.profileId !== profileId) {
+      throw new Error(`ct_profile profil kimliği uyuşmuyor: ${profileId}`);
+    }
+    if (mirror.name !== undefined && (typeof mirror.name !== 'string' || mirror.name.trim() !== profileName.trim())) {
+      throw new Error(`localStorage / ct_profile profil adı uyuşmuyor: ${profileId}`);
+    }
     const mirrorPreferences = asRecord(mirror.preferences, `ct_profile.preferences[${profileId}]`);
     if (canonicalJson(preferences) !== canonicalJson(mirrorPreferences)) {
       throw new Error(`localStorage / ct_profile tercihleri uyuşmuyor: ${profileId}`);
+    }
+    if (mirror.favoriteActors !== undefined) {
+      if (!Array.isArray(mirror.favoriteActors)) {
+        throw new Error(`ct_profile favori oyuncu aynası dizi değil: ${profileId}`);
+      }
+      const actorSignature = (values: Record<string, unknown>[], label: string) => values.map((actor, index) => {
+        const id = actor.id;
+        const name = actor.name;
+        if (!(typeof id === 'number' || typeof id === 'string') || !String(id).trim() ||
+          typeof name !== 'string' || !name.trim()) {
+          throw new Error(`${label}[${index}] geçersiz oyuncu kaydı.`);
+        }
+        return `${String(id)}:${name.trim()}`;
+      }).sort();
+      const mirrorActors = mirror.favoriteActors.map((actor, index) =>
+        asRecord(actor, `ct_profile.favoriteActors[${profileId}][${index}]`)
+      );
+      if (canonicalJson(actorSignature(favoriteActors, 'localStorage.favoriteActors')) !==
+        canonicalJson(actorSignature(mirrorActors, 'ct_profile.favoriteActors'))) {
+        throw new Error(`localStorage / ct_profile favori oyuncuları uyuşmuyor: ${profileId}`);
+      }
     }
     if (mirror.theme !== undefined && typeof mirror.theme !== 'string') {
       throw new Error(`ct_profile tema değeri geçersiz: ${profileId}`);
@@ -286,7 +315,7 @@ export function buildLegacyBrowserMigrationDocument(
       deletedKeys[canonicalKey] = timestamp;
     }
 
-    const legacyTheme = verifyKnownMirrors(snapshot, source.rawProfileId, items, preferences);
+    const legacyTheme = verifyKnownMirrors(snapshot, source.rawProfileId, items, favoriteActors, preferences, source.name);
     const preservedPreferences = legacyTheme ? { ...preferences, theme: legacyTheme } : preferences;
     return {
       id: source.rawProfileId,
