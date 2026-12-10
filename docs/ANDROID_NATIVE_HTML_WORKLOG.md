@@ -1424,3 +1424,9 @@ Başlangıç ucu: `b7fa358`. Yerel doğrulama anahtarsız yapıldı (`TMDB_API_K
 - `assembleDebug` yeşil; `lintDebug` 0 hata, 18 uyarı, 1 bilgi.
 - Node proxy testi: `node --test tests/tmdb-proxy-retry-after.test.mjs` → 3/3 geçti.
 - Cihaz/emülatör yok: süreç ölümü, backup/restore, TalkBack, gerçek proxy, gerçek 429 → **NOT RUN**.
+
+### CI
+
+- `72c58d9` için `android.yml` push **#414** (run `48546318765`): yeşil.
+- Aynı uç için PR **#415** (run `48546331467`): yeşil. PR #71 açık ve taslak kaldı.
+- Bu iki run yeni APK dex kimlik taramasını, 323 testi ve lint adımını geçti.
