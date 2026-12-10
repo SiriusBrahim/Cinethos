@@ -47,7 +47,7 @@ class CinethosLocalRepository(
     suspend fun createProfile(name: String): ProfileEntity {
         val cleanName = name.trim().take(40)
         require(cleanName.isNotBlank()) { "Profil adı boş olamaz." }
-        require(dao.countProfiles() < 20) { "En fazla 20 profil oluşturulabilir." }
+        require(dao.countProfiles() == 0) { "Cinethos bu sürümde tek profil ile çalışır." }
         val profile = ProfileEntity(
             profileId = "PROFILE-" + UUID.randomUUID().toString().replace("-", "").take(16).uppercase(Locale.ROOT),
             name = cleanName,
