@@ -95,7 +95,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onClose,
   onSaveProfileName,
   onSwitchProfile,
-  onCreateProfile,
   onSavePreferences,
   onToggleReminders,
   onExportBackup,
@@ -114,7 +113,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<ProfileModalTabKey>('stats');
   const [name, setName] = useState(activeProfileName);
-  const [newProfileName, setNewProfileName] = useState('');
   const [selectedProviders, setSelectedProviders] = useState<string[]>(preferences.providers);
   const [mood, setMood] = useState<string>(preferences.mood);
   const [serverBackups, setServerBackups] = useState<ServerBackupMetadata[]>([]);
@@ -422,46 +420,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       );
                     })}
 
-                    <div className="profile-picker-card profile-card-new">
-                      <div className="profile-card-avatar avatar-new" aria-hidden="true">
-                        +
-                      </div>
-                      <div className="profile-card-new-form">
-                        <input
-                          id="newProfileName"
-                          className="field new-profile-input"
-                          type="text"
-                          maxLength={40}
-                          value={newProfileName}
-                          onChange={(e) => setNewProfileName(e.target.value)}
-                          placeholder="Yeni profil adı…"
-                          onClick={(e) => e.stopPropagation()}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              if (newProfileName.trim()) {
-                                onCreateProfile(newProfileName.trim());
-                                setNewProfileName('');
-                              }
-                            }
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm whitespace-nowrap"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (newProfileName.trim()) {
-                              onCreateProfile(newProfileName.trim());
-                              setNewProfileName('');
-                            }
-                          }}
-                          disabled={!newProfileName.trim()}
-                        >
-                          Oluştur
-                        </button>
-                      </div>
-                    </div>
+                    <p className="provider-message">
+                      Cinethos bu sürümde tek kişisel profil ile çalışır. Ek profil oluşturma kapalıdır.
+                    </p>
                   </div>
                 </div>
 
