@@ -159,7 +159,31 @@ export function buildLegacyBrowserMigrationDocument(
     throw new Error('cinetrack_hide_listed_items varsayılan dışı; UI tercihi için ayrı aktarım gerekir.');
   }
 
-  const profiles: LegacyBrowserMigrationProfile[] = inventory.profiles.map((source) => {
+  // Android Cinethos is intentionally single-profile. Keep the active source
+  // profile (the one owning the user's library); discard only genuinely empty
+  // secondary shells. Never silently drop data from another profile.
+  const activeSource = inventory.profiles.find((profile) => profile.rawProfileId === inventory.activeProfileId);
+  if (!activeSource) throw new Error('Aktif profil kaynağı bulunamadı.');
+  const hasMeaningfulValue = (value: unknown): boolean => {
+    if (value == null || value === false || value === 0) return false;
+    if (typeof value === 'string') return value.trim().length > 0;
+    if (Array.isArray(value)) return value.length > 0;
+    if (typeof value === 'object') return Object.values(value as Record<string, unknown>).some(hasMeaningfulValue);
+    return value === true;
+  };
+  const secondaryProfiles = inventory.profiles.filter((profile) => profile.rawProfileId !== activeSource.rawProfileId);
+  const populatedSecondary = secondaryProfiles.filter((profile) =>
+    profile.counts.items > 0 ||
+    profile.counts.favoriteActors > 0 ||
+    profile.counts.tombstones > 0 ||
+    hasMeaningfulValue(profile.preferences)
+  );
+  if (populatedSecondary.length > 0) {
+    throw new Error(
+      `Tek profil aktarımı güvenli değil: aktif olmayan profillerde veri var (${populatedSecondary.map((profile) => profile.rawProfileId).join(', ')}). Önce bu kayıtlar için açık bir birleştirme kararı gerekir.`
+    );
+  }
+  const profiles: LegacyBrowserMigrationProfile[] = [activeSource].map((source) => {
     const canonicalId = normalizeProfileId(source.rawProfileId);
     if (!canonicalId || canonicalId !== source.rawProfileId) {
       throw new Error(`Profil kimliği otomatik normalizasyon gerektiriyor; eşleme onayı olmadan aktarılamaz: ${source.rawProfileId}`);
