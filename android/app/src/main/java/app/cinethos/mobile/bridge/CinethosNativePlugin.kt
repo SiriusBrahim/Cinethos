@@ -25,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.time.Instant
+import org.json.JSONObject
 
 /** Versioned, read-only boundary between React and native Kotlin services. */
 @CapacitorPlugin(name = "CinethosNative")
@@ -58,6 +59,66 @@ class CinethosNativePlugin : Plugin() {
             .put("tmdbConfigured", app.catalogGateway.isConfigured)
             .put("features", features)
         call.resolve(BridgeContract.success(data, call.getString("requestId")))
+    }
+
+    /**
+     * Direct TMDB read path for the bundled Android WebView. The web build uses
+     * /api/tmdb on its server origin; an APK has no colocated Node server, so
+     * requests must use the native client and its build-time credential.
+     */
+    @PluginMethod
+    fun fetchTmdb(call: PluginCall) {
+        val requestId = call.getString("requestId")
+        val path = call.getString("path")?.trim()?.trimStart('/')
+        val paramsJson = call.getString("paramsJson") ?: "{}"
+        if (
+            requestId.isNullOrBlank() ||
+            path.isNullOrBlank() ||
+            path.length > 200 ||
+            !path.matches(Regex("[A-Za-z0-9_/-]+")) ||
+            path.split('/').any { it == "." || it == ".." }
+        ) {
+            call.resolve(BridgeContract.failure("INVALID_TMDB_REQUEST", "TMDB isteği geçersiz.", requestId = requestId))
+            return
+        }
+        val app = activity.application as? CinethosApplication
+        if (app == null || !app.tmdbApi.let { (activity.application as CinethosApplication).catalogGateway.isConfigured }) {
+            call.resolve(BridgeContract.failure("TMDB_NOT_CONFIGURED", "Android uygulamasında TMDB anahtarı yapılandırılmamış.", requestId = requestId))
+            return
+        }
+        ioScope.launch {
+            try {
+                val paramsObject = JSONObject(paramsJson)
+                require(paramsObject.length() <= 40) { "TMDB parametre sınırı aşıldı." }
+                val params = linkedMapOf<String, String>()
+                val keys = paramsObject.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    require(key.matches(Regex("[A-Za-z0-9_.-]{1,80}")) && key !in setOf("api_key", "access_token", "Authorization")) {
+                        "TMDB parametresi geçersiz."
+                    }
+                    val value = paramsObject.opt(key)
+                    require(value is String || value is Number || value is Boolean) { "TMDB parametre değeri geçersiz." }
+                    params[key] = value.toString()
+                }
+                val json = app.tmdbApi.get(path, params)
+                activity.runOnUiThread {
+                    call.resolve(BridgeContract.success(
+                        JSObject().put("json", json).put("source", "live"),
+                        requestId
+                    ))
+                }
+            } catch (error: Exception) {
+                activity.runOnUiThread {
+                    call.resolve(BridgeContract.failure(
+                        code = "TMDB_REQUEST_FAILED",
+                        message = error.message ?: "TMDB verisi alınamadı.",
+                        retryable = true,
+                        requestId = requestId
+                    ))
+                }
+            }
+        }
     }
 
     @PluginMethod
