@@ -112,6 +112,19 @@ export function buildLegacyBrowserPreservationArchive(
   };
 }
 
+/** Stable, type-aware identity for IndexedDB valid keys (not ordinary JSON). */
+function indexedDbKeyIdentity(key: unknown): string {
+  if (typeof key === 'string') return `string:${JSON.stringify(key)}`;
+  if (typeof key === 'number' && Number.isFinite(key)) return `number:${Object.is(key, -0) ? '0' : String(key)}`;
+  if (key instanceof Date && Number.isFinite(key.getTime())) return `date:${key.getTime()}`;
+  if (key instanceof ArrayBuffer) {
+    const bytes = new Uint8Array(key);
+    return `binary:${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+  }
+  if (Array.isArray(key)) return `array:[${key.map(indexedDbKeyIdentity).join(',')}]`;
+  throw new Error('Kullanıcı verisi arşivinde geçersiz IndexedDB anahtarı var.');
+}
+
 function validateArchive(archive: LegacyBrowserPreservationArchive): void {
   if (!archive || archive.format !== 'cinethos-legacy-user-state-archive' || archive.formatVersion !== 1) {
     throw new Error('Desteklenmeyen kullanıcı verisi arşivi.');
@@ -145,6 +158,8 @@ function validateArchive(archive: LegacyBrowserPreservationArchive): void {
       !Array.isArray(store.entries) ||
       store.entryCount !== store.entries.length ||
       checksum(store.entries) !== store.checksum ||
+      new Set(store.entries.map((entry) => indexedDbKeyIdentity(entry?.key))).size !== store.entries.length ||
+      store.entries.some((entry) => !entry || !('key' in entry) || !('value' in entry)) ||
       (!store.databasePresent && store.storePresent) ||
       (!store.storePresent && store.entryCount !== 0)
     ) {
