@@ -57,7 +57,8 @@ class CinethosLocalRepository(
             sourceSchemaVersion = 3
         )
         dao.insertProfile(profile)
-        if (activeProfileId() == null) selectProfile(profile.profileId)
+        val storedActive = activeProfileId()
+        if (storedActive == null || dao.getProfile(storedActive) == null) selectProfile(profile.profileId)
         return profile
     }
 

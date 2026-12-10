@@ -221,7 +221,9 @@ function classifyIndexedDbStore(databaseName: string, storeName: string, entryCo
 function normalizeProfileMetadataValue(field: keyof LegacyProfileMetadata, value: unknown): string | boolean | null {
   if (field === 'name') return typeof value === 'string' ? value.trim() : null;
   if (field === 'isDemo') return typeof value === 'boolean' ? value : null;
-  if (typeof value !== 'string' || !value.trim()) return null;
+  if (value === null) return null;
+  if (typeof value !== 'string') return `invalid:${String(value)}`;
+  if (!value.trim()) return '';
   const timestamp = Date.parse(value);
   return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : `invalid:${value}`;
 }

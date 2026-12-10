@@ -319,6 +319,7 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
       });
       const roomSnapshot = await exportNativeDocument();
       const comparison = compareLegacySnapshotToRoomDocument(legacyMigrationSnapshot, roomSnapshot.json);
+      setLegacyMigrationBaselineComparison(comparison);
       setLegacyMigrationPreview(null);
       setLegacyMigrationDocument(null);
       setLegacyMigrationSnapshot(null);
@@ -705,6 +706,9 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
                     setLegacyMigrationSnapshot(null);
                     setLegacyMigrationDislikedCount(0);
                     setLegacyMigrationRoomFingerprint(null);
+                    setLegacyMigrationInventory(null);
+                    setLegacyMigrationBaselineComparison(null);
+                    setLegacyMigrationSourceCounts(null);
                     setLegacyMigrationStatus('Önizleme iptal edildi; hiçbir veri değiştirilmedi.');
                   }}
                 >

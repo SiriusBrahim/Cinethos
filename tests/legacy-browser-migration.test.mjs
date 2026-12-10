@@ -245,6 +245,16 @@ describe('legacy browser migration document builder', () => {
     assert.equal(mismatch.profileMetadataMatch, false);
     assert.deepEqual(mismatch.profiles[0].profileMetadata.mismatches, ['name', 'createdAt', 'isDemo']);
     assert.equal(mismatch.sourceTargetEqual, false);
+
+    const missingSourceField = makeSnapshot();
+    const definitionsEntry = missingSourceField.localStorage.entries.find((entry) => entry.key === 'cinethos.profiles.v1');
+    const definitions = JSON.parse(definitionsEntry.value);
+    delete definitions[0].isDemo;
+    definitionsEntry.value = JSON.stringify(definitions);
+    const roomWithDefault = { ...room, profiles: [{ ...room.profiles[0], isDemo: false }] };
+    const missing = compareLegacySnapshotToRoomDocument(missingSourceField, JSON.stringify(roomWithDefault));
+    assert.equal(missing.profiles[0].profileMetadata.match, false);
+    assert.equal(missing.profiles[0].profileMetadata.mismatches.includes('isDemo'), true);
   });
 
   it('reports watch-status differences separately from general item payload conflicts', () => {
