@@ -45,7 +45,7 @@ export interface LegacySnapshotSummary {
 }
 
 export class LegacySnapshotError extends Error {
-  readonly code: 'STORAGE_UNAVAILABLE' | 'INDEXEDDB_ENUMERATION_UNAVAILABLE' | 'INDEXEDDB_READ_FAILED' | 'SNAPSHOT_TOO_LARGE' | 'UNSERIALIZABLE_VALUE';
+  readonly code: 'STORAGE_UNAVAILABLE' | 'INDEXEDDB_ENUMERATION_UNAVAILABLE' | 'INDEXEDDB_READ_FAILED' | 'SOURCE_CHANGED' | 'SNAPSHOT_TOO_LARGE' | 'UNSERIALIZABLE_VALUE';
 
   constructor(code: LegacySnapshotError['code'], message: string) {
     super(message);
@@ -128,52 +128,128 @@ function requestResult<T>(request: IDBRequest<T>): Promise<T> {
 
 async function readDatabase(name: string): Promise<LegacyIndexedDbStoreSnapshot[]> {
   return new Promise((resolve, reject) => {
-    let database: IDBDatabase;
+    let settled = false;
+    let database: IDBDatabase | undefined;
+    const fail = (error: unknown) => {
+      if (settled) return;
+      settled = true;
+      database?.close();
+      reject(error instanceof Error ? error : new Error('IndexedDB read failed.'));
+    };
+    const succeed = (value: LegacyIndexedDbStoreSnapshot[]) => {
+      if (settled) return;
+      settled = true;
+      database?.close();
+      resolve(value);
+    };
+
     try {
       const request = indexedDB.open(name);
-      request.onerror = () => reject(request.error ?? new Error('IndexedDB open failed.'));
-      request.onblocked = () => reject(new Error('IndexedDB open was blocked.'));
+      request.onerror = () => fail(request.error ?? new Error('IndexedDB open failed.'));
+      request.onblocked = () => fail(new Error('IndexedDB open was blocked.'));
       // If a listed database disappeared between enumeration and open, abort
       // the implicit create/upgrade rather than leaving a new empty database.
       request.onupgradeneeded = () => {
         request.transaction?.abort();
-        reject(new Error('IndexedDB database changed during snapshot capture.'));
+        fail(new Error('IndexedDB database changed during snapshot capture.'));
       };
-      request.onsuccess = async () => {
+      request.onsuccess = () => {
         database = request.result;
+        database.onversionchange = () => database?.close();
         try {
-          const snapshots: LegacyIndexedDbStoreSnapshot[] = [];
-          for (const storeName of Array.from(database.objectStoreNames)) {
-            const transaction = database.transaction(storeName, 'readonly');
-            const completed = new Promise<void>((done, fail) => {
-              transaction.oncomplete = () => done();
-              transaction.onerror = () => fail(transaction.error ?? new Error('IndexedDB transaction failed.'));
-              transaction.onabort = () => fail(transaction.error ?? new Error('IndexedDB transaction aborted.'));
-            });
-            const store = transaction.objectStore(storeName);
-            const [keys, values] = await Promise.all([
-              requestResult(store.getAllKeys()),
-              requestResult(store.getAll()),
-            ]);
-            await completed;
-            snapshots.push({
-              databaseName: name,
-              storeName,
-              keyCount: keys.length,
-              entries: keys.map((key, index) => ({ key, value: values[index] })),
-            });
+          const storeNames = Array.from(database.objectStoreNames).sort((a, b) => a.localeCompare(b));
+          if (storeNames.length === 0) {
+            succeed([]);
+            return;
           }
-          resolve(snapshots);
+
+          // One transaction spanning every object store gives this database
+          // one consistent readonly view. Never combine independently-timed
+          // per-store transactions into a single snapshot.
+          const transaction = database.transaction(storeNames, 'readonly');
+          const completed = new Promise<void>((done, failTransaction) => {
+            transaction.oncomplete = () => done();
+            transaction.onerror = () => failTransaction(
+              transaction.error ?? new Error('IndexedDB transaction failed.')
+            );
+            transaction.onabort = () => failTransaction(
+              transaction.error ?? new Error('IndexedDB transaction aborted.')
+            );
+          });
+
+          const reads = storeNames.map((storeName) => {
+            const store = transaction.objectStore(storeName);
+            const keysRequest = store.getAllKeys();
+            const valuesRequest = store.getAll();
+            return Promise.all([
+              requestResult(keysRequest),
+              requestResult(valuesRequest),
+            ]).then(([keys, values]) => {
+              if (keys.length !== values.length) {
+                throw new Error(`IndexedDB key/value count mismatch: ${name}.${storeName}`);
+              }
+              return {
+                databaseName: name,
+                storeName,
+                keyCount: keys.length,
+                entries: keys.map((key, index) => ({ key, value: values[index] })),
+              } satisfies LegacyIndexedDbStoreSnapshot;
+            });
+          });
+
+          void Promise.all([Promise.all(reads), completed])
+            .then(([snapshots]) => succeed(snapshots))
+            .catch(fail);
         } catch (error) {
-          reject(error);
-        } finally {
-          database.close();
+          fail(error);
         }
       };
     } catch (error) {
-      reject(error);
+      fail(error);
     }
   });
+}
+
+function readLocalStorageEntries(): LegacyLocalStorageEntry[] {
+  const entries: LegacyLocalStorageEntry[] = [];
+  for (let index = 0; index < window.localStorage.length; index += 1) {
+    const key = window.localStorage.key(index);
+    if (key !== null) {
+      const value = window.localStorage.getItem(key);
+      if (value !== null) entries.push({ key, value });
+    }
+  }
+  return entries.sort((a, b) => a.key.localeCompare(b.key));
+}
+
+function listDatabaseNames(): Promise<string[]> {
+  return indexedDB.databases().then((databases) =>
+    databases
+      .map((database) => database.name)
+      .filter((name): name is string => typeof name === 'string')
+      .sort((a, b) => a.localeCompare(b))
+  );
+}
+
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record).sort().map((key) =>
+      `${JSON.stringify(key)}:${stableJson(record[key])}`
+    ).join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'undefined';
+}
+
+async function readIndexedDbPass(databaseNames: string[]): Promise<LegacyIndexedDbStoreSnapshot[]> {
+  const stores: LegacyIndexedDbStoreSnapshot[] = [];
+  for (const name of databaseNames) {
+    stores.push(...await readDatabase(name));
+  }
+  return stores.sort((a, b) =>
+    a.databaseName.localeCompare(b.databaseName) || a.storeName.localeCompare(b.storeName)
+  );
 }
 
 /**
@@ -194,27 +270,27 @@ export async function captureLegacyBrowserSnapshot(): Promise<LegacyBrowserSnaps
   }
 
   try {
-    const localEntries: LegacyLocalStorageEntry[] = [];
-    for (let index = 0; index < window.localStorage.length; index += 1) {
-      const key = window.localStorage.key(index);
-      if (key !== null) {
-        const value = window.localStorage.getItem(key);
-        if (value !== null) localEntries.push({ key, value });
-      }
-    }
-    localEntries.sort((a, b) => a.key.localeCompare(b.key));
+    // localStorage and IndexedDB do not share a transaction boundary. Capture
+    // the complete source twice and reject if any database inventory, record,
+    // key, or localStorage value changes between the two passes. This detects
+    // concurrent writes without pretending the browser offers a global lock.
+    const localEntries = readLocalStorageEntries();
+    const databaseNames = await listDatabaseNames();
+    const stores = await readIndexedDbPass(databaseNames);
 
-    const databases = (await indexedDB.databases())
-      .filter((database): database is IDBDatabaseInfo & { name: string } => typeof database.name === 'string')
-      .sort((a, b) => a.name.localeCompare(b.name));
-
-    const stores: LegacyIndexedDbStoreSnapshot[] = [];
-    for (const database of databases) {
-      stores.push(...await readDatabase(database.name));
+    const verificationLocalEntries = readLocalStorageEntries();
+    const verificationDatabaseNames = await listDatabaseNames();
+    const verificationStores = await readIndexedDbPass(verificationDatabaseNames);
+    if (
+      stableJson(localEntries) !== stableJson(verificationLocalEntries) ||
+      stableJson(databaseNames) !== stableJson(verificationDatabaseNames) ||
+      stableJson(stores) !== stableJson(verificationStores)
+    ) {
+      throw new LegacySnapshotError(
+        'SOURCE_CHANGED',
+        'Snapshot alınırken Browser Storage değişti. Kısmi veya farklı zamanlardan birleşmiş veri kabul edilmedi; yeniden deneyin.'
+      );
     }
-    stores.sort((a, b) =>
-      a.databaseName.localeCompare(b.databaseName) || a.storeName.localeCompare(b.storeName)
-    );
 
     const snapshot: LegacyBrowserSnapshot = {
       format: 'cinethos-legacy-browser-snapshot',
@@ -222,8 +298,8 @@ export async function captureLegacyBrowserSnapshot(): Promise<LegacyBrowserSnaps
       capturedAt: new Date().toISOString(),
       localStorage: { entryCount: localEntries.length, entries: localEntries },
       indexedDb: {
-        databaseCount: databases.length,
-        databaseNames: databases.map((database) => database.name),
+        databaseCount: databaseNames.length,
+        databaseNames,
         storeCount: stores.length,
         entryCount: stores.reduce((total, store) => total + store.keyCount, 0),
         stores,
