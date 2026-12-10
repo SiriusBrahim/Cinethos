@@ -15,14 +15,14 @@ function requestResult(request) {
 }
 
 async function createEmptyStore(databaseName, storeName) {
-  const request = indexedDB.open(databaseName, 1);
+  const request = globalThis.indexedDB.open(databaseName, 1);
   request.onupgradeneeded = () => request.result.createObjectStore(storeName);
   const database = await requestResult(request);
   database.close();
 }
 
 async function readStore(databaseName, storeName) {
-  const database = await requestResult(indexedDB.open(databaseName));
+  const database = await requestResult(globalThis.indexedDB.open(databaseName));
   try {
     const transaction = database.transaction(storeName, 'readonly');
     const store = transaction.objectStore(storeName);
@@ -52,7 +52,7 @@ function installMemoryLocalStorage(seed = []) {
 }
 
 async function deleteDatabase(databaseName) {
-  await requestResult(indexedDB.deleteDatabase(databaseName));
+  await requestResult(globalThis.indexedDB.deleteDatabase(databaseName));
 }
 
 function makeSnapshot() {
@@ -172,7 +172,7 @@ describe('legacy user-state sidecar archive', () => {
     const first = archive.stores[0];
     installMemoryLocalStorage(archive.localStorageEntries.map((entry) => [entry.key, entry.value]));
     await createEmptyStore(first.databaseName, first.storeName);
-    const database = await requestResult(indexedDB.open(first.databaseName));
+    const database = await requestResult(globalThis.indexedDB.open(first.databaseName));
     const transaction = database.transaction(first.storeName, 'readwrite');
     transaction.objectStore(first.storeName).put({ profileId: 'OTHER' }, 'existing');
     await new Promise((resolve, reject) => {
