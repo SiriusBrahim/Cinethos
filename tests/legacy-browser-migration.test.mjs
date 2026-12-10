@@ -88,11 +88,28 @@ describe('legacy browser migration document builder', () => {
     value.indexedDb.stores[0].entries[0].value = items;
     value.indexedDb.stores[1].entries[0].value.preferences = preferences;
     const document = buildLegacyBrowserMigrationDocument(value);
-    assert.equal(document.profiles.length, 2);
+    assert.equal(document.profiles.length, 1, 'tek profilli Android aktarımı yalnızca aktif profili taşır');
+    assert.equal(document.profiles[0].id, 'PROFILE-A');
     assert.equal(document.profiles[0].items.length, 900);
-    assert.equal(document.profiles[1].id, 'PROFILE-B');
     assert.equal(document.profiles[0].preferences.disliked.length, 19);
     assert.equal(Object.keys(document.cinemaKunye.entries).length, 455);
+  });
+
+  it('rejects a populated inactive profile instead of silently dropping its data', () => {
+    const value = makeSnapshot();
+    const definitions = value.localStorage.entries.find((entry) => entry.key === 'cinetrack.profiles.v1');
+    definitions.value = JSON.stringify([
+      { id: 'PROFILE-A', name: 'A', createdAt: '2026-01-01T00:00:00.000Z', isDemo: false },
+      { id: 'PROFILE-B', name: 'B', createdAt: '2026-01-02T00:00:00.000Z', isDemo: false },
+    ]);
+    value.localStorage.entries.push(
+      { key: 'cinetrack.profile.PROFILE-B.watchlist.v1', value: JSON.stringify([{ id: 22, media_type: 'movie', title: 'Arrival', status: 'completed' }]) },
+      { key: 'cinetrack.profile.PROFILE-B.preferences.v1', value: '{}' },
+      { key: 'cinetrack_fav_actors_PROFILE-B', value: '[]' },
+      { key: 'cinetrack_deleted_keys_PROFILE-B', value: '{}' },
+    );
+    value.localStorage.entryCount += 4;
+    assert.throws(() => buildLegacyBrowserMigrationDocument(value), /Tek profil aktarımı güvenli değil/);
   });
 
   it('rejects unknown localStorage keys instead of silently omitting possible user data', () => {
