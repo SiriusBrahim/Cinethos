@@ -76,7 +76,7 @@ export async function fetchNativeTmdb(
   params: Record<string, string> = {},
 ): Promise<unknown> {
   if (!isNativeAndroid()) throw new Error('Yerel TMDB köprüsü yalnızca Android uygulamasında kullanılabilir.');
-  if (!path || path.length > 200 || !/^[A-Za-z0-9_/-]+$/.test(path.replace(/^\\//, ''))) {
+  if (!path || path.length > 200 || !/^[A-Za-z0-9_/-]+$/.test(path.startsWith('/') ? path.slice(1) : path)) {
     throw new Error('TMDB isteği geçersiz.');
   }
   const requestId = createRequestId();
