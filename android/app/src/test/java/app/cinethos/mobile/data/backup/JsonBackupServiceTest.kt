@@ -84,6 +84,29 @@ class JsonBackupServiceTest {
     }
 
     @Test
+    fun exportIncludesAllBackupOwnedDataClassesFromTheSameRoomSnapshot() = runBlocking {
+        seed(fullV4Document())
+
+        val exported = service.exportTo("content://test/full-snapshot.json").getOrThrow()
+        assertEquals(2, exported.profileCount)
+        assertEquals(1, exported.itemCount)
+
+        val root = JSONObject(gateway.written!!.toString(Charsets.UTF_8))
+        assertEquals("PROFILE-A", root.getString("activeProfileId"))
+        val profiles = root.getJSONArray("profiles")
+        val main = (0 until profiles.length())
+            .map { profiles.getJSONObject(it) }
+            .first { it.getString("id") == "PROFILE-A" }
+        assertEquals("Main", main.getString("name"))
+        assertTrue(main.getJSONObject("preferences").getJSONArray("disliked").length() == 1)
+        assertEquals(1, main.getJSONArray("items").length())
+        assertEquals("completed", main.getJSONArray("items").getJSONObject(0).getString("status"))
+        assertEquals(1, main.getJSONArray("favoriteActors").length())
+        assertEquals("2026-12-01T00:00:00.000Z", main.getJSONObject("deleted_keys").getString("tv:99"))
+        assertEquals(1, root.getJSONObject("cinemaKunye").getJSONObject("entries").length())
+    }
+
+    @Test
     fun previewSeparatesMergeFromReplaceAllDeletions() = runBlocking {
         seed(v4Document(profileId = "PROFILE-A", items = listOf(1L to "One", 2L to "Two")))
         gateway.content = v4Document(profileId = "PROFILE-A", items = listOf(1L to "One", 3L to "Three"))

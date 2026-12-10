@@ -367,7 +367,7 @@ class JsonBackupService(
     private suspend fun matchesSnapshot(expected: Snapshot): Boolean = database.withTransaction {
         val profiles = dao.getAllProfiles()
         val items = dao.getAllSavedItems()
-        val actors = profiles.flatMap { dao.getFavoriteActorsForProfile(it.profileId) }
+        val actors = dao.getAllFavoriteActors()
         val tombstones = dao.getAllTombstones()
         val cinemaKunye = dao.getAllCinemaKunye()
         val metadata = dao.getAllMetadata()
