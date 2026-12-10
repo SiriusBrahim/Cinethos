@@ -1,5 +1,6 @@
 import type { SavedItem } from '../core/cinetrack-core.ts';
 import type { TmdbItem } from '../types/tmdb.ts';
+import { isNativeAndroid } from '../services/native-android.ts';
 
 export const IMAGE_BASE = 'https://image.tmdb.org/t/p/';
 
@@ -172,6 +173,21 @@ export function setImageProxyPreferred(preferred: boolean): void {
 
 export function tmdbProxyUrl(pathOrUrl: string, size = 'w500'): string {
   if (!pathOrUrl) return '';
+  if (isNativeAndroid()) {
+    // APK has no local image proxy; use TMDB's public CDN directly.
+    if (pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://')) return pathOrUrl;
+    if (pathOrUrl.startsWith('/api/tmdb-image')) {
+      try {
+        const parsed = new URL(pathOrUrl, 'https://localhost');
+        const directUrl = parsed.searchParams.get('url');
+        if (directUrl?.startsWith('https://image.tmdb.org/')) return directUrl;
+        const proxyPath = parsed.searchParams.get('path');
+        if (proxyPath) return IMAGE_BASE + size + (proxyPath.startsWith('/') ? proxyPath : '/' + proxyPath);
+      } catch { /* use ordinary poster-path conversion */ }
+    }
+    const cleanPath = pathOrUrl.startsWith('/') ? pathOrUrl : '/' + pathOrUrl;
+    return IMAGE_BASE + size + cleanPath;
+  }
   if (pathOrUrl.startsWith('/api/tmdb-image')) return pathOrUrl;
   if (pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://')) {
     return `/api/tmdb-image?url=${encodeURIComponent(pathOrUrl)}&size=${size}`;
