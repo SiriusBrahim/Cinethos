@@ -292,7 +292,7 @@ export function compareLegacySnapshotToRoomDocument(
     throw new Error('Room snapshot root must be an object.');
   }
   const root = roomDocument as Record<string, unknown>;
-  if (root.version !== 4 || !Array.isArray(root.profiles) || root.profiles.length === 0) {
+  if (root.version !== 4 || !Array.isArray(root.profiles)) {
     throw new Error('Room comparison requires a full version 4 backup document.');
   }
 
