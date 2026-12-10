@@ -1452,3 +1452,18 @@ Başlangıç ucu: `b7fa358`. Yerel doğrulama anahtarsız yapıldı (`TMDB_API_K
 **Faz 5 adım 3 (kısmi):** `LovedSimilarity.kt` eklendi — brute-force lovedSim portu (genre, story, cast, atmosphere, era). `TasteProfileV3.lovedItems` + `TasteProfileBuilder` loved item toplama. `RecommendationEngineV3.score()` artık `LovedSimilarity.compute()` kullanıyor (0.5 placeholder kaldırıldı). `CandidateEnricher.kt` eklendi (MediaDetails'ten cast/collection/runtime zenginleştirme). `RecommendationExplainer.kt` eklendi (ScoreBreakdown → açıklama). `TmdbCatalogGateway`: POOL_PAGES=8 sınırı kaldırıldı, CandidatePoolManager tarzı tür bazlı sayfalama (hedef 40 aday). Yerel doğrulama: assembleDebug + lintDebug + testDebugUnitTest yeşil.
 
 **Kalan:** CandidateEnricher TMDB detay çağrısıyla entegrasyon, cooldown kalıcılığı, parity raporu (tolerans/top-N/rank).
+
+## Oturum — 2026-12-10 (7. tur: Parity testi + formül düzeltmeleri)
+
+**Branch:** ANDROID_NATIVE. **HEAD (önce):** 7ebf775.
+
+**ParityP010Test (6 test):** P-010 fixture ile HTML ↔ Android saf skor bileşenleri karşılaştırıldı (bayesianRating, actorFrequency, pairMatchScore, castHarmonyScore, genreSim, storySim, castSim, eraSim). Tolerans: 0.001. Tüm testler geçti.
+
+**Bulunan ve düzeltilen formül farkları (LovedSimilarity.kt):**
+- `calculateStorySim`: Dice katsayısı → HTML formülü (0.25 + 0.75 * min(1, shared/max(1,min(len,loved,8))))
+- `calculateCastSim`: Dice katsayısı → HTML formülü (shared>=2→0.95, shared==1→0.80, else→0.15)
+- `calculateAtmosphereSim`: taban 0.5 +0.3/+0.3 → HTML formülü (collection match→1.0, director match→0.95, no director→0.35, fallback→0.5)
+- `calculateEraSim`: 1 - diff/20 → HTML formülü (max(0, 1 - diff/25))
+- `pairMatchScore`: port edilmemiş → HTML formülü (sqrt(max(0,a)*max(0,b)))
+
+**Yerel doğrulama:** assembleDebug yeşil, lint 0 hata / 18 uyarı / 1 bilgi, test 333 / 0 hata / 8 atlandı (59 XML).

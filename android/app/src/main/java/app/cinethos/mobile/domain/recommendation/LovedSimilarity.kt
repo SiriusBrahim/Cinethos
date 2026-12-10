@@ -79,19 +79,22 @@ object LovedSimilarity {
     private fun clamp01(v: Double): Double = max(0.0, min(1.0, v))
 
     private fun calculateStorySim(tokens: List<String>, lovedTokens: Set<String>): Double {
-        if (tokens.isEmpty() || lovedTokens.isEmpty()) return 0.5
+        if (lovedTokens.isEmpty()) return 0.5
+        if (tokens.isEmpty()) return 0.5
         val shared = tokens.count { it in lovedTokens }
-        if (shared == 0) return 0.05
-        return clamp01((2.0 * shared) / (tokens.size + lovedTokens.size))
+        if (shared == 0) return 0.15
+        val denominator = max(1, min(min(tokens.size, lovedTokens.size), 8))
+        val ratio = shared.toDouble() / denominator
+        return clamp01(0.25 + 0.75 * min(1.0, ratio))
     }
 
     private fun calculateCastSim(candCast: List<Long>, lovedCast: List<Long>): Double {
         if (candCast.isEmpty() || lovedCast.isEmpty()) return 0.5
-        val candSet = candCast.toSet()
         val lovedSet = lovedCast.toSet()
-        val shared = candSet.intersect(lovedSet).size
-        if (shared == 0) return 0.05
-        return clamp01((2.0 * shared) / (candSet.size + lovedSet.size))
+        val shared = candCast.count { it in lovedSet }
+        if (shared >= 2) return 0.95
+        if (shared == 1) return 0.80
+        return 0.15
     }
 
     private fun calculateAtmosphereSim(
@@ -100,19 +103,21 @@ object LovedSimilarity {
         candCollection: Long?,
         lovedCollection: Long?
     ): Double {
-        var sim = 0.5
-        val candDirSet = candDirectors.toSet()
-        val lovedDirSet = lovedDirectors.toSet()
-        val sharedDirs = candDirSet.intersect(lovedDirSet).size
-        if (sharedDirs > 0) sim = clamp01(sim + 0.3)
-        if (candCollection != null && candCollection == lovedCollection) sim = clamp01(sim + 0.3)
-        return sim
+        if (candCollection != null && lovedCollection != null && candCollection == lovedCollection) {
+            return 1.0
+        }
+        if (candDirectors.isNotEmpty() && lovedDirectors.isNotEmpty()) {
+            val lovedSet = lovedDirectors.toSet()
+            if (candDirectors.any { it in lovedSet }) return 0.95
+            return 0.35
+        }
+        return 0.5
     }
 
     private fun calculateEraSim(candYear: Int?, lovedYear: Int?): Double {
         if (candYear == null || lovedYear == null) return 0.5
-        val diff = kotlin.math.abs(candYear - lovedYear)
-        return clamp01(1.0 - diff / 20.0)
+        val delta = kotlin.math.abs(candYear - lovedYear)
+        return clamp01(max(0.0, 1.0 - delta / 25.0))
     }
 
     private data class PreparedCandidate(

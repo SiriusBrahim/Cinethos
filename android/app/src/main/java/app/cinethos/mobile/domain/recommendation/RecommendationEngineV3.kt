@@ -158,6 +158,13 @@ object RecommendationScoring {
         return clamp01(0.5 + 0.5 * (1 - exp(-sum)))
     }
 
+    /** Canonical `pairMatchScore`: sqrt(a*b), clamped to 0 for negatives. */
+    fun pairMatchScore(aScore: Double, bScore: Double): Double {
+        val a = max(0.0, aScore)
+        val b = max(0.0, bScore)
+        return sqrt(a * b)
+    }
+
     fun clamp01(value: Double): Double = max(0.0, min(1.0, value))
 
     private val STOP_WORDS = setOf(

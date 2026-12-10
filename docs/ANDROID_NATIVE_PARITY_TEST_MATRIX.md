@@ -146,6 +146,39 @@ Android:
 
 Yerel toplam: **323 test / 0 hata / 8 atlandı** (58 XML). Cihaz, süreç ölümü, gerçek proxy ve gerçek 429: **NOT RUN**.
 
+## 7. Faz 5 parity test sonuçları — 2026-12-10
+
+### 7.1 ParityP010Test (6 test)
+
+HTML `cinetrack-core.ts` referansı P-010 fixture (`android/app/src/test/resources/parity/p-010.json`) ile Android saf skor bileşenleri karşılaştırıldı. Tolerans: 0.001.
+
+| Test | Kapsam | Sonuç |
+|---|---|---|
+| `weightsSumToOne` | 15 ağırlık toplamı = 1.0; her ağırlık HTML kaynak değeriyle eşit | Geçti |
+| `bayesianRatingMatches` | Bayes puanı (rating=8, voteCount=1000, priorMean=6.9, priorWeight=500) → 8.0 | Geçti |
+| `actorFrequencyMatches` | Aktör frekansı (orderFrequency=3) → 0.7124 | Geçti |
+| `pairMatchScoreMatches` | Pair match (a=9, b=7) → 7.9373 | Geçti |
+| `castHarmonyScoreMatches` | Kadro uyumu (pairScoresSum=1.2) → 0.8494 | Geçti |
+| `lovedSimilarityIndividualSimsMatch` | Genre sim 0.6667, Story sim 0.625, Cast sim 0.8, Era sim 0.84 | Geçti |
+
+### 7.2 Bulunan ve düzeltilen Android hataları
+
+ParityP010Test yazılırken HTML ↔ Android formül farkları tespit edildi ve düzeltildi (`LovedSimilarity.kt`):
+
+| Bileşen | Eski Android formülü | HTML formülü | Durum |
+|---|---|---|---|
+| `calculateStorySim` | Dice katsayısı `(2*shared)/(size+size)` | `0.25 + 0.75 * min(1, shared/max(1,min(len,loved,8)))` | Düzeltildi |
+| `calculateCastSim` | Dice katsayısı | `shared>=2→0.95, shared==1→0.80, else→0.15` | Düzeltildi |
+| `calculateAtmosphereSim` | Taban 0.5 +0.3/+0.3 | `collection match→1.0, director match→0.95, no director→0.35, fallback→0.5` | Düzeltildi |
+| `calculateEraSim` | `1 - diff/20` | `max(0, 1 - diff/25)` | Düzeltildi |
+| `pairMatchScore` | Port edilmemiş | `sqrt(max(0,a)*max(0,b))` | Port edildi |
+
+### 7.3 Toplam test sayısı
+
+- Yerel toplam: **333 test / 0 hata / 8 atlandı** (59 XML) — ParityP010Test (6) eklendi.
+- Cihaz/emülatör, backup-restore, süreç ölümü: **NOT RUN**.
+- P-014 Top-N sıralama parity testi: **yazılmadı** (fixture mevcut, CandidateSignals tam veri gerektirir).
+
 ## Faz 5 — 15 skor ağırlığı (HTML kaynak) — 2026-12-10
 
 Kaynak: `src/core/cinetrack-core.ts:164-180` (`RECOMMENDATION_WEIGHTS_V3`); Android karşılığı `android/app/src/main/java/app/cinethos/mobile/domain/recommendation/RecommendationEngineV3.kt` (`RecommendationWeights`). Toplam = 1.0.
