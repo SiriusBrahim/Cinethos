@@ -1,4 +1,174 @@
-²×hº×.¶Ø^•«-ãM4¡ýyÓoÊ×¬tem, null)
+package app.cinethos.mobile.data.repository
+
+import androidx.room.Room
+import app.cinethos.mobile.data.local.CinethosDatabase
+import app.cinethos.mobile.data.local.entity.SavedItemEntity
+import app.cinethos.mobile.data.local.entity.ProfileEntity
+import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
+import app.cinethos.mobile.data.local.entity.Stage3RecordEntity
+import app.cinethos.mobile.ui.model.toLibraryPayload
+import app.cinethos.mobile.ui.model.toMediaUi
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class CinethosLocalRepositoryTest {
+    private lateinit var database: CinethosDatabase
+    private lateinit var repository: CinethosLocalRepository
+    private lateinit var context: android.content.Context
+
+    @Before
+    fun setUp() {
+        context = RuntimeEnvironment.getApplication()
+        database = Room.inMemoryDatabaseBuilder(context, CinethosDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        repository = CinethosLocalRepository(
+            database.cinethosDao(),
+            context.getSharedPreferences("repository-test", 0)
+        )
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun createsMultipleProfilesAndUsesRoomAsTheActiveProfileAuthority() = runBlocking {
+        val first = repository.createProfile("Profilim", "create-first")
+        val second = repository.createProfile("Ä°kinci", "create-second")
+        val replay = repository.createProfile("Ignored retry", "create-second")
+
+        assertEquals(second.profileId, replay.profileId)
+        assertEquals(first.profileId, repository.activeProfileId())
+        assertEquals(first.profileId, database.cinethosDao().getMetadata("activeProfileId"))
+        assertEquals(2, repository.getProfiles().size)
+
+        repository.selectProfile(second.profileId)
+        assertEquals(second.profileId, repository.activeProfileId())
+        assertEquals(second.profileId, database.cinethosDao().getMetadata("activeProfileId"))
+    }
+
+    @Test
+    fun stage3WritesAreAtomicIdempotentAndScopeIsolated() = runBlocking {
+        val profileA = repository.createProfile("A", "stage3-profile-a")
+        val profileB = repository.createProfile("B", "stage3-profile-b")
+        val original = Stage3RecordEntity("discoveryHistory", profileA.profileId, "snapshot", "{\"algorithmVersion\":7,\"unknown\":true}", 1L)
+        val response = database.cinethosDao().applyStage3Write("stage3-write-1", "write:discoveryHistory:${profileA.profileId}", "{\"count\":1}", "discoveryHistory", profileA.profileId, listOf(original))
+        val replay = database.cinethosDao().applyStage3Write("stage3-write-1", "write:discoveryHistory:${profileA.profileId}", "{\"count\":99}", "discoveryHistory", profileA.profileId, listOf(original.copy(payloadJson = "{}")))
+
+        assertEquals(response, replay)
+        assertEquals(original.payloadJson, database.cinethosDao().getStage3Records("discoveryHistory", profileA.profileId).single().payloadJson)
+        assertTrue(database.cinethosDao().getStage3Records("discoveryHistory", profileB.profileId).isEmpty())
+        assertTrue(runCatching {
+            database.cinethosDao().applyStage3Write("stage3-write-1", "write:skipLog:${profileA.profileId}", "{}", "skipLog", profileA.profileId, emptyList())
+        }.isFailure)
+    }
+
+    @Test
+    fun ensureDefaultProfilePrefersCommittedRoomMetadataOverStaleSharedPreferences() = runBlocking {
+        val dao = database.cinethosDao()
+        val stale = ProfileEntity("PROFILE-OLD", "Old", "2026-01-01T00:00:00Z", "{}", false, 3)
+        val imported = ProfileEntity("PROFILE-DEFAULT", "Imported", "2026-02-01T00:00:00Z", "{}", false, 3)
+        dao.insertProfiles(listOf(stale, imported))
+        dao.putMetadata(listOf(DocumentMetadataEntity("activeProfileId", imported.profileId)))
+        context.getSharedPreferences("repository-test", 0).edit()
+            .putString("activeProfileId", stale.profileId).commit()
+
+        val active = repository.ensureDefaultProfile()
+
+        assertEquals(imported.profileId, active.profileId)
+        assertEquals(imported.profileId, repository.activeProfileId())
+        assertEquals(imported.profileId, dao.getMetadata("activeProfileId"))
+    }
+
+    @Test
+    fun ensureDefaultProfileRepairsStaleSharedPreferencesWhenRoomIsEmpty() = runBlocking {
+        context.getSharedPreferences("repository-test", 0).edit()
+            .putString("activeProfileId", "PROFILE-REMOVED").commit()
+
+        val profile = repository.ensureDefaultProfile()
+
+        assertEquals(profile.profileId, repository.activeProfileId())
+        assertEquals(profile.profileId, database.cinethosDao().getMetadata("activeProfileId"))
+        assertEquals(1, database.cinethosDao().countProfiles())
+    }
+
+    @Test
+    fun watchStatusAndRatingArePersistedInRoomAndPayload() = runBlocking {
+        val profile = repository.createProfile("Test")
+        val item = SavedItemEntity(
+            profile.profileId, "movie", "42", "Ã–rnek Film", "watchlist",
+            null, null, """{"id":42,"media_type":"movie","title":"Ã–rnek Film","status":"watchlist"}"""
+        )
+        database.cinethosDao().upsertSavedItems(listOf(item))
+
+        repository.setWatchStatus(item, "completed")
+        val completed = repository.getItem(profile.profileId, "movie", "42")!!
+        assertEquals("completed", completed.status)
+        assertEquals("completed", org.json.JSONObject(completed.payloadJson).getString("status"))
+
+        repository.setRating(completed, 8.5)
+        val rated = repository.getItem(profile.profileId, "movie", "42")!!
+        assertEquals(8.5, rated.personalRating!!, 0.001)
+        assertEquals(8.5, org.json.JSONObject(rated.payloadJson).getDouble("personal_rating"), 0.001)
+    }
+
+    @Test
+    fun hiddenAndDislikedFlagsAreProfileScopedAndCanBeCleared() = runBlocking {
+        val profile = repository.createProfile("Test")
+        val item = SavedItemEntity(
+            profile.profileId, "tv", "77", "Ã–rnek Dizi", "watchlist",
+            null, null, """{"id":77,"media_type":"tv","title":"Ã–rnek Dizi","status":"watchlist"}"""
+        )
+        database.cinethosDao().upsertSavedItems(listOf(item))
+
+        repository.setSpecialStatus(item, CinethosLocalRepository.SPECIAL_HIDDEN)
+        assertEquals("hidden", repository.currentSpecialStatus(profile.profileId, "tv", "77"))
+
+        repository.setSpecialStatus(item, CinethosLocalRepository.SPECIAL_DISLIKED)
+        assertEquals("disliked", repository.currentSpecialStatus(profile.profileId, "tv", "77"))
+
+        repository.setSpecialStatus(item, null)
+        assertNull(repository.currentSpecialStatus(profile.profileId, "tv", "77"))
+        assertNotNull(repository.getItem(profile.profileId, "tv", "77"))
+    }
+
+    @Test
+    fun hiddenAndDislikedPreferencesAreIndependent() = runBlocking {
+        val profile = repository.createProfile("Test")
+        val item = SavedItemEntity(
+            profile.profileId, "movie", "42", "Ã–rnek Film", "watchlist",
+            null, null, """{"id":42,"media_type":"movie","title":"Ã–rnek Film"}"""
+        )
+        database.cinethosDao().upsertSavedItems(listOf(item))
+
+        repository.setSpecialStatus(item, CinethosLocalRepository.SPECIAL_HIDDEN)
+        repository.setSpecialStatus(item, CinethosLocalRepository.SPECIAL_DISLIKED)
+
+        val prefs = repository.getSpecialPreferences(profile.profileId)["movie:42"]!!
+        assertTrue("Gizleme ilgilenmeme tarafÄ±ndan silinmemeli", prefs.hidden)
+        assertTrue(prefs.disliked)
+        assertEquals(
+            "Etkin etiket ilgilenmeme olmalÄ±",
+            CinethosLocalRepository.SPECIAL_DISLIKED,
+            repository.currentSpecialStatus(profile.profileId, "movie", "42")
+        )
+
+        // Ä°lgilenmeme geri alÄ±nÄ±nca gizleme hÃ¢lÃ¢ gÃ¶rÃ¼nÃ¼r.
+        repository.setSpecialStatus(item, null)
         assertTrue(repository.getSpecialPreferences(profile.profileId).isEmpty())
     }
 

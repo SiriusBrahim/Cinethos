@@ -1,28 +1,74 @@
-²×hº×.¶Ø^•«-ãM4¡þ6ëÆòµë˜Ú[™]ÜË›[Øš[K™]K›ØØ[™[ËÚ[™]ÜÑ[Âš[\Ü\˜Ú[™]ÜË›[Øš[K™]K›ØØ[™[]KØ][ÙÐØXÚQ[]Bš[\Ü\˜Ú[™]ÜË›[Øš[K™]K›ØØ[™[]KÚ[™[XRÝ[žYQ[]Bš[\Ü\˜Ú[™]ÜË›[Øš[K™]K›ØØ[™[]K‘ØÝ[Y[Y]Y]Q[]Bš[\Ü\˜Ú[™]ÜË›[Øš[K™]K›ØØ[™[]K‘˜]›Üš]PXÝÜ‘[]Bš[\Ü\˜Ú[™]ÜË›[Øš[K™]K›ØØ[™[]K”›Ùš[Q[]Bš[\Ü\˜Ú[™]ÜË›[Øš[K™]K›ØØ[™[]K”Ø]™Y][Q[]Bš[\Ü\˜Ú[™]ÜË›[Øš[K™]K›ØØ[™[]K•ÛXœÝÛ™Q[]Bš[\Ü\˜Ú[™]ÜË›[Øš[K™]K›ØØ[™[]K”ÝYÙLÔ™XÛÜ™[]Bš[\Ü\˜Ú[™]ÜË›[Øš[K™]K›ØØ[™[]K”ÝYÙLÒY[\Ý[˜ÞQ[]B‚‹ÊŠ‚ˆ
-ˆ˜]]™HØÚ[XKˆ™\œÚ[Ûˆ[\È]\ÝÚ\^XÚ]\ÝYZYÜ˜][ÛœÎÂˆ
-ˆ\ÝXÝ]™H˜[˜XÚÈ\È[[[Û˜[H›ÝÛÛ™šYÝ\™Y‚ˆ
-‚ˆ
-ˆŒHOˆŒˆÛ›HYÈHX›XÈØ][ÙÈØXÚHX›NÈ›È\Ù\ˆ]H\È™]Üš][‹‚ˆ
-‹Â]X˜\ÙJˆ[]Y\ÈHÂˆ›Ùš[Q[]NŽ˜Û\ÜËˆØ]™Y][Q[]NŽ˜Û\ÜËˆ˜]›Üš]PXÝÜ‘[]NŽ˜Û\ÜËˆÛXœÝÛ™Q[]NŽ˜Û\ÜËˆÚ[™[XRÝ[žYQ[]NŽ˜Û\ÜËˆØÝ[Y[Y]Y]Q[]NŽ˜Û\ÜËˆØ][ÙÐØXÚQ[]NŽ˜Û\ÜËˆÝYÙLÔ™XÛÜ™[]NŽ˜Û\ÜËˆÝYÙLÒY[\Ý[˜ÞQ[]NŽ˜Û\ÜÂˆKˆ™\œÚ[ÛˆHËˆ^ÜØÚ[XHHYBŠB˜XœÝ˜XÝÛ\ÜÈÚ[™]ÜÑ]X˜\ÙHˆ›ÛÛQ]X˜\ÙJ
-HÂˆXœÝ˜XÝ[ˆÚ[™]ÜÑ[Ê
-NˆÚ[™]ÜÑ[Â‚ˆÛÛ\[š[ÛˆØš™XÝÂˆÛÛœÝ˜[UPTÑWÓSQHH˜Ú[™]ÜË[ØØ[™ˆ‚ˆÛÛœÝ˜[ÐÒSPWÕ‘T”ÒSÓˆHÂ‚ˆ˜[RQÔUSÓ—Ì—ÌÈHØš™XÝˆZYÜ˜][ÛŠ‹ÊHÂˆÝ™\œšYH[ˆZYÜ˜]JŽˆÝ\ÜÔS]Q]X˜\ÙJHÂˆ‹™^XÔÔS
-Ô‘PUHP“HQˆ“ÕVTÕÈÝYÙL×Ü™XÛÜ™Ø
-Ü›Ý\˜[YXV“Õ•SØÛÜRYV“Õ•S™XÛÜ™Ù^XV“Õ•S^[ØYœÛÛ˜V“Õ•S\]Y]S•QÑTˆ“Õ•S’SPT–HÑVJÜ›Ý\˜[YXØÛÜRY™XÛÜ™Ù^X
-JHŠBˆ‹™^XÔÔS
-Ô‘PUHS‘VQˆ“ÕVTÕÈ[™^ÜÝYÙL×Ü™XÛÜ™×ÙÜ›Ý\˜[YWÜØÛÜRYÓˆÝYÙL×Ü™XÛÜ™Ø
-Ü›Ý\˜[YXØÛÜRY
-HŠBˆ‹™^XÔÔS
-Ô‘PUHP“HQˆ“ÕVTÕÈÝYÙL×ÚY[\Ý[˜ÞX
-™\]Y\ÝYV“Õ•SÜ\˜][Û˜V“Õ•S™\ÜÛœÙRœÛÛ˜V“Õ•SÜ™X]Y]S•QÑTˆ“Õ•S’SPT–HÑVJ™\]Y\ÝY
-JHŠBˆBˆB‚ˆ˜[RQÔUSÓ—ÌWÌˆHØš™XÝˆZYÜ˜][ÛŠKŠHÂˆÝ™\œšYH[ˆZYÜ˜]JŽˆÝ\ÜÔS]Q]X˜\ÙJHÂˆ‹™^XÔÔS
-ˆˆˆ‚ˆÔ‘PUHP“HQˆ“ÕVTÕÈØ][Ù×ØØXÚX
-ˆØXÚRÙ^XV“Õ•Sˆ^[ØYœÛÛ˜V“Õ•Sˆ™]ÚY]S•QÑTˆ“Õ•SˆYYXU\XVˆYYXRYVˆ’SPT–HÑVJØXÚRÙ^X
-Bˆ
-Bˆˆˆ‹š[R[™[
+package app.cinethos.mobile.data.local
 
-Bˆ
-Bˆ‹™^XÔÔS
-ˆÔ‘PUHS‘VQˆ“ÕVTÕÈ[™^ØØ][Ù×ØØXÚWÙ™]ÚY]ÓˆØ][Ù×ØØXÚX
-™]ÚY]
-H‚ˆ
-BˆBˆBˆBŸB
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import app.cinethos.mobile.data.local.dao.CinethosDao
+import app.cinethos.mobile.data.local.entity.CatalogCacheEntity
+import app.cinethos.mobile.data.local.entity.CinemaKunyeEntity
+import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
+import app.cinethos.mobile.data.local.entity.FavoriteActorEntity
+import app.cinethos.mobile.data.local.entity.ProfileEntity
+import app.cinethos.mobile.data.local.entity.SavedItemEntity
+import app.cinethos.mobile.data.local.entity.TombstoneEntity
+import app.cinethos.mobile.data.local.entity.Stage3RecordEntity
+import app.cinethos.mobile.data.local.entity.Stage3IdempotencyEntity
+
+/**
+ * Native schema. Version bumps must ship explicit, tested migrations;
+ * destructive fallback is intentionally not configured.
+ *
+ * v1 -> v2 only adds the public catalog cache table; no user data is rewritten.
+ */
+@Database(
+    entities = [
+        ProfileEntity::class,
+        SavedItemEntity::class,
+        FavoriteActorEntity::class,
+        TombstoneEntity::class,
+        CinemaKunyeEntity::class,
+        DocumentMetadataEntity::class,
+        CatalogCacheEntity::class,
+        Stage3RecordEntity::class,
+        Stage3IdempotencyEntity::class
+    ],
+    version = 3,
+    exportSchema = true
+)
+abstract class CinethosDatabase : RoomDatabase() {
+    abstract fun cinethosDao(): CinethosDao
+
+    companion object {
+        const val DATABASE_NAME = "cinethos-local.db"
+        const val SCHEMA_VERSION = 3
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `stage3_records` (`groupName` TEXT NOT NULL, `scopeId` TEXT NOT NULL, `recordKey` TEXT NOT NULL, `payloadJson` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`groupName`, `scopeId`, `recordKey`))")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_stage3_records_groupName_scopeId` ON `stage3_records` (`groupName`, `scopeId`)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `stage3_idempotency` (`requestId` TEXT NOT NULL, `operation` TEXT NOT NULL, `responseJson` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`requestId`))")
+            }
+        }
+
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `catalog_cache` (
+                        `cacheKey` TEXT NOT NULL,
+                        `payloadJson` TEXT NOT NULL,
+                        `fetchedAt` INTEGER NOT NULL,
+                        `mediaType` TEXT,
+                        `mediaId` TEXT,
+                        PRIMARY KEY(`cacheKey`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_catalog_cache_fetchedAt` ON `catalog_cache` (`fetchedAt`)"
+                )
+            }
+        }
+    }
+}

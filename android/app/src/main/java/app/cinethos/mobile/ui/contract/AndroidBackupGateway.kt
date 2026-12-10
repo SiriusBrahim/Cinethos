@@ -1,30 +1,147 @@
-²×hº×.¶Ø^•«-ãM4¡ÿ:ÓFòµë[ˆ
-BˆB‚ˆÝ™\œšYHÝ\Ü[™[ˆ™\ÝÜ™J\šNˆÝš[™Ë[ÙNˆ˜XÚÝ\™\ÝÜ™S[ÙJNˆ˜XÚÝ\Ý]ÛÛYHÂˆ˜[[\Ü[ÙHHYˆ
-[ÙHOH˜XÚÝ\™\ÝÜ™S[ÙK”‘TPÑWÐS
-HÂˆÚ[™]ÜÐ˜XÚÝ\™\ÜÚ]ÜžK’[\Ü[ÙK”‘TPÑWÐSˆH[ÙHÂˆÚ[™]ÜÐ˜XÚÝ\™\ÜÚ]ÜžK’[\Ü[ÙK“QT‘ÑBˆBˆËÈHØÜ™Y[ˆÛ›HØ[È™\ÝÜ™HY\ˆH™]šY]È[™›Üˆ‘TPÑWÐSˆËÈH\ÝXÝ]™HÛÛ™š\›X][ÛˆX[ÙË‚ˆ˜[XÝ]™P™Y›Ü™R[\ÜH[Ë™Ù]Y]Y]J˜XÝ]™T›Ùš[RYŠBˆ˜[Ý[[X\žHHÙ\šXÙKš[\Ü
-\šK[\Ü[ÙKÛÛ™š\›YYHYJBˆ™Ù]Ü‘[ÙHÈ›ÝÈ[YØ[Ý]Q^Ù\[ÛŠ]›Y\ÜØYÙHÎˆ–YYZÈÙ\šHpïÛ[™[YYKˆ‹]
-HBˆÞ[˜Ú›Ûš\ÙPXÝ]™T›Ùš[J[\Ü[ÙKÝ[[X\žK˜XÝ]™T›Ùš[RYXÝ]™P™Y›Ü™R[\Ü
-Bˆ˜[ÛÛ™›XÝ›ÝHHYˆ
-Ý[[X\žK˜ÛÛ™›XÝËš\Ó›Ý[\J
-JHÂˆˆ	ÜÝ[[X\žK˜ÛÛ™›XÝËœÚ^™_HØ[›1,HØ^q,]ÜÚ[YHqgØ\™]H0éØZñ,qgÛX\ñ,NˆY\™[Ø^q,]\ˆÛÜ[™KÚ[YHqgØ\™]\šH^YÝ[[›XY1,Kˆ‚ˆH[ÙHˆ‚ˆ™]\›ˆ˜XÚÝ\Ý]ÛÛYJˆY\ÜØYÙHHYˆ
-[ÙHOH˜XÚÝ\™\ÝÜ™S[ÙK”‘TPÑWÐS
-HÂˆ–YYZÈÙ\šHpïÛ[™NÈY]˜Ý]›Ùš[™\š\ÚHq'ÚqgÝ\š[Kˆ‚ˆH[ÙHÂˆ–YYZÈš\›qgÝ\š[NÈY]˜Ý]Ø^q,]\ˆÛÜ[™Kˆ‚ˆH
-ÈÛÛ™›XÝ›ÝKˆ›Ùš[PÛÝ[HÝ[[X\žKœ›Ùš[PÛÝ[ˆ][PÛÝ[HÝ[[X\žKš][PÛÝ[ˆÛÛ™›XÝÛÝ[HÝ[[X\žK˜ÛÛ™›XÝËœÚ^™Bˆ
-BˆB‚ˆÊŠ‚ˆ
-ˆ‘TPÑWÐSYÜÈHØÝ[Y[	ÜÈXÝ]™H›Ùš[H
-H™]š[Ý\ÈÛ™H›Âˆ
-ˆÛ™Ù\ˆ^\ÝÊNÈQT‘ÑHÙY\ÈH›Ùš[HH\Ù\ˆ\ÈÝ\œ™[H\Ú[™Ëˆ›Ýˆ
-ˆH›ÛÛHY]Y]H›ÝÈ[™HÚ\™Y™Y™\™[˜Ù\È[žH\™HÜš][ˆÛÈBˆ
-ˆ™\Ý\Ø[››Ý[™ÛˆH›Ùš[H]\È›Ý[ˆH]X˜\ÙK‚ˆ
-‹Âˆš]˜]HÝ\Ü[™[ˆÞ[˜Ú›Ûš\ÙPXÝ]™T›Ùš[Jˆ[ÙNˆÚ[™]ÜÐ˜XÚÝ\™\ÜÚ]ÜžK’[\Ü[ÙKˆ[\ÜYXÝ]™T›Ùš[RYˆÝš[™ËˆXÝ]™P™Y›Ü™R[\ÜˆÝš[™ÏÂˆ
-HÂˆ˜[\™Ù]HYˆ
-ˆ[ÙHOHÚ[™]ÜÐ˜XÚÝ\™\ÜÚ]ÜžK’[\Ü[ÙK“QT‘ÑH	‰‚ˆXÝ]™P™Y›Ü™R[\ÜOH[	‰‚ˆ[Ë™Ù]›Ùš[JXÝ]™P™Y›Ü™R[\Ü
-HOH[ˆ
-HXÝ]™P™Y›Ü™R[\Ü[ÙH[\ÜYXÝ]™T›Ùš[RYˆYˆ
-[Ë™Ù]›Ùš[J\™Ù]
-HOH[
-HÂˆØØ[œÙ[XÝ›Ùš[J\™Ù]
-BˆBˆB‚ˆš]˜]H[ˆš[S˜[YJ\šNˆÝš[™ÊNˆÝš[™ÈBˆ\šKœÝXœÝš[™ÐY\“\Ý
-	ËÉÊKšY›[šÈÈ˜Ú[™]ÜËX˜XÚÝ\šœÛÛˆˆBŸB‚˜Û\ÜÈ[˜]˜Z[X›P˜XÚÝ\Ø]]Ø^Jˆš]˜]H˜[™X\ÛÛŽˆÝš[™ÈH–YYZÛ[YH[X\1,\ñ,HHðï°ïYH]Ú[ˆq'Ú[ˆ‚ŠHˆ˜XÚÝ\Ø]]Ø^HÂˆÝ™\œšYH˜[\Ð]˜Z[X›Nˆ›ÛÛX[ˆH˜[ÙB‚ˆÝ™\œšYHÝ\Ü[™[ˆ[œÜXÝ
-\šNˆÝš[™Ë[ÙNˆ˜XÚÝ\™\ÝÜ™S[ÙJNˆ˜XÚÝ\™]šY]ÈBˆ›ÝÈ˜XÚÝ\[˜]˜Z[X›Q^Ù\[ÛŠ™X\ÛÛŠB‚ˆÝ™\œšYHÝ\Ü[™[ˆ^Ü
-\šNˆÝš[™ÊNˆ˜XÚÝ\Ý]ÛÛYHH›ÝÈ˜XÚÝ\[˜]˜Z[X›Q^Ù\[ÛŠ™X\ÛÛŠB‚ˆÝ™\œšYHÝ\Ü[™[ˆ™\ÝÜ™J\šNˆÝš[™Ë[ÙNˆ˜XÚÝ\™\ÝÜ™S[ÙJNˆ˜XÚÝ\Ý]ÛÛYHBˆ›ÝÈ˜XÚÝ\[˜]˜Z[X›Q^Ù\[ÛŠ™X\ÛÛŠBŸB
+package app.cinethos.mobile.ui.contract
+
+import android.content.Context
+import android.content.SharedPreferences
+import app.cinethos.mobile.data.backup.AndroidBackupFileGateway
+import app.cinethos.mobile.data.backup.BackupFileGateway
+import app.cinethos.mobile.data.backup.JsonBackupService
+import app.cinethos.mobile.data.local.CinethosDatabase
+import app.cinethos.mobile.data.local.backup.CinethosBackupRepository
+import app.cinethos.mobile.data.repository.CinethosLocalRepository
+
+/**
+ * SAF-facing adapter around the N-04 backup service.
+ *
+ * The UI owns the file pickers, preview, destructive confirmation and progress
+ * presentation. This adapter delegates parsing, the consistent Room snapshot,
+ * the transactional apply and the rollback to [JsonBackupService], so malformed
+ * or partially written files cannot mutate local data.
+ */
+class AndroidBackupGateway(
+    context: Context,
+    database: CinethosDatabase,
+    files: BackupFileGateway = AndroidBackupFileGateway(context),
+    preferences: SharedPreferences = context.applicationContext.getSharedPreferences(
+        CinethosLocalRepository.PREFERENCES_NAME,
+        Context.MODE_PRIVATE
+    ),
+    localRepository: CinethosLocalRepository? = null
+) : BackupGateway {
+    private val dao = database.cinethosDao()
+    private val service = JsonBackupService(
+        database = database,
+        dao = dao,
+        files = files
+    )
+
+    /**
+     * Room metadata and SharedPreferences must never disagree about the active
+     * profile: the next cold start reads the preference while the screens read
+     * Room, so a stale id shows an empty app and can point at a deleted profile.
+     */
+    private val local = localRepository ?: CinethosLocalRepository(dao, preferences)
+
+    override val isAvailable: Boolean = true
+
+    override suspend fun inspect(uri: String, mode: BackupRestoreMode): BackupPreview {
+        val importMode = if (mode == BackupRestoreMode.REPLACE_ALL) {
+            CinethosBackupRepository.ImportMode.REPLACE_ALL
+        } else {
+            CinethosBackupRepository.ImportMode.MERGE
+        }
+        val preview = service.inspect(uri, fileName(uri), importMode)
+            .getOrElse { throw IllegalArgumentException(it.message ?: "Yedek dosyasÄ± doÄŸrulanamadÄ±.", it) }
+        return BackupPreview(
+            schemaVersion = preview.version,
+            profileCount = preview.profileCount,
+            itemCount = preview.itemCount,
+            favoriteActorCount = preview.favoriteActorCount,
+            tombstoneCount = preview.tombstoneCount,
+            activeProfileName = dao.getProfile(preview.activeProfileId)?.name,
+            exportedAt = preview.exportedAt,
+            conflicts = preview.conflicts.map { conflict ->
+                BackupConflictInfo(
+                    profileName = dao.getProfile(conflict.profileId)?.name,
+                    mediaKey = conflict.mediaKey,
+                    localUpdatedAt = conflict.localUpdatedAt,
+                    tombstoneDeletedAt = conflict.tombstoneDeletedAt
+                )
+            }
+        )
+    }
+
+    override suspend fun export(uri: String): BackupOutcome {
+        val summary = service.exportTo(uri)
+            .getOrElse { throw IllegalStateException(it.message ?: "Yedek oluÅŸturulamadÄ±.", it) }
+        return BackupOutcome(
+            message = "Yedek oluÅŸturuldu.",
+            profileCount = summary.profileCount,
+            itemCount = summary.itemCount
+        )
+    }
+
+    override suspend fun restore(uri: String, mode: BackupRestoreMode): BackupOutcome {
+        val importMode = if (mode == BackupRestoreMode.REPLACE_ALL) {
+            CinethosBackupRepository.ImportMode.REPLACE_ALL
+        } else {
+            CinethosBackupRepository.ImportMode.MERGE
+        }
+        // The screen only calls restore after the preview and, for REPLACE_ALL,
+        // the destructive confirmation dialog.
+        val activeBeforeImport = dao.getMetadata("activeProfileId")
+        val summary = service.import(uri, importMode, confirmed = true)
+            .getOrElse { throw IllegalStateException(it.message ?: "Yedek geri yÃ¼klenemedi.", it) }
+        synchroniseActiveProfile(importMode, summary.activeProfileId, activeBeforeImport)
+        val conflictNote = if (summary.conflicts.isNotEmpty()) {
+            " ${summary.conflicts.size} canlÄ± kayÄ±t/silme iÅŸareti Ã§akÄ±ÅŸmasÄ±: yerel kayÄ±tlar korundu, silme iÅŸaretleri uygulanmadÄ±."
+        } else ""
+        return BackupOutcome(
+            message = if (mode == BackupRestoreMode.REPLACE_ALL) {
+                "Yedek geri yÃ¼klendi; mevcut profil verisi deÄŸiÅŸtirildi."
+            } else {
+                "Yedek birleÅŸtirildi; mevcut kayÄ±tlar korundu."
+            } + conflictNote,
+            profileCount = summary.profileCount,
+            itemCount = summary.itemCount,
+            conflictCount = summary.conflicts.size
+        )
+    }
+
+    /**
+     * REPLACE_ALL adopts the document's active profile (the previous one no
+     * longer exists); MERGE keeps the profile the user is currently using. Both
+     * the Room metadata row and the SharedPreferences entry are written so a
+     * restart cannot land on a profile that is not in the database.
+     */
+    private suspend fun synchroniseActiveProfile(
+        mode: CinethosBackupRepository.ImportMode,
+        importedActiveProfileId: String,
+        activeBeforeImport: String?
+    ) {
+        val target = if (
+            mode == CinethosBackupRepository.ImportMode.MERGE &&
+            activeBeforeImport != null &&
+            dao.getProfile(activeBeforeImport) != null
+        ) activeBeforeImport else importedActiveProfileId
+        if (dao.getProfile(target) != null) {
+            local.selectProfile(target)
+        }
+    }
+
+    private fun fileName(uri: String): String =
+        uri.substringAfterLast('/').ifBlank { "cinethos-backup.json" }
+}
+
+class UnavailableBackupGateway(
+    private val reason: String = "Yedekleme altyapÄ±sÄ± bu sÃ¼rÃ¼mde etkin deÄŸil."
+) : BackupGateway {
+    override val isAvailable: Boolean = false
+
+    override suspend fun inspect(uri: String, mode: BackupRestoreMode): BackupPreview =
+        throw BackupUnavailableException(reason)
+
+    override suspend fun export(uri: String): BackupOutcome = throw BackupUnavailableException(reason)
+
+    override suspend fun restore(uri: String, mode: BackupRestoreMode): BackupOutcome =
+        throw BackupUnavailableException(reason)
+}
