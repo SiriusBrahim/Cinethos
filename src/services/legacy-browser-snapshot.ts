@@ -222,13 +222,22 @@ function readLocalStorageEntries(): LegacyLocalStorageEntry[] {
   return entries.sort((a, b) => a.key.localeCompare(b.key));
 }
 
-function listDatabaseNames(): Promise<string[]> {
-  return indexedDB.databases().then((databases) =>
-    databases
-      .map((database) => database.name)
-      .filter((name): name is string => typeof name === 'string')
-      .sort((a, b) => a.localeCompare(b))
-  );
+async function listDatabaseNames(): Promise<string[]> {
+  const databases = await indexedDB.databases();
+  if (databases.some((database) => typeof database.name !== 'string' || !database.name)) {
+    throw new LegacySnapshotError(
+      'INDEXEDDB_ENUMERATION_UNAVAILABLE',
+      'IndexedDB veritabanlarından birinin adı okunamadı; envanter eksik kabul edildi.'
+    );
+  }
+  const names = databases.map((database) => database.name as string);
+  if (new Set(names).size !== names.length) {
+    throw new LegacySnapshotError(
+      'INDEXEDDB_ENUMERATION_UNAVAILABLE',
+      'IndexedDB envanterinde yinelenen veritabanı adı bulundu.'
+    );
+  }
+  return names.sort((a, b) => a.localeCompare(b));
 }
 
 function stableJson(value: unknown): string {
