@@ -23,6 +23,8 @@ export interface LegacyBrowserPreservationArchive {
   format: 'cinethos-legacy-user-state-archive';
   formatVersion: 1;
   capturedAt: string;
+  localStorageEntries: Array<{ key: string; value: string }>;
+  localStorageChecksum: string;
   stores: LegacyPreservedStoreArchive[];
 }
 
@@ -31,6 +33,8 @@ export interface LegacyArchiveRestoreReport {
   unchangedStores: number;
   restoredEntries: number;
   unchangedEntries: number;
+  restoredLocalStorageEntries: number;
+  unchangedLocalStorageEntries: number;
 }
 
 function canonicalJson(value: unknown): string {
