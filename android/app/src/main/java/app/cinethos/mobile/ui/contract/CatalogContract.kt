@@ -111,10 +111,11 @@ sealed interface SearchLoadState {
 data class RecommendationItem(
     val media: MediaUi,
     val score: Double,
-    val reasons: List<String>
+    val reasons: List<String>,
+    val explanation: String = reasons.joinToString(" · ")
 ) {
     val matchPercent: Int get() = (score * 100).toInt().coerceIn(0, 100)
-    val reasonText: String get() = reasons.joinToString(" · ")
+    val reasonText: String get() = explanation
 }
 
 /**

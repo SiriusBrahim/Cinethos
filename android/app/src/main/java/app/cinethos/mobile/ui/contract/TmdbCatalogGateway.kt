@@ -287,7 +287,8 @@ class TmdbCatalogGateway(
                 RecommendationItem(
                     media = it.candidate.toMediaUi(),
                     score = it.score,
-                    reasons = it.reasons
+                    reasons = it.reasons,
+                    explanation = it.explanation
                 )
             },
             exhausted = picks.size < limit

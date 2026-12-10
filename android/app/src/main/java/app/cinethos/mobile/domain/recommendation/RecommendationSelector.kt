@@ -15,9 +15,11 @@ package app.cinethos.mobile.domain.recommendation
 data class RecommendedMedia(
     val candidate: CandidateSignals,
     val score: Double,
-    val reasons: List<String>
+    val reasons: List<String>,
+    val breakdown: ScoreBreakdown? = null
 ) {
     val matchPercent: Int get() = (score * 100).toInt().coerceIn(0, 100)
+    val explanation: String get() = breakdown?.let { RecommendationExplainer.explain(it, candidate) } ?: reasons.joinToString(" · ")
 }
 
 object RecommendationSelector {
@@ -52,7 +54,8 @@ object RecommendationSelector {
                 RecommendedMedia(
                     candidate = candidate,
                     score = breakdown.total.coerceIn(0.0, 1.0),
-                    reasons = breakdown.highlights().take(2).map { it.first }
+                    reasons = breakdown.highlights().take(2).map { it.first },
+                    breakdown = breakdown
                 )
             }
             .sortedWith(
