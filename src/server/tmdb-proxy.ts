@@ -663,7 +663,7 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
   >();
   const inFlightRequests = new Map<
     string,
-    Promise<{ status: number; body: string; contentType: string; ok: boolean }>
+    Promise<{ status: number; body: string; contentType: string; ok: boolean; retryAfter: string | null }>
   >();
 
   const handleStatus = (_req: Request, res: Response): void => {
