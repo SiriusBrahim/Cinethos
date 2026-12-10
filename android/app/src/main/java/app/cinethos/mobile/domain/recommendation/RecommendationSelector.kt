@@ -25,6 +25,113 @@ data class RecommendedMedia(
 object RecommendationSelector {
 
     private const val MAX_PER_YEAR = 5
+    private const val MAX_PER_GENRE = 5
+    private const val MAX_PER_ERA = 8
+
+    /**
+     * HTML `determineItemEra` karşılığı: release year → era bucket.
+     */
+    private fun determineEra(dateStr: String?): String {
+        if (dateStr.isNullOrBlank()) return "modern"
+        val year = dateStr.take(4).toIntOrNull() ?: return "modern"
+        return when {
+            year >= 2021 -> "new"
+            year >= 2010 -> "modern"
+            year >= 2000 -> "retro"
+            else -> "classic"
+        }
+    }
+
+    /**
+     * HTML `determineItemPopularityTier` karşılığı.
+     */
+    private fun determineTier(popularity: Double?, voteAverage: Double?): String {
+        val pop = popularity ?: 0.0
+        val rating = voteAverage ?: 0.0
+        return when {
+            pop >= 50 -> "high"
+            pop >= 15 -> "medium"
+            pop < 15 && rating >= 7.0 -> "indie"
+            else -> "low"
+        }
+    }
+
+    /**
+     * HTML `multiDimensionalDiversify` karşılığı — 3 geçişli çeşitlendirme.
+     * Tür, dönem ve popülerlik kotaları gözetilerek aday havuzu dengeli seçilir.
+     */
+    private fun diversify(
+        ranked: List<RecommendedMedia>,
+        limit: Int
+    ): List<RecommendedMedia> {
+        if (ranked.size <= limit) return ranked
+        val picked = mutableListOf<RecommendedMedia>()
+        val seen = mutableSetOf<String>()
+        val genreCounts = mutableMapOf<String, Int>()
+        val eraCounts = mutableMapOf<String, Int>()
+        val yearCounts = mutableMapOf<String, Int>()
+
+        // 1. Geçiş: sıkı kotalar (tür + dönem + yıl)
+        for (item in ranked) {
+            if (picked.size >= limit) break
+            val key = item.candidate.mediaKey.lowercase()
+            if (seen.contains(key)) continue
+            val genre = item.candidate.genreIds.firstOrNull()?.toString() ?: ""
+            val era = determineEra(item.candidate.releaseDate)
+            val year = item.candidate.releaseDate?.take(4)?.takeIf { it.length == 4 } ?: "unknown"
+            if (genre.isNotBlank() && (genreCounts[genre] ?: 0) >= MAX_PER_GENRE) continue
+            if ((eraCounts[era] ?: 0) >= MAX_PER_ERA) continue
+            if (year != "unknown" && (yearCounts[year] ?: 0) >= MAX_PER_YEAR) continue
+            picked.add(item)
+            seen.add(key)
+            if (genre.isNotBlank()) genreCounts[genre] = (genreCounts[genre] ?: 0) + 1
+            eraCounts[era] = (eraCounts[era] ?: 0) + 1
+            if (year != "unknown") yearCounts[year] = (yearCounts[year] ?: 0) + 1
+        }
+
+        // 2. Geçiş: tür kotasını gevşet
+        if (picked.size < limit) {
+            for (item in ranked) {
+                if (picked.size >= limit) break
+                val key = item.candidate.mediaKey.lowercase()
+                if (seen.contains(key)) continue
+                val genre = item.candidate.genreIds.firstOrNull()?.toString() ?: ""
+                if (genre.isNotBlank() && (genreCounts[genre] ?: 0) >= MAX_PER_GENRE + 2) continue
+                val year2 = item.candidate.releaseDate?.take(4)?.takeIf { it.length == 4 } ?: "unknown"
+                if (year2 != "unknown" && (yearCounts[year2] ?: 0) >= MAX_PER_YEAR) continue
+                picked.add(item)
+                seen.add(key)
+                if (genre.isNotBlank()) genreCounts[genre] = (genreCounts[genre] ?: 0) + 1
+                if (year2 != "unknown") yearCounts[year2] = (yearCounts[year2] ?: 0) + 1
+            }
+        }
+
+        // 3. Geçiş: kalan adayları al (yıl kotasına yumuşak saygı)
+        if (picked.size < limit) {
+            for (item in ranked) {
+                if (picked.size >= limit) break
+                val key = item.candidate.mediaKey.lowercase()
+                if (seen.contains(key)) continue
+                val year = item.candidate.releaseDate?.take(4)?.takeIf { it.length == 4 } ?: "unknown"
+                if (year != "unknown" && (yearCounts[year] ?: 0) >= MAX_PER_YEAR) continue
+                picked.add(item)
+                seen.add(key)
+                if (year != "unknown") yearCounts[year] = (yearCounts[year] ?: 0) + 1
+            }
+        }
+        // 4. Geçiş: hâlâ limitin altındaysa yıl kotasını yoksay
+        if (picked.size < limit) {
+            for (item in ranked) {
+                if (picked.size >= limit) break
+                val key = item.candidate.mediaKey.lowercase()
+                if (seen.contains(key)) continue
+                picked.add(item)
+                seen.add(key)
+            }
+        }
+
+        return picked
+    }
 
     fun select(
         candidates: List<CandidateSignals>,
@@ -65,23 +172,9 @@ object RecommendationSelector {
             )
             .toList()
 
-        // Keep the first recommendation page from collapsing into one release
-        // year when the candidate pool contains equally relevant older titles.
-        // This is a soft cap: if alternatives run out, remaining slots are filled.
-        val selected = mutableListOf<RecommendedMedia>()
-        val deferred = mutableListOf<RecommendedMedia>()
-        val yearCounts = mutableMapOf<String, Int>()
-        for (item in ranked) {
-            val year = item.candidate.releaseDate?.take(4)?.takeIf { it.length == 4 } ?: "unknown"
-            if (year == "unknown" || (yearCounts[year] ?: 0) < MAX_PER_YEAR) {
-                selected += item
-                yearCounts[year] = (yearCounts[year] ?: 0) + 1
-                if (selected.size == limit) return selected
-            } else {
-                deferred += item
-            }
-        }
-        if (selected.size < limit) selected += deferred.take(limit - selected.size)
-        return selected
+        // Çok boyutlu çeşitlendirme: tür, dönem ve yıl kotaları gözetilerek
+        // aday havuzu dengeli seçilir. HTML `multiDimensionalDiversify` karşılığı.
+        // Yumuşak kota: alternatifler tükenirse kalan slotlar doldurulur.
+        return diversify(ranked, limit)
     }
 }
