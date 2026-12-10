@@ -110,9 +110,9 @@ describe('legacy browser snapshot serialization safety', () => {
       gamma: [['generation', 7]],
     });
 
-    const originalTransaction = IDBDatabase.prototype.transaction;
+    const originalTransaction = globalThis.IDBDatabase.prototype.transaction;
     const readonlyScopes = [];
-    IDBDatabase.prototype.transaction = function (storeNames, mode, options) {
+    globalThis.IDBDatabase.prototype.transaction = function (storeNames, mode, options) {
       if (mode === 'readonly') {
         readonlyScopes.push(Array.isArray(storeNames) ? [...storeNames].sort() : [storeNames]);
       }
@@ -130,7 +130,7 @@ describe('legacy browser snapshot serialization safety', () => {
         [7, 7, 7],
       );
     } finally {
-      IDBDatabase.prototype.transaction = originalTransaction;
+      globalThis.IDBDatabase.prototype.transaction = originalTransaction;
       await deleteDatabase(name);
     }
   });
@@ -190,9 +190,9 @@ describe('legacy browser snapshot serialization safety', () => {
       alpha: [['generation', 1]],
       beta: [['generation', 1]],
     });
-    const originalTransaction = IDBDatabase.prototype.transaction;
+    const originalTransaction = globalThis.IDBDatabase.prototype.transaction;
     let aborted = false;
-    IDBDatabase.prototype.transaction = function (storeNames, mode, options) {
+    globalThis.IDBDatabase.prototype.transaction = function (storeNames, mode, options) {
       const transaction = originalTransaction.call(this, storeNames, mode, options);
       if (mode === 'readonly' && !aborted) {
         aborted = true;
@@ -206,7 +206,7 @@ describe('legacy browser snapshot serialization safety', () => {
         (error) => error instanceof LegacySnapshotError && error.code === 'INDEXEDDB_READ_FAILED',
       );
     } finally {
-      IDBDatabase.prototype.transaction = originalTransaction;
+      globalThis.IDBDatabase.prototype.transaction = originalTransaction;
       await deleteDatabase(name);
     }
   });
