@@ -42,7 +42,7 @@ class CinethosApplication : Application() {
             CinethosDatabase::class.java,
             CinethosDatabase.DATABASE_NAME
         )
-            .addMigrations(CinethosDatabase.MIGRATION_1_2)
+            .addMigrations(CinethosDatabase.MIGRATION_1_2, CinethosDatabase.MIGRATION_2_3)
             .build()
         localRepository = CinethosLocalRepository(
             database.cinethosDao(),
@@ -52,7 +52,7 @@ class CinethosApplication : Application() {
             )
         )
         localStore = RepositoryLocalStore(localRepository)
-        backupGateway = AndroidBackupGateway(applicationContext, database)
+        backupGateway = AndroidBackupGateway(applicationContext, database, localRepository = localRepository)
         themeStore = SharedPreferencesThemeStore(applicationContext)
 
         val tmdbConfig = TmdbConfig.fromBuildConfig()

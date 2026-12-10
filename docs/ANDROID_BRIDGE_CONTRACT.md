@@ -1,70 +1,6 @@
-# Cinethos Android Bridge Contract
-
-Status: **v1 â€” typed snapshot, previewed backup import and file-save bridge**  
-Target branch: `android-v2`
-
-## Boundary rules
-- React remains the UI; browser/PWA persistence is unchanged.
-- Only the registered Capacitor plugin `CinethosNative` crosses into Kotlin.
-- JavaScript never receives Room entities, DAO objects, credentials, or exception internals.
-- Every method returns the same versioned response envelope.
-- Every request carries a caller-generated `requestId`; native code echoes it.
-- Version mismatch, malformed payload, or request-ID mismatch is a hard contract error.
-- Native application errors are typed failures, not ambiguous success-shaped objects.
-- Room writes are permitted only through the typed backup import method after a successful preview and explicit user confirmation. The import service validates the complete document, applies it transactionally, verifies exact full-replacement equality, and verifies rollback. No dual writes or browser-data deletion are performed.
-
-## Envelope
-Success: `{ contractVersion: 1, requestId, ok: true, data }`  
-Failure: `{ contractVersion: 1, requestId, ok: false, error: { code, message, retryable } }`
-
-Messages must not contain secrets, SQL, stack traces, or raw provider responses.
-
-## v1 methods
-### `getCapabilities({ requestId })`
-Returns `bridgeVersion`, `platform`, `databaseReady`, `databaseSchemaVersion`, `tmdbConfigured`, and `features`.
-Feature identifiers: `local.room`, `local.snapshot.export`, `local.backup.inspect`, `local.backup.import`, `tmdb.catalog`. Recommendation parity is intentionally not advertised.
-
-### `exportDocument({ requestId })`
-
-### Empty Room export semantics
-
-There are two intentionally different export contracts:
-
-- The native bridge `exportDocument()` is a read-only Room state snapshot used for inspection and source/target comparison. If every backup-owned table is empty, it returns a marked empty state snapshot (`snapshotKind: room-state-snapshot`, `importable: false`) and does not create a profile. If profile-dependent rows or global backup data exist without a profile, it fails instead of returning a partial document.
-- `JsonBackupService.exportTo()` creates a normal portable v4 backup. The v4 codec requires at least one profile, so an empty Room database returns `INVALID_DOCUMENT` with â€œDÄ±ÅŸa aktarÄ±lacak profil yok.â€ and writes no file.
-
-Both paths read the Room data they export under a single transaction. The empty bridge snapshot is deliberately not a portable import document.
-
-
-Returns `bridgeVersion`, canonical web-compatible `json`, `profileCount`, and `itemCount`.
-Failures: `NATIVE_SERVICES_UNAVAILABLE`, `NO_PROFILES`, `SNAPSHOT_EXPORT_FAILED`.
-
-### `inspectBackupDocument({ requestId, content, fileName, mode })`
-Accepts an in-memory JSON document and `MERGE` or `REPLACE_ALL` mode. It returns the validated v4 version, active profile, profile/item/favorite/tombstone/CinemaKunye counts, current Room counts, change counts, and conflict details. It does not write to Room.
-Failures: `INVALID_BACKUP_REQUEST`, `BACKUP_TOO_LARGE`, `BACKUP_INSPECT_FAILED`.
-
-### `importBackupDocument({ requestId, content, fileName, mode, confirmed })`
-Requires `confirmed: true`; the UI must only send this after displaying the preview and obtaining explicit user confirmation. The service re-reads and validates the exact in-memory document, applies the import in a Room transaction, verifies all backup-owned tables and metadata for full v4 `REPLACE_ALL`, and restores the previous snapshot if post-apply verification fails. It then synchronizes the active profile with Room metadata and SharedPreferences.
-Failures: `CONFIRMATION_REQUIRED`, `INVALID_BACKUP_REQUEST`, `BACKUP_TOO_LARGE`, `BACKUP_IMPORT_FAILED`.
-
-## Compatibility
-- Adding optional fields is backward-compatible.
-- Removing/renaming fields, changing semantics, or changing envelope rules requires a new contract version.
-- Clients reject unknown versions; they must not guess.
-- Write methods require dedicated DTOs, strict validation, explicit confirmation, idempotency semantics, transaction rollback, and migration safety tests.
-- Capabilities describe availability, not feature parity or quality.
-
-## Verification
-TypeScript tests cover envelope parsing, version checks, request correlation, and typed errors. Kotlin unit tests verify envelope serialization, backup preview, exact full-replacement verification, idempotence, and rollback.
-
-## Native file save
-
-- `saveTextFile` accepts a validated filename, JSON MIME type, and UTF-8 text content.
-- Android 10+ writes to the public Downloads collection under `Downloads/Cinethos` using MediaStore; older Android versions use the app-specific Downloads directory.
-- The response includes the saved URI/path and byte length. Failures return a typed `FILE_SAVE_FAILED` error.
-- This method is used for explicit legacy-browser snapshot export. It does not import, modify, or delete browser or Room data.
-
-
-## Native TMDB requests
-
-`fetchTmdb` routes bundled Android WebView catalog reads through the native TMDB client. The path and scalar query parameters are validated; credentials are supplied only by native build configuration and are never accepted from JavaScript. Successful raw JSON responses are marked `source: live`.
+²×hº×.¶Ø^•«-ãM4¡ÿwß¦òµëİİY\ÜË‚‹HÜš]HY]ÙÈ™\]Z\™HYXØ]YÜËİšXİ˜[Y][Û‹^XÚ]ÛÛ™š\›X][Û‹Y[\İ[˜ŞHÙ[X[XÜË˜[œØXİ[Ûˆ›Û˜XÚË[™ZYÜ˜][ÛˆØY™]H\İË‚‹HØ\Xš[]Y\È\ØÜšX™H]˜Z[Xš[]K›İ™X]\™H\š]HÜˆ]X[]K‚‚ˆÈÈ™\šYšXØ][Û‚•\TØÜš\\İÈÛİ™\ˆ[™[ÜH\œÚ[™Ë™\œÚ[ÛˆÚXÚÜË™\]Y\İÛÜœ™[][Û‹[™\Y\œ›ÜœËˆÛİ[ˆ[š]\İÈ™\šYH[™[ÜHÙ\šX[^˜][Û‹˜XÚİ\™]šY]Ë^Xİ[\™\XÙ[Y[™\šYšXØ][Û‹Y[\İ[˜ÙK[™›Û˜XÚË‚‚ˆÈÈ˜]]™Hš[HØ]™B‚‹HØ]™U^š[XXØÙ\ÈH˜[Y]Yš[[˜[YK”ÓÓˆRSQH\K[™U‹N^ÛÛ[‚‹H[™›ÚYL
+ÈÜš]\ÈÈHX›XÈİÛ›ØYÈÛÛXİ[Ûˆ[™\ˆİÛ›ØYËĞÚ[™]ÜØ\Ú[™ÈYYXTİÜ™NÈÛ\ˆ[™›ÚY™\œÚ[ÛœÈ\ÙHH\\ÜXÚYšXÈİÛ›ØYÈ\™XİÜK‚‹HH™\ÜÛœÙH[˜ÛY\ÈHØ]™YT’KÜ][™]H[™İˆ˜Z[\™\È™]\›ˆH\Y’SWÔĞU‘WÑRSQ\œ›Ü‹‚‹H\ÈY]Ù\È\ÙY›Üˆ^XÚ]YØXŞKXœ›İÜÙ\ˆÛ˜\Úİ^Üˆ]Ù\È›İ[\Ü[ÙYKÜˆ[]Hœ›İÜÙ\ˆÜˆ›ÛÛH]K‚‚‚ˆÈÈ˜]]™HQˆ™\]Y\İÂ‚˜™]ÚY˜›İ]\È[™Y[™›ÚYÙX•šY]ÈØ][ÙÈ™XYÈ›İYÚH˜]]™HQˆÛY[ˆH][™ØØ[\ˆ]Y\H\˜[Y]\œÈ\™H˜[Y]YÈÜ™Y[X[È\™Hİ\YYÛ›HH˜]]™HZ[ÛÛ™šYİ\˜][Ûˆ[™\™H™]™\ˆXØÙ\Yœ›ÛH˜]˜TØÜš\ˆİXØÙ\ÜÙ[˜]È”ÓÓˆ™\ÜÛœÙ\È\™HX\šÙYÛİ\˜ÙNˆ]™X‚‚ˆÈÈİYÙHÈÜ\]YH\œÚ\İ[˜ÙH™XÛÜ™È
+ÛÛ˜XİŒHY]]™HY]ÙÊB‚•HŒH[™[ÜH™[XZ[œÈ[˜Ú[™ÙYˆH›ÛİÚ[™ÈY]]™HY]ÙÈ\ÙHH\YØÚ[XU™\œÚ[ÛˆH^[ØY[™™\Ù\™HHÜšYÚ[˜[”ÓÓˆ^[ØYÚ]İ]›Ü›X[^˜][Û‚‚‹H™XYİYÙLÔ™XÛÜ™ÊÈ™\]Y\İYÜ›İ\ØÛÜRYJB‹HÜš]TİYÙLÔ™XÛÜ™ÊÈ™\]Y\İYÜ›İ\ØÛÜRY™XÛÜ™ÒœÛÛˆJB‚œ™XÛÜ™ÒœÛÛˆ\ÈH”ÓÓˆ\œ˜^HÙˆÈÙ^Nˆİš[™Ë^[ØYœÛÛˆİš[™ÈKˆÜš]\È™\XÙHHÙ[XİY
+Ü›İ\ØÛÜRY
+HÛ˜\Úİ[ˆÛ™H›ÛÛH˜[œØXİ[Û‹ˆH™\]Y\İY[\İ[˜ŞH›İÈ[™™XÛÜ™™\XÙ[Y[ÛÛ[Z]ÙÙ]\È™\^Z[™ÈHØ[YH™\]Y\İY[™Ü\˜][Ûˆ™]\›œÈHİÜ™Y™\ÜÛœÙHÚ]İ]Üš][™ÈYØZ[‹ˆ™]\Ú[™È[ˆY[\İ[˜ŞHÙ^H›ÜˆHY™™\™[Ü\˜][Ûˆ™]\›œÈQSTÕSÖWĞÓÓ‘“PÕˆH™XXİY\\ˆ\Y\ÈHL‹\ÙXÛÛ™[Y[İ][™™]™\ˆ˜[È˜XÚÈÈœ›İÜÙ\ˆİÜ˜YÙHÛˆ[™›ÚY\œ›ÜœË‚‚”İ\ÜYÜ›İ\Îˆ™Y™\™[˜Ù\Ë˜]›Üš]PXİÜœËÛXœİÛ™\ËÚ[™[XRİ[YKZT™Y™\™[˜Ù\ËÙ™›[™T]Y]YKİ\™˜XÙY\İÜKÚÚ\ÙË\ØÛİ™\R\İÜK\İSX\Ø[™Y]TÛÛ\Ù\‘]KİØÚÕ\Ù\‘]KÙ\šY\Ò[™^\Ù\‘]K[™\Ù][™ÜË‚‚”›Ùš[K\ØÛÜYÜ›İ\È™\]Z\™H[ˆ^\İ[™È›Ùš[HYˆÚ[™[XRİ[YKÙ™›[™T]Y]YKİ\™˜XÙY\İÜK[™\Ù][™ÜÈ\™HÛØ˜[[Û›Kˆ›^X›HÜ›İ\È
+ZT™Y™\™[˜Ù\ËØ[™Y]KÜİØÚËÜÙ\šY\È\Ù\ˆ]JHXØÙ\Z]\ˆHÛØ˜[ØÛÜHÜˆ[ˆ^\İ[™È›Ùš[HØÛÜKˆİ\™˜XÙY\İÜH\™Y›Ü™H™]Z[œÈ]È^\İ[™ÈÛØ˜[ØÛÜK‚‚•\ÙHT\È›İšYH›ÛÛHİÜ˜YÙH[™ÜÜÛ\ÜÈ^[ØY˜[œÜÜˆ^HÈ›İ™XYÜˆ[\ÜHš]™H›İXİY[™^YˆİÜ™\ËÈ›İ[ˆHZYÜ˜][Û‹[™È›İ]]Üš^™Hœ›İÜÙ\ˆİÜ˜YÙHÛX[\ˆHZYÜ˜][Ûˆ™]šY]È[™^XÚ]\Ù\‹XÛÛ™š\›YY[\Ü™[XZ[ˆÙ\\˜]HÜ\˜][ÛœË‚

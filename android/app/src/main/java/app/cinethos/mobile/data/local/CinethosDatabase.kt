@@ -1,62 +1,28 @@
-package app.cinethos.mobile.data.local
+≤◊h∫◊.∂ÿ^ï´-„M4°˛6Î∆ÚµÎò⁄[ô]‹Àõ[ÿö[Kô]Kõÿÿ[ô[Àê⁄[ô]‹—[¬ö[\‹ù\ò⁄[ô]‹Àõ[ÿö[Kô]Kõÿÿ[ô[ù]Kêÿ][Ÿ–ÿX⁄Q[ù]Bö[\‹ù\ò⁄[ô]‹Àõ[ÿö[Kô]Kõÿÿ[ô[ù]Kê⁄[ô[XR›[ûYQ[ù]Bö[\‹ù\ò⁄[ô]‹Àõ[ÿö[Kô]Kõÿÿ[ô[ù]Këÿ›[Y[ùY]Y]Q[ù]Bö[\‹ù\ò⁄[ô]‹Àõ[ÿö[Kô]Kõÿÿ[ô[ù]Këò]õ‹ö]PX›‹ë[ù]Bö[\‹ù\ò⁄[ô]‹Àõ[ÿö[Kô]Kõÿÿ[ô[ù]KîõŸö[Q[ù]Bö[\‹ù\ò⁄[ô]‹Àõ[ÿö[Kô]Kõÿÿ[ô[ù]Kîÿ]ôY][Q[ù]Bö[\‹ù\ò⁄[ô]‹Àõ[ÿö[Kô]Kõÿÿ[ô[ù]Kï€Xú›€ôQ[ù]Bö[\‹ù\ò⁄[ô]‹Àõ[ÿö[Kô]Kõÿÿ[ô[ù]Kî›YŸL‘ôX€‹ô[ù]Bö[\‹ù\ò⁄[ô]‹Àõ[ÿö[Kô]Kõÿÿ[ô[ù]Kî›YŸL“Y[\›[òﬁQ[ù]BÇã äÇà
+àò]]ôHÿ⁄[XKàô\ú⁄[€àù[\»]\›⁄\^X⁄]\›YZY‹ò][€úŒ¬à
+à\›ùX›]ôHò[òX⁄»\»[ù[ù[€ò[Hõ›€€ôöY›\ôYÇà
+Çà
+àåHOàåà€õHY»HXõX»ÿ][Ÿ»ÿX⁄HXõN»õ»\Ÿ\à]H\»ô]‹ö][ãÇà
+ã¬ê]Xò\ŸJà[ù]Y\»H¬àõŸö[Q[ù]Néò€\‹Ààÿ]ôY][Q[ù]Néò€\‹Ààò]õ‹ö]PX›‹ë[ù]Néò€\‹Àà€Xú›€ôQ[ù]Néò€\‹Àà⁄[ô[XR›[ûYQ[ù]Néò€\‹Ààÿ›[Y[ùY]Y]Q[ù]Néò€\‹Ààÿ][Ÿ–ÿX⁄Q[ù]Néò€\‹Àà›YŸL‘ôX€‹ô[ù]Néò€\‹Àà›YŸL“Y[\›[òﬁQ[ù]Néò€\‹¬àKàô\ú⁄[€àHÀà^‹ùÿ⁄[XHHùYBäBòXú›òX›€\‹»⁄[ô]‹—]Xò\ŸHàõ€€Q]Xò\ŸJ
+H¬àXú›òX›ù[à⁄[ô]‹—[ 
+Nà⁄[ô]‹—[¬Çà€€\[ö[€àÿöôX›¬à€€ú›ò[UPêT—W”êSQHHò⁄[ô]‹À[ÿÿ[ôàÇà€€ú›ò[–“SPW’ëTî“S”àH¬Çàò[RQ‘êUS”óÃóÃ»HÿöôX›àZY‹ò][€äã H¬à›ô\úöYHù[àZY‹ò]Jéà›\‹ù‘S]Q]Xò\ŸJH¬àãô^X‘‘S
+ê‘ëPUHPìHQàì’VT’»›YŸL◊‹ôX€‹ôÿ
+‹õ›\ò[YXVì’ïSÿ€‹RYVì’ïSôX€‹ôŸ^XVì’ïS^[ÿYú€€òVì’ïS\]Y]SïQ—Tàì’ïSíSPTñH—VJ‹õ›\ò[YXÿ€‹RYôX€‹ôŸ^X
+JHäBàãô^X‘‘S
+ê‘ëPUHSëVQàì’VT’»[ô^‹›YŸL◊‹ôX€‹ô◊Ÿ‹õ›\ò[YW‹ÿ€‹RY”à›YŸL◊‹ôX€‹ôÿ
+‹õ›\ò[YXÿ€‹RY
+HäBàãô^X‘‘S
+ê‘ëPUHPìHQàì’VT’»›YŸL◊⁄Y[\›[òﬁX
+ô\]Y\›YVì’ïS‹\ò][€òVì’ïSô\‹€úŸRú€€òVì’ïS‹ôX]Y]SïQ—Tàì’ïSíSPTñH—VJô\]Y\›Y
+JHäBàBàBÇàò[RQ‘êUS”óÃWÃàHÿöôX›àZY‹ò][€äKäH¬à›ô\úöYHù[àZY‹ò]Jéà›\‹ù‘S]Q]Xò\ŸJH¬àãô^X‘‘S
+àààÇà‘ëPUHPìHQàì’VT’»ÿ][Ÿ◊ÿÿX⁄X
+àÿX⁄RŸ^XVì’ïSà^[ÿYú€€òVì’ïSàô]⁄Y]SïQ—Tàì’ïSàYYXU\XVàYYXRYVàíSPTñH—VJÿX⁄RŸ^X
+Bà
+Bàààãùö[R[ô[ù
 
-import androidx.room.Database
-import androidx.room.RoomDatabase
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
-import app.cinethos.mobile.data.local.dao.CinethosDao
-import app.cinethos.mobile.data.local.entity.CatalogCacheEntity
-import app.cinethos.mobile.data.local.entity.CinemaKunyeEntity
-import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
-import app.cinethos.mobile.data.local.entity.FavoriteActorEntity
-import app.cinethos.mobile.data.local.entity.ProfileEntity
-import app.cinethos.mobile.data.local.entity.SavedItemEntity
-import app.cinethos.mobile.data.local.entity.TombstoneEntity
-
-/**
- * Native schema. Version bumps must ship explicit, tested migrations;
- * destructive fallback is intentionally not configured.
- *
- * v1 -> v2 only adds the public catalog cache table; no user data is rewritten.
- */
-@Database(
-    entities = [
-        ProfileEntity::class,
-        SavedItemEntity::class,
-        FavoriteActorEntity::class,
-        TombstoneEntity::class,
-        CinemaKunyeEntity::class,
-        DocumentMetadataEntity::class,
-        CatalogCacheEntity::class
-    ],
-    version = 2,
-    exportSchema = true
-)
-abstract class CinethosDatabase : RoomDatabase() {
-    abstract fun cinethosDao(): CinethosDao
-
-    companion object {
-        const val DATABASE_NAME = "cinethos-local.db"
-        const val SCHEMA_VERSION = 2
-
-        val MIGRATION_1_2 = object : Migration(1, 2) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS `catalog_cache` (
-                        `cacheKey` TEXT NOT NULL,
-                        `payloadJson` TEXT NOT NULL,
-                        `fetchedAt` INTEGER NOT NULL,
-                        `mediaType` TEXT,
-                        `mediaId` TEXT,
-                        PRIMARY KEY(`cacheKey`)
-                    )
-                    """.trimIndent()
-                )
-                db.execSQL(
-                    "CREATE INDEX IF NOT EXISTS `index_catalog_cache_fetchedAt` ON `catalog_cache` (`fetchedAt`)"
-                )
-            }
-        }
-    }
-}
+Bà
+Bàãô^X‘‘S
+àê‘ëPUHSëVQàì’VT’»[ô^ÿÿ][Ÿ◊ÿÿX⁄WŸô]⁄Y]”àÿ][Ÿ◊ÿÿX⁄X
+ô]⁄Y]
+HÇà
+BàBàBàBüB
