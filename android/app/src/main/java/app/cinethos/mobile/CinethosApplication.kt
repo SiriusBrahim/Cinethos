@@ -12,6 +12,7 @@ import app.cinethos.mobile.ui.contract.BackupGateway
 import app.cinethos.mobile.ui.contract.CatalogGateway
 import app.cinethos.mobile.ui.contract.TmdbCatalogGateway
 import app.cinethos.mobile.ui.store.LocalStore
+import app.cinethos.mobile.ui.store.SharedPreferencesSurfacedStore
 import app.cinethos.mobile.ui.store.RepositoryLocalStore
 import app.cinethos.mobile.ui.store.SharedPreferencesThemeStore
 import app.cinethos.mobile.ui.store.ThemeStore
@@ -55,7 +56,8 @@ class CinethosApplication : Application() {
             ),
             // Write path + personalised feed read the same Room instance as the UI.
             localRepository = localRepository,
-            dao = database.cinethosDao()
+            dao = database.cinethosDao(),
+            surfacedStore = SharedPreferencesSurfacedStore(applicationContext)
         )
     }
 }

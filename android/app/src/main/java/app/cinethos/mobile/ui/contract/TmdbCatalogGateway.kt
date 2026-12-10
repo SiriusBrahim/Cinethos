@@ -14,6 +14,7 @@ import app.cinethos.mobile.domain.recommendation.CandidateSignals
 import app.cinethos.mobile.domain.recommendation.RecommendationSelector
 import app.cinethos.mobile.domain.recommendation.TasteProfileBuilder
 import app.cinethos.mobile.ui.model.MediaUi
+import app.cinethos.mobile.ui.store.SurfacedStore
 import app.cinethos.mobile.ui.model.toLibraryPayload
 import java.util.Calendar
 import java.util.TimeZone
@@ -38,7 +39,8 @@ import kotlinx.coroutines.sync.withLock
 class TmdbCatalogGateway(
     private val repository: TmdbCatalogRepository,
     private val localRepository: CinethosLocalRepository? = null,
-    private val dao: CinethosDao? = null
+    private val dao: CinethosDao? = null,
+    private val surfacedStore: SurfacedStore? = null
 ) : CatalogGateway {
     override val isConfigured: Boolean = repository.isConfigured
 
@@ -237,6 +239,13 @@ class TmdbCatalogGateway(
             return RecommendationLoadState.Error("Aday havuzu alınamadı. Bağlantını kontrol edip yeniden dene.")
         }
 
+        // Merge persisted surfaced (cooldown) keys with the in-memory seen set.
+        val cooldownMs = 48L * 60 * 60 * 1000
+        val persistedSeen = surfacedStore?.activeCooldownKeys(
+            System.currentTimeMillis(), cooldownMs
+        ) ?: emptySet()
+        val mergedSeen = seen + persistedSeen
+
         // Nothing that already exists in any list, is hidden, disliked or
         // deleted may be suggested again.
         val excluded = buildSet {
@@ -252,7 +261,7 @@ class TmdbCatalogGateway(
             taste = taste,
             excludedKeys = excluded,
             mediaType = type?.value,
-            seen = seen,
+            seen = mergedSeen,
             limit = limit,
             currentYear = Calendar.getInstance(TimeZone.getTimeZone("UTC")).get(Calendar.YEAR)
         )
@@ -266,6 +275,12 @@ class TmdbCatalogGateway(
                 }
             )
         }
+
+        // Record surfaced keys for cooldown persistence.
+        surfacedStore?.recordSurfaced(
+            picks.map { it.candidate.mediaKey },
+            System.currentTimeMillis()
+        )
 
         return RecommendationLoadState.Content(
             items = picks.map {
