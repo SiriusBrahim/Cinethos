@@ -176,7 +176,8 @@ export function buildLegacyBrowserMigrationDocument(
     profile.counts.items > 0 ||
     profile.counts.favoriteActors > 0 ||
     profile.counts.tombstones > 0 ||
-    hasMeaningfulValue(profile.preferences)
+    hasMeaningfulValue(profile.preferences) ||
+    hasMeaningfulValue(profile.theme)
   );
   if (populatedSecondary.length > 0) {
     throw new Error(
