@@ -43,15 +43,14 @@ class CinethosLocalRepositoryTest {
     }
 
     @Test
-    fun createsAndSelectsIndependentProfiles() = runBlocking {
-        val first = repository.createProfile("Birinci")
-        val second = repository.createProfile("İkinci")
+    fun createsOnlyOneProfileAndRejectsAdditionalProfiles() = runBlocking {
+        val first = repository.createProfile("Profilim")
+        val secondAttempt = runCatching { repository.createProfile("İkinci") }
 
-        repository.selectProfile(second.profileId)
-
-        assertEquals(second.profileId, repository.activeProfileId())
-        assertEquals(second.profileId, database.cinethosDao().getMetadata("activeProfileId"))
-        assertEquals(listOf(first.profileId, second.profileId), repository.getProfiles().map { it.profileId })
+        assertTrue(secondAttempt.isFailure)
+        assertEquals(first.profileId, repository.activeProfileId())
+        assertEquals(first.profileId, database.cinethosDao().getMetadata("activeProfileId"))
+        assertEquals(listOf(first.profileId), repository.getProfiles().map { it.profileId })
     }
 
     @Test
@@ -176,15 +175,13 @@ class CinethosLocalRepositoryTest {
     }
 
     @Test
-    fun localSearchDoesNotMixProfiles() = runBlocking {
-        val first = repository.createProfile("Birinci")
-        val second = repository.createProfile("İkinci")
+    fun localSearchUsesTheSingleActiveProfile() = runBlocking {
+        val profile = repository.createProfile("Profilim")
         database.cinethosDao().upsertSavedItems(listOf(
-            SavedItemEntity(first.profileId, "movie", "1", "Arrival", "completed", null, null, "{}"),
-            SavedItemEntity(second.profileId, "movie", "2", "Interstellar", "watchlist", null, null, "{}")
+            SavedItemEntity(profile.profileId, "movie", "1", "Arrival", "completed", null, null, "{}")
         ))
 
-        assertEquals(listOf("Arrival"), repository.searchLocal(first.profileId, "arr").map { it.title })
-        assertTrue(repository.searchLocal(first.profileId, "Interstellar").isEmpty())
+        assertEquals(listOf("Arrival"), repository.searchLocal(profile.profileId, "arr").map { it.title })
+        assertTrue(repository.searchLocal(profile.profileId, "Interstellar").isEmpty())
     }
 }
