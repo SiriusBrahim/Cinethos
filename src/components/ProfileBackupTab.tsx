@@ -33,7 +33,8 @@ import {
   saveNativeTextFile,
   type NativeBackupPreview,
 } from '../services/native-android.ts';
-import { buildLegacyBrowserMigrationDocument } from '../services/legacy-browser-migration.ts';\nimport { buildLegacyBrowserPreservationArchive } from '../services/legacy-browser-preservation.ts';
+import { buildLegacyBrowserMigrationDocument } from '../services/legacy-browser-migration.ts';
+import { buildLegacyBrowserPreservationArchive } from '../services/legacy-browser-preservation.ts';
 import { compareLegacySnapshotToRoomDocument, inspectLegacyBrowserSnapshot, validateLegacyMigrationTarget, type CategoryComparison, type LegacyBrowserInventory, type LegacyRoomComparison } from '../services/legacy-browser-comparison.ts';
 import type { LegacyBrowserSnapshot } from '../services/legacy-browser-snapshot.ts';
 
