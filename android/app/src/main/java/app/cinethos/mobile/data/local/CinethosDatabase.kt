@@ -1,6 +1,8 @@
 package app.cinethos.mobile.data.local
 
+import android.content.Context
 import androidx.room.Database
+import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
@@ -37,6 +39,24 @@ abstract class CinethosDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "cinethos-local.db"
+
+        /**
+         * P1-5 / A5 — tek Room fabrikası. Uygulama, repository ve test yolları
+         * aynı builder'ı kullanır; migration listesi tek yerde tutulur.
+         */
+        fun build(
+            context: Context,
+            name: String = DATABASE_NAME,
+            allowMainThreadQueries: Boolean = false
+        ): CinethosDatabase {
+            val builder = Room.databaseBuilder(
+                context.applicationContext,
+                CinethosDatabase::class.java,
+                name
+            ).addMigrations(MIGRATION_1_2)
+            if (allowMainThreadQueries) builder.allowMainThreadQueries()
+            return builder.build()
+        }
 
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {

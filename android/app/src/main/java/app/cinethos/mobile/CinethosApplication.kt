@@ -2,7 +2,6 @@ package app.cinethos.mobile
 
 import android.app.Application
 import android.content.Context
-import androidx.room.Room
 import app.cinethos.mobile.core.network.TmdbApi
 import app.cinethos.mobile.core.network.TmdbConfig
 import app.cinethos.mobile.data.local.CinethosDatabase
@@ -35,13 +34,7 @@ class CinethosApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        database = Room.databaseBuilder(
-            applicationContext,
-            CinethosDatabase::class.java,
-            CinethosDatabase.DATABASE_NAME
-        )
-            .addMigrations(CinethosDatabase.MIGRATION_1_2)
-            .build()
+        database = CinethosDatabase.build(applicationContext)
         localRepository = CinethosLocalRepository(
             database.cinethosDao(),
             getSharedPreferences(

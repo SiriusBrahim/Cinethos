@@ -190,10 +190,7 @@ class RealWebBackupImportTest {
 
     @Test
     fun importingTheRealBackupSurvivesAnApplicationRestart() = runBlocking {
-        val fileDatabase = Room.databaseBuilder(context, CinethosDatabase::class.java, RESTART_DB)
-            .addMigrations(CinethosDatabase.MIGRATION_1_2)
-            .allowMainThreadQueries()
-            .build()
+        val fileDatabase = CinethosDatabase.build(context, RESTART_DB, allowMainThreadQueries = true)
         lateinit var restarted: CinethosDatabase
         try {
             val restartedFiles = InMemoryBackupFileGateway(document)
@@ -207,10 +204,7 @@ class RealWebBackupImportTest {
             fileDatabase.close()
 
             // Re-open exactly like `CinethosApplication` does on the next cold start.
-            restarted = Room.databaseBuilder(context, CinethosDatabase::class.java, RESTART_DB)
-                .addMigrations(CinethosDatabase.MIGRATION_1_2)
-                .allowMainThreadQueries()
-                .build()
+            restarted = CinethosDatabase.build(context, RESTART_DB, allowMainThreadQueries = true)
             val restartedDao = restarted.cinethosDao()
             val restartedLocal = CinethosLocalRepository(
                 restartedDao,
