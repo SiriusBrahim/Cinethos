@@ -73,6 +73,31 @@ describe('legacy browser inventory and Room comparison', () => {
     assert.equal(report.migrationReady, false);
   });
 
+  it('compares only the active profile and explicitly reports empty secondary shells', () => {
+    const value = snapshot();
+    const definitions = value.localStorage.entries.find((entry) => entry.key === 'cinetrack.profiles.v1');
+    definitions.value = JSON.stringify([
+      { id: 'Profile-A', name: 'A' },
+      { id: 'Profile-B', name: 'Empty shell' },
+    ]);
+    value.localStorage.entries.push(
+      { key: 'cinetrack.profile.Profile-B.watchlist.v1', value: '[]' },
+      { key: 'cinetrack.profile.Profile-B.preferences.v1', value: JSON.stringify({ disliked: [], hidden: [], providers: [], mood: '', reminders: false, notified: [] }) },
+      { key: 'cinetrack_fav_actors_Profile-B', value: '[]' },
+      { key: 'cinetrack_deleted_keys_Profile-B', value: '{}' },
+    );
+    value.localStorage.entryCount = value.localStorage.entries.length;
+
+    const report = compareLegacySnapshotToRoomDocument(value, roomDocument());
+    assert.equal(report.sourceDefinitionCount, 2);
+    assert.equal(report.sourceProfileCount, 1);
+    assert.deepEqual(report.ignoredEmptyProfileIds, ['Profile-B']);
+    assert.equal(report.profiles.length, 1);
+    assert.equal(report.profiles[0].rawProfileId, 'Profile-A');
+    assert.equal(report.profiles[0].status, 'matched');
+    assert.deepEqual(report.inventoryIssues, []);
+  });
+
   it('reports exact key and payload equality without declaring migration ready', () => {
     const report = compareLegacySnapshotToRoomDocument(snapshot(), roomDocument());
     assert.equal(report.profiles[0].status, 'matched');
