@@ -28,6 +28,8 @@ export interface LegacyBrowserSnapshot {
   };
   indexedDb: {
     databaseCount: number;
+    /** Database names are retained so empty databases can also be classified. */
+    databaseNames?: string[];
     storeCount: number;
     entryCount: number;
     stores: LegacyIndexedDbStoreSnapshot[];
@@ -221,6 +223,7 @@ export async function captureLegacyBrowserSnapshot(): Promise<LegacyBrowserSnaps
       localStorage: { entryCount: localEntries.length, entries: localEntries },
       indexedDb: {
         databaseCount: databases.length,
+        databaseNames: databases.map((database) => database.name),
         storeCount: stores.length,
         entryCount: stores.reduce((total, store) => total + store.keyCount, 0),
         stores,
@@ -312,11 +315,23 @@ export function createLegacyBrowserSnapshotExport(snapshot: LegacyBrowserSnapsho
     throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'IndexedDB store sayısı anlık görüntüyle uyuşmuyor.');
   }
 
+  if (snapshot.indexedDb.databaseNames !== undefined) {
+    if (!Array.isArray(snapshot.indexedDb.databaseNames) ||
+      snapshot.indexedDb.databaseNames.length !== snapshot.indexedDb.databaseCount ||
+      snapshot.indexedDb.databaseNames.some((name) => typeof name !== 'string' || !name) ||
+      new Set(snapshot.indexedDb.databaseNames).size !== snapshot.indexedDb.databaseNames.length) {
+      throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'IndexedDB database envanteri geçersiz.');
+    }
+  }
   const databaseNames = new Set(snapshot.indexedDb.stores.map((store) => store.databaseName));
   if (snapshot.indexedDb.databaseCount < databaseNames.size) {
     throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'IndexedDB database sayısı, store kayıtlarıyla uyuşmuyor.');
   }
 
+  if (snapshot.indexedDb.databaseNames !== undefined &&
+    snapshot.indexedDb.stores.some((store) => !snapshot.indexedDb.databaseNames?.includes(store.databaseName))) {
+    throw new LegacySnapshotError('UNSERIALIZABLE_VALUE', 'IndexedDB store, bildirilen database envanterinde bulunmuyor.');
+  }
   const storeNames = new Set<string>();
   let indexedDbEntryCount = 0;
   for (const store of snapshot.indexedDb.stores) {

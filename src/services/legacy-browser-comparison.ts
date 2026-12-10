@@ -2,9 +2,53 @@ import type { LegacyBrowserSnapshot } from './legacy-browser-snapshot.ts';
 
 export type LegacyRecordKind = 'items' | 'favoriteActors' | 'tombstones';
 
+export interface LegacyProfileMetadata {
+  name: string | null;
+  createdAt: string | null;
+  isDemo: boolean | null;
+}
+
+export type LegacyIndexedDbClassification =
+  | 'user-data-mirror'
+  | 'rebuildable-cache'
+  | 'system-metadata'
+  | 'offline-sync-queue'
+  | 'unmapped-user-state'
+  | 'unknown'
+  | 'mixed';
+
+export type LegacyIndexedDbDecision =
+  | 'verify-only'
+  | 'skip-rebuildable'
+  | 'skip-system'
+  | 'preserve-separately'
+  | 'block'
+  | 'review';
+
+export interface LegacyIndexedDbStoreInventory {
+  databaseName: string;
+  storeName: string;
+  entryCount: number;
+  classification: LegacyIndexedDbClassification;
+  decision: LegacyIndexedDbDecision;
+  reason: string;
+  blocking: boolean;
+}
+
+export interface LegacyIndexedDbDatabaseInventory {
+  databaseName: string;
+  storeNames: string[];
+  entryCount: number;
+  classification: LegacyIndexedDbClassification;
+  decision: LegacyIndexedDbDecision;
+  reason: string;
+  blocking: boolean;
+}
+
 export interface LegacyProfileInventory {
   rawProfileId: string;
   name: string;
+  metadata: LegacyProfileMetadata;
   storageKeys: {
     items: string;
     preferences: string;
@@ -28,7 +72,8 @@ export interface LegacyBrowserInventory {
   cinemaKunyeCount: number;
   profiles: LegacyProfileInventory[];
   unclassifiedLocalStorageKeys: string[];
-  indexedDbStores: Array<{ databaseName: string; storeName: string; entryCount: number }>;
+  indexedDbStores: LegacyIndexedDbStoreInventory[];
+  indexedDbDatabases: LegacyIndexedDbDatabaseInventory[];
   issues: string[];
 }
 
@@ -40,8 +85,17 @@ export interface CategoryComparison {
   payloadConflicts: string[];
 }
 
+export interface ProfileMetadataComparison {
+  source: LegacyProfileMetadata;
+  room: LegacyProfileMetadata | null;
+  match: boolean;
+  mismatches: Array<'name' | 'createdAt' | 'isDemo'>;
+}
+
 export interface ProfileComparison {
   rawProfileId: string;
+  profileMetadata: ProfileMetadataComparison;
+  statusConflicts: string[];
   roomProfileId: string | null;
   status: 'matched' | 'missing-in-room' | 'unresolved-id-mapping';
   items: CategoryComparison;
@@ -64,6 +118,9 @@ export interface LegacyRoomComparison {
   roomActiveProfileId: string | null;
   activeProfileStatus: 'matched' | 'missing-in-room' | 'unresolved-id-mapping' | 'unknown';
   cinemaKunye: CategoryComparison;
+  profileMetadataMatch: boolean;
+  userPreferencesMatch: boolean;
+  sourceTargetEqual: boolean;
   inventoryIssues: string[];
   migrationReady: false;
 }
@@ -120,6 +177,65 @@ function makeCategory(
     extraInRoom: roomKeys.filter((key) => !sourceSet.has(key)),
     payloadConflicts: common.filter((key) => canonicalJson(sourceMap.get(key)) !== canonicalJson(roomMap.get(key))),
   };
+}
+
+const INDEXED_DB_STORE_POLICY: Record<string, {
+  classification: LegacyIndexedDbClassification;
+  decision: LegacyIndexedDbDecision;
+  reason: string;
+}> = {
+  'cinetrack-user-lists-db/ct_user_lists': { classification: 'user-data-mirror', decision: 'verify-only', reason: 'Authoritative list data is localStorage; this IndexedDB store is a consistency mirror and must never be imported twice.' },
+  'cinetrack-profile-db/ct_profile': { classification: 'user-data-mirror', decision: 'verify-only', reason: 'Profile preferences mirror; compare against localStorage and do not import a second copy.' },
+  'cinetrack-stock-db/ct_stock': { classification: 'rebuildable-cache', decision: 'skip-rebuildable', reason: 'TMDB stock/catalog cache; reconstruct through catalog refresh.' },
+  'cinetrack-surfaced-db/ct_surfaced': { classification: 'unmapped-user-state', decision: 'preserve-separately', reason: 'Recommendation exposure history has no Room destination; non-empty data blocks migration.' },
+  'cinetrack-series-index-db/ct_series_index': { classification: 'rebuildable-cache', decision: 'skip-rebuildable', reason: 'Derived series index can be rebuilt from catalog and library data.' },
+  'cinetrack-offline-queue-db/cinetrack_offline_queue_store': { classification: 'offline-sync-queue', decision: 'preserve-separately', reason: 'Pending offline operations must not be discarded; non-empty queue blocks migration.' },
+  'cinetrack-candidate-pool-db/ct_candidate_pool': { classification: 'rebuildable-cache', decision: 'skip-rebuildable', reason: 'Candidate pool is derived recommendation input and can be regenerated.' },
+  'cinetrack-discovery-history-db/ct_discovery_history': { classification: 'unmapped-user-state', decision: 'preserve-separately', reason: 'Discovery/taste history has no Room migration target; non-empty data blocks migration.' },
+  'cinetrack-skip-log-db/ct_skip_log': { classification: 'unmapped-user-state', decision: 'preserve-separately', reason: 'User skip feedback has no Room migration target; non-empty data blocks migration.' },
+  'cinetrack-ui-prefs-db/ct_ui_prefs': { classification: 'unmapped-user-state', decision: 'preserve-separately', reason: 'User interface preferences have no Room migration target; non-empty data blocks migration.' },
+  'cinetrack-actor-credits-db/ct_actor_credits': { classification: 'rebuildable-cache', decision: 'skip-rebuildable', reason: 'Actor credit lookup cache can be fetched again.' },
+  'cinetrack-encodings-db/ct_encodings': { classification: 'rebuildable-cache', decision: 'skip-rebuildable', reason: 'Derived encoding cache can be rebuilt.' },
+  'cinetrack-relationship-cache/graphs': { classification: 'rebuildable-cache', decision: 'skip-rebuildable', reason: 'Derived relationship graph cache can be rebuilt.' },
+  'cinetrack-relationship-cache/features': { classification: 'rebuildable-cache', decision: 'skip-rebuildable', reason: 'Derived relationship feature cache can be rebuilt.' },
+  'cinetrack-relationship-cache/edges': { classification: 'rebuildable-cache', decision: 'skip-rebuildable', reason: 'Derived relationship edge cache can be rebuilt.' },
+  'cinetrack-poster-lru-db/ct_poster_lru': { classification: 'system-metadata', decision: 'skip-system', reason: 'Poster LRU cache metadata; poster assets can be fetched again.' },
+  'workbox-expiration/cache-entries': { classification: 'system-metadata', decision: 'skip-system', reason: 'Workbox cache-expiration metadata; service-worker cache is reconstructible.' },
+};
+
+function classifyIndexedDbStore(databaseName: string, storeName: string, entryCount: number): LegacyIndexedDbStoreInventory {
+  const policy = INDEXED_DB_STORE_POLICY[`${databaseName}/${storeName}`];
+  if (!policy) {
+    return {
+      databaseName, storeName, entryCount,
+      classification: 'unknown', decision: 'block',
+      reason: 'No explicit migration policy exists for this IndexedDB object store.',
+      blocking: true,
+    };
+  }
+  const blocking = policy.decision === 'preserve-separately' && entryCount > 0;
+  return { databaseName, storeName, entryCount, ...policy, blocking };
+}
+
+function normalizeProfileMetadataValue(field: keyof LegacyProfileMetadata, value: unknown): string | boolean | null {
+  if (field === 'name') return typeof value === 'string' ? value.trim() : null;
+  if (field === 'isDemo') return typeof value === 'boolean' ? value : null;
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : `invalid:${value}`;
+}
+
+function compareProfileMetadata(source: LegacyProfileMetadata, roomProfile: Record<string, unknown> | null): ProfileMetadataComparison {
+  const room: LegacyProfileMetadata | null = roomProfile ? {
+    name: typeof roomProfile.name === 'string' ? roomProfile.name : null,
+    createdAt: typeof roomProfile.createdAt === 'string' ? roomProfile.createdAt : null,
+    isDemo: typeof roomProfile.isDemo === 'boolean' ? roomProfile.isDemo : null,
+  } : null;
+  const fields: Array<keyof LegacyProfileMetadata> = ['name', 'createdAt', 'isDemo'];
+  const mismatches = room ? fields.filter((field) =>
+    normalizeProfileMetadataValue(field, source[field]) !== normalizeProfileMetadataValue(field, room[field])
+  ) : [...fields];
+  return { source, room, match: mismatches.length === 0, mismatches };
 }
 
 /**
@@ -209,9 +325,17 @@ export function inspectLegacyBrowserSnapshot(snapshot: LegacyBrowserSnapshot): L
     }
 
     if (malformed.length) issues.push(`Profile ${rawProfileId} has malformed fields: ${malformed.join(', ')}`);
+    if (definition.name !== undefined && typeof definition.name !== 'string') issues.push(`Profile ${rawProfileId} has invalid name metadata`);
+    if (definition.createdAt !== undefined && (typeof definition.createdAt !== 'string' || !Number.isFinite(Date.parse(definition.createdAt)))) issues.push(`Profile ${rawProfileId} has invalid createdAt metadata`);
+    if (definition.isDemo !== undefined && typeof definition.isDemo !== 'boolean') issues.push(`Profile ${rawProfileId} has invalid isDemo metadata`);
     profiles.push({
       rawProfileId,
       name: typeof definition.name === 'string' ? definition.name : '',
+      metadata: {
+        name: typeof definition.name === 'string' ? definition.name : null,
+        createdAt: typeof definition.createdAt === 'string' ? definition.createdAt : null,
+        isDemo: typeof definition.isDemo === 'boolean' ? definition.isDemo : null,
+      },
       storageKeys,
       counts: { items: items.length, favoriteActors: favoriteActors.length, tombstones: tombstoneEntries.length },
       keys: {
@@ -260,11 +384,43 @@ export function inspectLegacyBrowserSnapshot(snapshot: LegacyBrowserSnapshot): L
     }
   }
   const unclassifiedLocalStorageKeys = [...values.keys()].filter((key) => !classified.has(key)).sort();
-  const indexedDbStores = snapshot.indexedDb.stores.map((store) => ({
-    databaseName: store.databaseName,
-    storeName: store.storeName,
-    entryCount: store.keyCount,
-  }));
+  const indexedDbStores = snapshot.indexedDb.stores.map((store) =>
+    classifyIndexedDbStore(store.databaseName, store.storeName, store.keyCount)
+  );
+  for (const store of indexedDbStores) {
+    if (store.blocking) {
+      issues.push(`IndexedDB ${store.databaseName}/${store.storeName}: ${store.reason}`);
+    }
+  }
+  const databaseNames = snapshot.indexedDb.databaseNames;
+  if (!Array.isArray(databaseNames) || databaseNames.length !== snapshot.indexedDb.databaseCount) {
+    issues.push('IndexedDB database names are missing or incomplete; empty databases cannot be classified.');
+  }
+  const indexedDbDatabases: LegacyIndexedDbDatabaseInventory[] = (databaseNames ?? []).map((databaseName) => {
+    const databaseStores = indexedDbStores.filter((store) => store.databaseName === databaseName);
+    const classes = [...new Set(databaseStores.map((store) => store.classification))];
+    const classification: LegacyIndexedDbClassification = databaseStores.length === 0
+      ? 'unknown' : classes.length === 1 ? classes[0] : 'mixed';
+    const blocking = databaseStores.length === 0 || databaseStores.some((store) => store.blocking);
+    const reason = databaseStores.length === 0
+      ? 'Database has no object store in the snapshot; its purpose is unknown.'
+      : databaseStores.map((store) => `${store.storeName}: ${store.reason}`).join(' ');
+    const decision: LegacyIndexedDbDecision = databaseStores.length === 0
+      ? 'block' : blocking ? 'review' : classes.every((value) => value === 'user-data-mirror')
+        ? 'verify-only' : classes.every((value) => value === 'system-metadata')
+          ? 'skip-system' : classes.every((value) => value === 'rebuildable-cache')
+            ? 'skip-rebuildable' : 'preserve-separately';
+    if (blocking && databaseStores.length === 0) issues.push(`IndexedDB database ${databaseName} has no classifiable object store.`);
+    return {
+      databaseName,
+      storeNames: databaseStores.map((store) => store.storeName).sort(),
+      entryCount: databaseStores.reduce((total, store) => total + store.entryCount, 0),
+      classification,
+      decision,
+      reason,
+      blocking,
+    };
+  });
   return {
     profileDefinitionCount: rawProfiles.length,
     activeProfileId,
@@ -272,6 +428,7 @@ export function inspectLegacyBrowserSnapshot(snapshot: LegacyBrowserSnapshot): L
     profiles,
     unclassifiedLocalStorageKeys,
     indexedDbStores,
+    indexedDbDatabases,
     issues,
   };
 }
@@ -347,6 +504,8 @@ export function compareLegacySnapshotToRoomDocument(
         rawProfileId: source.rawProfileId,
         roomProfileId: null,
         status: hasNormalizedCandidate ? 'unresolved-id-mapping' as const : 'missing-in-room' as const,
+        profileMetadata: compareProfileMetadata(source.metadata, null),
+        statusConflicts: [],
         items: makeCategory(sourceItems, []),
         favoriteActors: makeCategory(sourceActors, []),
         tombstones: makeCategory(sourceTombstones, []),
@@ -364,6 +523,14 @@ export function compareLegacySnapshotToRoomDocument(
       rawProfileId: source.rawProfileId,
       roomProfileId: String(roomProfile.id),
       status: 'matched' as const,
+      profileMetadata: compareProfileMetadata(source.metadata, roomProfile),
+      statusConflicts: sourceItems.flatMap((entry) => {
+        const target = roomItems.find((value) => recordKey('items', value) === entry.key);
+        if (!target || !entry.value || typeof entry.value !== 'object' || !target || typeof target !== 'object') return [];
+        const sourceStatus = (entry.value as Record<string, unknown>).status;
+        const roomStatus = (target as Record<string, unknown>).status;
+        return sourceStatus === roomStatus ? [] : [entry.key];
+      }).sort(),
       items: makeCategory(sourceItems, roomItems.flatMap((value) => {
         const key = recordKey('items', value);
         return key === null ? [] : [{ key, value }];
@@ -403,6 +570,28 @@ export function compareLegacySnapshotToRoomDocument(
         ? 'unresolved-id-mapping' as const : 'missing-in-room' as const
     : 'unknown' as const;
 
+  const profileMetadataMatch = profiles.length === sourceProfiles.length &&
+    profiles.every((profile) => profile.profileMetadata.match);
+  const userPreferencesMatch = profiles.length === sourceProfiles.length &&
+    profiles.every((profile) => profile.preferencesMatch === true && profile.themeMatch === true);
+  const categoryMatches = (category: CategoryComparison) =>
+    category.missingInRoom.length === 0 &&
+    category.extraInRoom.length === 0 &&
+    category.payloadConflicts.length === 0;
+  const sourceTargetEqual =
+    profiles.length === sourceProfiles.length &&
+    profileMetadataMatch &&
+    userPreferencesMatch &&
+    profiles.every((profile) => profile.status === 'matched' &&
+      categoryMatches(profile.items) && categoryMatches(profile.favoriteActors) &&
+      categoryMatches(profile.tombstones) && profile.statusConflicts.length === 0) &&
+    roomProfiles.length === sourceProfiles.length &&
+    roomProfiles.every((profile) => matchedRoomIds.has(String(profile.id))) &&
+    activeProfile === 'matched' &&
+    sourceActiveProfileId === roomActiveProfileId &&
+    categoryMatches(makeCategory(sourceCinema, roomCinemaEntries)) &&
+    inventory.issues.length === 0 &&
+    populatedSecondaryProfiles.length === 0;
   return {
     sourceProfileCount: sourceProfiles.length,
     sourceDefinitionCount: inventory.profiles.length,
@@ -414,6 +603,9 @@ export function compareLegacySnapshotToRoomDocument(
     roomActiveProfileId,
     activeProfileStatus: activeProfile,
     cinemaKunye: makeCategory(sourceCinema, roomCinemaEntries),
+    profileMetadataMatch,
+    userPreferencesMatch,
+    sourceTargetEqual,
     inventoryIssues: [
       ...inventory.issues,
       ...populatedSecondaryProfiles.map((profile) =>

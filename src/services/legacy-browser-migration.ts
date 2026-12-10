@@ -91,6 +91,27 @@ function indexedDbStore(
   );
 }
 
+function verifyMirrorInventory(snapshot: LegacyBrowserSnapshot, profileIds: string[]): void {
+  const expectedIds = new Set(profileIds);
+  const policies = [
+    { databaseName: 'cinetrack-user-lists-db', storeName: 'ct_user_lists', prefix: 'lists:' },
+    { databaseName: 'cinetrack-profile-db', storeName: 'ct_profile', prefix: 'profile:' },
+  ];
+  for (const policy of policies) {
+    const store = indexedDbStore(snapshot, policy.databaseName, policy.storeName);
+    if (!store) continue;
+    for (const entry of store.entries) {
+      if (typeof entry.key !== 'string' || !entry.key.startsWith(policy.prefix)) {
+        throw new Error(`${policy.databaseName}/${policy.storeName} içinde tanınmayan mirror anahtarı var.`);
+      }
+      const profileId = entry.key.slice(policy.prefix.length);
+      if (!profileId || !expectedIds.has(profileId)) {
+        throw new Error(`${policy.databaseName}/${policy.storeName} içinde profil tanımlarında bulunmayan mirror kaydı var: ${entry.key}`);
+      }
+    }
+  }
+}
+
 function verifyKnownMirrors(
   snapshot: LegacyBrowserSnapshot,
   profileId: string,
@@ -149,6 +170,7 @@ export function buildLegacyBrowserMigrationDocument(
     throw new Error('Aktif profil kimliği, tarayıcı profil listesiyle eşleşmiyor.');
   }
 
+  verifyMirrorInventory(snapshot, inventory.profiles.map((profile) => profile.rawProfileId));
   const values = new Map(snapshot.localStorage.entries.map(({ key, value }) => [key, value]));
   const unclassified = inventory.unclassifiedLocalStorageKeys.filter((key) => !NON_PROFILE_KEYS.has(key));
   if (unclassified.length) {
