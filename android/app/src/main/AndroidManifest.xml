@@ -5,9 +5,12 @@
          permission every live catalog request fails on a real device. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- P1-4 / A15 kapanışı: Android Auto Backup kapalı. Kullanıcı verisi
+         yalnızca uygulamanın kendi JSON yedek akışıyla taşınır; sistem yedeğine
+         profil/kütüphane sızmaz. Cihazda backup/restore testi yapılmadı (NOT RUN). -->
     <application
         android:name=".CinethosApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
