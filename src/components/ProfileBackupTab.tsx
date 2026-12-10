@@ -662,6 +662,9 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
                     </div>
                   ))}
                   <p>CinemaKunye: {summarizeComparisonCategory(legacyMigrationBaselineComparison.cinemaKunye)}.</p>
+                  {legacyMigrationBaselineComparison.ignoredEmptyProfileIds.length > 0 && (
+                    <p>Tek profil tasarımı nedeniyle aktarılmayacak boş ikincil profil kabukları: {legacyMigrationBaselineComparison.ignoredEmptyProfileIds.join(', ')}.</p>
+                  )}
                   {legacyMigrationBaselineComparison.roomOnlyProfileIds.length > 0 && (
                     <p>Kaynakta bulunmayan Room profilleri: {legacyMigrationBaselineComparison.roomOnlyProfileIds.join(', ')}.</p>
                   )}
