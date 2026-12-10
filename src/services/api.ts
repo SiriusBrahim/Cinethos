@@ -6,6 +6,7 @@ import {
 } from '../core/cinema-kunye.ts';
 import type { BidirectionalSyncReport, SyncOperationKind } from '../core/sync-display.ts';
 import { ApiError, apiFetch, readApiErrorMessage } from './api-client.ts';
+import { fetchNativeTmdb, isNativeAndroid } from './native-android.ts';
 
 export type TmdbDataSource = 'live' | 'demo' | 'stale-cache' | 'error' | 'unknown';
 
@@ -193,6 +194,33 @@ export function validateTmdbResponseShape(
 }
 
 export async function fetchTmdb(path: string, params: Record<string, string> = {}, signal?: AbortSignal) {
+  // APKs do not ship a Node/Vercel API server. Route catalog requests through
+  // the native TMDB client instead of sending relative /api/tmdb calls to
+  // https://localhost, which cannot serve them.
+  if (isNativeAndroid()) {
+    if (signal?.aborted) throw new DOMException('TMDB isteği iptal edildi.', 'AbortError');
+    try {
+      const data = await fetchNativeTmdb(path, { language: 'tr-TR', ...params });
+      const shapeValidation = validateTmdbResponseShape(path, data);
+      if (!shapeValidation.valid) {
+        setTmdbSourceState({ source: 'error', cacheStatus: 'none', staleReason: shapeValidation.reason });
+        throw new Error(shapeValidation.reason || 'TMDB yanıt şeması geçersiz.');
+      }
+      setTmdbSourceState({ source: 'live', cacheStatus: 'none' });
+      if (data && typeof data === 'object') {
+        (data as Record<string, unknown>)._source = 'live';
+        if (Array.isArray((data as Record<string, unknown>).results)) {
+          (data as { results: unknown[] }).results.forEach((item) => {
+            if (item && typeof item === 'object') (item as Record<string, unknown>)._source = 'live';
+          });
+        }
+      }
+      return data;
+    } catch (error: any) {
+      setTmdbSourceState({ source: 'error', cacheStatus: 'none', staleReason: error?.message || 'Native TMDB isteği başarısız.' });
+      throw error;
+    }
+  }
   const query = new URLSearchParams({ path, language: 'tr-TR', ...params });
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
