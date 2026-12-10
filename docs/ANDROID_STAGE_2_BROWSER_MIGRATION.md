@@ -124,3 +124,45 @@ The builder is now exposed through the versioned Capacitor bridge. The Android b
 8. Only after explicit verification may a later stage consider changing browser reads/writes. Browser data deletion is not part of this stage.
 
 A snapshot that cannot enumerate IndexedDB, contains unsupported structured-clone values, or exceeds the size limit is incomplete and must not be treated as migration-ready.
+
+## Second review — protected IndexedDB user-state contracts
+
+The following schemas were checked against their production read/write implementations, not inferred from store names:
+
+| Database / object store | Observed key contract | Stored payload contract | User meaning |
+|---|---|---|---|
+| `cinetrack-discovery-history-db/ct_discovery_history` | `cinetrack_taste_map_<profileId>` | `PersistentTasteMapData`: profileId/signatures, updatedAt, active and archived `TasteMapEntry` maps, lastRecommendedKeys, lastBatchTimestamp, optional profile snapshot/summary/engine metadata | Profile-specific recommendation/taste learning and impression history; not disposable cache |
+| `cinetrack-offline-queue-db/cinetrack_offline_queue_store` | `latest_offline_snapshot` | `QueuedSyncSnapshot`: queuedAt, baseRevision, complete DataDocument payload, optional profileRef, attempts, lastAttemptAt | Pending offline synchronization work; may contain user library changes not yet sent |
+| `cinetrack-surfaced-db/ct_surfaced` | `surfaced_entries`, legacy `surfaced_keys` | `SurfacedEntry[]` with key/surfacedAt; legacy string-key array | FIFO recommendation exposure history and recycle cooldown |
+| `cinetrack-skip-log-db/ct_skip_log` | `skip:<profileId>` | `SkipLogEntry[]` with key, skippedAt, count | Explicit per-profile skip feedback and seven-day cooldown |
+| `cinetrack-ui-prefs-db/ct_ui_prefs` | `ui_prefs:<profileId>` | `UiPrefsRecord`: profileId, selectedType, selectedSort, selectedGenre, hideListedItems, forYouSubTab, updatedAt | Per-profile interface and recommendation-view choices |
+
+### Preservation sidecar
+
+`src/services/legacy-browser-preservation.ts` adds a separate versioned archive contract for those five stores. It preserves each enumerated key and payload verbatim, records database/store presence and record counts, and adds a deterministic corruption checksum. The checksum is not a security signature; restore also compares the complete key/payload set.
+
+Restore is deliberately conservative:
+- It never creates a missing database or object store.
+- It writes only into an already-existing empty object store.
+- An exact existing match is treated as an idempotent restore.
+- A non-empty conflicting target fails closed without overwriting it.
+- Each database restore is transactional independently; if a later database fails, retrying is safe because earlier stores are exact-match idempotent.
+- The archive does not write to Room and is not a migration destination.
+
+Tests in `tests/legacy-browser-preservation.test.mjs` verify exact keys and payloads for all five stores, counts, successful restore, idempotent repeat restore, and rejection of a conflicting non-empty target.
+
+**Important: this archive does not remove the migration blockers.** The five stores remain `preserve-separately` and any non-empty protected store continues to block import until a native destination or a separately approved archival workflow is accepted. In particular, the observed `ct_discovery_history` record must not be skipped, cleared, or reclassified as a cache.
+
+### Snapshot consistency refinement
+
+`readDatabase()` now opens one readonly transaction spanning every object store in that database. All key/value requests are issued before awaiting; the returned store snapshots are emitted only after every request and the transaction complete successfully. Request failure, transaction error, or abort rejects the entire database read.
+
+Because localStorage and separate IndexedDB databases have no shared browser transaction, capture performs a second complete pass over localStorage, the database-name inventory, and every database's stores. A difference rejects the snapshot with `SOURCE_CHANGED`; it is never returned as a valid partial snapshot. This detects ordinary concurrent changes, but no browser API can provide a single global atomic snapshot or detect an adversarial write-and-restore (ABA) that leaves byte-identical state at both verification passes. That residual limitation is explicit and is why device validation remains mandatory.
+
+Tests in `tests/legacy-browser-snapshot.test.mjs` assert one multi-store readonly transaction per pass and run a controlled concurrent writer against paired stores; a returned snapshot must contain one generation only, otherwise capture must fail closed.
+
+### Shared migration acceptance contract
+
+`validateLegacyMigrationTarget()` is now the common acceptance function for the proposed migration document, the import preflight, and the post-import Room snapshot. It combines exact source/target equality (profile metadata, active profile, item keys/status/payloads, favorite actors, preferences/theme, tombstones and CinemaKunye) with inventory blockers (unknown/unclassified state and every non-empty protected store). The UI no longer reconstructs a second set of post-import equality predicates. A mismatch or blocker cannot produce a successful migration message.
+
+The preview remains read-only. A preview that cannot pass the proposed-document contract is rejected before confirmation; no Browser Storage or Room write is performed by preview generation.
