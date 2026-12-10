@@ -51,7 +51,7 @@ interface CinethosNativePlugin {
   readStage3Records(options: { requestId: string; group: Stage3Group; scopeId: string }): Promise<NativeBridgeResponse<Stage3ReadResult>>;
   writeStage3Records(options: { requestId: string; group: Stage3Group; scopeId: string; recordsJson: string }): Promise<NativeBridgeResponse<Stage3WriteResult>>;
 }
-export type Stage3Group = 'preferences' | 'favoriteActors' | 'tombstones' | 'cinemaKunye' | 'uiPreferences' | 'offlineQueue' | 'surfacedHistory' | 'skipLog' | 'discoveryHistory' | 'tasteMap' | 'candidatePoolUserData' | 'stockUserData' | 'seriesIndexUserData' | 'appSettings';
+export type Stage3Group = 'profiles' | 'activeProfile' | 'savedItems' | 'preferences' | 'favoriteActors' | 'tombstones' | 'cinemaKunye' | 'uiPreferences' | 'offlineQueue' | 'surfacedHistory' | 'skipLog' | 'discoveryHistory' | 'tasteMap' | 'candidatePoolUserData' | 'stockUserData' | 'seriesIndexUserData' | 'appSettings';
 export interface Stage3ReadResult { schemaVersion: 1; group: Stage3Group; scopeId: string; recordsJson: string }
 export interface Stage3WriteResult { schemaVersion: 1; group: Stage3Group; scopeId: string; recordCount: number }
 

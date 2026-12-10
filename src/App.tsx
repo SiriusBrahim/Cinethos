@@ -128,6 +128,8 @@ import {
   recordSkippedKeysIdb,
   loadStockIdb,
 } from './services/storage-idb.ts';
+import { stage3Persistence } from './services/stage3-persistence.ts';
+import { isNativeAndroid } from './services/native-android.ts';
 import {
   registerLocalSavedSeriesHints,
 } from './services/series-service.ts';
@@ -1308,7 +1310,21 @@ export function App() {
   }, [activeProfileId, profileName, tasteSummary, preferences, favoriteActors]);
 
   useEffect(() => {
-    void saveUserListsIdb(activeProfileId, savedItems);
+    void (async () => {
+      try {
+        await saveUserListsIdb(activeProfileId, savedItems);
+        if (isNativeAndroid()) {
+          await stage3Persistence.write('savedItems', activeProfileId, [
+            { key: 'savedItems', payload: savedItems },
+          ]);
+          await stage3Persistence.write('activeProfile', 'global', [
+            { key: 'activeProfile', payload: activeProfileId },
+          ]);
+        }
+      } catch (error) {
+        console.warn('Persistence write warning:', error);
+      }
+    })();
   }, [activeProfileId, savedItems]);
 
   // Header and Catalog Section Titles (F5.1-01: saf üretici app/catalog-titles.ts içinde)

@@ -354,9 +354,9 @@ class CinethosNativePlugin : Plugin() {
         }
     }
 
-    private val STAGE3_GROUPS = setOf("preferences", "favoriteActors", "tombstones", "cinemaKunye", "uiPreferences", "offlineQueue", "surfacedHistory", "skipLog", "discoveryHistory", "tasteMap", "candidatePoolUserData", "stockUserData", "seriesIndexUserData", "appSettings")
-    private val PROFILE_STAGE3_GROUPS = setOf("preferences", "favoriteActors", "tombstones", "skipLog", "discoveryHistory", "tasteMap")
-    private val GLOBAL_ONLY_STAGE3_GROUPS = setOf("cinemaKunye", "offlineQueue", "surfacedHistory", "appSettings")
+    private val STAGE3_GROUPS = setOf("profiles", "activeProfile", "savedItems", "preferences", "favoriteActors", "tombstones", "cinemaKunye", "uiPreferences", "offlineQueue", "surfacedHistory", "skipLog", "discoveryHistory", "tasteMap", "candidatePoolUserData", "stockUserData", "seriesIndexUserData", "appSettings")
+    private val PROFILE_STAGE3_GROUPS = setOf("preferences", "favoriteActors", "tombstones", "savedItems", "skipLog", "discoveryHistory", "tasteMap")
+    private val GLOBAL_ONLY_STAGE3_GROUPS = setOf("profiles", "activeProfile", "cinemaKunye", "offlineQueue", "surfacedHistory", "appSettings")
 
 
     @PluginMethod

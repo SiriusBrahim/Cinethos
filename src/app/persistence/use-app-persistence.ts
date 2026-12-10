@@ -14,6 +14,8 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { MutableRefObject } from 'react';
 import type { Profile } from '../../core/cinetrack-core.ts';
 import { saveUserListsIdb } from '../../services/storage-idb.ts';
+import { stage3Persistence } from '../../services/stage3-persistence.ts';
+import { isNativeAndroid } from '../../services/native-android.ts';
 import { DIRTY_KEY, listStorageKey } from '../profile-storage.ts';
 import {
   applyStorageWrites,
@@ -162,9 +164,10 @@ export function useAppPersistence({
     };
   }, [flushPending]);
 
-  const persistProfilesBestEffort = useCallback((profilesList: Profile[]) => {
+  const persistProfilesBestEffort = useCallback(async (profilesList: Profile[]) => {
     const storage = browserStorage();
     const failures: string[] = [];
+    const pendingWrites: Promise<unknown>[] = [];
     for (const plan of buildProfileWritePlans(profilesList)) {
       if (storage) {
         const result = applyStorageWrites(storage, plan.writes);
@@ -178,8 +181,34 @@ export function useAppPersistence({
           console.warn('LocalStorage save warning:', error);
         }
       }
-      void saveUserListsIdb(plan.profileId, plan.items);
+      // Web/PWA Browser Storage davranışı korunur; Android'de Room stage3
+      // kayıtları ortak facade üzerinden await edilerek yazılır.
+      const profile = profilesList.find((p) => p.id === plan.profileId);
+      if (isNativeAndroid()) {
+        pendingWrites.push(
+          stage3Persistence.write('preferences', plan.profileId, [
+            { key: 'preferences', payload: profile?.preferences ?? {} },
+          ]),
+        );
+        pendingWrites.push(
+          stage3Persistence.write('favoriteActors', plan.profileId, [
+            { key: 'favoriteActors', payload: profile?.favoriteActors ?? [] },
+          ]),
+        );
+        pendingWrites.push(
+          stage3Persistence.write('tombstones', plan.profileId, [
+            { key: 'tombstones', payload: profile?.deleted_keys ?? {} },
+          ]),
+        );
+        pendingWrites.push(
+          stage3Persistence.write('profiles', 'global', [
+            { key: 'profiles', payload: profilesList },
+          ]),
+        );
+      }
+      pendingWrites.push(saveUserListsIdb(plan.profileId, plan.items));
     }
+    await Promise.allSettled(pendingWrites);
     if (failures.length > 0) onWriteFailureRef.current?.(failures);
   }, []);
 
