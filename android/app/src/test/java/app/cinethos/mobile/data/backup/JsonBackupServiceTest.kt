@@ -147,6 +147,7 @@ class JsonBackupServiceTest {
         assertEquals("2026-12-01T00:00:00.000Z", snapshot.tombstones.first { it.profileId == "PROFILE-A" }.deletedAt)
         assertEquals("Arrival", snapshot.cinemaKunye.first().title)
         assertEquals("PROFILE-A", snapshot.activeProfileId)
+        assertEquals("PROFILE-A", snapshot.metadata.first { it.key == "activeProfileId" }.value)
 
         val afterWriter = readRoomExportSnapshot(database, dao)
         assertEquals("Main-v2", afterWriter.profiles.first { it.profileId == "PROFILE-A" }.name)
@@ -155,6 +156,7 @@ class JsonBackupServiceTest {
         assertEquals("2026-12-10T00:00:00.000Z", afterWriter.tombstones.first { it.profileId == "PROFILE-A" }.deletedAt)
         assertEquals("Arrival-v2", afterWriter.cinemaKunye.first().title)
         assertEquals("PROFILE-B", afterWriter.activeProfileId)
+        assertEquals("PROFILE-B", afterWriter.metadata.first { it.key == "activeProfileId" }.value)
     }
 
     @Test
