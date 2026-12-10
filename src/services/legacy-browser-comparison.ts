@@ -325,9 +325,9 @@ export function inspectLegacyBrowserSnapshot(snapshot: LegacyBrowserSnapshot): L
     }
 
     if (malformed.length) issues.push(`Profile ${rawProfileId} has malformed fields: ${malformed.join(', ')}`);
-    if (definition.name !== undefined && typeof definition.name !== 'string') issues.push(`Profile ${rawProfileId} has invalid name metadata`);
-    if (definition.createdAt !== undefined && (typeof definition.createdAt !== 'string' || !Number.isFinite(Date.parse(definition.createdAt)))) issues.push(`Profile ${rawProfileId} has invalid createdAt metadata`);
-    if (definition.isDemo !== undefined && typeof definition.isDemo !== 'boolean') issues.push(`Profile ${rawProfileId} has invalid isDemo metadata`);
+    if (typeof definition.name !== 'string' || !definition.name.trim()) issues.push(`Profile ${rawProfileId} has missing or invalid name metadata`);
+    if (typeof definition.createdAt !== 'string' || !definition.createdAt.trim() || !Number.isFinite(Date.parse(definition.createdAt))) issues.push(`Profile ${rawProfileId} has missing or invalid createdAt metadata`);
+    if (typeof definition.isDemo !== 'boolean') issues.push(`Profile ${rawProfileId} has missing or invalid isDemo metadata`);
     profiles.push({
       rawProfileId,
       name: typeof definition.name === 'string' ? definition.name : '',

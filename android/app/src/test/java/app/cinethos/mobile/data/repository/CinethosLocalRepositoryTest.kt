@@ -3,6 +3,8 @@ package app.cinethos.mobile.data.repository
 import androidx.room.Room
 import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
+import app.cinethos.mobile.data.local.entity.ProfileEntity
+import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
 import app.cinethos.mobile.ui.model.toLibraryPayload
 import app.cinethos.mobile.ui.model.toMediaUi
 import kotlinx.coroutines.runBlocking
@@ -51,6 +53,23 @@ class CinethosLocalRepositoryTest {
         assertEquals(first.profileId, repository.activeProfileId())
         assertEquals(first.profileId, database.cinethosDao().getMetadata("activeProfileId"))
         assertEquals(listOf(first.profileId), repository.getProfiles().map { it.profileId })
+    }
+
+    @Test
+    fun ensureDefaultProfilePrefersCommittedRoomMetadataOverStaleSharedPreferences() = runBlocking {
+        val dao = database.cinethosDao()
+        val stale = ProfileEntity("PROFILE-OLD", "Old", "2026-01-01T00:00:00Z", "{}", false, 3)
+        val imported = ProfileEntity("PROFILE-DEFAULT", "Imported", "2026-02-01T00:00:00Z", "{}", false, 3)
+        dao.insertProfiles(listOf(stale, imported))
+        dao.putMetadata(listOf(DocumentMetadataEntity("activeProfileId", imported.profileId)))
+        context.getSharedPreferences("repository-test", 0).edit()
+            .putString("active_profile_id", stale.profileId).commit()
+
+        val active = repository.ensureDefaultProfile()
+
+        assertEquals(imported.profileId, active.profileId)
+        assertEquals(imported.profileId, repository.activeProfileId())
+        assertEquals(imported.profileId, dao.getMetadata("activeProfileId"))
     }
 
     @Test

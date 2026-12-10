@@ -200,7 +200,13 @@ class JsonBackupServiceTest {
 
     @Test
     fun failedApplyRestoresPreviousSnapshot() = runBlocking {
-        seed(v4Document(profileId = "PROFILE-A", items = listOf(1L to "Keep me")))
+        seed(fullV4Document())
+        val beforeProfiles = dao.getAllProfiles().sortedBy { it.profileId }
+        val beforeItems = dao.getAllSavedItems().sortedWith(compareBy({ it.profileId }, { it.mediaType }, { it.mediaId }))
+        val beforeActors = dao.getAllFavoriteActors().sortedWith(compareBy({ it.profileId }, { it.actorId }))
+        val beforeTombstones = dao.getAllTombstones().sortedWith(compareBy({ it.profileId }, { it.mediaKey }))
+        val beforeCinema = dao.getAllCinemaKunye().sortedBy { it.contentId }
+        val beforeMetadata = dao.getAllMetadata().sortedBy { it.key }
         // Deterministic mid-apply failure: the incoming row aborts the insert, so the
         // Room transaction rolls back and the service must restore the snapshot itself.
         database.openHelper.writableDatabase.execSQL(
@@ -213,12 +219,13 @@ class JsonBackupServiceTest {
         val failure = result.exceptionOrNull() as BackupFailure
         assertEquals(BackupFailureCode.ROLLED_BACK, failure.code)
 
-        val profiles = dao.getAllProfiles()
-        assertEquals(listOf("PROFILE-A"), profiles.map { it.profileId })
-        val items = dao.getAllSavedItems()
-        assertEquals(1, items.size)
-        assertEquals("Keep me", items.single().title)
-        assertTrue("Previous active profile must be restored.", dao.getAllProfiles().isNotEmpty())
+        assertEquals(beforeProfiles, dao.getAllProfiles().sortedBy { it.profileId })
+        assertEquals(beforeItems, dao.getAllSavedItems().sortedWith(compareBy({ it.profileId }, { it.mediaType }, { it.mediaId })))
+        assertEquals(beforeActors, dao.getAllFavoriteActors().sortedWith(compareBy({ it.profileId }, { it.actorId })))
+        assertEquals(beforeTombstones, dao.getAllTombstones().sortedWith(compareBy({ it.profileId }, { it.mediaKey })))
+        assertEquals(beforeCinema, dao.getAllCinemaKunye().sortedBy { it.contentId })
+        assertEquals(beforeMetadata, dao.getAllMetadata().sortedBy { it.key })
+        assertEquals("PROFILE-A", dao.getMetadata("activeProfileId"))
     }
 
     @Test
@@ -242,6 +249,53 @@ class JsonBackupServiceTest {
     private suspend fun seed(document: String) {
         CinethosBackupRepository(database).importJson(document, ImportMode.REPLACE_ALL)
     }
+
+    private fun fullV4Document(): String = """
+        {
+          "version": 4,
+          "schemaVersion": 3,
+          "activeProfileId": "PROFILE-A",
+          "exportedAt": "2026-12-09T00:00:00.000Z",
+          "profiles": [
+            {
+              "id": "PROFILE-A",
+              "name": "Main",
+              "createdAt": "2026-01-01T00:00:00.000Z",
+              "preferences": {"disliked": ["movie:5"], "theme": "dark-navy"},
+              "items": [{"id": 42, "media_type": "movie", "title": "Arrival", "status": "completed"}],
+              "favoriteActors": [{"id": 22, "name": "Actor One"}],
+              "deleted_keys": {"tv:99": "2026-12-01T00:00:00.000Z"},
+              "isDemo": false
+            },
+            {
+              "id": "PROFILE-B",
+              "name": "Second",
+              "createdAt": "2026-01-02T00:00:00.000Z",
+              "preferences": {},
+              "items": [],
+              "favoriteActors": [],
+              "isDemo": false
+            }
+          ],
+          "cinemaKunye": {
+            "schemaVersion": 1,
+            "updatedAt": "2026-12-09T00:00:00.000Z",
+            "entries": {
+              "arrival-2016": {
+                "contentId": "arrival-2016",
+                "title": "Arrival",
+                "year": 2016,
+                "mediaType": "movie",
+                "tmdbId": 329865,
+                "genreIds": [18, 878],
+                "genres": [{"id": 18, "name": "Dram"}, {"id": 878, "name": "Bilim Kurgu"}],
+                "actors": [],
+                "updatedAt": "2026-12-09T00:00:00.000Z"
+              }
+            }
+          }
+        }
+    """.trimIndent()
 
     private fun v4Document(profileId: String, items: List<Pair<Long, String>>): String {
         val itemJson = items.joinToString(",") { (id, title) ->

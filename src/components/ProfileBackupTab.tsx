@@ -34,7 +34,7 @@ import {
   type NativeBackupPreview,
 } from '../services/native-android.ts';
 import { buildLegacyBrowserMigrationDocument } from '../services/legacy-browser-migration.ts';
-import { compareLegacySnapshotToRoomDocument } from '../services/legacy-browser-comparison.ts';
+import { compareLegacySnapshotToRoomDocument, inspectLegacyBrowserSnapshot, type LegacyBrowserInventory, type LegacyRoomComparison } from '../services/legacy-browser-comparison.ts';
 import type { LegacyBrowserSnapshot } from '../services/legacy-browser-snapshot.ts';
 
 function stableRoomSnapshotFingerprint(json: string): string {
@@ -119,6 +119,9 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
   const [legacyMigrationSnapshot, setLegacyMigrationSnapshot] = useState<LegacyBrowserSnapshot | null>(null);
   const [legacyMigrationDislikedCount, setLegacyMigrationDislikedCount] = useState(0);
   const [legacyMigrationRoomFingerprint, setLegacyMigrationRoomFingerprint] = useState<string | null>(null);
+  const [legacyMigrationInventory, setLegacyMigrationInventory] = useState<LegacyBrowserInventory | null>(null);
+  const [legacyMigrationBaselineComparison, setLegacyMigrationBaselineComparison] = useState<LegacyRoomComparison | null>(null);
+  const [legacyMigrationSourceCounts, setLegacyMigrationSourceCounts] = useState<{ watchlist: number; completed: number; watching: number; items: number; favorites: number; tombstones: number; cinemaKunye: number } | null>(null);
 
   const pendingCsvRef = useRef<CsvImportResult | null>(null);
   const pendingExcelItemsRef = useRef<SavedItem[] | null>(null);
@@ -203,9 +206,25 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
     setLegacyMigrationSnapshot(null);
     setLegacyMigrationDislikedCount(0);
     setLegacyMigrationRoomFingerprint(null);
+    setLegacyMigrationInventory(null);
+    setLegacyMigrationBaselineComparison(null);
+    setLegacyMigrationSourceCounts(null);
     try {
       const snapshot = await captureLegacyBrowserSnapshot();
+      const inventory = inspectLegacyBrowserSnapshot(snapshot);
+      setLegacyMigrationInventory(inventory);
       const migrationDocument = buildLegacyBrowserMigrationDocument(snapshot);
+      const activeProfile = migrationDocument.profiles[0];
+      const sourceCounts = {
+        watchlist: activeProfile.items.filter((item) => item.status === 'watchlist').length,
+        completed: activeProfile.items.filter((item) => item.status === 'completed').length,
+        watching: activeProfile.items.filter((item) => item.status === 'watching').length,
+        items: activeProfile.items.length,
+        favorites: activeProfile.favoriteActors.length,
+        tombstones: Object.keys(activeProfile.deleted_keys).length,
+        cinemaKunye: Object.keys(migrationDocument.cinemaKunye.entries as Record<string, unknown>).length,
+      };
+      setLegacyMigrationSourceCounts(sourceCounts);
       const dislikedCount = migrationDocument.profiles.reduce((total, profile) => {
         const disliked = profile.preferences.disliked;
         return total + (Array.isArray(disliked) ? disliked.length : 0);
@@ -214,6 +233,8 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
       const stamp = new Date().toISOString().slice(0, 10);
       const fileName = `cinethos-legacy-migration-${stamp}.json`;
       const roomBeforePreview = await exportNativeDocument();
+      const baselineComparison = compareLegacySnapshotToRoomDocument(snapshot, roomBeforePreview.json);
+      setLegacyMigrationBaselineComparison(baselineComparison);
       const preview = await inspectNativeBackupDocument({
         content,
         fileName,
@@ -307,6 +328,9 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
         comparison.activeProfileStatus === 'matched' &&
         comparison.sourceActiveProfileId === comparison.roomActiveProfileId &&
         comparison.inventoryIssues.length === 0 &&
+        comparison.profileMetadataMatch &&
+        comparison.userPreferencesMatch &&
+        comparison.sourceTargetEqual &&
         profilesMatch &&
         categoryMatches(comparison.cinemaKunye);
 
@@ -560,6 +584,49 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
               {legacyMigrationBusy === 'preview' ? 'Aktarım önizlemesi hazırlanıyor…' : 'Room Aktarımını Önizle'}
             </button>
           </div>
+          {legacyMigrationInventory && (
+            <div className="provider-message mt-3" role="status">
+              <p>
+                <strong>Kaynak envanteri:</strong> {legacyMigrationInventory.profileDefinitionCount} profil tanımı ·{' '}
+                aktif profil {legacyMigrationInventory.activeProfileId ?? 'belirsiz'} ·{' '}
+                {legacyMigrationInventory.indexedDbDatabases.length} IndexedDB veritabanı ·{' '}
+                {legacyMigrationInventory.indexedDbStores.length} object store.
+              </p>
+              {legacyMigrationSourceCounts && (
+                <p>
+                  <strong>Kaynak listeler:</strong> {legacyMigrationSourceCounts.items} kayıt
+                  ({legacyMigrationSourceCounts.watchlist} Watchlist / {legacyMigrationSourceCounts.completed} Completed / {legacyMigrationSourceCounts.watching} Watching) ·{' '}
+                  {legacyMigrationSourceCounts.favorites} favori oyuncu · {legacyMigrationDislikedCount} olumsuz tercih ·{' '}
+                  {legacyMigrationSourceCounts.tombstones} tombstone · {legacyMigrationSourceCounts.cinemaKunye} CinemaKunye.
+                </p>
+              )}
+              <ul>
+                {legacyMigrationInventory.indexedDbStores.map((store) => (
+                  <li key={`${store.databaseName}/${store.storeName}`}>
+                    {store.databaseName}/{store.storeName}: {store.entryCount} kayıt · {store.classification} · {store.decision}
+                    {store.blocking ? ' · ENGEL' : ''}
+                  </li>
+                ))}
+              </ul>
+              {legacyMigrationInventory.issues.length > 0 && (
+                <p><strong>Migration engelleri:</strong> {legacyMigrationInventory.issues.join(' · ')}</p>
+              )}
+              {legacyMigrationInventory.unclassifiedLocalStorageKeys.length > 0 && (
+                <p><strong>Sınıflandırılmamış LocalStorage:</strong> {legacyMigrationInventory.unclassifiedLocalStorageKeys.join(', ')}</p>
+              )}
+              {legacyMigrationBaselineComparison && (
+                <p>
+                  <strong>Mevcut Room karşılaştırması:</strong>{' '}
+                  {legacyMigrationBaselineComparison.sourceTargetEqual ? 'Kaynakla eşit' : 'Henüz eşit değil / aktarım gerekiyor'} ·{' '}
+                  profil metadata {legacyMigrationBaselineComparison.profileMetadataMatch ? 'eşit' : 'farklı'} ·{' '}
+                  tercihler {legacyMigrationBaselineComparison.userPreferencesMatch ? 'eşit' : 'farklı'} ·{' '}
+                  eksik Room kaydı {legacyMigrationBaselineComparison.profiles.reduce((sum, profile) => sum + profile.items.missingInRoom.length, 0)} ·{' '}
+                  fazla Room kaydı {legacyMigrationBaselineComparison.profiles.reduce((sum, profile) => sum + profile.items.extraInRoom.length, 0)} ·{' '}
+                  durum uyuşmazlığı {legacyMigrationBaselineComparison.profiles.reduce((sum, profile) => sum + profile.statusConflicts.length, 0)}.
+                </p>
+              )}
+            </div>
+          )}
           {legacyMigrationPreview && (
             <div className="provider-message mt-3" role="status">
               <p>

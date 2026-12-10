@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildLegacyBrowserMigrationDocument } from '../src/services/legacy-browser-migration.ts';
+import { inspectLegacyBrowserSnapshot } from '../src/services/legacy-browser-comparison.ts';
 
 function makeSnapshot(overrides = {}) {
   const items = [{ id: 11, media_type: 'movie', title: 'Arrival', status: 'completed' }];
@@ -25,7 +26,7 @@ function makeSnapshot(overrides = {}) {
     formatVersion: 1,
     capturedAt: '2026-12-09T19:59:23.774Z',
     localStorage: { entryCount: entries.length, entries },
-    indexedDb: { databaseCount: 2, storeCount: stores.length, entryCount: 2, stores },
+    indexedDb: { databaseCount: 2, databaseNames: ['cinetrack-user-lists-db', 'cinetrack-profile-db'], storeCount: stores.length, entryCount: 2, stores },
     ...overrides,
   };
 }
@@ -140,6 +141,55 @@ describe('legacy browser migration document builder', () => {
     const setting = value.localStorage.entries.find((entry) => entry.key === 'cinetrack_hide_listed_items');
     setting.value = '1';
     assert.throws(() => buildLegacyBrowserMigrationDocument(value), /UI tercihi için ayrı aktarım/);
+  });
+
+  it('blocks unknown IndexedDB object stores even when they are empty', () => {
+    const value = makeSnapshot();
+    value.indexedDb.databaseNames.push('cinetrack-unknown-db');
+    value.indexedDb.databaseCount += 1;
+    value.indexedDb.stores.push({
+      databaseName: 'cinetrack-unknown-db',
+      storeName: 'opaque_records',
+      keyCount: 0,
+      entries: [],
+    });
+    value.indexedDb.storeCount += 1;
+    const inventory = inspectLegacyBrowserSnapshot(value);
+    assert.equal(inventory.indexedDbStores.at(-1).classification, 'unknown');
+    assert.equal(inventory.indexedDbStores.at(-1).decision, 'block');
+    assert.throws(() => buildLegacyBrowserMigrationDocument(value), /IndexedDB.*opaque_records/);
+  });
+
+  it('blocks non-empty offline queues and discovery history instead of treating them as cache', () => {
+    for (const [databaseName, storeName] of [
+      ['cinetrack-offline-queue-db', 'cinetrack_offline_queue_store'],
+      ['cinetrack-discovery-history-db', 'ct_discovery_history'],
+      ['cinetrack-surfaced-db', 'ct_surfaced'],
+      ['cinetrack-skip-log-db', 'ct_skip_log'],
+      ['cinetrack-ui-prefs-db', 'ct_ui_prefs'],
+    ]) {
+      const value = makeSnapshot();
+      value.indexedDb.databaseNames.push(databaseName);
+      value.indexedDb.databaseCount += 1;
+      value.indexedDb.stores.push({
+        databaseName, storeName, keyCount: 1,
+        entries: [{ key: 'pending-or-user-state', value: { payload: 'must-preserve' } }],
+      });
+      value.indexedDb.storeCount += 1;
+      value.indexedDb.entryCount += 1;
+      assert.throws(
+        () => buildLegacyBrowserMigrationDocument(value),
+        new RegExp(databaseName.replace(/[.*+?^${}()|[\]\\]/g, '\\  it('rejects duplicate or invalid list records before creating an import document', () => {')),
+      );
+    }
+  });
+
+  it('rejects extra mirror profile records not present in profile definitions', () => {
+    const value = makeSnapshot();
+    value.indexedDb.stores[0].entries.push({ key: 'lists:PROFILE-GHOST', value: [] });
+    value.indexedDb.stores[0].keyCount += 1;
+    value.indexedDb.entryCount += 1;
+    assert.throws(() => buildLegacyBrowserMigrationDocument(value), /profil tanımlarında bulunmayan mirror kaydı/);
   });
 
   it('rejects duplicate or invalid list records before creating an import document', () => {

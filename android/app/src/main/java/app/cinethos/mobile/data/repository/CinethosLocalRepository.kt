@@ -63,7 +63,11 @@ class CinethosLocalRepository(
 
     suspend fun ensureDefaultProfile(): ProfileEntity {
         val profiles = dao.getAllProfiles()
-        val active = activeProfileId()
+        // Room metadata is committed with the imported document. Prefer it over
+        // the SharedPreferences mirror so a process death between Room commit
+        // and SharedPreferences.apply() cannot restore a stale active profile.
+        val roomActive = dao.getMetadata("activeProfileId")
+        val active = roomActive?.takeIf { id -> profiles.any { it.profileId == id } } ?: activeProfileId()
         profiles.firstOrNull { it.profileId == active }?.let {
             selectProfile(it.profileId)
             return it

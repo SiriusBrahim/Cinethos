@@ -69,6 +69,7 @@ describe('legacy browser snapshot serialization safety', () => {
       const snapshot = await captureLegacyBrowserSnapshot();
       assert.equal(snapshot.localStorage.entryCount, 2);
       assert.equal(snapshot.indexedDb.databaseCount, 1);
+      assert.deepEqual(snapshot.indexedDb.databaseNames, [name]);
       assert.equal(snapshot.indexedDb.storeCount, 1);
       assert.equal(snapshot.indexedDb.entryCount, 2);
       assert.deepEqual(snapshot.indexedDb.stores[0].entries.map((entry) => entry.key), ['counter', 'profile']);
