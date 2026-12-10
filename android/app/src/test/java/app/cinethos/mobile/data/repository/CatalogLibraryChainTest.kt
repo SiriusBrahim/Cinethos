@@ -184,7 +184,10 @@ class CatalogLibraryChainTest {
     @Test
     fun removeDeletesTheRowWithoutTouchingOtherProfiles() = runTest {
         val first = repository.getProfiles().single()
-        val second = repository.createProfile("İkinci")
+        // Eski çok profilli veri kapsamını test etmek için ikinci profil DAO ile seed edilir;
+        // uygulamanın kullanıcıya açık createProfile API'si tek profili zorunlu tutar.
+        val second = first.copy(profileId = "PROFILE-SECOND", name = "İkinci")
+        database.cinethosDao().upsertProfile(second)
         repository.saveItem(first.profileId, "movie", "157336", "Interstellar", WatchStatus.COMPLETED, remote.toLibraryPayload())
         repository.saveItem(second.profileId, "movie", "157336", "Interstellar", WatchStatus.WATCHLIST, remote.toLibraryPayload())
 
