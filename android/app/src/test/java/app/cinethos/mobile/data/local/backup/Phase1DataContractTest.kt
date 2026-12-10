@@ -133,7 +133,7 @@ class Phase1DataContractTest {
     }
 
     @Test
-    fun saveItemMergesOnlyExactTitlesWithinTheSameMediaType() = runBlocking {
+    fun saveItemKeepsDifferentIdsWithTheSameTitleAsSeparateRows() = runBlocking {
         database.cinethosDao().insertProfile(
             ProfileEntity("PROFILE-A", "A", "", "{}", false, 3)
         )
@@ -147,15 +147,25 @@ class Phase1DataContractTest {
         )
         assertEquals("tv:603", tv.mediaType + ":" + tv.mediaId)
 
-        // Aynı başlık + aynı tür farklı kimlikle gelirse mevcut kayıt korunur (web findSavedItem).
+        // P1-2 / A13: aynı başlık farklı kimlikle gelirse sessiz birleştirme YOK.
+        // Yeni satır yazılır, eski satır korunur ve çift kayıt paneli kullanıcıya sorar.
         val sameTitle = local.saveItem(
             "PROFILE-A", "movie", "999", "  the  MATRIX ", "completed", "{}"
         )
-        assertEquals("movie:603", sameTitle.mediaType + ":" + sameTitle.mediaId)
+        assertEquals("movie:999", sameTitle.mediaType + ":" + sameTitle.mediaId)
+        assertEquals(
+            "watchlist",
+            database.cinethosDao().getSavedItem("PROFILE-A", "movie", "603")?.status
+        )
 
-        // Benzer ama farklı başlık birleştirilmemeli.
+        // Benzer ama farklı başlık da ayrı satırdır.
         local.saveItem("PROFILE-A", "movie", "604", "The Matrix Reloaded", "watchlist", "{}")
-        assertEquals(3, local.getSavedItems("PROFILE-A").size)
+        assertEquals(4, local.getSavedItems("PROFILE-A").size)
+        assertEquals(
+            "Aynı başlıklı iki kayıt onay için aday olmalı.",
+            true,
+            local.duplicateCandidates("PROFILE-A").isNotEmpty()
+        )
     }
 
     @Test

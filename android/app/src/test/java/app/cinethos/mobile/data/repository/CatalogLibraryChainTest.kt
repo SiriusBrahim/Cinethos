@@ -147,7 +147,7 @@ class CatalogLibraryChainTest {
     }
 
     @Test
-    fun savingTheSameTitleWithAnotherIdDoesNotDuplicate() = runTest {
+    fun savingTheSameTitleWithAnotherIdCreatesAnApprovalCandidate() = runTest {
         val profile = repository.getProfiles().single()
         repository.saveItem(
             profile.profileId, "movie", "interstellar-legacy", "Interstellar",
@@ -157,9 +157,19 @@ class CatalogLibraryChainTest {
             profile.profileId, "movie", "157336", "Interstellar",
             WatchStatus.WATCHING, remote.toLibraryPayload()
         )
+        // P1-2 / A13: farklı kimlik + aynı başlık sessizce birleşmez. İki satır
+        // korunur, kullanıcı çift kayıt panelinden onay verirse birleşir.
         val items = repository.getSavedItems(profile.profileId)
-        assertEquals(1, items.size)
-        assertEquals(WatchStatus.WATCHING, items.single().status)
+        assertEquals(2, items.size)
+        assertEquals(
+            WatchStatus.COMPLETED,
+            items.single { it.mediaId == "interstellar-legacy" }.status
+        )
+        assertEquals(
+            WatchStatus.WATCHING,
+            items.single { it.mediaId == "157336" }.status
+        )
+        assertEquals(1, repository.duplicateCandidates(profile.profileId).size)
     }
 
     @Test

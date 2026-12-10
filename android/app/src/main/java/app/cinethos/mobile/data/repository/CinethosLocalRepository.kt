@@ -1,7 +1,5 @@
 package app.cinethos.mobile.data.repository
 
-import android.content.Context
-import androidx.room.Room
 import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.dao.CinethosDao
 import app.cinethos.mobile.data.local.entity.ProfileEntity
@@ -216,8 +214,10 @@ class CinethosLocalRepository(
      * Arama/keşiften gelen bir yapımı profile yazar.
      *
      * - Aynı `tür:id` varsa güncellenir (kopya üretilmez).
-     * - Aynı başlık + tür farklı bir kimlikle duruyorsa mevcut kayıt korunur:
-     *   böylece yedekten farklı id ile gelmiş kayıtlar ikinci kez eklenmez.
+     * - P1-2 / A13: başlık eşleşmesi artık sessiz birleştirme değildir. Aynı
+     *   normalize başlık farklı bir kimlikle duruyorsa yeni satır yazılır;
+     *   iki kayıt da korunur ve `duplicateCandidates` paneli kullanıcıya
+     *   "olası kopya" olarak sorar. Yeniden çekim farklı bir yapım olabilir.
      * - Web ile aynı davranış: kaydetmek hidden/disliked tercihlerine dokunmaz
      *   (P-003). Tercih değişikliği yalnızca `setSpecialStatus` ile yapılır.
      */
@@ -234,10 +234,6 @@ class CinethosLocalRepository(
         require(dao.getProfile(profileId) != null) { "Profil bulunamadı." }
 
         val existing = dao.getSavedItem(profileId, mediaType, mediaId)
-            ?: dao.getSavedItemsForProfile(profileId).firstOrNull {
-                it.mediaType == mediaType && normalizeTitle(it.title) == normalizeTitle(title) &&
-                    normalizeTitle(title).isNotEmpty()
-            }
 
         val incoming = runCatching { JSONObject(payloadJson) }.getOrDefault(JSONObject())
         val merged = runCatching { JSONObject(existing?.payloadJson ?: "{}") }.getOrDefault(JSONObject())
@@ -325,9 +321,6 @@ class CinethosLocalRepository(
         return merged
     }
 
-    private fun normalizeTitle(value: String): String =
-        value.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
-
     private suspend fun updateSpecialKey(
         profileId: String,
         mediaType: String,
@@ -384,21 +377,5 @@ class CinethosLocalRepository(
         const val PREFERENCES_NAME = "cinethos-local-settings"
         private const val KEY_ACTIVE_PROFILE = "activeProfileId"
         private const val EMPTY_PREFERENCES = """{"disliked":[],"hidden":[],"providers":[],"mood":"","reminders":false,"notified":[]}"""
-
-        fun create(context: Context): CinethosLocalRepository {
-            val database = Room.databaseBuilder(
-                context.applicationContext,
-                CinethosDatabase::class.java,
-                CinethosDatabase.DATABASE_NAME
-            )
-                // Opening an existing v1 database without the migration used to
-                // throw on start-up; the canonical builder ships the same migrations.
-                .addMigrations(CinethosDatabase.MIGRATION_1_2)
-                .build()
-            return CinethosLocalRepository(
-                database.cinethosDao(),
-                context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-            )
-        }
     }
 }
