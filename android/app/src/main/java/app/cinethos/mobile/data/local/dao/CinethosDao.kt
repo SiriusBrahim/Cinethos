@@ -262,12 +262,20 @@ interface CinethosDao {
                     val tombstone = existingTombstones[incoming.profileId to key] ?: return@filter true
                     val itemMs = ItemTimestamps.effectiveMs(incoming)
                     val deletedMs = IsoTime.parseIso(tombstone.deletedAt)
-                    itemMs != null && deletedMs != null && itemMs > deletedMs
+                    // P1-6 / A2: zaman damgası okunamıyorsa "eski" kanıtlanamaz.
+                    // Satır bu yüzden düşürülmez; belirsiz durumda canlı satır korunur.
+                    itemMs == null || deletedMs == null || itemMs > deletedMs
                 }
                 if (accepted.isNotEmpty()) upsertSavedItems(accepted)
                 accepted.forEach { item ->
                     val key = item.mediaType + ":" + item.mediaId
-                    if (existingTombstones.containsKey(item.profileId to key)) {
+                    val tombstone = existingTombstones[item.profileId to key] ?: return@forEach
+                    val itemMs = ItemTimestamps.effectiveMs(item)
+                    val deletedMs = IsoTime.parseIso(tombstone.deletedAt)
+                    // Yalnız kanıtlanmış biçimde daha yeni canlı kayıt tombstone'u
+                    // çözer. Belirsizlikte tombstone kalır, böylece silinmiş kayıt
+                    // sessizce geri dirilmez; canlı satır da yok edilmez.
+                    if (itemMs != null && deletedMs != null && itemMs > deletedMs) {
                         deleteTombstone(item.profileId, key)
                     }
                 }
