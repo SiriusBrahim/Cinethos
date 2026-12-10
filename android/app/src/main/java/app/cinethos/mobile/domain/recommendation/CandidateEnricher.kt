@@ -1,5 +1,6 @@
 package app.cinethos.mobile.domain.recommendation
 
+import app.cinethos.mobile.domain.model.CrewMember
 import app.cinethos.mobile.domain.model.MediaDetails
 import app.cinethos.mobile.domain.model.MediaSummary
 
@@ -20,16 +21,16 @@ object CandidateEnricher {
      */
     fun enrich(signals: CandidateSignals, details: MediaDetails): CandidateSignals {
         val cast = details.cast.map { CastSignal(id = it.id, order = null) }
-        val directorId = signals.directorId  // keep if already set
+        val directorId = details.crew
+            .firstOrNull { it.job == "Director" || it.job == "Creator" }
+            ?.id ?: signals.directorId
         val collectionId = details.collectionId ?: signals.collectionId
         val runtimeMinutes = details.runtimeMinutes ?: signals.runtimeMinutes
-        val originalLanguage = signals.originalLanguage  // not in MediaDetails
         return signals.copy(
             cast = if (cast.isNotEmpty()) cast else signals.cast,
             directorId = directorId,
             collectionId = collectionId,
-            runtimeMinutes = runtimeMinutes,
-            originalLanguage = originalLanguage
+            runtimeMinutes = runtimeMinutes
         )
     }
 
@@ -39,7 +40,9 @@ object CandidateEnricher {
      */
     fun fromSummaryAndDetails(summary: MediaSummary, details: MediaDetails): CandidateSignals {
         val cast = details.cast.map { CastSignal(id = it.id, order = null) }
-        val directorId = details.cast.firstOrNull()?.id  // placeholder; real director from credits
+        val directorId = details.crew
+            .firstOrNull { it.job == "Director" || it.job == "Creator" }
+            ?.id
         return CandidateSignals(
             id = summary.id,
             mediaType = summary.mediaType,
@@ -47,7 +50,7 @@ object CandidateEnricher {
             overview = summary.overview,
             genreIds = summary.genreIds,
             cast = cast,
-            directorId = null,  // would need crew data; MediaDetails doesn't carry it
+            directorId = directorId,
             voteAverage = summary.voteAverage,
             voteCount = summary.voteCount,
             popularity = summary.popularity,

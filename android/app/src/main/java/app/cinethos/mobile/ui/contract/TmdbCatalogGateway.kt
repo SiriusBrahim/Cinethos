@@ -9,6 +9,7 @@ import app.cinethos.mobile.domain.catalog.DiscoverGems
 import app.cinethos.mobile.domain.model.CatalogPage
 import app.cinethos.mobile.domain.model.MediaDetails
 import app.cinethos.mobile.domain.model.MediaSummary
+import app.cinethos.mobile.domain.recommendation.CandidateEnricher
 import app.cinethos.mobile.domain.recommendation.CandidateSignals
 import app.cinethos.mobile.domain.recommendation.RecommendationSelector
 import app.cinethos.mobile.domain.recommendation.TasteProfileBuilder
@@ -16,6 +17,9 @@ import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.toLibraryPayload
 import java.util.Calendar
 import java.util.TimeZone
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -296,11 +300,11 @@ class TmdbCatalogGateway(
             val cacheKey = type?.value ?: "all"
             poolCache[cacheKey]?.let { return@withLock it }
 
-            val collected = linkedMapOf<String, CandidateSignals>()
+            val collected = linkedMapOf<String, MediaSummary>()
             fun add(page: CatalogPage) {
                 page.items.forEach { summary ->
                     val key = "${summary.mediaType}:${summary.id}"
-                    if (!collected.containsKey(key)) collected[key] = summary.toSignals()
+                    if (!collected.containsKey(key)) collected[key] = summary
                 }
             }
             // CandidatePoolManager: tür bazlı sayfalama, POOL_PAGES sınırı kaldırıldı.
@@ -332,10 +336,32 @@ class TmdbCatalogGateway(
                     }
                 }
             }
-            collected.values
-                .filter { type == null || it.mediaType == type.value }
-                .toList()
-                .also { poolCache[cacheKey] = it }
+            // Enrich each candidate with TMDB details (cast, director, collection,
+            // runtime) so the scoring engine has real data. Fetch in parallel.
+            val filtered = collected.values.filter { type == null || it.mediaType == type.value }
+            val enriched = enrichCandidates(filtered)
+            enriched.also { poolCache[cacheKey] = it }
+        }
+
+    /**
+     * Enrich a list of [MediaSummary] candidates with TMDB details (cast,
+     * director, collection, runtime). Fetches details in parallel and falls
+     * back to summary-only signals on failure.
+     */
+    private suspend fun enrichCandidates(summaries: List<MediaSummary>): List<CandidateSignals> =
+        coroutineScope {
+            summaries.map { summary ->
+                async {
+                    val details = runCatching {
+                        (repository.details(summary.mediaType, summary.id) as? CatalogResult.Success)?.data
+                    }.getOrNull()
+                    if (details != null) {
+                        CandidateEnricher.fromSummaryAndDetails(summary, details)
+                    } else {
+                        summary.toSignals()
+                    }
+                }
+            }.awaitAll()
         }
 
     /** P2-8: tür süzgeci artık istemcide değil, TMDB sorgusunda (`with_genres`). */

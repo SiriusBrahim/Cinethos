@@ -22,6 +22,12 @@ data class CastMember(
     val character: String?
 )
 
+data class CrewMember(
+    val id: Long,
+    val name: String,
+    val job: String?
+)
+
 data class MediaDetails(
     val id: Long,
     val mediaType: String,
@@ -40,6 +46,7 @@ data class MediaDetails(
     val numberOfEpisodes: Int? = null,
     val collectionId: Long?,
     val cast: List<CastMember>,
+    val crew: List<CrewMember> = emptyList(),
     val similar: List<MediaSummary>
 )
 

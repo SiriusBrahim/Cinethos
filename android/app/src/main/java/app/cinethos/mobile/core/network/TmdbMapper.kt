@@ -1,6 +1,7 @@
 package app.cinethos.mobile.core.network
 
 import app.cinethos.mobile.domain.model.CastMember
+import app.cinethos.mobile.domain.model.CrewMember
 import app.cinethos.mobile.domain.model.CatalogPage
 import app.cinethos.mobile.domain.model.MediaDetails
 import app.cinethos.mobile.domain.model.MediaSummary
@@ -55,6 +56,9 @@ class TmdbMapper(private val config: TmdbConfig) {
             collectionId = dto.belongsToCollection?.id,
             cast = dto.credits?.cast.orEmpty().take(10).map {
                 CastMember(id = it.id, name = it.name, character = it.character)
+            },
+            crew = dto.credits?.crew.orEmpty().take(15).map {
+                CrewMember(id = it.id, name = it.name, job = it.job)
             },
             similar = (dto.similar?.results ?: dto.recommendations?.results).orEmpty()
                 .mapNotNull { summary(it, mediaType) }
