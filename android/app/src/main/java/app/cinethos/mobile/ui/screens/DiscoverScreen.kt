@@ -135,7 +135,9 @@ fun DiscoverScreen(
     var mediaType by session.mediaTypeState
     val filters = filtersFor(mediaType)
     var selectedFilterId by session.selectedFilterIdState
-    var state by session.catalogState
+    // P1-3 / A14: yükleme/boş/hata durumu ViewModel'de tutulur; oturum
+    // nesnesi yalnız yedek olarak kalır (geriye uyumluluk).
+    var state by (stateModel?.catalogLoadStateState ?: session.catalogState)
     var reloadToken by session.reloadTokenState
     var catalogItems by session.catalogItemsState
     var catalogPage by session.catalogPageState
@@ -145,7 +147,7 @@ fun DiscoverScreen(
     var selectedGenreId by session.selectedGenreIdState
     var hideListedItems by session.hideListedItemsState
 
-    var forYouState by session.forYouStateState
+    var forYouState by (stateModel?.recommendationLoadStateState ?: session.forYouStateState)
     var seenKeys by session.seenKeysState
     var accumulatedRecommendations by session.accumulatedRecommendationsState
     var loadingMore by session.loadingMoreState
@@ -188,6 +190,7 @@ fun DiscoverScreen(
             // kullanıcı seçimini sıfırlamaz.
             hideListedItems = preferenceStore.isHideListedItems(profileId.orEmpty())
             session.lastCatalogPageRequestKeyState.value = null
+            stateModel?.resetScopeState()
         }
         if (selectedFilterId != FOR_YOU && filters.none { it.id == selectedFilterId }) {
             selectedFilterId = filters.first().id
@@ -200,6 +203,13 @@ fun DiscoverScreen(
 
     LaunchedEffect(stateModel, catalogPage, catalogHasMore, hideListedItems) {
         stateModel?.persistProgress(catalogPage, catalogHasMore, hideListedItems)
+    }
+
+    LaunchedEffect(stateModel, state) {
+        stateModel?.persistCatalogLoadState(state)
+    }
+    LaunchedEffect(stateModel, forYouState) {
+        stateModel?.persistRecommendationLoadState(forYouState)
     }
 
     LaunchedEffect(mediaType, selectedFilterId, selectedGenreId, reloadToken, catalog) {
