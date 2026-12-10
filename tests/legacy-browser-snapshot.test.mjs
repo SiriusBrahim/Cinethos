@@ -183,6 +183,64 @@ describe('legacy browser snapshot serialization safety', () => {
     }
   });
 
+  it('rejects the whole snapshot when an IndexedDB readonly transaction aborts', async () => {
+    const name = makeDatabaseName();
+    installWindowStorage({});
+    await createMultiStoreDatabase(name, {
+      alpha: [['generation', 1]],
+      beta: [['generation', 1]],
+    });
+    const originalTransaction = IDBDatabase.prototype.transaction;
+    let aborted = false;
+    IDBDatabase.prototype.transaction = function (storeNames, mode, options) {
+      const transaction = originalTransaction.call(this, storeNames, mode, options);
+      if (mode === 'readonly' && !aborted) {
+        aborted = true;
+        queueMicrotask(() => transaction.abort());
+      }
+      return transaction;
+    };
+    try {
+      await assert.rejects(
+        captureLegacyBrowserSnapshot(),
+        (error) => error instanceof LegacySnapshotError && error.code === 'INDEXEDDB_READ_FAILED',
+      );
+    } finally {
+      IDBDatabase.prototype.transaction = originalTransaction;
+      await deleteDatabase(name);
+    }
+  });
+
+  it('rejects when localStorage changes between the source verification passes', async () => {
+    const name = makeDatabaseName();
+    let value = 'before';
+    let reads = 0;
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: {
+        localStorage: {
+          get length() { return 1; },
+          key(index) { return index === 0 ? 'profile-setting' : null; },
+          getItem(key) {
+            if (key !== 'profile-setting') return null;
+            reads += 1;
+            return reads === 1 ? value : 'after';
+          },
+        },
+      },
+    });
+    await createEmptyDatabase(name);
+    try {
+      await assert.rejects(
+        captureLegacyBrowserSnapshot(),
+        (error) => error instanceof LegacySnapshotError && error.code === 'SOURCE_CHANGED',
+      );
+    } finally {
+      value = 'before';
+      await deleteDatabase(name);
+    }
+  });
+
   it('creates a validated standalone JSON export without mutating the snapshot', async () => {
     const name = makeDatabaseName();
     installWindowStorage({ theme: 'dark' });
