@@ -158,7 +158,8 @@ describe('legacy user-state sidecar archive', () => {
       const repeated = await restoreLegacyBrowserPreservationArchive(archive);
       assert.equal(repeated.restoredStores, 0);
       assert.equal(repeated.unchangedStores, 5);
-      assert.equal(repeated.unchangedEntries, 6);\n      assert.equal(repeated.unchangedLocalStorageEntries, 3);
+      assert.equal(repeated.unchangedEntries, 6);
+      assert.equal(repeated.unchangedLocalStorageEntries, 3);
     } finally {
       for (const store of LEGACY_PRESERVED_USER_STORES) {
         await deleteDatabase(store.databaseName);
