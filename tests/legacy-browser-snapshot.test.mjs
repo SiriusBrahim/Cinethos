@@ -31,6 +31,19 @@ async function createDatabase(name, records) {
   database.close();
 }
 
+async function createMultiStoreDatabase(name, stores) {
+  const openRequest = globalThis.indexedDB.open(name, 1);
+  openRequest.onupgradeneeded = () => {
+    const database = openRequest.result;
+    for (const [storeName, records] of Object.entries(stores)) {
+      const store = database.createObjectStore(storeName);
+      for (const [key, value] of records) store.put(value, key);
+    }
+  };
+  const database = await requestResult(openRequest);
+  database.close();
+}
+
 async function deleteDatabase(name) {
   await requestResult(globalThis.indexedDB.deleteDatabase(name));
 }
@@ -84,6 +97,88 @@ describe('legacy browser snapshot serialization safety', () => {
         },
       );
     } finally {
+      await deleteDatabase(name);
+    }
+  });
+
+  it('reads every store in a database through one readonly transaction per verification pass', async () => {
+    const name = makeDatabaseName();
+    installWindowStorage({});
+    await createMultiStoreDatabase(name, {
+      alpha: [['generation', 7]],
+      beta: [['generation', 7]],
+      gamma: [['generation', 7]],
+    });
+
+    const originalTransaction = IDBDatabase.prototype.transaction;
+    const readonlyScopes = [];
+    IDBDatabase.prototype.transaction = function (storeNames, mode, options) {
+      if (mode === 'readonly') {
+        readonlyScopes.push(Array.isArray(storeNames) ? [...storeNames].sort() : [storeNames]);
+      }
+      return originalTransaction.call(this, storeNames, mode, options);
+    };
+
+    try {
+      const snapshot = await captureLegacyBrowserSnapshot();
+      assert.deepEqual(readonlyScopes, [
+        ['alpha', 'beta', 'gamma'],
+        ['alpha', 'beta', 'gamma'],
+      ], 'one complete read transaction is required for each drift-verification pass');
+      assert.deepEqual(
+        snapshot.indexedDb.stores.map((store) => store.entries[0].value),
+        [7, 7, 7],
+      );
+    } finally {
+      IDBDatabase.prototype.transaction = originalTransaction;
+      await deleteDatabase(name);
+    }
+  });
+
+  it('never returns a mixed multi-store generation during concurrent writes', async () => {
+    const name = makeDatabaseName();
+    installWindowStorage({});
+    await createMultiStoreDatabase(name, {
+      alpha: [['generation', 0]],
+      beta: [['generation', 0]],
+    });
+
+    const database = await requestResult(globalThis.indexedDB.open(name));
+    let writerError = null;
+    const writer = (async () => {
+      for (let generation = 1; generation <= 30; generation += 1) {
+        await new Promise((resolve, reject) => {
+          const transaction = database.transaction(['alpha', 'beta'], 'readwrite');
+          transaction.objectStore('alpha').put(generation, 'generation');
+          transaction.objectStore('beta').put(generation, 'generation');
+          transaction.oncomplete = resolve;
+          transaction.onerror = () => reject(transaction.error);
+          transaction.onabort = () => reject(transaction.error ?? new Error('writer aborted'));
+        });
+      }
+    })().catch((error) => { writerError = error; });
+
+    try {
+      const result = await captureLegacyBrowserSnapshot().then(
+        (snapshot) => ({ snapshot, error: null }),
+        (error) => ({ snapshot: null, error }),
+      );
+      await writer;
+      assert.equal(writerError, null);
+      if (result.snapshot) {
+        const values = result.snapshot.indexedDb.stores
+          .flatMap((store) => store.entries.map((entry) => entry.value));
+        assert.equal(values.length, 2);
+        assert.equal(values[0], values[1], 'a returned snapshot must never mix generations');
+      } else {
+        assert.ok(
+          result.error instanceof LegacySnapshotError &&
+          ['SOURCE_CHANGED', 'INDEXEDDB_READ_FAILED'].includes(result.error.code),
+          'a concurrent source change must fail closed rather than return partial data',
+        );
+      }
+    } finally {
+      database.close();
       await deleteDatabase(name);
     }
   });
