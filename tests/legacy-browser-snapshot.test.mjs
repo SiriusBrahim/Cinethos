@@ -196,7 +196,7 @@ describe('legacy browser snapshot serialization safety', () => {
       const transaction = originalTransaction.call(this, storeNames, mode, options);
       if (mode === 'readonly' && !aborted) {
         aborted = true;
-        queueMicrotask(() => transaction.abort());
+        globalThis.queueMicrotask(() => transaction.abort());
       }
       return transaction;
     };
