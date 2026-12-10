@@ -221,6 +221,24 @@ class JsonBackupServiceTest {
         assertTrue("Previous active profile must be restored.", dao.getAllProfiles().isNotEmpty())
     }
 
+    @Test
+    fun failedApplyRestoresAnInitiallyEmptyRoomDatabase() = runBlocking {
+        database.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER abort_empty_restore BEFORE INSERT ON saved_items " +
+                "WHEN NEW.title = 'CORRUPT' BEGIN SELECT RAISE(ABORT, 'injected failure'); END"
+        )
+        gateway.content = v4Document(profileId = "PROFILE-X", items = listOf(7L to "CORRUPT"))
+
+        val result = service.import("content://test/corrupt-empty.json", ImportMode.REPLACE_ALL, confirmed = true)
+        val failure = result.exceptionOrNull() as BackupFailure
+        assertEquals(BackupFailureCode.ROLLED_BACK, failure.code)
+        assertTrue("Empty Room state must be restored exactly.", dao.getAllProfiles().isEmpty())
+        assertEquals(0, dao.countAllSavedItems())
+        assertTrue(dao.getAllTombstones().isEmpty())
+        assertTrue(dao.getAllCinemaKunye().isEmpty())
+        assertTrue(dao.getAllMetadata().isEmpty())
+    }
+
     private suspend fun seed(document: String) {
         CinethosBackupRepository(database).importJson(document, ImportMode.REPLACE_ALL)
     }
