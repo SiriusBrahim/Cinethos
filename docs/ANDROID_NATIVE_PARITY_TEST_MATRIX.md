@@ -156,7 +156,7 @@ Kaynak: `src/core/cinetrack-core.ts:164-180` (`RECOMMENDATION_WEIGHTS_V3`); Andr
 | 2 | mediaType | 0.03 | `src/core/cinetrack-core.ts:166` | Port edildi |
 | 3 | keywords | 0.12 | `src/core/cinetrack-core.ts:167` | Port edildi (overview tokenları) |
 | 4 | story | 0.11 | `src/core/cinetrack-core.ts:168` | Port edildi (lovedOverviewTokens) |
-| 5 | lovedSim | 0.09 | `src/core/cinetrack-core.ts:169` | **YER TUTUCU**: Android'de `0.5` sabit (`RecommendationEngineV3.kt:17` yorumu + `lovedSimScore = 0.5`) |
+| 5 | lovedSim | 0.09 | `src/core/cinetrack-core.ts:169` | **BAĞLANDI**: `LovedSimilarity.compute()` brute-force (genre, story, cast, atmosphere, era) |
 | 6 | actor | 0.12 | `src/core/cinetrack-core.ts:170` | Port edildi |
 | 7 | genreActor | 0.08 | `src/core/cinetrack-core.ts:171` | Port edildi |
 | 8 | castHarmony | 0.04 | `src/core/cinetrack-core.ts:172` | Port edildi |

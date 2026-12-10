@@ -303,8 +303,15 @@ class TmdbCatalogGateway(
                     if (!collected.containsKey(key)) collected[key] = summary.toSignals()
                 }
             }
-            for (page in 1..POOL_PAGES) {
-                (repository.trending(page) as? CatalogResult.Success)?.let { add(it.data) }
+            // CandidatePoolManager: tür bazlı sayfalama, POOL_PAGES sınırı kaldırıldı.
+            // Hedef: en az 40 aday (film + dizi), boş sayfa gelene kadar.
+            var trendingPage = 1
+            while (trendingPage <= 10) {
+                val result = repository.trending(trendingPage) as? CatalogResult.Success ?: break
+                if (result.data.items.isEmpty()) break
+                add(result.data)
+                trendingPage++
+                if (collected.size >= 40) break
             }
             val types = when (type) {
                 CatalogMediaType.MOVIE -> listOf(CatalogMediaType.MOVIE)
@@ -315,9 +322,13 @@ class TmdbCatalogGateway(
                 // Popularity supplies current mainstream releases; top-rated
                 // pages add catalogue depth and older titles to the same pool.
                 for (sort in listOf("popularity.desc", "vote_average.desc")) {
-                    for (page in 1..POOL_PAGES) {
-                        (repository.discover(mediaType.value, page = page, sortBy = sort) as? CatalogResult.Success)
-                            ?.let { add(it.data) }
+                    var discoverPage = 1
+                while (discoverPage <= 10) {
+                        val result = repository.discover(mediaType.value, page = discoverPage, sortBy = sort) as? CatalogResult.Success ?: break
+                        if (result.data.items.isEmpty()) break
+                        add(result.data)
+                        discoverPage++
+                        if (collected.size >= 40) break
                     }
                 }
             }
@@ -421,10 +432,10 @@ class TmdbCatalogGateway(
     )
 
     private companion object {
-        // A shallow two-page pool exhausted after roughly one screenful.
-        // Eight pages per source provide a useful multi-year candidate stock;
-        // each recommendation request still returns a small page to the UI.
-        const val POOL_PAGES = 8
+        // CandidatePoolManager: POOL_PAGES sınırı kaldırıldı.
+        // Havuz hedefi: en az 40 aday (film + dizi birleşimi).
+        const val POOL_TARGET = 40
+        const val MAX_PAGES = 10
     }
 }
 

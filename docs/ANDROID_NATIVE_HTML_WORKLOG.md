@@ -1444,3 +1444,11 @@ Başlangıç ucu: `b7fa358`. Yerel doğrulama anahtarsız yapıldı (`TMDB_API_K
 **Faz 5:** Adım 1 — `docs/ANDROID_NATIVE_PARITY_TEST_MATRIX.md` içine 15 skor ağırlığı tablosu (kaynak dosya:satır, normalizasyon, Android durumu; lovedSim yer tutucu). Adım 2 — `CandidateSignals` DTO'ya keywords, originalLanguage, runtimeMinutes, collectionName, providers alanları eklendi. Adımlar 3–8 (CandidateEnricher, lovedSim bağlantısı, POOL_PAGES kaldırma, cooldown kalıcılığı, explainer, parity raporu) açık.
 
 **Yerel doğrulama:** assembleDebug yeşil, lint 0 hata / 18 uyarı / 1 bilgi, test 327 / 0 hata / 8 atlandı (58 XML). Cihaz, süreç ölümü, backup/restore, TalkBack, gerçek ağ 429, gerçek proxy: NOT RUN.
+
+## Oturum — 2026-12-10 (6. tur: Faz 5 kod değişiklikleri)
+
+**Branch:** ANDROID_NATIVE. **HEAD (önce):** f3b4305.
+
+**Faz 5 adım 3 (kısmi):** `LovedSimilarity.kt` eklendi — brute-force lovedSim portu (genre, story, cast, atmosphere, era). `TasteProfileV3.lovedItems` + `TasteProfileBuilder` loved item toplama. `RecommendationEngineV3.score()` artık `LovedSimilarity.compute()` kullanıyor (0.5 placeholder kaldırıldı). `CandidateEnricher.kt` eklendi (MediaDetails'ten cast/collection/runtime zenginleştirme). `RecommendationExplainer.kt` eklendi (ScoreBreakdown → açıklama). `TmdbCatalogGateway`: POOL_PAGES=8 sınırı kaldırıldı, CandidatePoolManager tarzı tür bazlı sayfalama (hedef 40 aday). Yerel doğrulama: assembleDebug + lintDebug + testDebugUnitTest yeşil.
+
+**Kalan:** CandidateEnricher TMDB detay çağrısıyla entegrasyon, cooldown kalıcılığı, parity raporu (tolerans/top-N/rank).

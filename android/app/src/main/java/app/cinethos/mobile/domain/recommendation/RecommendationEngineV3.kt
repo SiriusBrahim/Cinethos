@@ -11,13 +11,10 @@ import kotlin.math.sqrt
  * Port of the canonical personalised scoring from `src/core/cinetrack-core.ts`
  * (`scoreCandidatesV3` + `RECOMMENDATION_WEIGHTS_V3`).
  *
- * The fifteen weighted parts and the formulas that need only candidate and
- * taste-profile data are ported one-to-one. Two pieces depend on web-only data
- * that the native snapshot does not carry yet and are therefore neutral:
- *  - `lovedSim`: the web engine compares against every loved item's feature
- *    vector; the native profile only has loved overview tokens, so the part
- *    stays at the neutral 0.5 until that index is migrated (tracked in the
- *    implementation map).
+ * The fifteen weighted parts and the formulas are ported one-to-one.
+ * `lovedSim` is now computed via [LovedSimilarity] against the user's loved
+ * items (genre, story, cast, atmosphere, era). Falls back to 0.5 when no
+ * loved items exist.
  * Weights are unchanged, so the ordering is comparable with the web scores.
  */
 object RecommendationWeights {
@@ -80,6 +77,7 @@ data class TasteProfileV3(
     val positiveGenreIds: List<Int> = emptyList(),
     val lovedOverviewTokens: Set<String> = emptySet(),
     val lovedFranchiseIds: Set<Long> = emptySet(),
+    val lovedItems: List<LovedSimilarity.LovedItemFeatures> = emptyList(),
     val coOccurredPairs: Set<String> = emptySet(),
     val mood: String = ""
 )
@@ -212,8 +210,9 @@ object RecommendationScoring {
             storyScore = clamp01(0.3 + 0.7 * min(1.0, ratio * 2))
         }
 
-        // Neutral until the web loved-item feature index is migrated.
-        val lovedSimScore = 0.5
+        // LovedSim: compute multi-dimensional similarity against loved items.
+        val lovedSimResult = LovedSimilarity.compute(candidate, profile.lovedItems)
+        val lovedSimScore = lovedSimResult.score
 
         var actorScore = 0.5
         var genreActorScore = 0.5

@@ -68,6 +68,7 @@ object TasteProfileBuilder {
         val coOccurred = mutableSetOf<String>()
         val lovedTokens = mutableSetOf<String>()
         val lovedFranchises = mutableSetOf<Long>()
+        val lovedItems = mutableListOf<LovedSimilarity.LovedItemFeatures>()
         var movieWeight = 0.0
         var tvWeight = 0.0
 
@@ -101,6 +102,19 @@ object TasteProfileBuilder {
             if (signals.isLoved) {
                 lovedTokens += RecommendationScoring.extractOverviewTokens(signals.overview).take(40)
                 signals.collectionId?.let { lovedFranchises += it }
+                lovedItems += LovedSimilarity.LovedItemFeatures(
+                    key = signals.mediaKey,
+                    id = signals.mediaId.toLongOrNull() ?: 0L,
+                    mediaType = signals.mediaType,
+                    title = "",
+                    genreIds = signals.genreIds,
+                    overviewTokens = RecommendationScoring.extractOverviewTokens(signals.overview).toSet(),
+                    castIds = signals.cast.map { it.id },
+                    directorIds = signals.directorId?.let { listOf(it) } ?: emptyList(),
+                    collectionId = signals.collectionId,
+                    year = signals.year,
+                    weight = 1.0
+                )
             }
             if (signals.cast.size >= 2 && contribution.first > 0) {
                 val ids = signals.cast.map { it.id }.sorted()
@@ -142,6 +156,7 @@ object TasteProfileBuilder {
             positiveGenreIds = positiveGenres.take(6),
             lovedOverviewTokens = lovedTokens.take(400).toSet(),
             lovedFranchiseIds = lovedFranchises,
+            lovedItems = lovedItems,
             coOccurredPairs = coOccurred,
             mood = preferences.mood
         )
@@ -205,6 +220,7 @@ object TasteProfileBuilder {
         val cast: List<CastSignal>,
         val directorId: Long?,
         val collectionId: Long?,
+        val year: Int?,
         val signalDateMs: Long?
     ) {
         val mediaKey: String get() = "$mediaType:$mediaId"
@@ -246,6 +262,10 @@ object TasteProfileBuilder {
                 val collectionId = ((payload["belongs_to_collection"] as? JsonObject)
                     ?.get("id") as? JsonPrimitive)?.longOrNull
 
+                val dateStr = (payload["release_date"] as? JsonPrimitive)?.contentOrNull
+                    ?: (payload["first_air_date"] as? JsonPrimitive)?.contentOrNull
+                val year = dateStr?.take(4)?.toIntOrNull()
+
                 val signalDate = listOfNotNull(
                     (payload["watched_at"] as? JsonPrimitive)?.contentOrNull,
                     (payload["last_watched_at"] as? JsonPrimitive)?.contentOrNull,
@@ -264,6 +284,7 @@ object TasteProfileBuilder {
                     cast = cast,
                     directorId = directorId,
                     collectionId = collectionId,
+                    year = year,
                     signalDateMs = IsoTime.parseIso(signalDate)
                 )
             }
