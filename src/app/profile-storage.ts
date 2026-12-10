@@ -19,6 +19,7 @@ import {
   normalizeSavedItem,
 } from '../core/cinetrack-core.ts';
 import { normalizeProfileId } from '../core/profile-id.ts';
+import { isNativeAndroid } from '../services/native-android.ts';
 import { MOOD_GENRES } from '../utils/helpers.ts';
 
 export const PROFILES_STORAGE = 'cinetrack.profiles.v1';
@@ -123,6 +124,8 @@ function createDefaultProfile(name: string): Profile {
  * birleştirerek yükler. Aynı kanonik kimliğe düşen kayıtlar kayıpsız birleştirilir.
  */
 export function loadInitialProfiles(): Profile[] {
+  // Android: Browser Storage'dan profil okunmaz; Room facade kullanılır.
+  if (isNativeAndroid()) return [];
   try {
     const stored = JSON.parse(localStorage.getItem(PROFILES_STORAGE) || 'null');
     const profiles: Profile[] = [];
@@ -180,6 +183,8 @@ export function loadInitialProfiles(): Profile[] {
 }
 
 export function loadActiveProfileId(profiles: Profile[]): string {
+  // Android: Browser Storage'dan aktif profil okunmaz; Room facade kullanılır.
+  if (isNativeAndroid()) return profiles[0]?.id ?? '';
   try {
     const active = normalizeProfileId(localStorage.getItem(ACTIVE_PROFILE_STORAGE));
     return active && profiles.some((p) => p.id === active) ? active : profiles[0].id;

@@ -190,7 +190,7 @@ jobs:
             # Gradle may fail while resolving Robolectric's framework JAR,
             # before JUnit creates any XML result. Retry only an explicit
             # transient Maven Central HTTP 429/5xx fetch failure.
-            if grep -Eiq "Could not (GET|HEAD)|Could not download|Received status code (429|5[0-9][0-9])|HTTP (429|5[0-9][0-9])" /tmp/cinethos-robolectric-test.log; then
+            if grep -Eiq "Could not (GET|HEAD)|Could not download|Received status code (429|5[0-9][0-9])|HTTP (429|5[0-9][0-9])|MavenArtifactFetcher|HttpURLConnection|java\.io\.IOException" /tmp/cinethos-robolectric-test.log; then
               if [ "$attempt" -lt 3 ]; then
                 echo "::warning::Transient Maven artifact fetch failure; retrying in 20 seconds."
                 sleep 20

@@ -163,8 +163,26 @@ const EMPTY_REASONS_MAP = new Map<string, string>();
 
 export function App() {
   // Profiles and Watchlist State
-  const [profiles, setProfiles] = useState<Profile[]>(loadInitialProfiles);
-  const [activeProfileId, setActiveProfileId] = useState<string>(() => loadActiveProfileId(profiles));
+  // Android'de açılış profil/aktif profil Room facade'dan asenkron okunur.
+  // Web/PWA'da senkron localStorage yüklemesi korunur.
+  const [roomHydrated, setRoomHydrated] = useState<boolean>(() => !isNativeAndroid());
+  const [profiles, setProfiles] = useState<Profile[]>(() =>
+    isNativeAndroid()
+      ? [
+          {
+            id: 'PROFILE-DEFAULT',
+            name: 'Profilim',
+            createdAt: new Date().toISOString(),
+            preferences: { disliked: [], providers: [], mood: '', reminders: false, notified: [] },
+            items: [],
+            favoriteActors: [],
+          },
+        ]
+      : loadInitialProfiles()
+  );
+  const [activeProfileId, setActiveProfileId] = useState<string>(() =>
+    isNativeAndroid() ? 'PROFILE-DEFAULT' : loadActiveProfileId(profiles)
+  );
   const activeProfile = profiles.find((p) => p.id === activeProfileId) || profiles[0];
   const [profileName, setProfileName] = useState<string>(activeProfile.name);
   // loadInitialProfiles legacy anahtarları ham ID üzerinden okur. İlk render'da
@@ -252,6 +270,47 @@ export function App() {
   const [tvdbModalOpen, setTvdbModalOpen] = useState<boolean>(false);
   const [pendingBackup, setPendingBackup] = useState<any | null>(null);
   const { toasts, showToast, dismissToast } = useToasts();
+
+  // Android açılışta Room'dan profil ve aktif profil okuması.
+  useEffect(() => {
+    if (!isNativeAndroid() || roomHydrated) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const profileRecords = await stage3Persistence.read<Profile[]>('profiles', 'global');
+        const activeRecords = await stage3Persistence.read<string>('activeProfile', 'global');
+        const loadedProfiles = profileRecords.find((r) => r.key === 'profiles')?.payload;
+        const loadedActive = activeRecords.find((r) => r.key === 'activeProfile')?.payload;
+        if (cancelled) return;
+        if (!Array.isArray(loadedProfiles) || loadedProfiles.length === 0) {
+          // Room'da profil yoksa mevcut durumu koru; varsayılan boş profil ile üzerine yazma.
+          if (!cancelled) setRoomHydrated(true);
+          return;
+        }
+        const nextProfiles = loadedProfiles;
+        setProfiles(nextProfiles);
+        const nextActive = typeof loadedActive === 'string' && nextProfiles.some((p) => p.id === loadedActive)
+          ? loadedActive
+          : nextProfiles[0]?.id || 'PROFILE-DEFAULT';
+        setActiveProfileId(nextActive);
+        const target = nextProfiles.find((p) => p.id === nextActive) || nextProfiles[0];
+        if (target) {
+          setProfileName(target.name || 'Profilim');
+          setPreferences(target.preferences || { disliked: [], providers: [], mood: '', reminders: false, notified: [] });
+          setSavedItems(Array.isArray(target.items) ? target.items : []);
+          setFavoriteActors(Array.isArray(target.favoriteActors) ? target.favoriteActors : []);
+          setDeletedKeys(target.deleted_keys || {});
+        }
+      } catch (error) {
+        console.warn('Room profile hydration failed:', error);
+      } finally {
+        if (!cancelled) setRoomHydrated(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [roomHydrated]);
 
   const lastForYouQueryKeyRef = useRef<string>('');
   const confirmNextBulkSyncRef = useRef<boolean>(false);
@@ -1310,22 +1369,29 @@ export function App() {
   }, [activeProfileId, profileName, tasteSummary, preferences, favoriteActors]);
 
   useEffect(() => {
+    // Android açılışta Room verisi yüklenmeden varsayılan boş profil ile mevcut
+    // kullanıcı verisinin üzerine yazılmasını önle.
+    if (isNativeAndroid() && !roomHydrated) return;
     void (async () => {
       try {
-        await saveUserListsIdb(activeProfileId, savedItems);
         if (isNativeAndroid()) {
+          // Android: saved items ve active profile yalnızca Room facade üzerinden.
           await stage3Persistence.write('savedItems', activeProfileId, [
             { key: 'savedItems', payload: savedItems },
           ]);
           await stage3Persistence.write('activeProfile', 'global', [
             { key: 'activeProfile', payload: activeProfileId },
           ]);
+        } else {
+          // Web/PWA: IndexedDB kullanıcı listeleri.
+          await saveUserListsIdb(activeProfileId, savedItems);
         }
       } catch (error) {
         console.warn('Persistence write warning:', error);
+        showToast('Veriler kaydedilemedi.', 'error');
       }
     })();
-  }, [activeProfileId, savedItems]);
+  }, [activeProfileId, savedItems, roomHydrated, showToast]);
 
   // Header and Catalog Section Titles (F5.1-01: saf üretici app/catalog-titles.ts içinde)
   const { title: catalogTitle, description: catalogDescription } = getCatalogTitles({
@@ -1360,7 +1426,7 @@ export function App() {
     showToast('Profil kaydedildi.');
   };
 
-  const handleSwitchProfile = (rawNewId: string) => {
+  const handleSwitchProfile = async (rawNewId: string) => {
     // Profil değişimi: sunucu zevk sinyali de dahil tüm profil kapsamlı
     // önbellekler düşürülür; yeni profilin verisi eskisiyle karışmaz.
     clearServerTasteSignalCache();
@@ -1397,6 +1463,38 @@ export function App() {
     setFavoriteActors(next.favoriteActors);
     deletedKeysRef.current = next.deletedKeys;
     setDeletedKeys(next.deletedKeys);
+
+    // Android: profil değişiminde Room'dan doğru profil verisini yükle.
+    if (isNativeAndroid()) {
+      try {
+        const savedRecords = await stage3Persistence.read<SavedItem[]>('savedItems', newId);
+        const prefRecords = await stage3Persistence.read<Preferences>('preferences', newId);
+        const favRecords = await stage3Persistence.read<FavoriteActorInfo[]>('favoriteActors', newId);
+        const tombRecords = await stage3Persistence.read<Record<string, string>>('tombstones', newId);
+        const saved = savedRecords.find((r) => r.key === 'savedItems')?.payload;
+        const prefs = prefRecords.find((r) => r.key === 'preferences')?.payload;
+        const favs = favRecords.find((r) => r.key === 'favoriteActors')?.payload;
+        const tombs = tombRecords.find((r) => r.key === 'tombstones')?.payload;
+        if (Array.isArray(saved)) {
+          savedItemsRef.current = saved;
+          setSavedItems(saved);
+        }
+        if (prefs && typeof prefs === 'object') {
+          preferencesRef.current = prefs;
+          setPreferences(prefs);
+        }
+        if (Array.isArray(favs)) {
+          favoriteActorsRef.current = favs;
+          setFavoriteActors(favs);
+        }
+        if (tombs && typeof tombs === 'object') {
+          deletedKeysRef.current = tombs;
+          setDeletedKeys(tombs);
+        }
+      } catch (error) {
+        console.warn('Room profile switch hydration failed:', error);
+      }
+    }
     const nextTasteMap = loadPersistentTasteMap(newId);
     tasteMapRef.current = nextTasteMap;
     setTasteMap(nextTasteMap);

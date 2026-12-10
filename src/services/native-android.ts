@@ -62,7 +62,12 @@ export class NativeBridgeError extends Error {
   readonly retryable: boolean;
   constructor(error: NativeBridgeFailure['error']) { super(error.message); this.name = 'NativeBridgeError'; this.code = error.code; this.retryable = error.retryable; }
 }
-export function isNativeAndroid(): boolean { return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'; }
+export function isNativeAndroid(): boolean {
+  if (typeof globalThis !== 'undefined' && (globalThis as { __CINETHOS_FORCE_NATIVE_ANDROID__?: unknown }).__CINETHOS_FORCE_NATIVE_ANDROID__ === true) {
+    return true;
+  }
+  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+}
 export function unwrapNativeResponse<T>(response: NativeBridgeResponse<T>, expectedRequestId: string): T {
   if (!response || typeof response !== 'object') throw new Error('Android köprü yanıtı geçersiz.');
   if (response.contractVersion !== NATIVE_BRIDGE_CONTRACT_VERSION) throw new Error('Desteklenmeyen Cinethos Android köprü sözleşmesi.');
