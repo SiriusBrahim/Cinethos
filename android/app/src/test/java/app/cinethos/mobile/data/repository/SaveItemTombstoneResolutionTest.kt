@@ -57,7 +57,9 @@ class SaveItemTombstoneResolutionTest {
     @Test
     fun resavingDeletedItemClearsOnlyItsOwnTombstone() = runBlocking {
         val profile = repository.createProfile("A10 Yeniden Ekleme")
-        val other = repository.createProfile("Diğer Profil")
+        // Başka profile ait eski tombstone izolasyonunu sınamak için DAO fixture.
+        val other = profile.copy(profileId = "PROFILE-OTHER", name = "Diğer Profil")
+        database.cinethosDao().upsertProfile(other)
 
         // İlgisiz tombstone'lar: başka film, aynı sayısal ID'li dizi, başka profil.
         database.cinethosDao().upsertTombstones(listOf(
