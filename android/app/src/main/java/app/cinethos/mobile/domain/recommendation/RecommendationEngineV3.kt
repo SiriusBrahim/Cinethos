@@ -45,6 +45,7 @@ data class CandidateSignals(
     val mediaType: String,
     val title: String = "",
     val overview: String = "",
+    val keywords: List<String> = emptyList(),
     val genreIds: List<Int> = emptyList(),
     val cast: List<CastSignal> = emptyList(),
     val directorId: Long? = null,
@@ -52,7 +53,11 @@ data class CandidateSignals(
     val voteCount: Int? = null,
     val popularity: Double? = null,
     val releaseDate: String? = null,
+    val originalLanguage: String? = null,
+    val runtimeMinutes: Int? = null,
     val collectionId: Long? = null,
+    val collectionName: String? = null,
+    val providers: List<String> = emptyList(),
     val poolSources: Int = 1,
     /** Kartın posterini çizebilmek için taşınan TMDB yolu/URL'i. */
     val posterUrl: String? = null
