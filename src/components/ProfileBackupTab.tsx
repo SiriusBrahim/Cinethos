@@ -34,7 +34,7 @@ import {
   type NativeBackupPreview,
 } from '../services/native-android.ts';
 import { buildLegacyBrowserMigrationDocument } from '../services/legacy-browser-migration.ts';
-import { compareLegacySnapshotToRoomDocument, inspectLegacyBrowserSnapshot, type LegacyBrowserInventory, type LegacyRoomComparison } from '../services/legacy-browser-comparison.ts';
+import { compareLegacySnapshotToRoomDocument, inspectLegacyBrowserSnapshot, type CategoryComparison, type LegacyBrowserInventory, type LegacyRoomComparison } from '../services/legacy-browser-comparison.ts';
 import type { LegacyBrowserSnapshot } from '../services/legacy-browser-snapshot.ts';
 
 function stableRoomSnapshotFingerprint(json: string): string {
@@ -52,6 +52,10 @@ function stableRoomSnapshotFingerprint(json: string): string {
     return value;
   };
   return JSON.stringify(canonicalize(parsed));
+}
+
+function summarizeComparisonCategory(category: CategoryComparison): string {
+  return `${category.sourceCount} kaynak / ${category.roomCount} Room · ${category.missingInRoom.length} eksik · ${category.extraInRoom.length} fazla · ${category.payloadConflicts.length} içerik uyuşmazlığı`;
 }
 
 interface ProfileBackupTabProps {
@@ -569,8 +573,8 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
             Tarayıcı verisini Room'a güvenli aktar
           </strong>
           <p className="provider-message">
-            Önceki tarayıcı deposundaki profilleri, izleme kayıtlarını, tercihleri ve 455'e kadar çıkabilen
-            CinemaKunye kayıtlarını Room'a kopyalar. Önizleme aşaması salt okunurdur. Onay verirseniz
+            Önceki tarayıcı deposundaki profilleri, izleme kayıtlarını, tercihleri ve CinemaKunye
+            kayıtlarını Room'a kopyalar. Önizleme aşaması salt okunurdur. Onay verirseniz
             Room'daki mevcut profiller ve veriler tamamen değiştirilecek; tarayıcıdaki kaynak kayıtlar
             silinmeyecek. Uygulamanın canlı ekranları Stage 3 tamamlanana kadar tarayıcı deposunu kullanır.
           </p>
@@ -623,15 +627,30 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
                 <p><strong>Sınıflandırılmamış LocalStorage:</strong> {legacyMigrationInventory.unclassifiedLocalStorageKeys.join(', ')}</p>
               )}
               {legacyMigrationBaselineComparison && (
-                <p>
-                  <strong>Mevcut Room karşılaştırması:</strong>{' '}
-                  {legacyMigrationBaselineComparison.sourceTargetEqual ? 'Kaynakla eşit' : 'Henüz eşit değil / aktarım gerekiyor'} ·{' '}
-                  profil metadata {legacyMigrationBaselineComparison.profileMetadataMatch ? 'eşit' : 'farklı'} ·{' '}
-                  tercihler {legacyMigrationBaselineComparison.userPreferencesMatch ? 'eşit' : 'farklı'} ·{' '}
-                  eksik Room kaydı {legacyMigrationBaselineComparison.profiles.reduce((sum, profile) => sum + profile.items.missingInRoom.length, 0)} ·{' '}
-                  fazla Room kaydı {legacyMigrationBaselineComparison.profiles.reduce((sum, profile) => sum + profile.items.extraInRoom.length, 0)} ·{' '}
-                  durum uyuşmazlığı {legacyMigrationBaselineComparison.profiles.reduce((sum, profile) => sum + profile.statusConflicts.length, 0)}.
-                </p>
+                <>
+                  <p>
+                    <strong>Mevcut Room karşılaştırması:</strong>{' '}
+                    {legacyMigrationBaselineComparison.sourceTargetEqual ? 'Kaynakla eşit' : 'Henüz eşit değil / aktarım gerekiyor'} ·{' '}
+                    kaynak profil {legacyMigrationBaselineComparison.sourceProfileCount} / Room profil {legacyMigrationBaselineComparison.roomProfileCount} ·{' '}
+                    aktif profil {legacyMigrationBaselineComparison.activeProfileStatus}.
+                  </p>
+                  {legacyMigrationBaselineComparison.profiles.map((profile) => (
+                    <div key={profile.rawProfileId}>
+                      <p>
+                        <strong>{profile.rawProfileId} metadata:</strong>{' '}
+                        {profile.profileMetadata.match ? 'eşit' : `farklı (${profile.profileMetadata.mismatches.join(', ')})`} ·{' '}
+                        tercihler {profile.preferencesMatch === true ? 'eşit' : 'farklı'} · tema {profile.themeMatch === true ? 'eşit' : 'farklı'}.
+                      </p>
+                      <p>İzleme kayıtları: {summarizeComparisonCategory(profile.items)} · durum uyuşmazlığı {profile.statusConflicts.length}.</p>
+                      <p>Favori oyuncular: {summarizeComparisonCategory(profile.favoriteActors)}.</p>
+                      <p>Tombstone kayıtları: {summarizeComparisonCategory(profile.tombstones)}.</p>
+                    </div>
+                  ))}
+                  <p>CinemaKunye: {summarizeComparisonCategory(legacyMigrationBaselineComparison.cinemaKunye)}.</p>
+                  {legacyMigrationBaselineComparison.roomOnlyProfileIds.length > 0 && (
+                    <p>Kaynakta bulunmayan Room profilleri: {legacyMigrationBaselineComparison.roomOnlyProfileIds.join(', ')}.</p>
+                  )}
+                </>
               )}
             </div>
           )}
