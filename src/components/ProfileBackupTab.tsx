@@ -55,7 +55,12 @@ function stableRoomSnapshotFingerprint(json: string): string {
 }
 
 function summarizeComparisonCategory(category: CategoryComparison): string {
-  return `${category.sourceCount} kaynak / ${category.roomCount} Room · ${category.missingInRoom.length} eksik · ${category.extraInRoom.length} fazla · ${category.payloadConflicts.length} içerik uyuşmazlığı`;
+  const examples = [...new Set([
+    ...category.missingInRoom,
+    ...category.extraInRoom,
+    ...category.payloadConflicts,
+  ])].slice(0, 8);
+  return `${category.sourceCount} kaynak / ${category.roomCount} Room · ${category.missingInRoom.length} eksik · ${category.extraInRoom.length} fazla · ${category.payloadConflicts.length} içerik uyuşmazlığı${examples.length ? ` · örnek anahtarlar: ${examples.join(', ')}` : ''}`;
 }
 
 interface ProfileBackupTabProps {
@@ -656,7 +661,7 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
                         {profile.profileMetadata.match ? 'eşit' : `farklı (${profile.profileMetadata.mismatches.join(', ')})`} ·{' '}
                         tercihler {profile.preferencesMatch === true ? 'eşit' : 'farklı'} · tema {profile.themeMatch === true ? 'eşit' : 'farklı'}.
                       </p>
-                      <p>İzleme kayıtları: {summarizeComparisonCategory(profile.items)} · durum uyuşmazlığı {profile.statusConflicts.length}.</p>
+                      <p>İzleme kayıtları: {summarizeComparisonCategory(profile.items)} · durum uyuşmazlığı {profile.statusConflicts.length}{profile.statusConflicts.length ? ` (${profile.statusConflicts.slice(0, 8).join(', ')})` : ''}.</p>
                       <p>Favori oyuncular: {summarizeComparisonCategory(profile.favoriteActors)}.</p>
                       <p>Tombstone kayıtları: {summarizeComparisonCategory(profile.tombstones)}.</p>
                     </div>
