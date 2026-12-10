@@ -84,6 +84,18 @@ class JsonBackupServiceTest {
     }
 
     @Test
+    fun nativeExportSnapshotReaderPreservesTrulyEmptyRoomState() = runBlocking {
+        val snapshot = readRoomExportSnapshot(database, dao)
+        assertTrue(snapshot.profiles.isEmpty())
+        assertTrue(snapshot.items.isEmpty())
+        assertTrue(snapshot.favoriteActors.isEmpty())
+        assertTrue(snapshot.tombstones.isEmpty())
+        assertTrue(snapshot.cinemaKunye.isEmpty())
+        assertTrue(snapshot.metadata.isEmpty())
+        assertEquals("", snapshot.activeProfileId)
+    }
+
+    @Test
     fun nativeExportSnapshotReaderDoesNotMixRowsAcrossConcurrentRoomWrites() = runBlocking {
         seed(fullV4Document())
 
