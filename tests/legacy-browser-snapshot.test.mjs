@@ -223,7 +223,7 @@ describe('legacy browser snapshot serialization safety', () => {
           getItem(key) {
             if (key !== 'profile-setting') return null;
             reads += 1;
-            return reads === 1 ? value : 'after';
+            return reads === 1 ? 'before' : 'after';
           },
         },
       },
