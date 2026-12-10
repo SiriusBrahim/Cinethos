@@ -664,3 +664,43 @@ function valuesForProfile(
     return key === null ? [] : [{ key, value }];
   });
 }
+
+export interface LegacyMigrationValidation {
+  accepted: boolean;
+  blockers: string[];
+  comparison: LegacyRoomComparison;
+}
+
+/**
+ * One acceptance contract for proposed imports, pre-import rechecks and
+ * post-import verification. A data match is insufficient while any
+ * user-owned/unknown IndexedDB state remains unpreserved.
+ */
+export function validateLegacyMigrationTarget(
+  snapshot: LegacyBrowserSnapshot,
+  targetDocumentJson: string,
+): LegacyMigrationValidation {
+  const comparison = compareLegacySnapshotToRoomDocument(snapshot, targetDocumentJson);
+  const inventory = inspectLegacyBrowserSnapshot(snapshot);
+  const blockers = [
+    ...inventory.issues,
+    ...inventory.indexedDbStores.filter((store) => store.blocking).map((store) =>
+      `${store.databaseName}/${store.storeName}: ${store.reason}`
+    ),
+    ...inventory.indexedDbDatabases.filter((database) => database.blocking).map((database) =>
+      `${database.databaseName}: ${database.reason}`
+    ),
+    ...inventory.unclassifiedLocalStorageKeys.map((key) =>
+      `Sınıflandırılmamış localStorage anahtarı: ${key}`
+    ),
+    ...comparison.inventoryIssues,
+  ];
+  if (!comparison.sourceTargetEqual) {
+    blockers.push('Kaynak ve hedef kayıtları, metadata veya aktif profil birebir eşleşmiyor.');
+  }
+  return {
+    accepted: blockers.length === 0 && comparison.sourceTargetEqual,
+    blockers: [...new Set(blockers)],
+    comparison,
+  };
+}
