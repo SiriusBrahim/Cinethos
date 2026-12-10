@@ -324,12 +324,27 @@ class CinethosNativePlugin : Plugin() {
                 val dao = app.database.cinethosDao()
                 val profiles = dao.getAllProfiles()
                 if (profiles.isEmpty()) {
+                    // Empty Room is a valid pre-migration state. Return a stable,
+                    // read-only empty snapshot so the migration preview can compare
+                    // it without creating a synthetic profile or mutating storage.
+                    val emptyDocument = JSObject()
+                        .put("version", 4)
+                        .put("schemaVersion", 3)
+                        .put("engineVersion", "")
+                        .put("activeProfileId", "")
+                        .put("profiles", JSArray())
+                        .put("cinemaKunye", JSObject()
+                            .put("schemaVersion", 1)
+                            .put("updatedAt", "")
+                            .put("entries", JSObject()))
+                        .put("exportedAt", Instant.now().toString())
+                    val data = JSObject()
+                        .put("bridgeVersion", BridgeContract.VERSION)
+                        .put("json", emptyDocument.toString())
+                        .put("profileCount", 0)
+                        .put("itemCount", 0)
                     activity.runOnUiThread {
-                        call.resolve(BridgeContract.failure(
-                            code = "NO_PROFILES",
-                            message = "Dışa aktarılacak profil bulunamadı.",
-                            requestId = requestId
-                        ))
+                        call.resolve(BridgeContract.success(data, requestId))
                     }
                     return@launch
                 }
