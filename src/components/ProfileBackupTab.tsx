@@ -312,7 +312,7 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
 
       if (fullyMatched) {
         setLegacyMigrationStatus(
-          `Room aktarımı ve kaynak karşılaştırması başarılı: ${imported.profileCount} profil, ${imported.itemCount} izleme kaydı, ${imported.favoriteActorCount} favori oyuncu, ${imported.tombstoneCount} silme işareti ve ${imported.cinemaKunyeCount} sinema künyesi. Tarayıcı verileri korunuyor. Uygulamanın canlı ekranları Stage 3 tamamlanana kadar tarayıcı deposunu kullanmaya devam eder.`
+          `Room aktarımı ve kaynak karşılaştırması başarılı: ${imported.profileCount} aktif profil, ${imported.itemCount} izleme kaydı, ${imported.favoriteActorCount} favori oyuncu, ${imported.tombstoneCount} silme işareti ve ${imported.cinemaKunyeCount} sinema künyesi. ${comparison.ignoredEmptyProfileIds.length} boş ikincil profil kabuğu tek-profil tasarımı nedeniyle aktarılmadı. Tarayıcı verileri korunuyor. Uygulamanın canlı ekranları Stage 3 tamamlanana kadar tarayıcı deposunu kullanmaya devam eder.`
         );
       } else {
         setLegacyMigrationStatus(
