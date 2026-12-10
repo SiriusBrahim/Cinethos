@@ -43,6 +43,7 @@ export interface NativeBackupImportResult {
 }
 interface CinethosNativePlugin {
   getCapabilities(options: { requestId: string }): Promise<NativeBridgeResponse<CinethosNativeCapabilities>>;
+  fetchTmdb(options: { requestId: string; path: string; paramsJson: string }): Promise<NativeBridgeResponse<{ json: string; source: 'live' }>>;
   exportDocument(options: { requestId: string }): Promise<NativeBridgeResponse<NativeDocumentSnapshot>>;
   inspectBackupDocument(options: { requestId: string; content: string; fileName: string; mode: 'MERGE' | 'REPLACE_ALL' }): Promise<NativeBridgeResponse<NativeBackupPreview>>;
   importBackupDocument(options: { requestId: string; content: string; fileName: string; mode: 'MERGE' | 'REPLACE_ALL'; confirmed: boolean }): Promise<NativeBridgeResponse<NativeBackupImportResult>>;
@@ -69,6 +70,30 @@ export function unwrapNativeResponse<T>(response: NativeBridgeResponse<T>, expec
 }
 let requestSequence = 0;
 function createRequestId(): string { requestSequence = (requestSequence + 1) % Number.MAX_SAFE_INTEGER; return `ct-${Date.now().toString(36)}-${requestSequence.toString(36)}`; }
+/** Direct live TMDB request through the native Android client (no local Node server required). */
+export async function fetchNativeTmdb(
+  path: string,
+  params: Record<string, string> = {},
+): Promise<unknown> {
+  if (!isNativeAndroid()) throw new Error('Yerel TMDB köprüsü yalnızca Android uygulamasında kullanılabilir.');
+  if (!path || path.length > 200 || !/^[A-Za-z0-9_/-]+$/.test(path.replace(/^\\//, ''))) {
+    throw new Error('TMDB isteği geçersiz.');
+  }
+  const requestId = createRequestId();
+  const value = unwrapNativeResponse(
+    await NativeBridge.fetchTmdb({ requestId, path, paramsJson: JSON.stringify(params) }),
+    requestId,
+  );
+  if (value.source !== 'live' || typeof value.json !== 'string') {
+    throw new Error('Android TMDB yanıtı şema doğrulamasından geçemedi.');
+  }
+  try {
+    return JSON.parse(value.json) as unknown;
+  } catch {
+    throw new Error('TMDB yanıtı geçerli JSON değil.');
+  }
+}
+
 export async function getNativeCapabilities(): Promise<CinethosNativeCapabilities | null> {
   if (!isNativeAndroid()) return null;
   const requestId = createRequestId();
