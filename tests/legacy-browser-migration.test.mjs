@@ -307,7 +307,7 @@ describe('legacy browser migration document builder', () => {
     assert.equal(mismatch.sourceTargetEqual, false);
 
     const missingSourceField = makeSnapshot();
-    const definitionsEntry = missingSourceField.localStorage.entries.find((entry) => entry.key === 'cinethos.profiles.v1');
+    const definitionsEntry = missingSourceField.localStorage.entries.find((entry) => entry.key === 'cinetrack.profiles.v1');
     const definitions = JSON.parse(definitionsEntry.value);
     delete definitions[0].isDemo;
     definitionsEntry.value = JSON.stringify(definitions);

@@ -7,7 +7,7 @@ import {
 
 function snapshot(overrides = {}) {
   const entries = [
-    { key: 'cinetrack.profiles.v1', value: JSON.stringify([{ id: 'Profile-A', name: 'A' }]) },
+    { key: 'cinetrack.profiles.v1', value: JSON.stringify([{ id: 'Profile-A', name: 'A', createdAt: '2026-01-01T00:00:00.000Z', isDemo: false }]) },
     { key: 'cinetrack.profile.Profile-A.watchlist.v1', value: JSON.stringify([{ id: 11, media_type: 'movie', title: 'Arrival' }]) },
     { key: 'cinetrack.profile.Profile-A.preferences.v1', value: JSON.stringify({ mood: 'sci-fi', disliked: ['horror'] }) },
     { key: 'cinetrack_fav_actors_Profile-A', value: JSON.stringify([{ id: 42, name: 'Actor A' }]) },
@@ -21,9 +21,9 @@ function snapshot(overrides = {}) {
     formatVersion: 1,
     capturedAt: '2026-12-01T00:00:00.000Z',
     localStorage: { entryCount: entries.length, entries },
-    indexedDb: { databaseCount: 2, storeCount: 2, entryCount: 2, stores: [
-      { databaseName: 'ct_user_lists', storeName: 'lists', keyCount: 1, entries: [{ key: 'Profile-A', value: { items: [] } }] },
-      { databaseName: 'cinetrack-profile-db', storeName: 'ct_profile', keyCount: 1, entries: [{ key: 'profile:Profile-A', value: { preferences: { mood: 'sci-fi', disliked: ['horror'] }, theme: 'dark-navy' } }] },
+    indexedDb: { databaseCount: 2, databaseNames: ['cinetrack-user-lists-db', 'cinetrack-profile-db'], storeCount: 2, entryCount: 2, stores: [
+      { databaseName: 'cinetrack-user-lists-db', storeName: 'ct_user_lists', keyCount: 1, entries: [{ key: 'lists:Profile-A', value: [{ id: 11, media_type: 'movie', title: 'Arrival' }] }] },
+      { databaseName: 'cinetrack-profile-db', storeName: 'ct_profile', keyCount: 1, entries: [{ key: 'profile:Profile-A', value: { profileId: 'Profile-A', name: 'A', preferences: { mood: 'sci-fi', disliked: ['horror'] }, favoriteActors: [{ id: 42, name: 'Actor A' }], theme: 'dark-navy' } }] },
     ] },
     ...overrides,
   };
@@ -37,6 +37,8 @@ function roomDocument(profileId = 'Profile-A') {
     profiles: [{
       id: profileId,
       name: 'A',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      isDemo: false,
       preferences: { mood: 'sci-fi', disliked: ['horror'], theme: 'dark-navy' },
       items: [{ id: 11, media_type: 'movie', title: 'Arrival' }],
       favoriteActors: [{ id: 42, name: 'Actor A' }],
@@ -54,8 +56,8 @@ describe('legacy browser inventory and Room comparison', () => {
     assert.equal(report.profiles[0].rawProfileId, 'Profile-A');
     assert.deepEqual(report.profiles[0].counts, { items: 1, favoriteActors: 1, tombstones: 1 });
     assert.deepEqual(report.unclassifiedLocalStorageKeys, ['unclassified-cache-key']);
-    assert.deepEqual(report.indexedDbStores, [
-      { databaseName: 'ct_user_lists', storeName: 'lists', entryCount: 1 },
+    assert.deepEqual(report.indexedDbStores.map(({ databaseName, storeName, entryCount }) => ({ databaseName, storeName, entryCount })), [
+      { databaseName: 'cinetrack-user-lists-db', storeName: 'ct_user_lists', entryCount: 1 },
       { databaseName: 'cinetrack-profile-db', storeName: 'ct_profile', entryCount: 1 },
     ]);
     assert.deepEqual(report.issues, []);
@@ -78,7 +80,7 @@ describe('legacy browser inventory and Room comparison', () => {
     const definitions = value.localStorage.entries.find((entry) => entry.key === 'cinetrack.profiles.v1');
     definitions.value = JSON.stringify([
       { id: 'Profile-A', name: 'A' },
-      { id: 'Profile-B', name: 'Empty shell' },
+      { id: 'Profile-B', name: 'Empty shell', createdAt: '2026-01-02T00:00:00.000Z', isDemo: false },
     ]);
     value.localStorage.entries.push(
       { key: 'cinetrack.profile.Profile-B.watchlist.v1', value: '[]' },
