@@ -238,7 +238,9 @@ export function inspectLegacyBrowserSnapshot(snapshot: LegacyBrowserSnapshot): L
 
   classified.add(ACTIVE_PROFILE_KEY);
   classified.add(CINEMA_KUNYE_KEY);
-  const activeProfileId = values.get(ACTIVE_PROFILE_KEY)?.trim() || null;
+  // Older browser builds persisted the active identity under cinetrack.profile.v1.
+  // Prefer the current key, then safely fall back to that legacy scalar only.
+  const activeProfileId = values.get(ACTIVE_PROFILE_KEY)?.trim() || values.get('cinetrack.profile.v1')?.trim() || null;
   const cinemaParsed = parseJson(values.get(CINEMA_KUNYE_KEY));
   let cinemaKunyeCount = 0;
   if (!cinemaParsed.ok) {
