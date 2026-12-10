@@ -135,6 +135,10 @@ interface CinethosDao {
     @Query("SELECT * FROM tombstones WHERE profileId = :profileId")
     suspend fun getTombstones(profileId: String): List<TombstoneEntity>
 
+    /** P2-9: kütüphane görünümü tombstone'ları canlı satırlarla karşılaştırır. */
+    @Query("SELECT * FROM tombstones WHERE profileId = :profileId")
+    fun observeTombstones(profileId: String): Flow<List<TombstoneEntity>>
+
     @Query("SELECT * FROM tombstones ORDER BY profileId, mediaKey")
     suspend fun getAllTombstones(): List<TombstoneEntity>
 

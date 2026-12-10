@@ -10,9 +10,11 @@ import app.cinethos.mobile.domain.library.DuplicateCandidate
 import app.cinethos.mobile.domain.library.DuplicateDetector
 import app.cinethos.mobile.domain.library.ItemPreferences
 import app.cinethos.mobile.domain.library.MediaKeys
+import app.cinethos.mobile.domain.library.TombstoneVisibility
 import app.cinethos.mobile.domain.series.advanceTvEpisode
 import app.cinethos.mobile.ui.model.toMediaUi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
@@ -31,8 +33,18 @@ class CinethosLocalRepository(
 ) {
     fun observeProfiles(): Flow<List<ProfileEntity>> = dao.observeProfiles()
 
+    /**
+     * P2-9: kütüphane görünümü, kanıtlı biçimde daha yeni bir tombstone'u olan
+     * satırları gizler. Satır veritabanında kalır (veri kaybı yok); kural
+     * [app.cinethos.mobile.domain.library.TombstoneVisibility] içinde tek yerde.
+     */
     fun observeItems(profileId: String): Flow<List<SavedItemEntity>> =
-        dao.observeSavedItems(profileId)
+        combine(
+            dao.observeSavedItems(profileId),
+            dao.observeTombstones(profileId)
+        ) { items, tombstones ->
+            TombstoneVisibility.visibleItems(items, tombstones)
+        }
 
     suspend fun getProfiles(): List<ProfileEntity> = dao.getAllProfiles()
 
