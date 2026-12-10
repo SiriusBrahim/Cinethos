@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildLegacyBrowserMigrationDocument } from '../src/services/legacy-browser-migration.ts';
-import { inspectLegacyBrowserSnapshot, compareLegacySnapshotToRoomDocument } from '../src/services/legacy-browser-comparison.ts';
+import { inspectLegacyBrowserSnapshot, compareLegacySnapshotToRoomDocument, validateLegacyMigrationTarget } from '../src/services/legacy-browser-comparison.ts';
 
 function makeSnapshot(overrides = {}) {
   const items = [{ id: 11, media_type: 'movie', title: 'Arrival', status: 'completed' }];
@@ -347,4 +347,35 @@ describe('legacy browser migration document builder', () => {
     ]);
     assert.throws(() => buildLegacyBrowserMigrationDocument(value), /duplicate:items:movie:11/);
   });
+  it('uses one acceptance contract and keeps populated user-state stores as hard blockers', () => {
+    const source = makeSnapshot();
+    const document = buildLegacyBrowserMigrationDocument(source);
+    const matched = validateLegacyMigrationTarget(source, JSON.stringify(document));
+    assert.equal(matched.accepted, true);
+    assert.deepEqual(matched.blockers, []);
+
+    source.indexedDb.databaseNames.push('cinetrack-discovery-history-db');
+    source.indexedDb.databaseCount += 1;
+    source.indexedDb.stores.push({
+      databaseName: 'cinetrack-discovery-history-db',
+      storeName: 'ct_discovery_history',
+      keyCount: 1,
+      entries: [{
+        key: 'cinetrack_taste_map_PROFILE-A',
+        value: {
+          profileId: 'PROFILE-A',
+          entries: { 'movie:11': { mediaKey: 'movie:11', shownCount: 1 } },
+          archivedEntries: {},
+          lastRecommendedKeys: ['movie:11'],
+        },
+      }],
+    });
+    source.indexedDb.storeCount += 1;
+    source.indexedDb.entryCount += 1;
+
+    const blocked = validateLegacyMigrationTarget(source, JSON.stringify(document));
+    assert.equal(blocked.accepted, false);
+    assert.ok(blocked.blockers.some((reason) => reason.includes('cinetrack-discovery-history-db/ct_discovery_history')));
+  });
+
 });
