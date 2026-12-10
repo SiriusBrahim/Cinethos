@@ -159,6 +159,10 @@ fun DiscoverScreen(
             mediaType = model.restoredMediaType()
             selectedFilterId = model.restoredFilterId()
             selectedGenreId = model.restoredGenreId()
+            // P1-3 devamı: süreç ölümünde yüklenen sayfa ve sayfalama durumu.
+            catalogPage = model.restoredCatalogPage()
+            catalogHasMore = model.restoredCatalogHasMore()
+            hideListedItems = model.restoredHideListedItems()
         }
     }
 
@@ -194,9 +198,14 @@ fun DiscoverScreen(
         stateModel?.persist(mediaType, selectedFilterId, selectedGenreId)
     }
 
-    LaunchedEffect(mediaType, selectedFilterId, reloadToken, catalog) {
+    LaunchedEffect(stateModel, catalogPage, catalogHasMore, hideListedItems) {
+        stateModel?.persistProgress(catalogPage, catalogHasMore, hideListedItems)
+    }
+
+    LaunchedEffect(mediaType, selectedFilterId, selectedGenreId, reloadToken, catalog) {
         if (selectedFilterId == FOR_YOU) return@LaunchedEffect
-        val requestKey = "${mediaType?.value ?: "all"}:$selectedFilterId:$reloadToken"
+        // P2-8: tür de isteğin parçası. Tür değişince ilk sayfa yeniden istenir.
+        val requestKey = "${mediaType?.value ?: "all"}:$selectedFilterId:${selectedGenreId ?: "-"}:$reloadToken"
         if (session.lastCatalogRequestKeyState.value == requestKey) return@LaunchedEffect
         if (!catalog.isConfigured) {
             state = CatalogLoadState.NotConfigured()
@@ -207,9 +216,9 @@ fun DiscoverScreen(
         val selectedMediaType = mediaType
         state = CatalogLoadState.Loading
         val loaded = if (selectedMediaType == null) {
-            catalog.discoverAll(filter)
+            catalog.discoverAll(filter, selectedGenreId)
         } else {
-            catalog.discover(selectedMediaType, filter)
+            catalog.discover(selectedMediaType, filter, selectedGenreId)
         }
         if (loaded is CatalogLoadState.Content) {
             catalogItems = loaded.items
@@ -228,19 +237,20 @@ fun DiscoverScreen(
 
     // Loads the next catalogue page when the grid nears its end. A failed or
     // empty page stops paging and keeps the rows that already loaded.
-    LaunchedEffect(mediaType, selectedFilterId, catalogPageToken, catalog) {
+    LaunchedEffect(mediaType, selectedFilterId, selectedGenreId, catalogPageToken, catalog) {
         if (selectedFilterId == FOR_YOU || catalogPageToken == 0) return@LaunchedEffect
         if (!catalogHasMore || catalogLoadingMore) return@LaunchedEffect
-        val pageRequestKey = "${mediaType?.value ?: "all"}:$selectedFilterId:$catalogPageToken"
+        val pageRequestKey =
+            "${mediaType?.value ?: "all"}:$selectedFilterId:${selectedGenreId ?: "-"}:$catalogPageToken"
         if (session.lastCatalogPageRequestKeyState.value == pageRequestKey) return@LaunchedEffect
         session.lastCatalogPageRequestKeyState.value = pageRequestKey
         val filter = filters.firstOrNull { it.id == selectedFilterId } ?: filters.first()
         val selectedMediaType = mediaType
         catalogLoadingMore = true
         val next = if (selectedMediaType == null) {
-            catalog.discoverAllPage(filter, catalogPage + 1)
+            catalog.discoverAllPage(filter, catalogPage + 1, selectedGenreId)
         } else {
-            catalog.discoverPage(selectedMediaType, filter, catalogPage + 1)
+            catalog.discoverPage(selectedMediaType, filter, catalogPage + 1, selectedGenreId)
         }
         if (next is CatalogLoadState.Content) {
             catalogItems = appendCatalogPage(catalogItems, next.items)
@@ -467,6 +477,9 @@ fun DiscoverScreen(
                             hideListedItems && isHideListedAvailable(selectedFilterId)
                         val listedFiltered =
                             filterListedDiscoverItems(baseItems, libraryIndex, hideListedActive)
+                        // P2-8: tür süzgeci artık TMDB sorgusunda (`with_genres`).
+                        // İstemci süzgeci yalnız eski önbellek sayfaları için
+                        // yedek olarak kalır; sunucu sonucu zaten süzülmüştür.
                         val visibleItems = filterCatalogByGenre(listedFiltered, selectedGenreId)
                         // Gizleme ızgarayı 20'nin altına düşürürse sonraki sayfa
                         // istenir; HTML de listeyi aynı hedefe tamamlar.

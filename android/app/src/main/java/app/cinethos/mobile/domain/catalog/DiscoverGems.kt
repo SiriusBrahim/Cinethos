@@ -34,16 +34,25 @@ object DiscoverGems {
      * TMDB `discover/{movie|tv}` sorgu parametreleri. Tür filtresi çağıran
      * tarafta eklenir; burada yalnız gems ölçütleri vardır.
      */
-    fun paramsFor(mediaType: String, cutoffDate: String, page: Int = 1): Map<String, String> {
+    fun paramsFor(
+        mediaType: String,
+        cutoffDate: String,
+        page: Int = 1,
+        genreId: Int? = null
+    ): Map<String, String> {
         require(mediaType == "movie" || mediaType == "tv") { "Unsupported media type: $mediaType" }
         val dateKey = if (mediaType == "movie") "primary_release_date.gte" else "first_air_date.gte"
-        return linkedMapOf(
+        return linkedMapOf<String, String>(
             "sort_by" to SORT_BY,
             "vote_average.gte" to MIN_VOTE_AVERAGE.toString(),
             "vote_count.gte" to MIN_VOTE_COUNT.toString(),
             "vote_count.lte" to MAX_VOTE_COUNT.toString(),
             dateKey to cutoffDate,
             "page" to page.toString()
-        )
+        ).apply {
+            // P2-8: HTML gems dalı `with_genres` parametresini de gönderir
+            // (catalog-loader.ts:517/531).
+            genreId?.let { put("with_genres", it.toString()) }
+        }
     }
 }

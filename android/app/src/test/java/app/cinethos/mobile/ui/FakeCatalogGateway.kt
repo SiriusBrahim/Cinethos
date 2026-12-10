@@ -19,7 +19,8 @@ class FakeCatalogGateway(
 
     override suspend fun discover(
         type: CatalogMediaType,
-        filter: CatalogFilter
+        filter: CatalogFilter,
+        genreId: Int?
     ): CatalogLoadState = discoverState
 
     override suspend fun search(query: String, type: CatalogMediaType?): SearchLoadState =

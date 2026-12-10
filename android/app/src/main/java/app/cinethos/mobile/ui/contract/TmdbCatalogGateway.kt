@@ -46,26 +46,34 @@ class TmdbCatalogGateway(
 
     override suspend fun discover(
         type: CatalogMediaType,
-        filter: CatalogFilter
-    ): CatalogLoadState = loadDiscover(type, filter, page = 1)
+        filter: CatalogFilter,
+        genreId: Int?
+    ): CatalogLoadState = loadDiscover(type, filter, page = 1, genreId = genreId)
 
     override suspend fun discoverPage(
         type: CatalogMediaType,
         filter: CatalogFilter,
-        page: Int
-    ): CatalogLoadState = loadDiscover(type, filter, page)
+        page: Int,
+        genreId: Int?
+    ): CatalogLoadState = loadDiscover(type, filter, page, genreId)
 
     private suspend fun loadDiscover(
         type: CatalogMediaType,
         filter: CatalogFilter,
-        page: Int
+        page: Int,
+        genreId: Int?
     ): CatalogLoadState {
         if (!repository.isConfigured) return CatalogLoadState.NotConfigured()
         // P1-7: "Gizli Cevherler" sıralama dışında kendi keşif ölçütlerini taşır.
         val result = if (filter.id == DiscoverGems.FILTER_ID) {
-            repository.discoverGems(type.value, page = page)
+            repository.discoverGems(type.value, page = page, genreId = genreId)
         } else {
-            repository.discover(type.value, page = page, sortBy = sortFor(type, filter))
+            repository.discover(
+                type.value,
+                page = page,
+                sortBy = sortFor(type, filter),
+                extra = genreParams(genreId)
+            )
         }
         return when (result) {
             is CatalogResult.Failure -> stateFor(result)
@@ -73,19 +81,34 @@ class TmdbCatalogGateway(
         }
     }
 
-    override suspend fun discoverAll(filter: CatalogFilter): CatalogLoadState =
-        loadDiscoverAll(filter, page = 1)
+    override suspend fun discoverAll(filter: CatalogFilter, genreId: Int?): CatalogLoadState =
+        loadDiscoverAll(filter, page = 1, genreId = genreId)
 
-    override suspend fun discoverAllPage(filter: CatalogFilter, page: Int): CatalogLoadState =
-        loadDiscoverAll(filter, page)
+    override suspend fun discoverAllPage(
+        filter: CatalogFilter,
+        page: Int,
+        genreId: Int?
+    ): CatalogLoadState = loadDiscoverAll(filter, page, genreId)
 
-    private suspend fun loadDiscoverAll(filter: CatalogFilter, page: Int): CatalogLoadState {
+    private suspend fun loadDiscoverAll(
+        filter: CatalogFilter,
+        page: Int,
+        genreId: Int?
+    ): CatalogLoadState {
         if (!repository.isConfigured) return CatalogLoadState.NotConfigured()
         if (filter.id == DiscoverGems.FILTER_ID) {
             // HTML `mergeDiscoverResults('gems')`: iki tür birleşir ve
             // vote_average azalan sırada gösterilir.
-            val movieResult = repository.discoverGems(CatalogMediaType.MOVIE.value, page = page)
-            val tvResult = repository.discoverGems(CatalogMediaType.TV.value, page = page)
+            val movieResult = repository.discoverGems(
+                CatalogMediaType.MOVIE.value,
+                page = page,
+                genreId = genreId
+            )
+            val tvResult = repository.discoverGems(
+                CatalogMediaType.TV.value,
+                page = page,
+                genreId = genreId
+            )
             val moviePage = (movieResult as? CatalogResult.Success)?.data
             val tvPage = (tvResult as? CatalogResult.Success)?.data
             if (moviePage == null && tvPage == null) {
@@ -100,7 +123,7 @@ class TmdbCatalogGateway(
                 (tvPage?.let { it.page < it.totalPages } == true)
             return CatalogLoadState.Content(items = combined, page = page, hasMore = hasMore)
         }
-        if (filter.id == "popular") {
+        if (filter.id == "popular" && genreId == null) {
             return when (val result = repository.trending(page)) {
                 is CatalogResult.Failure -> stateFor(result)
                 is CatalogResult.Success -> pageState(result.data, result.fromCache)
@@ -110,12 +133,14 @@ class TmdbCatalogGateway(
         val movieResult = repository.discover(
             CatalogMediaType.MOVIE.value,
             page = page,
-            sortBy = sortFor(CatalogMediaType.MOVIE, filter)
+            sortBy = sortFor(CatalogMediaType.MOVIE, filter),
+            extra = genreParams(genreId)
         )
         val tvResult = repository.discover(
             CatalogMediaType.TV.value,
             page = page,
-            sortBy = sortFor(CatalogMediaType.TV, filter)
+            sortBy = sortFor(CatalogMediaType.TV, filter),
+            extra = genreParams(genreId)
         )
         val moviePage = (movieResult as? CatalogResult.Success)?.data
         val tvPage = (tvResult as? CatalogResult.Success)?.data
@@ -301,6 +326,10 @@ class TmdbCatalogGateway(
                 .toList()
                 .also { poolCache[cacheKey] = it }
         }
+
+    /** P2-8: tür süzgeci artık istemcide değil, TMDB sorgusunda (`with_genres`). */
+    private fun genreParams(genreId: Int?): Map<String, String> =
+        genreId?.let { mapOf("with_genres" to it.toString()) } ?: emptyMap()
 
     private fun pageState(page: CatalogPage, fromCache: Boolean): CatalogLoadState {
         val items = page.items.map { it.toMediaUi() }

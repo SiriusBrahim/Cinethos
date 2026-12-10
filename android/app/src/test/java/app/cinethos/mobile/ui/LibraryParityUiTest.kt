@@ -190,7 +190,8 @@ private class FlakySearchGateway : CatalogGateway {
 
     override suspend fun discover(
         type: CatalogMediaType,
-        filter: CatalogFilter
+        filter: CatalogFilter,
+        genreId: Int?
     ): CatalogLoadState = CatalogLoadState.Empty()
 
     override suspend fun search(query: String, type: CatalogMediaType?): SearchLoadState {

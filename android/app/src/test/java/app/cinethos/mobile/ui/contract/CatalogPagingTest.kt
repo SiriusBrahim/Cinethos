@@ -84,7 +84,8 @@ class CatalogPagingTest {
 
         override suspend fun discover(
             type: CatalogMediaType,
-            filter: CatalogFilter
+            filter: CatalogFilter,
+            genreId: Int?
         ): CatalogLoadState {
             discoverCalls += 1
             return CatalogLoadState.Content(items = emptyList(), page = 1, hasMore = true)

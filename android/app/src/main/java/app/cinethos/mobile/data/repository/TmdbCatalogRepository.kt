@@ -75,13 +75,14 @@ class TmdbCatalogRepository(
         mediaType: String,
         page: Int = 1,
         language: String = "tr-TR",
-        cutoffDate: String = DiscoverGems.cutoffDate()
+        cutoffDate: String = DiscoverGems.cutoffDate(),
+        genreId: Int? = null
     ): CatalogResult<CatalogPage> = discover(
         mediaType = mediaType,
         page = page,
         language = language,
         sortBy = DiscoverGems.SORT_BY,
-        extra = DiscoverGems.paramsFor(mediaType, cutoffDate, page)
+        extra = DiscoverGems.paramsFor(mediaType, cutoffDate, page, genreId)
     )
 
     suspend fun trending(page: Int = 1, language: String = "tr-TR"): CatalogResult<CatalogPage> {

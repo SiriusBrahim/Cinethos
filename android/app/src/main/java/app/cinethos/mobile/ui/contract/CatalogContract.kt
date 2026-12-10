@@ -144,11 +144,21 @@ sealed interface RecommendationLoadState {
  */
 interface CatalogGateway {
     val isConfigured: Boolean
-    suspend fun discover(type: CatalogMediaType, filter: CatalogFilter): CatalogLoadState
+
+    /**
+     * `genreId` sunucuya `with_genres` olarak gider (P2-8). `null` tüm türler.
+     * Böylece dar sorgularda (gems, gizleme açık) TMDB 20 satırı doldurur ve
+     * istemci tür yüzünden boş sayfa istemez.
+     */
+    suspend fun discover(
+        type: CatalogMediaType,
+        filter: CatalogFilter,
+        genreId: Int? = null
+    ): CatalogLoadState
 
     /** Combined movie + TV catalogue for the explicit "Tümü" filter. */
-    suspend fun discoverAll(filter: CatalogFilter): CatalogLoadState =
-        discover(CatalogMediaType.MOVIE, filter)
+    suspend fun discoverAll(filter: CatalogFilter, genreId: Int? = null): CatalogLoadState =
+        discover(CatalogMediaType.MOVIE, filter, genreId)
 
     /**
      * A later catalogue page. A gateway that cannot page returns
@@ -158,12 +168,16 @@ interface CatalogGateway {
     suspend fun discoverPage(
         type: CatalogMediaType,
         filter: CatalogFilter,
-        page: Int
-    ): CatalogLoadState = if (page <= 1) discover(type, filter) else CatalogLoadState.Empty()
+        page: Int,
+        genreId: Int? = null
+    ): CatalogLoadState = if (page <= 1) discover(type, filter, genreId) else CatalogLoadState.Empty()
 
     /** Later page of the combined movie + TV catalogue. */
-    suspend fun discoverAllPage(filter: CatalogFilter, page: Int): CatalogLoadState =
-        if (page <= 1) discoverAll(filter) else CatalogLoadState.Empty()
+    suspend fun discoverAllPage(
+        filter: CatalogFilter,
+        page: Int,
+        genreId: Int? = null
+    ): CatalogLoadState = if (page <= 1) discoverAll(filter, genreId) else CatalogLoadState.Empty()
 
     suspend fun search(query: String, type: CatalogMediaType?): SearchLoadState
 
@@ -197,8 +211,11 @@ interface CatalogGateway {
 
 object UnconfiguredCatalogGateway : CatalogGateway {
     override val isConfigured: Boolean = false
-    override suspend fun discover(type: CatalogMediaType, filter: CatalogFilter): CatalogLoadState =
-        CatalogLoadState.NotConfigured()
+    override suspend fun discover(
+        type: CatalogMediaType,
+        filter: CatalogFilter,
+        genreId: Int?
+    ): CatalogLoadState = CatalogLoadState.NotConfigured()
 
     override suspend fun search(query: String, type: CatalogMediaType?): SearchLoadState =
         SearchLoadState.NotConfigured
