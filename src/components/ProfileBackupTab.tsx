@@ -217,28 +217,42 @@ export const ProfileBackupTab: React.FC<ProfileBackupTabProps> = ({
       const snapshot = await captureLegacyBrowserSnapshot();
       const inventory = inspectLegacyBrowserSnapshot(snapshot);
       setLegacyMigrationInventory(inventory);
-      const migrationDocument = buildLegacyBrowserMigrationDocument(snapshot);
-      const activeProfile = migrationDocument.profiles[0];
-      const sourceCounts = {
-        watchlist: activeProfile.items.filter((item) => item.status === 'watchlist').length,
-        completed: activeProfile.items.filter((item) => item.status === 'completed').length,
-        watching: activeProfile.items.filter((item) => item.status === 'watching').length,
-        items: activeProfile.items.length,
-        favorites: activeProfile.favoriteActors.length,
-        tombstones: Object.keys(activeProfile.deleted_keys).length,
-        cinemaKunye: Object.keys(migrationDocument.cinemaKunye.entries as Record<string, unknown>).length,
-      };
-      setLegacyMigrationSourceCounts(sourceCounts);
-      const dislikedCount = migrationDocument.profiles.reduce((total, profile) => {
-        const disliked = profile.preferences.disliked;
-        return total + (Array.isArray(disliked) ? disliked.length : 0);
-      }, 0);
-      const content = JSON.stringify(migrationDocument);
-      const stamp = new Date().toISOString().slice(0, 10);
-      const fileName = `cinethos-legacy-migration-${stamp}.json`;
+      const activeSourceProfile = inventory.profiles.find(
+        (profile) => profile.rawProfileId === inventory.activeProfileId
+      );
+      const sourceListRaw = activeSourceProfile
+        ? snapshot.localStorage.entries.find((entry) => entry.key === activeSourceProfile.storageKeys.items)?.value
+        : undefined;
+      let sourceItems: Record<string, unknown>[] = [];
+      try {
+        const parsed = sourceListRaw === undefined ? [] : JSON.parse(sourceListRaw) as unknown;
+        if (Array.isArray(parsed)) sourceItems = parsed.filter(
+          (item): item is Record<string, unknown> => !!item && typeof item === 'object' && !Array.isArray(item)
+        );
+      } catch {
+        // The inventory issue below remains visible; malformed source data is not treated as a valid count.
+      }
+      const sourcePreferences = activeSourceProfile?.preferences && typeof activeSourceProfile.preferences === 'object'
+        ? activeSourceProfile.preferences as Record<string, unknown>
+        : {};
+      const dislikedCount = Array.isArray(sourcePreferences.disliked) ? sourcePreferences.disliked.length : 0;
+      setLegacyMigrationDislikedCount(dislikedCount);
+      setLegacyMigrationSourceCounts({
+        watchlist: sourceItems.filter((item) => item.status === 'watchlist').length,
+        completed: sourceItems.filter((item) => item.status === 'completed').length,
+        watching: sourceItems.filter((item) => item.status === 'watching').length,
+        items: activeSourceProfile?.counts.items ?? 0,
+        favorites: activeSourceProfile?.counts.favoriteActors ?? 0,
+        tombstones: activeSourceProfile?.counts.tombstones ?? 0,
+        cinemaKunye: inventory.cinemaKunyeCount,
+      });
       const roomBeforePreview = await exportNativeDocument();
       const baselineComparison = compareLegacySnapshotToRoomDocument(snapshot, roomBeforePreview.json);
       setLegacyMigrationBaselineComparison(baselineComparison);
+      const migrationDocument = buildLegacyBrowserMigrationDocument(snapshot);
+      const content = JSON.stringify(migrationDocument);
+      const stamp = new Date().toISOString().slice(0, 10);
+      const fileName = `cinethos-legacy-migration-${stamp}.json`;
       const preview = await inspectNativeBackupDocument({
         content,
         fileName,
