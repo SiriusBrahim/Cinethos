@@ -337,12 +337,25 @@ class JsonBackupService(
 
     private suspend fun snapshot(): Snapshot = database.withTransaction {
         val profiles = dao.getAllProfiles()
+        val profileIds = profiles.mapTo(mutableSetOf()) { it.profileId }
+        val items = dao.getAllSavedItems()
+        val actors = dao.getAllFavoriteActors()
+        val tombstones = dao.getAllTombstones()
+        require(items.all { it.profileId in profileIds }) {
+            "Room contains saved items without a matching profile; backup snapshot is incomplete."
+        }
+        require(actors.all { it.profileId in profileIds }) {
+            "Room contains favorite actors without a matching profile; backup snapshot is incomplete."
+        }
+        require(tombstones.all { it.profileId in profileIds }) {
+            "Room contains tombstones without a matching profile; backup snapshot is incomplete."
+        }
         val metadata = dao.getAllMetadata()
         Snapshot(
             profiles = profiles,
-            items = dao.getAllSavedItems(),
-            favoriteActors = profiles.flatMap { dao.getFavoriteActorsForProfile(it.profileId) },
-            tombstones = dao.getAllTombstones(),
+            items = items,
+            favoriteActors = actors,
+            tombstones = tombstones,
             cinemaKunye = dao.getAllCinemaKunye(),
             metadata = metadata,
             activeProfileId = metadata.firstOrNull { it.key == "activeProfileId" }?.value

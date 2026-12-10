@@ -458,6 +458,16 @@ class CinethosNativePlugin : Plugin() {
                         tombstones = snapshot.tombstones.filter { it.profileId == profile.profileId }
                     )
                 }
+                val bundledItemCount = bundles.sumOf { it.items.size }
+                val bundledActorCount = bundles.sumOf { it.favoriteActors.size }
+                val bundledTombstoneCount = bundles.sumOf { it.tombstones.size }
+                if (
+                    bundledItemCount != snapshot.items.size ||
+                    bundledActorCount != snapshot.favoriteActors.size ||
+                    bundledTombstoneCount != snapshot.tombstones.size
+                ) {
+                    throw IllegalStateException("Room contains records without a matching profile; refusing an incomplete snapshot.")
+                }
                 val document = CinethosBackupCodec.encode(
                     profiles = bundles,
                     activeProfileId = snapshot.activeProfileId,
