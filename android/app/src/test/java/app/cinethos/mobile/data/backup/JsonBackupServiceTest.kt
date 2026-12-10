@@ -1,14 +1,23 @@
 package app.cinethos.mobile.data.backup
 
 import androidx.room.Room
+import app.cinethos.mobile.bridge.readRoomExportSnapshot
 import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.backup.CinethosBackupRepository
 import app.cinethos.mobile.data.local.backup.CinethosBackupRepository.ImportMode
 import app.cinethos.mobile.data.local.dao.CinethosDao
+import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
+import androidx.room.withTransaction
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -72,6 +81,66 @@ class JsonBackupServiceTest {
         assertEquals(0, preview.removed)
         assertEquals(0, preview.cinemaKunyeCount)
         assertEquals(0, preview.currentCinemaKunyeCount)
+    }
+
+    @Test
+    fun nativeExportSnapshotReaderDoesNotMixRowsAcrossConcurrentRoomWrites() = runBlocking {
+        seed(fullV4Document())
+
+        val readReachedBarrier = CompletableDeferred<Unit>()
+        val releaseRead = CompletableDeferred<Unit>()
+        val snapshotTask = async(Dispatchers.IO) {
+            readRoomExportSnapshot(database, dao) {
+                readReachedBarrier.complete(Unit)
+                releaseRead.await()
+            }
+        }
+        readReachedBarrier.await()
+
+        val writerStarted = CompletableDeferred<Unit>()
+        val writerTask = launch(Dispatchers.IO) {
+            writerStarted.complete(Unit)
+            database.withTransaction {
+                val profile = dao.getProfile("PROFILE-A")!!
+                dao.upsertProfile(profile.copy(name = "Main-v2"))
+
+                val item = dao.getSavedItem("PROFILE-A", "movie", "42")!!
+                dao.upsertSavedItems(listOf(item.copy(title = "Arrival-v2", payloadJson = item.payloadJson.replace("Arrival", "Arrival-v2"))))
+
+                val actor = dao.getFavoriteActorsForProfile("PROFILE-A").first()
+                dao.upsertFavoriteActors(listOf(actor.copy(name = "Actor One-v2")))
+
+                val tombstone = dao.getTombstones("PROFILE-A").first()
+                dao.upsertTombstones(listOf(tombstone.copy(deletedAt = "2026-12-10T00:00:00.000Z")))
+
+                val cinema = dao.getAllCinemaKunye().first()
+                dao.upsertCinemaKunye(listOf(cinema.copy(title = "Arrival-v2")))
+
+                dao.putMetadata(listOf(DocumentMetadataEntity("activeProfileId", "PROFILE-B")))
+            }
+        }
+        writerStarted.await()
+        delay(50)
+        assertFalse("A competing Room writer must wait while the export read transaction is open.", writerTask.isCompleted)
+
+        releaseRead.complete(Unit)
+        val snapshot = snapshotTask.await()
+        writerTask.join()
+
+        assertEquals("Main", snapshot.profiles.first { it.profileId == "PROFILE-A" }.name)
+        assertEquals("Arrival", snapshot.items.first { it.profileId == "PROFILE-A" }.title)
+        assertEquals("Actor One", snapshot.favoriteActors.first { it.profileId == "PROFILE-A" }.name)
+        assertEquals("2026-12-01T00:00:00.000Z", snapshot.tombstones.first { it.profileId == "PROFILE-A" }.deletedAt)
+        assertEquals("Arrival", snapshot.cinemaKunye.first().title)
+        assertEquals("PROFILE-A", snapshot.activeProfileId)
+
+        val afterWriter = readRoomExportSnapshot(database, dao)
+        assertEquals("Main-v2", afterWriter.profiles.first { it.profileId == "PROFILE-A" }.name)
+        assertEquals("Arrival-v2", afterWriter.items.first { it.profileId == "PROFILE-A" }.title)
+        assertEquals("Actor One-v2", afterWriter.favoriteActors.first { it.profileId == "PROFILE-A" }.name)
+        assertEquals("2026-12-10T00:00:00.000Z", afterWriter.tombstones.first { it.profileId == "PROFILE-A" }.deletedAt)
+        assertEquals("Arrival-v2", afterWriter.cinemaKunye.first().title)
+        assertEquals("PROFILE-B", afterWriter.activeProfileId)
     }
 
     @Test
