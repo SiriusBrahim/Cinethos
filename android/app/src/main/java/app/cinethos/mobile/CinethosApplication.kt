@@ -32,6 +32,8 @@ class CinethosApplication : Application() {
         private set
     lateinit var catalogGateway: CatalogGateway
         private set
+    lateinit var tmdbApi: TmdbApi
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -54,10 +56,11 @@ class CinethosApplication : Application() {
         themeStore = SharedPreferencesThemeStore(applicationContext)
 
         val tmdbConfig = TmdbConfig.fromBuildConfig()
+        tmdbApi = TmdbApi(tmdbConfig)
         catalogGateway = TmdbCatalogGateway(
             repository = TmdbCatalogRepository(
                 config = tmdbConfig,
-                api = TmdbApi(tmdbConfig),
+                api = tmdbApi,
                 dao = database.cinethosDao()
             ),
             // Write path + personalised feed read the same Room instance as the UI.
