@@ -96,12 +96,12 @@ class JsonBackupServiceTest {
     }
 
     @Test
-    fun nativeExportSnapshotReaderDoesNotMixRowsAcrossConcurrentRoomWrites() = runBlocking {
+    fun exportDocumentSnapshotDoesNotMixRowsAcrossConcurrentRoomWrites() = runBlocking {
         seed(fullV4Document())
 
         val readReachedBarrier = CompletableDeferred<Unit>()
         val releaseRead = CompletableDeferred<Unit>()
-        val snapshotTask = async(Dispatchers.IO) {
+        // CinethosNativePlugin.exportDocument() calls this exact production snapshot reader.\n        // Hold its Room read transaction while a competing multi-table writer waits.\n        val snapshotTask = async(Dispatchers.IO) {
             readRoomExportSnapshot(database, dao) {
                 readReachedBarrier.complete(Unit)
                 releaseRead.await()
