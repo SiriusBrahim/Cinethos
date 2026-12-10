@@ -58,7 +58,10 @@ class RemoveItemRollbackTest {
         database.cinethosDao().upsertProfile(
             profile.copy(preferencesJson = initialPreferences.toString())
         )
-        val otherProfile = repository.createProfile("Diğer Profil")
+        // Çok profilli eski Room verisini temsil eden test fixture; yeni profil API'si
+        // tek profil kuralını koruduğundan ikinci kayıt doğrudan DAO ile seed edilir.
+        val otherProfile = profile.copy(profileId = "PROFILE-OTHER", name = "Diğer Profil")
+        database.cinethosDao().upsertProfile(otherProfile)
         database.cinethosDao().upsertSavedItems(listOf(
             SavedItemEntity(
                 profile.profileId, "movie", "680", "A10 Film", "completed",
