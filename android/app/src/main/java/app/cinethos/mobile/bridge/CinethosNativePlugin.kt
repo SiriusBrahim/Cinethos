@@ -2,6 +2,13 @@ package app.cinethos.mobile.bridge
 
 import app.cinethos.mobile.CinethosApplication
 import app.cinethos.mobile.data.local.CinethosDatabase
+import androidx.room.withTransaction
+import app.cinethos.mobile.data.local.entity.CinemaKunyeEntity
+import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
+import app.cinethos.mobile.data.local.entity.FavoriteActorEntity
+import app.cinethos.mobile.data.local.entity.ProfileEntity
+import app.cinethos.mobile.data.local.entity.SavedItemEntity
+import app.cinethos.mobile.data.local.entity.TombstoneEntity
 import app.cinethos.mobile.data.backup.BackupFailure
 import app.cinethos.mobile.data.backup.BackupFailureCode
 import app.cinethos.mobile.data.backup.BackupFileGateway
@@ -28,6 +35,16 @@ import java.time.Instant
 import org.json.JSONObject
 
 /** Versioned, read-only boundary between React and native Kotlin services. */
+private data class RoomExportSnapshot(
+    val profiles: List<ProfileEntity>,
+    val items: List<SavedItemEntity>,
+    val favoriteActors: List<FavoriteActorEntity>,
+    val tombstones: List<TombstoneEntity>,
+    val cinemaKunye: List<CinemaKunyeEntity>,
+    val metadata: List<DocumentMetadataEntity>,
+    val activeProfileId: String
+)
+
 @CapacitorPlugin(name = "CinethosNative")
 class CinethosNativePlugin : Plugin() {
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -383,11 +400,34 @@ class CinethosNativePlugin : Plugin() {
         ioScope.launch {
             try {
                 val dao = app.database.cinethosDao()
-                val profiles = dao.getAllProfiles()
-                if (profiles.isEmpty()) {
-                    // Empty Room is a valid pre-migration state. Return a stable,
-                    // read-only empty snapshot so the migration preview can compare
-                    // it without creating a synthetic profile or mutating storage.
+                // Read every backup-owned table under one SQLite read transaction.
+                // Encode the immutable snapshot after the transaction closes.
+                val snapshot = app.database.withTransaction {
+                    val profiles = dao.getAllProfiles()
+                    RoomExportSnapshot(
+                        profiles = profiles,
+                        items = dao.getAllSavedItems(),
+                        favoriteActors = dao.getAllFavoriteActors(),
+                        tombstones = dao.getAllTombstones(),
+                        cinemaKunye = dao.getAllCinemaKunye(),
+                        metadata = dao.getAllMetadata(),
+                        activeProfileId = dao.getAllMetadata()
+                            .firstOrNull { it.key == "activeProfileId" }?.value
+                            ?.takeIf { id -> profiles.any { it.profileId == id } }
+                            ?: profiles.firstOrNull()?.profileId.orEmpty()
+                    )
+                }
+
+                if (snapshot.profiles.isEmpty()) {
+                    val hasOrphanedData = snapshot.items.isNotEmpty() ||
+                        snapshot.favoriteActors.isNotEmpty() ||
+                        snapshot.tombstones.isNotEmpty() ||
+                        snapshot.cinemaKunye.isNotEmpty() ||
+                        snapshot.metadata.isNotEmpty()
+                    if (hasOrphanedData) {
+                        throw IllegalStateException("Room has backup data without a profile; refusing an incomplete empty snapshot.")
+                    }
+                    // Empty Room is valid before migration. Do not synthesize a profile.
                     val emptyDocument = JSObject()
                         .put("version", 4)
                         .put("schemaVersion", 3)
@@ -410,29 +450,26 @@ class CinethosNativePlugin : Plugin() {
                     return@launch
                 }
 
-                val bundles = profiles.map { profile ->
+                val bundles = snapshot.profiles.map { profile ->
                     ProfileBundle(
                         profile = profile,
-                        items = dao.getSavedItemsForProfile(profile.profileId),
-                        favoriteActors = dao.getFavoriteActorsForProfile(profile.profileId),
-                        tombstones = dao.getTombstones(profile.profileId)
+                        items = snapshot.items.filter { it.profileId == profile.profileId },
+                        favoriteActors = snapshot.favoriteActors.filter { it.profileId == profile.profileId },
+                        tombstones = snapshot.tombstones.filter { it.profileId == profile.profileId }
                     )
                 }
-                val activeProfileId = app.localRepository.activeProfileId()
-                    ?.takeIf { id -> profiles.any { it.profileId == id } }
-                    ?: profiles.first().profileId
                 val document = CinethosBackupCodec.encode(
                     profiles = bundles,
-                    activeProfileId = activeProfileId,
-                    cinemaKunye = dao.getAllCinemaKunye(),
-                    metadata = dao.getAllMetadata(),
+                    activeProfileId = snapshot.activeProfileId,
+                    cinemaKunye = snapshot.cinemaKunye,
+                    metadata = snapshot.metadata,
                     nowIso = Instant.now().toString()
                 )
                 val data = JSObject()
                     .put("bridgeVersion", BridgeContract.VERSION)
                     .put("json", document)
                     .put("profileCount", bundles.size)
-                    .put("itemCount", bundles.sumOf { it.items.size })
+                    .put("itemCount", snapshot.items.size)
                 activity.runOnUiThread {
                     call.resolve(BridgeContract.success(data, requestId))
                 }

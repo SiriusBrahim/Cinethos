@@ -126,6 +126,9 @@ interface CinethosDao {
     @Query("SELECT * FROM favorite_actors WHERE profileId = :profileId ORDER BY name COLLATE NOCASE, actorId")
     suspend fun getFavoriteActorsForProfile(profileId: String): List<FavoriteActorEntity>
 
+    @Query("SELECT * FROM favorite_actors ORDER BY profileId, name COLLATE NOCASE, actorId")
+    suspend fun getAllFavoriteActors(): List<FavoriteActorEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertFavoriteActors(actors: List<FavoriteActorEntity>)
 
