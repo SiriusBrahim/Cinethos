@@ -146,6 +146,7 @@ class JsonBackupServiceTest {
         assertEquals("Actor One", snapshot.favoriteActors.first { it.profileId == "PROFILE-A" }.name)
         assertEquals("2026-12-01T00:00:00.000Z", snapshot.tombstones.first { it.profileId == "PROFILE-A" }.deletedAt)
         assertEquals("Arrival", snapshot.cinemaKunye.first().title)
+        // The active profile metadata and every entity collection must belong to the same DB view.
         assertEquals("PROFILE-A", snapshot.activeProfileId)
         assertEquals("PROFILE-A", snapshot.metadata.first { it.key == "activeProfileId" }.value)
 
