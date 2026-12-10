@@ -372,3 +372,5 @@ class InMemoryBackupFileGateway(var content: String) : BackupFileGateway {
 
     override suspend fun writeBytes(uri: String, bytes: ByteArray) {
         written = bytes
+    }
+}

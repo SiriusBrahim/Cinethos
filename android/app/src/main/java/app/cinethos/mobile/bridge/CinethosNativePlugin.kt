@@ -548,4 +548,7 @@ class CinethosNativePlugin : Plugin() {
                         requestId = requestId
                     ))
                 }
-          
+            }
+        }
+    }
+}
