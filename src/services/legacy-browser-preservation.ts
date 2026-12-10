@@ -248,12 +248,19 @@ export async function restoreLegacyBrowserPreservationArchive(
     if (typeof window === 'undefined' || !window.localStorage) {
       throw new Error('Arşiv localStorage hedefi kullanılamıyor; localStorage verisi geri yüklenmedi.');
     }
-    for (const entry of archive.localStorageEntries) {
-      const existing = window.localStorage.getItem(entry.key);
-      if (existing === entry.value) {
+    const localStoragePlan = archive.localStorageEntries.map((entry) => ({
+      ...entry,
+      existing: window.localStorage.getItem(entry.key),
+    }));
+    const conflict = localStoragePlan.find((entry) =>
+      entry.existing !== null && entry.existing !== entry.value
+    );
+    if (conflict) {
+      throw new Error(`Arşiv localStorage hedefi boş değil ve eşleşmiyor: ${conflict.key}`);
+    }
+    for (const entry of localStoragePlan) {
+      if (entry.existing === entry.value) {
         unchangedLocalStorageEntries += 1;
-      } else if (existing !== null) {
-        throw new Error(`Arşiv localStorage hedefi boş değil ve eşleşmiyor: ${entry.key}`);
       } else {
         window.localStorage.setItem(entry.key, entry.value);
         if (window.localStorage.getItem(entry.key) !== entry.value) {
