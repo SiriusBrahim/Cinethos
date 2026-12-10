@@ -55,6 +55,27 @@ async function deleteDatabase(databaseName) {
   await requestResult(globalThis.indexedDB.deleteDatabase(databaseName));
 }
 
+function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const record = value;
+    return `{${Object.keys(record).sort().map((key) =>
+      `${JSON.stringify(key)}:${canonicalJson(record[key])}`
+    ).join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'undefined';
+}
+
+function testChecksum(value) {
+  const input = canonicalJson(value);
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < input.length; index += 1) {
+    hash ^= input.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
 function makeSnapshot() {
   const databaseNames = LEGACY_PRESERVED_USER_STORES.map((store) => store.databaseName);
   const stores = [
@@ -160,6 +181,31 @@ describe('legacy user-state sidecar archive', () => {
       assert.equal(repeated.unchangedStores, 5);
       assert.equal(repeated.unchangedEntries, 6);
       assert.equal(repeated.unchangedLocalStorageEntries, 3);
+    } finally {
+      for (const store of LEGACY_PRESERVED_USER_STORES) {
+        await deleteDatabase(store.databaseName);
+      }
+    }
+  });
+
+  it('rejects duplicate IndexedDB archive keys before writing any target', async () => {
+    const archive = buildLegacyBrowserPreservationArchive(makeSnapshot());
+    const first = archive.stores[0];
+    first.entries.push({ key: first.entries[0].key, value: { profileId: 'DUPLICATE' } });
+    first.entryCount = first.entries.length;
+    first.checksum = testChecksum(first.entries);
+
+    for (const store of LEGACY_PRESERVED_USER_STORES) {
+      await createEmptyStore(store.databaseName, store.storeName);
+    }
+    const localStorageValues = installMemoryLocalStorage();
+    try {
+      await assert.rejects(
+        restoreLegacyBrowserPreservationArchive(archive),
+        /arşivi bozuk veya eksik/,
+      );
+      assert.equal(localStorageValues.size, 0, 'localStorage must remain untouched');
+      assert.deepEqual(await readStore(first.databaseName, first.storeName), [], 'IndexedDB target must remain empty');
     } finally {
       for (const store of LEGACY_PRESERVED_USER_STORES) {
         await deleteDatabase(store.databaseName);
