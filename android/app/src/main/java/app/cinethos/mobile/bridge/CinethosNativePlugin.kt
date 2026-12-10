@@ -79,7 +79,8 @@ class CinethosNativePlugin : Plugin() {
     fun fetchTmdb(call: PluginCall) {
         val requestId = call.getString("requestId")
         val path = call.getString("path")?.trim()?.trimStart('/')
-        val paramsJson = call.getString("paramsJson") ?: "{}"     if (
+        val paramsJson = call.getString("paramsJson") ?: "{}"
+        if (
             requestId.isNullOrBlank() ||
             path.isNullOrBlank() ||
             path.length > 200 ||
@@ -295,7 +296,8 @@ class CinethosNativePlugin : Plugin() {
                 val summary = service.import("memory://$name", importMode, confirmed = true).getOrThrow()
                 val currentActive = nativeApp.localRepository.activeProfileId()
                 val targetProfile = if (
-                    importMode == CinethosBackupRepository.ImportMode.MERGE &&    currentActive != null && dao.getProfile(currentActive) != null
+                    importMode == CinethosBackupRepository.ImportMode.MERGE &&
+                    currentActive != null && dao.getProfile(currentActive) != null
                 ) currentActive else summary.activeProfileId
                 if (dao.getProfile(targetProfile) != null) {
                     nativeApp.localRepository.selectProfile(targetProfile)
@@ -546,7 +548,4 @@ class CinethosNativePlugin : Plugin() {
                         requestId = requestId
                     ))
                 }
-            }
-        }
-    }
-}
+          

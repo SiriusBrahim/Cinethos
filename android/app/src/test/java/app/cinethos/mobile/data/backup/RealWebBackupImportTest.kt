@@ -163,7 +163,8 @@ class RealWebBackupImportTest {
 
         // Eski tek profilli (v1–v3 düz) yedek yalnız temsil ettiği profili
         // değiştirir; diğer yerel profiller ve kayıtları korunur (HTML sözleşmesi).
-        val profiles = dao.getAllProfiles().map { it.profileId }.toSet()  assertEquals(setOf("PROFILE-NATIVE", "PROFILE-DEFAULT"), profiles)
+        val profiles = dao.getAllProfiles().map { it.profileId }.toSet()
+        assertEquals(setOf("PROFILE-NATIVE", "PROFILE-DEFAULT"), profiles)
         assertEquals(141, dao.countAllSavedItems())
         assertEquals(1, dao.countSavedItems("PROFILE-NATIVE"))
         assertEquals(140, dao.countSavedItems("PROFILE-DEFAULT"))
@@ -237,6 +238,7 @@ class RealWebBackupImportTest {
         service.import("content://backup/v4.json", ImportMode.REPLACE_ALL, confirmed = true)
         files.content = RealWebBackupFixture.v4Document()
         service.import("content://backup/v4.json", ImportMode.REPLACE_ALL, confirmed = true).getOrThrow()
+
         val profileA = dao.getSavedItemsForProfile("PROFILE-A")
         val profileB = dao.getSavedItemsForProfile("PROFILE-B")
         assertEquals(listOf("A Filmi"), profileA.map { it.title })
@@ -370,5 +372,3 @@ class InMemoryBackupFileGateway(var content: String) : BackupFileGateway {
 
     override suspend fun writeBytes(uri: String, bytes: ByteArray) {
         written = bytes
-    }
-}

@@ -317,7 +317,8 @@ class CinethosLocalRepository(
 
     private fun JSONArray?.containsValue(value: String): Boolean {
         if (this == null) return false
-        for (i in 0 until length()) if (optString(i) == value) return true     return false
+        for (i in 0 until length()) if (optString(i) == value) return true
+        return false
     }
 
     companion object {
@@ -344,5 +345,4 @@ class CinethosLocalRepository(
                 context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
             )
         }
-    }
-}
+   

@@ -108,7 +108,8 @@
           }
         ],
         "primaryKey": {
-          "autoGenerate": false,     "columnNames": [
+          "autoGenerate": false,
+          "columnNames": [
             "profileId",
             "mediaType",
             "mediaId"
@@ -223,7 +224,8 @@
         ]
       },
       {
-        "tableName": "tombstones",      "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`profileId` TEXT NOT NULL, `mediaKey` TEXT NOT NULL, `deletedAt` TEXT NOT NULL, PRIMARY KEY(`profileId`, `mediaKey`), FOREIGN KEY(`profileId`) REFERENCES `profiles`(`profileId`) ON UPDATE CASCADE ON DELETE NO ACTION )",
+        "tableName": "tombstones",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`profileId` TEXT NOT NULL, `mediaKey` TEXT NOT NULL, `deletedAt` TEXT NOT NULL, PRIMARY KEY(`profileId`, `mediaKey`), FOREIGN KEY(`profileId`) REFERENCES `profiles`(`profileId`) ON UPDATE CASCADE ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "profileId",
@@ -338,7 +340,7 @@
               "tmdbId",
               "mediaType"
             ],
-            "orders":[],
+            "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_cinema_kunye_tmdbId_mediaType` ON `${TABLE_NAME}` (`tmdbId`, `mediaType`)"
           }
         ],
@@ -452,7 +454,8 @@
             "affinity": "TEXT",
             "notNull": true
           },
-          {          "fieldPath": "updatedAt",
+          {
+            "fieldPath": "updatedAt",
             "columnName": "updatedAt",
             "affinity": "INTEGER",
             "notNull": true
@@ -522,7 +525,4 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '587a54c57978765e353607d320c4f335')"
-    ]
-  }
-}
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '587a54c57978765e353607d320c4f335')
