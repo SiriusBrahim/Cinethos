@@ -129,7 +129,19 @@ import {
   loadStockIdb,
 } from './services/storage-idb.ts';
 import { stage3Persistence } from './services/stage3-persistence.ts';
+import {
+  loadRoomProfileHydration,
+  readRoomProfileView,
+  writeRoomActiveProfile,
+  writeRoomSavedItems,
+  type RoomProfileView,
+  type Stage3WriteFn,
+} from './app/persistence/android-room-flow.ts';
 import { isNativeAndroid } from './services/native-android.ts';
+
+// Stage 3 facade yazıcısı; Android Room akışları bu bağlantıyı kullanır.
+const stage3RoomWrite: Stage3WriteFn = (group, scopeId, records) =>
+  stage3Persistence.write(group, scopeId, records);
 import {
   registerLocalSavedSeriesHints,
 } from './services/series-service.ts';
@@ -272,28 +284,28 @@ export function App() {
   const { toasts, showToast, dismissToast } = useToasts();
 
   // Android açılışta Room'dan profil ve aktif profil okuması.
+  // Okuma hatasında yazımlar kapalı kalır (roomHydrated=false) ve hata görünür.
+  const [roomHydrationError, setRoomHydrationError] = useState<string | null>(null);
+  const [roomHydrationAttempt, setRoomHydrationAttempt] = useState<number>(0);
   useEffect(() => {
     if (!isNativeAndroid() || roomHydrated) return;
     let cancelled = false;
     void (async () => {
       try {
-        const profileRecords = await stage3Persistence.read<Profile[]>('profiles', 'global');
-        const activeRecords = await stage3Persistence.read<string>('activeProfile', 'global');
-        const loadedProfiles = profileRecords.find((r) => r.key === 'profiles')?.payload;
-        const loadedActive = activeRecords.find((r) => r.key === 'activeProfile')?.payload;
+        const hydration = await loadRoomProfileHydration(stage3Persistence.read);
         if (cancelled) return;
-        if (!Array.isArray(loadedProfiles) || loadedProfiles.length === 0) {
-          // Room'da profil yoksa mevcut durumu koru; varsayılan boş profil ile üzerine yazma.
-          if (!cancelled) setRoomHydrated(true);
+        if (hydration.status === 'empty') {
+          // İlk kurulum: Room'da profil yok. Mevcut varsayılan profil korunur ve
+          // burada hiçbir yazım yapılmaz; yazımlar kullanıcı etkileşimiyle başlar.
+          setRoomHydrationError(null);
+          setRoomHydrated(true);
           return;
         }
-        const nextProfiles = loadedProfiles;
-        setProfiles(nextProfiles);
-        const nextActive = typeof loadedActive === 'string' && nextProfiles.some((p) => p.id === loadedActive)
-          ? loadedActive
-          : nextProfiles[0]?.id || 'PROFILE-DEFAULT';
-        setActiveProfileId(nextActive);
+        const nextProfiles = hydration.profiles;
+        const nextActive = hydration.activeProfileId;
         const target = nextProfiles.find((p) => p.id === nextActive) || nextProfiles[0];
+        setProfiles(nextProfiles);
+        setActiveProfileId(nextActive);
         if (target) {
           setProfileName(target.name || 'Profilim');
           setPreferences(target.preferences || { disliked: [], providers: [], mood: '', reminders: false, notified: [] });
@@ -301,16 +313,20 @@ export function App() {
           setFavoriteActors(Array.isArray(target.favoriteActors) ? target.favoriteActors : []);
           setDeletedKeys(target.deleted_keys || {});
         }
+        setRoomHydrationError(null);
+        setRoomHydrated(true);
       } catch (error) {
+        if (cancelled) return;
         console.warn('Room profile hydration failed:', error);
-      } finally {
-        if (!cancelled) setRoomHydrated(true);
+        // Fail-closed: roomHydrated=false kalır; boş profil veya boş liste Room'a yazılmaz.
+        setRoomHydrationError('Profil verileri okunamadı.');
+        showToast('Profil verileri Room\'dan okunamadı. Yazımlar durduruldu.', 'error');
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [roomHydrated]);
+  }, [roomHydrated, roomHydrationAttempt, showToast]);
 
   const lastForYouQueryKeyRef = useRef<string>('');
   const confirmNextBulkSyncRef = useRef<boolean>(false);
@@ -1353,6 +1369,10 @@ export function App() {
 
   // FEAT-02 #4: Persist isolated ct:profile (Theme, DNA, Preferences) and compact ct:user-lists (IDs & statuses only)
   useEffect(() => {
+    // Android: ct_profile Browser Storage yazımı yapılmaz. Tercihler ve favori
+    // oyuncular Room'a Stage 3 facade üzerinden yazılır; tema/DNA Room grubuna
+    // bağlanana kadar sessizce Browser Storage'a düşülmez.
+    if (isNativeAndroid()) return;
     const resolvedTheme =
       typeof document !== 'undefined'
         ? document.documentElement.dataset.theme || 'dark-navy'
@@ -1376,12 +1396,9 @@ export function App() {
       try {
         if (isNativeAndroid()) {
           // Android: saved items ve active profile yalnızca Room facade üzerinden.
-          await stage3Persistence.write('savedItems', activeProfileId, [
-            { key: 'savedItems', payload: savedItems },
-          ]);
-          await stage3Persistence.write('activeProfile', 'global', [
-            { key: 'activeProfile', payload: activeProfileId },
-          ]);
+          // Her iki yazım da tamamlanmadan başarı bildirilmez.
+          await writeRoomSavedItems(stage3RoomWrite, activeProfileId, savedItems);
+          await writeRoomActiveProfile(stage3RoomWrite, activeProfileId);
         } else {
           // Web/PWA: IndexedDB kullanıcı listeleri.
           await saveUserListsIdb(activeProfileId, savedItems);
@@ -1432,6 +1449,12 @@ export function App() {
     clearServerTasteSignalCache();
     const newId = normalizeProfileId(rawNewId);
     if (!newId || newId === activeProfileId) return;
+    // Room hidrasyonu tamamlanmadıysa profil değişimi yapılmaz: hedef veri
+    // okunamaz ve profiller birbirine karışabilir.
+    if (isNativeAndroid() && !roomHydrated) {
+      showToast('Profil verileri yüklenmeden profil değiştirilemez.', 'error');
+      return;
+    }
     const updatedProfiles = snapshotOutgoingProfile(profiles, {
       activeProfileId,
       profileName,
@@ -1440,19 +1463,58 @@ export function App() {
       favoriteActors: favoriteActorsRef.current || [],
       deletedKeys: deletedKeysRef.current,
     });
-    profilesRef.current = updatedProfiles;
-    setProfiles(updatedProfiles);
-    persistProfilesBestEffort(updatedProfiles);
+
+    // Android: hedef profilin verisi React state'e dokunmadan önce yalnızca
+    // Room'dan okunur. Okuma hatasında mevcut state korunur ve hata bildirilir.
+    let loadedView: RoomProfileView | null = null;
+    if (isNativeAndroid()) {
+      try {
+        loadedView = await readRoomProfileView(stage3Persistence.read, newId);
+      } catch (error) {
+        console.warn('Room profile switch read failed:', error);
+        showToast('Hedef profil Room\'dan okunamadı. Mevcut profilde kalındı.', 'error');
+        return;
+      }
+    }
+    const roomView = loadedView;
+
+    const target = updatedProfiles.find((p) => p.id === newId);
+    // Android: hedef profil kaydı Room'dan gelen taze veriyle güncellenir; stale
+    // state'in Room üzerine yazması engellenir.
+    const mergedProfiles = roomView && target
+      ? updatedProfiles.map((p) =>
+          p.id === newId
+            ? {
+                ...p,
+                items: roomView.items,
+                preferences: roomView.preferences,
+                favoriteActors: roomView.favoriteActors,
+                ...(Object.keys(roomView.deletedKeys).length > 0
+                  ? { deleted_keys: roomView.deletedKeys }
+                  : {}),
+              }
+            : p
+        )
+      : updatedProfiles;
+    profilesRef.current = mergedProfiles;
+    setProfiles(mergedProfiles);
 
     setActiveProfileId(newId);
     activeProfileIdRef.current = newId;
-    const target = updatedProfiles.find((p) => p.id === newId);
-    const next = resolveProfileSwitchState(target, newId, {
-      loadItems: loadProfileItems,
-      loadPreferences: loadProfilePreferences,
-      loadFavoriteActors: loadFavoriteActors,
-      loadDeletedKeys: loadDeletedKeys,
-    });
+    const next = roomView
+      ? {
+          name: target?.name || 'Profilim',
+          items: roomView.items,
+          preferences: roomView.preferences,
+          favoriteActors: roomView.favoriteActors,
+          deletedKeys: roomView.deletedKeys,
+        }
+      : resolveProfileSwitchState(target, newId, {
+          loadItems: loadProfileItems,
+          loadPreferences: loadProfilePreferences,
+          loadFavoriteActors: loadFavoriteActors,
+          loadDeletedKeys: loadDeletedKeys,
+        });
     profileNameRef.current = next.name;
     setProfileName(next.name);
     savedItemsRef.current = next.items;
@@ -1464,36 +1526,19 @@ export function App() {
     deletedKeysRef.current = next.deletedKeys;
     setDeletedKeys(next.deletedKeys);
 
-    // Android: profil değişiminde Room'dan doğru profil verisini yükle.
+    // Android: giden profil (kendi kapsamıyla) ve aktif profil kaydı Room'a
+    // yazılır. Hedef profil taze Room verisiyle güncellendiği için stale veri
+    // üzerine yazılmaz. Yazım hatası persistence hata mekanizmasına gider.
     if (isNativeAndroid()) {
+      void persistProfilesBestEffort(mergedProfiles);
       try {
-        const savedRecords = await stage3Persistence.read<SavedItem[]>('savedItems', newId);
-        const prefRecords = await stage3Persistence.read<Preferences>('preferences', newId);
-        const favRecords = await stage3Persistence.read<FavoriteActorInfo[]>('favoriteActors', newId);
-        const tombRecords = await stage3Persistence.read<Record<string, string>>('tombstones', newId);
-        const saved = savedRecords.find((r) => r.key === 'savedItems')?.payload;
-        const prefs = prefRecords.find((r) => r.key === 'preferences')?.payload;
-        const favs = favRecords.find((r) => r.key === 'favoriteActors')?.payload;
-        const tombs = tombRecords.find((r) => r.key === 'tombstones')?.payload;
-        if (Array.isArray(saved)) {
-          savedItemsRef.current = saved;
-          setSavedItems(saved);
-        }
-        if (prefs && typeof prefs === 'object') {
-          preferencesRef.current = prefs;
-          setPreferences(prefs);
-        }
-        if (Array.isArray(favs)) {
-          favoriteActorsRef.current = favs;
-          setFavoriteActors(favs);
-        }
-        if (tombs && typeof tombs === 'object') {
-          deletedKeysRef.current = tombs;
-          setDeletedKeys(tombs);
-        }
+        await writeRoomActiveProfile(stage3RoomWrite, newId);
       } catch (error) {
-        console.warn('Room profile switch hydration failed:', error);
+        console.warn('Room active profile write failed:', error);
+        showToast('Aktif profil Room\'a kaydedilemedi.', 'error');
       }
+    } else {
+      persistProfilesBestEffort(mergedProfiles);
     }
     const nextTasteMap = loadPersistentTasteMap(newId);
     tasteMapRef.current = nextTasteMap;
@@ -2170,6 +2215,25 @@ export function App() {
           showToast('✓ TVDB ve stok verileri başarıyla güncellendi!');
         }}
       />
+
+      {isNativeAndroid() && roomHydrationError ? (
+        <div
+          role="alert"
+          className="fixed inset-x-3 bottom-20 z-[70] rounded-xl border border-red-500/40 bg-red-950/90 px-4 py-3 text-sm text-red-100 shadow-lg"
+        >
+          <p className="font-semibold">{roomHydrationError}</p>
+          <p className="mt-1 text-red-200/90">
+            Yazımlar durduruldu; hiçbir veri silinmedi veya değiştirilmedi.
+          </p>
+          <button
+            type="button"
+            onClick={() => setRoomHydrationAttempt((attempt) => attempt + 1)}
+            className="mt-2 rounded-lg bg-red-500/90 px-3 py-1.5 font-semibold text-white"
+          >
+            Yeniden dene
+          </button>
+        </div>
+      ) : null}
 
       <Toast toasts={toasts} onDismiss={dismissToast} />
     </CloudAccountProvider>

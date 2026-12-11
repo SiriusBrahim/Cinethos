@@ -12,7 +12,7 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import type { MutableRefObject } from 'react';
-import type { Profile } from '../../core/cinetrack-core.ts';
+import type { Profile, SavedItem } from '../../core/cinetrack-core.ts';
 import { saveUserListsIdb } from '../../services/storage-idb.ts';
 import { stage3Persistence } from '../../services/stage3-persistence.ts';
 import { isNativeAndroid } from '../../services/native-android.ts';
@@ -54,6 +54,80 @@ export interface AppPersistenceController {
   persistProfilesBestEffort: (profilesList: Profile[]) => Promise<void>;
   /** Bekleyen yazımı hemen uygular. */
   flushPending: () => ApplyStorageResult | null;
+}
+
+export interface PersistProfileSnapshotsDeps {
+  /** Android mi? Android'de Browser Storage'a hiç yazılmaz. */
+  isAndroid: boolean;
+  /** Web/PWA Browser Storage; Android'de null olabilir. */
+  storage: Storage | null;
+  /** Room (Stage 3 facade) yazımı. */
+  roomWrite: (group: 'preferences' | 'favoriteActors' | 'tombstones' | 'profiles', scopeId: string, records: readonly { key: string; payload: unknown }[]) => Promise<unknown>;
+  /** Web/PWA IndexedDB kullanıcı listesi yazımı. */
+  writeUserLists: (profileId: string, items: SavedItem[]) => Promise<unknown>;
+}
+
+/**
+ * Profil anlık görüntülerini platforma göre yazar (React'ten bağımsız, test
+ * edilebilir). Dönen liste başarısız anahtarlardır; boş değilse yazım başarılı
+ * sayılmaz. Android'de localStorage ve saveUserListsIdb çağrılmaz.
+ */
+export async function persistProfileSnapshots(
+  profilesList: Profile[],
+  deps: PersistProfileSnapshotsDeps,
+): Promise<string[]> {
+  const failures: string[] = [];
+  const pendingWrites: Promise<unknown>[] = [];
+  for (const plan of buildProfileWritePlans(profilesList)) {
+    if (deps.storage && !deps.isAndroid) {
+      const result = applyStorageWrites(deps.storage, plan.writes);
+      failures.push(...result.failed.map((failure) => failure.key));
+      // B-21: kota hatasında liste kırpılarak yazılmaz; hata raporlanır ve
+      // tam veri React state'inde + IndexedDB'de korunur.
+      try {
+        deps.storage.setItem(listStorageKey(plan.profileId), JSON.stringify(plan.items));
+      } catch (error) {
+        failures.push(listStorageKey(plan.profileId));
+        console.warn('LocalStorage save warning:', error);
+      }
+    }
+    const profile = profilesList.find((p) => p.id === plan.profileId);
+    if (deps.isAndroid) {
+      // Room yazımları ortak facade üzerinden await edilir (fail-closed).
+      pendingWrites.push(
+        deps.roomWrite('preferences', plan.profileId, [
+          { key: 'preferences', payload: profile?.preferences ?? {} },
+        ]),
+      );
+      pendingWrites.push(
+        deps.roomWrite('favoriteActors', plan.profileId, [
+          { key: 'favoriteActors', payload: profile?.favoriteActors ?? [] },
+        ]),
+      );
+      pendingWrites.push(
+        deps.roomWrite('tombstones', plan.profileId, [
+          { key: 'tombstones', payload: profile?.deleted_keys ?? {} },
+        ]),
+      );
+      pendingWrites.push(
+        deps.roomWrite('profiles', 'global', [{ key: 'profiles', payload: profilesList }]),
+      );
+    } else {
+      // Web/PWA: IndexedDB kullanıcı listeleri yazımı.
+      pendingWrites.push(deps.writeUserLists(plan.profileId, plan.items));
+    }
+  }
+  const results = await Promise.allSettled(pendingWrites);
+  // Promise.allSettled sonuçlarının her biri kontrol edilir; herhangi bir
+  // Room yazımı başarısızsa hata persistence hata mekanizmasına iletilir.
+  for (const result of results) {
+    if (result.status === 'rejected') {
+      const reason = String(result.reason?.message ?? result.reason);
+      failures.push(`room:${reason}`);
+      console.warn('Stage 3 persistence write failed:', reason);
+    }
+  }
+  return failures;
 }
 
 export function useAppPersistence({
@@ -167,65 +241,14 @@ export function useAppPersistence({
   }, [flushPending]);
 
   const persistProfilesBestEffort = useCallback(async (profilesList: Profile[]) => {
-    const storage = browserStorage();
-    const failures: string[] = [];
-    const pendingWrites: Promise<unknown>[] = [];
-    for (const plan of buildProfileWritePlans(profilesList)) {
-      // Web/PWA: Browser Storage yazımları uygulanır.
-      // Android: localStorage yazımları devre dışı.
-      if (storage && !isNativeAndroid()) {
-        const result = applyStorageWrites(storage, plan.writes);
-        failures.push(...result.failed.map((failure) => failure.key));
-        // B-21: kota hatasında liste kırpılarak yazılmaz; hata raporlanır ve
-        // tam veri React state'inde + IndexedDB'de korunur.
-        try {
-          storage.setItem(listStorageKey(plan.profileId), JSON.stringify(plan.items));
-        } catch (error) {
-          failures.push(listStorageKey(plan.profileId));
-          console.warn('LocalStorage save warning:', error);
-        }
-      }
-      const profile = profilesList.find((p) => p.id === plan.profileId);
-      if (isNativeAndroid()) {
-        // Room yazımları ortak facade üzerinden await edilir (fail-closed).
-        pendingWrites.push(
-          stage3Persistence.write('preferences', plan.profileId, [
-            { key: 'preferences', payload: profile?.preferences ?? {} },
-          ]),
-        );
-        pendingWrites.push(
-          stage3Persistence.write('favoriteActors', plan.profileId, [
-            { key: 'favoriteActors', payload: profile?.favoriteActors ?? [] },
-          ]),
-        );
-        pendingWrites.push(
-          stage3Persistence.write('tombstones', plan.profileId, [
-            { key: 'tombstones', payload: profile?.deleted_keys ?? {} },
-          ]),
-        );
-        pendingWrites.push(
-          stage3Persistence.write('profiles', 'global', [
-            { key: 'profiles', payload: profilesList },
-          ]),
-        );
-        // activeProfile Room'a ayrı yazılır (global).
-        // saveUserListsIdb Android'de çağrılmaz.
-      } else {
-        // Web/PWA: IndexedDB kullanıcı listeleri yazımı.
-        pendingWrites.push(saveUserListsIdb(plan.profileId, plan.items));
-      }
-    }
-    const results = await Promise.allSettled(pendingWrites);
-    // Promise.allSettled sonuçlarının her biri kontrol edilir; herhangi bir
-    // Room yazımı başarısızsa hata persistence hata mekanizmasına iletilir.
-    const rejected = results.filter((r) => r.status === 'rejected');
-    if (rejected.length > 0) {
-      const rejectedReasons = rejected.map((r) =>
-        r.status === 'rejected' ? String(r.reason?.message ?? r.reason) : ''
-      );
-      failures.push(...rejectedReasons.map((reason) => `room:${reason}`));
-      console.warn('Stage 3 persistence write failed:', rejectedReasons);
-    }
+    // Android: Browser Storage yazımları devre dışı; Room facade kullanılır.
+    // saveUserListsIdb Android'de çağrılmaz.
+    const failures = await persistProfileSnapshots(profilesList, {
+      isAndroid: isNativeAndroid(),
+      storage: isNativeAndroid() ? null : browserStorage(),
+      roomWrite: (group, scopeId, records) => stage3Persistence.write(group, scopeId, records),
+      writeUserLists: (profileId, items) => saveUserListsIdb(profileId, items),
+    });
     if (failures.length > 0) {
       onWriteFailureRef.current?.(failures);
     } else {
