@@ -61,9 +61,14 @@ Planlanan hedef yerel Android uygulamasıdır. Mimari onayında aksi kararlaşt�
 
 - Film ve dizi veri modelleri.
 - Tek yerel/offline profil oluşturma ve aktif profil yönetimi (cihazda en fazla bir profil).
-- Supabase hesabına profil bağlama ve online oturum yönetimi.
-- Online bağlantı olmadan yerel kullanım; çıkışta yerel veriyi koruma.
-- Supabase senkronizasyon kapsamı, veri sahipliği ve çakışma çözüm kuralları.
+- Supabase'i Cinethos'un bulut altyapısı olarak yapılandırma; geliştirme aşamasında Supabase Free planını kullanma.
+- Supabase Auth ile online hesap oluşturma/giriş ve tek yerel profilin online hesaba bağlanması.
+- Profil bilgilerinin Supabase üzerinde saklanması.
+- Kütüphane verilerinin (film/dizi kayıtları, izleme durumları, kişisel puanlar, bölüm ilerlemesi ve özel kullanıcı durumları) Room ile Supabase arasında senkronizasyonu.
+- Room üzerinden kesintisiz offline kullanım; çevrimdışı değişiklikleri kuyruklayıp bağlantı geri geldiğinde senkronize etme.
+- Artımlı senkronizasyon, tekrar çalıştırılabilir işlemler, tombstone/silme ve eşzamanlı değişiklik çatışma kuralları.
+- Supabase RLS, kullanıcı verisi izolasyonu, kota izleme ve hata/limit durumunda local-first fallback.
+- Online bağlantı kesildiğinde veya hesaptan çıkıldığında yerel veriyi koruma.
 - İzleme listeleri ve izleme durumları.
 - Kişisel puanlar ve kullanıcı tercihleri.
 - Favori oyuncular, gizleme ve ilgilenmiyorum sinyalleri.
@@ -84,6 +89,7 @@ Planlanan hedef yerel Android uygulamasıdır. Mimari onayında aksi kararlaşt�
 - İzleme durumu ve kişisel puan işlemleri.
 - Tek offline profil oluşturma ve profil bilgilerini düzenleme.
 - Supabase hesabına giriş/bağlama ve çıkış akışları.
+- Profil ve kütüphane için Supabase bulut senkronizasyonu; çevrimdışı kuyruk ve yeniden bağlanma akışları.
 - Profil yokken katalog/Keşfet erişimi; kişisel kayıt işlemlerinde profil oluşturma uyarısı.
 
 **Çıkış kriteri:** Temel kullanıcı akışlarının yerel veriyle uçtan uca çalışması.
@@ -161,7 +167,8 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [x] Bu yol haritası GitHub'a eklendi.
 - [ ] Aşama 0 referans envanteri tamamlanacak.
 - [x] Dosya düzeyinde uygulama haritası ayrı belge olarak oluşturuldu.
-- [ ] Tek profil + Supabase bağlantısı veri/kimlik mimarisi kesinleştirilecek.
+- [x] Supabase'in bulut altyapısı olarak profil + kütüphane senkronizasyonunda kullanılacağı ve geliştirme döneminde Free planla başlanacağı kararlaştırıldı.
+- [ ] Tek profil + Supabase veri/kimlik mimarisi, şema/RLS ve senkronizasyon çatışma kuralları teknik olarak kesinleştirilecek.
 - [ ] Mimari kararlar ve teknik taslak kullanıcı tarafından onaylanacak.
 - [ ] Kodlama için ayrıca onay alınacak.
 
