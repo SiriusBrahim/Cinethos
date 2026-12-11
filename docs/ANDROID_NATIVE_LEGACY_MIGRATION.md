@@ -86,3 +86,16 @@ Kod yolu ve birim testleri geçse bile cihaz doğrulaması yapılmadan A1 "tam k
 - Başarısızlıkta eski kurtarma dosyası kaybolmaz; Room import başlamaz.
 - Yeni kurtarma dosyası byte sayısı ve içerik doğrulanmadan başarılı sayılmaz.
 - `LegacyMigrationCoordinatorTest` 28+ senaryo; `LegacyWebStorageReaderTest` iptal öncesi fabrika çağrısı sıfır ve parseDump ayrımı.
+
+## 8. Round 14 kurtarma stratejisi
+
+- `.tmp` geçici artıktır; geçersiz/yarım kabul edilmez ve silinir.
+- Geçerli eski hedef, yeni hedef başarıyla kurulup içerik doğrulanana kadar `.previous` konumunda korunur.
+- Platform atomik değiştirmeyi destekliyorsa `ATOMIC_MOVE` + `REPLACE_EXISTING` kullanılır; desteklemiyorsa eski dosyayı koruyan `renameTo` fallback uygulanır.
+- Geçersiz hedef `.previous` üzerine yazılmaz; geçerli `.previous` korunur.
+- Hedef yoksa ve `.previous` geçerliyse `.previous` geri yüklenir.
+- Hedef geçersizse ve `.previous` geçerliyse hedef `.previous` ile değiştirilir.
+- Hedef geçerliyken geçersiz `.previous` temizlenir; geçerli `.previous` korunur.
+- Eşzamanlı yazma işlemleri süreç geneli dosya yolu kilidi ile serileştirilir.
+- `.previous` yalnızca yeni hedef başarıyla kurulduktan ve içerik doğrulandıktan sonra temizlenir.
+- Başarısızlıkta eski geçerli veri kaybolmaz; Room import başlamaz.

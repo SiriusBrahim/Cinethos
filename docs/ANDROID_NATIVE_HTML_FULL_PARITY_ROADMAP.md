@@ -1785,3 +1785,12 @@ Başlangıç ucu: `b7fa358`. Yerel: 323 test / 0 hata / 8 atlandı, `assembleDeb
 - [x] P0: `LegacyMigrationCoordinatorTest` native veri koruması ve atomik kurtarma senaryoları eklendi.
 - [x] P1: `LegacyWebStorageReader` iptal yarışı güçlendirildi; `.previous` koşulsuz silinmez; artıklar tanımlı biçimde ele alınır.
 - [ ] A1 cihaz yükseltme testi: **NOT RUN**.
+
+
+## Round 14
+
+- [x] P0: `LegacyMigrationCoordinator.atomicWrite()` süreç geneli dosya yolu kilidi, geçerli eski hedefin korunması, atomik move veya güvenli fallback, `.previous` yalnızca başarılı ve doğrulanmış yazım sonrası temizliği, geçersiz `.tmp` reddi, hedef/`.previous` kurtarma kuralları.
+- [x] P0: `normalizeRecoveryLeftovers()` hedef yok/geçersiz/geçerli ve `.previous` kombinasyonlarını tanımlı biçimde kurtarır.
+- [x] P1: `LegacyWebStorageReader` iptal öncesi fabrika çağrısı sıfır, oluşturma sonrası temizlik, tek sonuç, tek destroy, ana iş parçacığı destroy, oluşturma/yükleme hatası ve başarılı okuma temizliği.
+- [x] Testler: `LegacyMigrationCoordinatorTest` 12 atomik kurtarma testi; `LegacyWebStorageReaderTest` iptal/yarış/temizlik/parseDump testleri.
+- [ ] A1 cihaz yükseltme testi: **NOT RUN**.

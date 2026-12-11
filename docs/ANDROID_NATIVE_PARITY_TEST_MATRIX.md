@@ -220,3 +220,10 @@ Normalizasyon: her bileşen `0..1`; `ScoreBreakdown.total` ağırlıklı toplam.
 - `LegacyMigrationCoordinatorTest`: yalnız profil, yalnız profil tercihleri, yalnız favori oyuncu, yalnız CinemaKunye, yalnız yedek kapsamı metadata, yalnız katalog cache (native sayılmaz), native profil/tercih değişmezliği, tamamen boş veritabanı, atomik kurtarma zinciri senaryoları.
 - `LegacyWebStorageReaderTest`: iptal öncesi fabrika çağrısı sıfır, parseDump boş/hata ayrımı.
 - A1 cihaz yükseltmesi: **NOT RUN**.
+
+
+## Round 14
+
+- `LegacyMigrationCoordinatorTest`: atomik kurtarma için 12 yeni test (ilk yazma, güvenli güncelleme, başarısızlıkta koruma, süreç ölümü simülasyonu, yeniden başlatma, geçerli previous korunması, bozuk tmp, bozuk hedef kurtarma, geçerli hedef seçimi, başarılı temizlik, art arda yazma, eşzamanlı yazma).
+- `LegacyWebStorageReaderTest`: iptal öncesi fabrika çağrısı sıfır, oluşturma sonrası iptal temizliği, tek destroy, tek sonuç, ana iş parçacığı destroy, oluşturma hatası, başarılı okuma temizliği, timeout/callback tek sonuç, parseDump.
+- A1 cihaz yükseltme, gerçek WebView origin okuması ve süreç ölümü: **NOT RUN**.

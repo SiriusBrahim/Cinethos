@@ -406,4 +406,183 @@ class LegacyMigrationCoordinatorTest {
         assertTrue(java.io.File(filesDir, "legacy/legacy-web-storage.json").isFile)
     }
 
+
+
+    // ---- Round 14 atomik kurtarma zinciri testleri ----
+
+    @Test
+    fun round14FirstRecoveryFileWrite() = runBlocking {
+        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+        val target = java.io.File(filesDir, "legacy/legacy-web-storage.json")
+        val ok = coord.atomicWrite(target, "first")
+        assertTrue(ok)
+        assertEquals("first", target.readText())
+        assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.tmp").exists())
+        assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.previous").exists())
+    }
+
+    @Test
+    fun round14SafeUpdateOfExistingRecoveryFile() = runBlocking {
+        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+        val target = java.io.File(filesDir, "legacy/legacy-web-storage.json")
+        target.parentFile?.mkdirs()
+        target.writeText("old")
+        val ok = coord.atomicWrite(target, "new")
+        assertTrue(ok)
+        assertEquals("new", target.readText())
+        assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.previous").exists())
+        assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.tmp").exists())
+    }
+
+    @Test
+    fun round14OldFilePreservedWhenNewWriteFails() = runBlocking {
+        val dir = java.io.File(filesDir, "atomic-fail")
+        dir.mkdirs()
+        val target = java.io.File(dir, "recovery.json")
+        target.writeText("old")
+        val tmp = java.io.File(dir, "recovery.json.tmp")
+        tmp.mkdirs()
+        java.io.File(tmp, "blocker").writeText("x")
+        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+        val ok = coord.atomicWrite(target, "new")
+        assertFalse(ok)
+        assertEquals("old", target.readText())
+        assertTrue(tmp.exists())
+    }
+
+    @Test
+    fun round14ProcessDeathAfterTargetMovedToPreviousRestores() = runBlocking {
+        val dir = java.io.File(filesDir, "legacy")
+        dir.mkdirs()
+        val target = java.io.File(dir, "legacy-web-storage.json")
+        val previous = java.io.File(dir, "legacy-web-storage.json.previous")
+        previous.writeText("old-recovery")
+        if (target.exists()) target.delete()
+        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+        coord.normalizeRecoveryLeftovers(target)
+        assertTrue(target.exists())
+        assertEquals("old-recovery", target.readText())
+        assertFalse(previous.exists())
+    }
+
+    @Test
+    fun round14RestartWithoutNewTargetRestoresPrevious() = runBlocking {
+        val dir = java.io.File(filesDir, "legacy")
+        dir.mkdirs()
+        val target = java.io.File(dir, "legacy-web-storage.json")
+        val previous = java.io.File(dir, "legacy-web-storage.json.previous")
+        previous.writeText("restart-recovery")
+        if (target.exists()) target.delete()
+        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+        coord.normalizeRecoveryLeftovers(target)
+        coord.normalizeRecoveryLeftovers(target)
+        assertTrue(target.exists())
+        assertEquals("restart-recovery", target.readText())
+    }
+
+    @Test
+    fun round14ValidPreviousPreservedAcrossFailedCall() = runBlocking {
+        val dir = java.io.File(filesDir, "preserve")
+        dir.mkdirs()
+        val target = java.io.File(dir, "recovery.json")
+        val previous = java.io.File(dir, "recovery.json.previous")
+        target.writeText("current")
+        previous.writeText("keep-me")
+        val tmp = java.io.File(dir, "recovery.json.tmp")
+        tmp.mkdirs()
+        java.io.File(tmp, "blocker").writeText("x")
+        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+        val ok = coord.atomicWrite(target, "new")
+        assertFalse(ok)
+        assertEquals("current", target.readText())
+        assertEquals("keep-me", previous.readText())
+    }
+
+    @Test
+    fun round14CorruptTempIsNotAccepted() = runBlocking {
+        val dir = java.io.File(filesDir, "legacy")
+        dir.mkdirs()
+        val target = java.io.File(dir, "legacy-web-storage.json")
+        val tmp = java.io.File(dir, "legacy-web-storage.json.tmp")
+        tmp.writeText("garbage")
+        if (target.exists()) target.delete()
+        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+        val ok = coord.atomicWrite(target, "clean")
+        assertTrue(ok)
+        assertEquals("clean", target.readText())
+        assertFalse(tmp.exists())
+    }
+
+    @Test
+    fun round14CorruptTargetRecoversFromValidPrevious() = runBlocking {
+        val dir = java.io.File(filesDir, "legacy")
+        dir.mkdirs()
+        val target = java.io.File(dir, "legacy-web-storage.json")
+        val previous = java.io.File(dir, "legacy-web-storage.json.previous")
+        target.writeBytes(ByteArray(0))
+        previous.writeText("valid-previous")
+        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+        coord.normalizeRecoveryLeftovers(target)
+        assertTrue(target.exists())
+        assertTrue(target.isFile)
+        assertEquals("valid-previous", target.readText())
+    }
+
+    @Test
+    fun round14ValidTargetWithStalePreviousSelectsTarget() = runBlocking {
+        val dir = java.io.File(filesDir, "legacy")
+        dir.mkdirs()
+        val target = java.io.File(dir, "legacy-web-storage.json")
+        val previous = java.io.File(dir, "legacy-web-storage.json.previous")
+        target.writeText("current")
+        previous.writeText("old")
+        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+        coord.normalizeRecoveryLeftovers(target)
+        assertEquals("current", target.readText())
+    }
+
+    @Test
+    fun round14CleanupAfterSuccessfulWrite() = runBlocking {
+        val dir = java.io.File(filesDir, "legacy")
+        dir.mkdirs()
+        val target = java.io.File(dir, "legacy-web-storage.json")
+        val previous = java.io.File(dir, "legacy-web-storage.json.previous")
+        val tmp = java.io.File(dir, "legacy-web-storage.json.tmp")
+        target.writeText("old")
+        previous.writeText("older")
+        tmp.writeText("junk")
+        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+        val ok = coord.atomicWrite(target, "new")
+        assertTrue(ok)
+        assertEquals("new", target.readText())
+        assertFalse(previous.exists())
+        assertFalse(tmp.exists())
+    }
+
+    @Test
+    fun round14ConsecutiveWrites() = runBlocking {
+        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+        val target = java.io.File(filesDir, "legacy/legacy-web-storage.json")
+        assertTrue(coord.atomicWrite(target, "first"))
+        assertTrue(coord.atomicWrite(target, "second"))
+        assertEquals("second", target.readText())
+        assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.previous").exists())
+        assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.tmp").exists())
+    }
+
+    @Test
+    fun round14ConcurrentWritesDoNotLoseData() = runBlocking {
+        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+        val target = java.io.File(filesDir, "legacy/legacy-web-storage.json")
+        val values = (0 until 8).map { "value-$it" }
+        val threads = values.map { value ->
+            Thread {
+                assertTrue(coord.atomicWrite(target, value))
+            }.apply { start() }
+        }
+        threads.forEach { it.join() }
+        val finalValue = target.readText()
+        assertTrue(finalValue in values)
+        assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.tmp").exists())
+    }
 }

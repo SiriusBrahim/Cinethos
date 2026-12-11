@@ -6,6 +6,8 @@ import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
 import android.os.Build
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.locks.ReentrantLock
 
 /**
  * A1 — eski WebView verisinin güvenli göçü.
@@ -134,21 +136,46 @@ class LegacyMigrationCoordinator(
      * Süreç ölümüyle yarıda kalmış .tmp/.previous artıklarını tanımlı biçimde
      * ele alır:
      *  - .tmp geçici bir artıktır, güvenilmez kabul edilip silinir;
-     *  - hedef dosya varsa ve .previous de varsa .previous bayattır, silinir;
-     *  - hedef dosya yoksa ve .previous varsa .previous son iyi kopya olarak
-     *    geri yüklenir (veri kaybı önlenir).
+     *  - hedef dosya geçerliyse .previous stale kabul edilir ama yeni hedef
+     *    başarıyla kurulana kadar silinmez (burada korunur);
+     *  - hedef dosya yoksa veya geçersizse ve .previous geçerliyse .previous
+     *    son iyi kopya olarak geri yüklenir;
+     *  - geçersiz .previous silinir.
      */
     internal fun normalizeRecoveryLeftovers(target: File) {
         val parent = target.parentFile ?: return
         val tmp = File(parent, target.name + ".tmp")
         val backup = File(parent, target.name + ".previous")
         runCatching { tmp.delete() }
-        if (target.exists().not() && backup.exists()) {
-            // Hedef yoksa .previous son iyi kopyadır; geri yükle.
-            runCatching { backup.renameTo(target) }
+
+        val targetValid = isValidRecoveryFile(target)
+        val backupValid = isValidRecoveryFile(backup)
+
+        if (!target.exists()) {
+            if (backupValid) {
+                runCatching { backup.renameTo(target) }
+            } else if (backup.exists()) {
+                runCatching { backup.delete() }
+            }
+            return
         }
-        // Hedef varken .previous bayat olabilir; burada silinmez; atomicWrite
-        // commit aşamasında yönetir.
+
+        if (!targetValid) {
+            if (backupValid) {
+                runCatching { target.delete() }
+                runCatching { backup.renameTo(target) }
+            } else {
+                runCatching { target.delete() }
+                if (backup.exists()) runCatching { backup.delete() }
+            }
+            return
+        }
+
+        // Hedef geçerliyse .previous stale olabilir; geçersizse temizle,
+        // geçerliyse yeni hedef başarıyla kurulana kadar koru.
+        if (backup.exists() && !backupValid) {
+            runCatching { backup.delete() }
+        }
     }
 
     internal fun atomicWrite(target: File, content: String): Boolean {
@@ -156,43 +183,43 @@ class LegacyMigrationCoordinator(
         if (!parent.exists() && !parent.mkdirs()) return false
         if (!parent.isDirectory) return false
 
-        val bytes = content.toByteArray(Charsets.UTF_8)
-        val tmp = File(parent, target.name + ".tmp")
-        val backup = File(parent, target.name + ".previous")
-
-        // Geçici dosya işlemsel bir artıktır; başlangıçta yalnızca .tmp
-        // temizlenir. .previous (önceki kurtarma kopyası) koşulsuz silinmez;
-        // süreç ölümüyle yarıda kalmışsa tek geçerli kopya olabilir.
-        runCatching { tmp.delete() }
-
+        val lock = lockFor(target)
+        lock.lock()
         return try {
-            FileOutputStream(tmp).use { stream ->
-                stream.write(bytes)
-                stream.flush()
-                stream.fd.sync()
-            }
-            if (!tmp.isFile || tmp.length() != bytes.size.toLong()) {
-                runCatching { tmp.delete() }
-                return false
-            }
-            if (tmp.readBytes().contentEquals(bytes).not()) {
+            normalizeRecoveryLeftovers(target)
+
+            val bytes = content.toByteArray(Charsets.UTF_8)
+            val tmp = File(parent, target.name + ".tmp")
+            val backup = File(parent, target.name + ".previous")
+
+            runCatching { tmp.delete() }
+
+            val writeOk = runCatching {
+                FileOutputStream(tmp).use { stream ->
+                    stream.write(bytes)
+                    stream.flush()
+                    stream.fd.sync()
+                }
+                tmp.isFile && tmp.length() == bytes.size.toLong() && tmp.readBytes().contentEquals(bytes)
+            }.getOrDefault(false)
+            if (!writeOk) {
                 runCatching { tmp.delete() }
                 return false
             }
 
-            // Commit aşaması: .tmp doğrulandıktan sonra eski hedefi koru.
-            val hadTarget = target.exists()
-            if (hadTarget) {
-                // Hedef geçerliyse eski .previous artık bayattır; ancak bu
-                // silme commit aşamasındadır, başlangıçta koşulsuz yapılmaz.
+            val hadValidTarget = isValidRecoveryFile(target)
+
+            // Commit aşaması: geçerli eski hedefi .previous konumuna koru.
+            if (hadValidTarget) {
                 if (backup.exists()) runCatching { backup.delete() }
                 if (!target.renameTo(backup)) {
                     runCatching { tmp.delete() }
                     return false
                 }
+            } else if (target.exists()) {
+                // Geçersiz hedef .previous'in üzerine yazılmaz; korunur.
+                runCatching { target.delete() }
             }
-            // Hedef yok ama .previous varsa (süreç ölümü artığı) korunur;
-            // üzerine yazılmaz.
 
             val moved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 try {
@@ -213,28 +240,37 @@ class LegacyMigrationCoordinator(
             }
 
             if (!moved || !target.isFile) {
-                // Geri yükleme: eski hedef korunur.
-                if (hadTarget) runCatching { backup.renameTo(target) }
+                if (hadValidTarget) runCatching { backup.renameTo(target) }
                 runCatching { tmp.delete() }
                 return false
             }
             if (target.length() != bytes.size.toLong() || !target.readBytes().contentEquals(bytes)) {
                 runCatching { target.delete() }
-                if (hadTarget) runCatching { backup.renameTo(target) }
+                if (hadValidTarget) runCatching { backup.renameTo(target) }
                 runCatching { tmp.delete() }
                 return false
             }
 
-            // Başarı: eski kurtarma kopyası artık gereksiz.
+            // Yeni hedef başarıyla kuruldu ve doğrulandı: kurtarma kopyası gereksiz.
             runCatching { backup.delete() }
             runCatching { tmp.delete() }
             true
         } catch (error: Exception) {
+            val tmp = File(parent, target.name + ".tmp")
+            val backup = File(parent, target.name + ".previous")
             runCatching { tmp.delete() }
-            if (target.exists().not() && backup.exists()) runCatching { backup.renameTo(target) }
+            if (!target.exists() && backup.exists()) runCatching { backup.renameTo(target) }
             false
+        } finally {
+            lock.unlock()
         }
     }
+
+    private fun isValidRecoveryFile(file: File): Boolean =
+        file.exists() && file.isFile && file.canRead() && file.length() > 0
+
+    private fun lockFor(target: File): ReentrantLock =
+        Companion.fileLocks.computeIfAbsent(target.absolutePath) { ReentrantLock() }
 
     private companion object {
         const val STATE_KEY = "legacyWebMigration.v1"
@@ -245,5 +281,7 @@ class LegacyMigrationCoordinator(
         const val STATE_FAILED_RETRYABLE = "failed_retryable"
         const val RECOVERY_DIR = "legacy"
         const val RECOVERY_FILE = "legacy-web-storage.json"
+
+        val fileLocks = ConcurrentHashMap<String, ReentrantLock>()
     }
 }

@@ -1611,3 +1611,25 @@ Bu turda Ajan 2 raporundaki kodla kapatılabilir maddeler uygulandı; cihaz ve g
 **Yerel doğrulama:** `assembleDebug` yeşil; `lintDebug` yeşil (18 uyarı, 0 hata); `testDebugUnitTest` yeşil; `npx tsc --noEmit` 0 hata; `npx tsc -p tsconfig.tests.json --noEmit` 0 hata; `npm run test` 1088/0/0; `npm run test:taste` 440/0/0; `node --test tests/tmdb-proxy-retry-after.test.mjs` 3/3; gizlilik taraması temiz (910 dosya).
 
 **NOT RUN (değişmedi):** cihazda A1 eski APK → yeni APK yükseltme, gerçek WebView origin okuması, üretim TMDB 500+500 havuz ölçümü, HTTPS proxy yayını.
+
+## Oturum — 2026-12-11 (14. tur: A1 göç güvenliği son düzeltmeleri)
+
+**P0 — atomicWrite kurtarma stratejisi güçlendirildi.**
+- `LegacyMigrationCoordinator.atomicWrite()`: süreç geneli dosya yolu kilidi ile eşzamanlı yazma çakışması engellendi.
+- Geçerli eski hedef, yeni hedef güvenli biçimde kurulana kadar `.previous` konumunda korunur; geçersiz hedef `.previous` üzerine yazılmaz.
+- Mümkün olduğunda `ATOMIC_MOVE` + `REPLACE_EXISTING` kullanılır; desteklenmiyorsa `renameTo` fallback uygulanır.
+- `.previous` yalnızca yeni hedef başarıyla kurulup içerik doğrulandıktan sonra temizlenir.
+- Geçersiz/eksik `.tmp` geçerli veri kabul edilmez ve silinir.
+- `normalizeRecoveryLeftovers()`: hedef yoksa geçerli `.previous` geri yüklenir; hedef geçersizse geçerli `.previous` ile değiştirilir; hedef geçerliyken geçersiz `.previous` temizlenir; geçerli `.previous` korunur.
+- Başarısızlıkta eski geçerli veri kaybolmaz; Room import başlamaz.
+
+**P1 — WebView iptal ve yarış durumları.**
+- `LegacyWebStorageReader`: iptal öncesi fabrika çağrılmaz; oluşturma sonrası iptalde `stopLoading()` ve `destroy()` çalışır; iptal sırasında gelen JS callback continuation'ı ikinci kez tamamlamaz; timeout ve callback çakışmasında tek sonuç döner; `destroy()` tek sefer ve yalnızca ana iş parçacığında çalışır; oluşturma/yükleme hatasında ve başarılı okumada kaynaklar temizlenir.
+
+**Testler.**
+- `LegacyMigrationCoordinatorTest`: Round 14 için 12 atomik kurtarma testi eklendi (ilk yazma, güvenli güncelleme, başarısızlıkta koruma, süreç ölümü simülasyonu, yeniden başlatma, geçerli previous korunması, bozuk tmp, bozuk hedef kurtarma, geçerli hedef seçimi, başarılı temizlik, art arda yazma, eşzamanlı yazma).
+- `LegacyWebStorageReaderTest`: iptal öncesi fabrika çağrısı sıfır, oluşturma sonrası iptal temizliği, tek destroy, tek sonuç, ana iş parçacığı destroy, oluşturma hatası, başarılı okuma temizliği ve parseDump testleri eklendi.
+
+**Yerel doğrulama:** `assembleDebug` yeşil; `lintDebug` yeşil (18 uyarı, 0 hata); `testDebugUnitTest` yeşil; `npx tsc --noEmit` 0 hata; `npx tsc -p tsconfig.tests.json --noEmit` 0 hata; `npm run test` 1088/0/0; `npm run test:taste` 440/0/0; `node --test tests/tmdb-proxy-retry-after.test.mjs` 3/3; gizlilik taraması temiz.
+
+**NOT RUN (değişmedi):** cihazda A1 eski APK → yeni APK yükseltme, gerçek WebView origin okuması, üretim TMDB 500+500 havuz ölçümü, HTTPS proxy yayını.
