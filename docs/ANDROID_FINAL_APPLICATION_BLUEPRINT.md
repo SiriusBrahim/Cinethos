@@ -1,0 +1,633 @@
+# Android_final — Uygulama Bilgi Mimarisi ve Dosya Düzeyinde Uygulama Haritası
+
+**Hedef dal:** `Android_final`  
+**Belge türü:** Ürün kapsamı + ekran haritası + dosya sorumluluk planı  
+**Durum:** Taslak / kullanıcı onayı bekliyor  
+**Kodlama durumu:** Bu belge hazırlanırken uygulama kaynak kodunda değişiklik yapılmamıştır.
+
+> Bu belge uygulamanın nasıl görünmesi ve davranması gerektiğini, her işlevin hangi dosya/katmanda yaşaması gerektiğini tarif eder. Dosya adları mevcut native kodda varsa mevcut dosyayı; yoksa önerilen yeni dosyayı belirtir. Bir dosyanın mevcut olması, ilgili özelliğin tamamlandığı anlamına gelmez.
+
+---
+
+## 1. İncelenen dallar ve kaynakların değerlendirilmesi
+
+Depoda bulunan çalışma dalları:
+
+- `master`
+- `ANDROID_NATIVE`
+- `android-v2`
+- `feature/android-v2-stage3-integration`
+- `remediation/full-project-remediation`
+- `uiux/premium-cinematic-layout-stage1`
+- `cleanup/android-stale-template-files`
+- `Android_final`
+- `dependabot/github_actions/actions-ac39c799b5`
+- `dependabot/npm_and_yarn/eslint-10.15.0`
+- `dependabot/npm_and_yarn/minor-and-patch-30e024e34b`
+
+### 1.1 Dal karar tablosu
+
+| Kaynak | İncelemede görülen içerik | Android_final için karar |
+|---|---|---|
+| `master` | React/TypeScript web uygulaması; ürün davranışlarının, modül kayıt defterinin ve mevcut iş kurallarının ana referansı | Özellik ve davranış kaynağı olarak korunacak; React dosyaları Android'e kopyalanmayacak |
+| `ANDROID_NATIVE` | Kotlin + Jetpack Compose, Room, TMDB bağlantısı, yedekleme, tasarım sistemi, ekran haritası ve parity belgeleri | Native mimari ve ekran uygulaması için en kapsamlı referans |
+| `android-v2` | Native ekranlar, ViewModel'ler, öneri motoru v3, veri eşleme ve HTML → Android dosya eşleme belgeleri | Özellikle domain/öneri ve veri sözleşmeleri için referans |
+| `feature/android-v2-stage3-integration` | Stage 3 kullanıcı verisi ve Room kalıcılığı; ayrıca React/Capacitor ile native bridge entegrasyonu | Room yazma, profil dayanıklılığı ve veri bütünlüğü kuralları referans alınacak; bridge/React UI yaklaşımı native uygulamanın ana mimarisi yapılmayacak |
+| `remediation/full-project-remediation` | Dal konsolidasyon raporu ve önceki güvenilirlik/düzeltme kararları | Eski dallardan kod seçerken risk ve tekrarları anlamak için referans |
+| `uiux/premium-cinematic-layout-stage1` | React kabuğu ve CSS görsel düzenlemeleri | Tasarım dili fikir olarak değerlendirilebilir; kodu ve kaldırdığı işlevler doğrudan alınmayacak |
+| `cleanup/android-stale-template-files` | Native Android tabanı ve kullanılmayan Capacitor şablon temizliği | Temizlik kararları referans; hedef dalın tabanı yapılmadan önce diğer native kaynaklarla karşılaştırılacak |
+| `Android_final` | Bu yol haritasının bulunduğu, master'dan oluşturulmuş temiz planlama dalı | Nihai plan ve onaylı uygulama çalışmaları burada tutulacak |
+| `dependabot/*` | Otomatik bağımlılık güncelleme dalları | Ürün ekranı/mimari kaynağı değiller; bağımlılık değişiklikleri ayrıca doğrulanmadan aktarılmayacak |
+
+### 1.2 PR ve entegrasyon notları
+
+- PR #71 native Android geçişinin N-01–N-03 dikey dilimini, Kotlin/Compose, Room, JSON yedek ve yerel katalog/kütüphane akışını içeriyor. Gerçek cihaz doğrulaması eksik olarak raporlanmış. Kullanıcı onayı olmadan merge edilmeyecek.
+- PR #75 Stage 3 profil ve kullanıcı verisi kalıcılığını güçlendiriyor. Room transaction, profil izolasyonu, yedek geri yükleme readback doğrulaması ve fail-closed davranışları önemli referanslar. Bu PR da kullanıcı onayı olmadan merge edilmeyecek.
+- PR #74 eski Android şablon dosyalarını kaldırma çalışmasıdır; native temizlik kararları incelenirken dikkate alınmalı.
+- PR #68 premium UI/UX çalışması React/CSS kabuğuna yöneliktir. Ayrıca bulut paneli ve yedekleme seçenekleri gibi davranışları kaldırdığı için doğrudan kopyalanmamalı.
+
+### 1.3 Temel mimari sonucu
+
+Android_final'in hedefi **Kotlin + Jetpack Compose + Material 3 + Room** tabanlı, local-first native Android uygulamasıdır. WebView/React ekranı Android arayüzünün yerine kullanılmayacak. Web uygulaması ürün davranışları ve parity referansı olarak kalacak.
+
+Native referanslarda mevcut ekran haritası Ana Sayfa, Keşfet, Arama, Kütüphane, Detay, Profil, Ayarlar ve Yedekleme'yi kapsıyor. Web ürün envanterinde bunlara ek olarak Zevkim, İlişki Keşfi, Seriler ve Evrenler, İşlem Merkezi modülleri var. Android_final planı bu modülleri de ürün kapsamına alır.
+
+---
+
+## 2. Uygulamanın ana navigasyonu
+
+### 2.1 Önerilen ana gezinme
+
+Telefon ekranında beş ana hedef önerilir:
+
+1. **Ana Sayfa**
+2. **Keşfet**
+3. **Kütüphanem**
+4. **Zevkim**
+5. **Daha Fazla**
+
+Daha Fazla içinde:
+- İlişki Keşfi
+- Seriler ve Evrenler
+- İşlem Merkezi
+- Profil yönetimi
+- Ayarlar
+- Yedekleme
+
+Arama, üst bardaki arama ikonu ile her ana ekrandan açılabilir. İçerik Detayı tam ekran bir alt rota olur.
+
+Geniş ekranda (tablet/katlanabilir, önerilen eşik 840dp) alt navigasyon yerine NavigationRail kullanılabilir. Eşik ve yerleşim gerçek cihaz testleriyle doğrulanır.
+
+### 2.2 Navigasyon dosyaları
+
+| Dosya | Sorumluluk | Durum |
+|---|---|---|
+| `ui/CinethosApp.kt` | Uygulama kabuğu, Scaffold, ekranların bağlanması | Native referansta mevcut; hedefte sade ve tek sorumluluklu tutulacak |
+| `ui/navigation/AppDestination.kt` | Route kimlikleri, parametreli detay rotası | Mevcut native navigation dosyaları incelenerek tekilleştirilecek |
+| `ui/navigation/ModuleRegistry.kt` | Daha Fazla içindeki modüllerin tek kayıt noktası | Mevcut |
+| `ui/navigation/BackPressExit.kt` | Sistem geri tuşu davranışı | Mevcut |
+| `ui/navigation/NavigationShell.kt` | Alt bar / NavigationRail / üst bar kabuğu | Gerekirse yeni; mevcut CinethosApp içinden ayrıştırılabilir |
+| `ui/navigation/Routes.kt` | Route üretimi ve güvenli parametre encode/decode | Mevcut Routes tanımı varsa genişletilecek |
+| `ui/navigation/NavigationUiState.kt` | Seçili sekme ve kabuk görünüm durumu | Gerekirse yeni |
+
+---
+
+## 3. Ekran bazında ürün ve dosya planı
+
+Her ekranda dört şey tanımlanır: kullanıcıya gösterilecek alanlar, yapılabilecek işlemler, veri kaynağı ve bu işi üstlenecek dosyalar.
+
+### 3.1 Ana Sayfa
+
+**Amaç:** Kullanıcı uygulamayı açtığında kendi sinema/dizi dünyasının özetini ve devam edebileceği işleri görmeli.
+
+**Ekran içeriği**
+1. Karşılama başlığı ve aktif profil adı.
+2. Profil değiştirme kısayolu.
+3. Kütüphane özeti: toplam içerik, film, dizi, tamamlanan, izleniyor, izlenecek.
+4. İzlemeye devam et: devam eden diziler/filmler ve tek dokunuşla sonraki bölüm veya durumu güncelleme.
+5. Son eklenenler.
+6. İzleme listemden seçilmiş içerikler.
+7. Sana Özel öneriler.
+8. Yaklaşan bölüm/vizyon hatırlatmaları (veri mevcutsa).
+9. Son etkinlik zaman çizelgesi.
+10. Boş profil için Keşfet ve Yedekleme'ye yönlendiren başlangıç paneli.
+
+**Etkileşimler**
+- İçerik kartından detaya gitme.
+- Devam et / bölüm ilerletme.
+- Kütüphanenin ilgili filtresine gitme.
+- Önerinin neden gösterildiğini açma.
+- Aktif profili değiştirme.
+
+**Dosyalar**
+
+| Dosya | Sorumluluk |
+|---|---|
+| `ui/screens/HomeScreen.kt` | Ana sayfanın Compose görünümü; mevcut native dosya genişletilecek |
+| `ui/viewmodel/HomeViewModel.kt` | Dashboard verisini, yükleme/hata/boş durumlarını yönetir |
+| `ui/model/HomeUiState.kt` | Sayaçlar, raflar, etkinlik ve devam et verisinin UI modeli |
+| `domain/profile/HomeDashboard.kt` | Sayaç, raf sıralaması, devam eden içerik ve özet hesapları; mevcut domain dosyası referans alınacak |
+| `domain/profile/ProfileStats.kt` | Profil istatistikleri |
+| `domain/profile/ProfileActivity.kt` | Son etkinlik sıralaması ve zaman çizelgesi; yoksa yeni |
+| `ui/components/PosterRail.kt` | Yatay poster rafı; mevcut ortak bileşen |
+| `ui/components/StatTile.kt` | İstatistik kartı; mevcut ortak bileşen |
+| `ui/components/SectionHeader.kt` | Bölüm başlığı ve tümünü gör eylemi |
+| `domain/usecase/ObserveHomeDashboard.kt` | Repository akışlarından dashboard üretimi; ihtiyaç doğrulanırsa yeni |
+
+**Kabul ölçütü:** Sayaçlar ve raflar aktif profile göre hesaplanmalı; profil değişimi ve uygulama yeniden açılışı sonrasında doğru veri görünmeli. Boş kütüphane, yalnızca izlenecek içerik, devam eden dizi olmaması ve katalog çevrimdışı durumları ayrı ele alınmalı.
+
+### 3.2 Keşfet
+
+**Amaç:** Film ve dizi kataloğunda gezinmek, filtrelemek ve kişisel önerileri keşfetmek.
+
+**Ekran içeriği**
+1. Film / Dizi / Tümü seçimi.
+2. Popüler, en yüksek puanlı, vizyonda, yakında gibi katalog sekmeleri.
+3. Tür, yıl aralığı ve sıralama filtreleri.
+4. İsteğe bağlı ruh hâli keşfi (algoritma bağlam sinyali olarak; kullanıcı seçimi yoksa nötr).
+5. Sana Özel öneri rafı ve öneri kartlarında uyum puanı.
+6. Poster ızgarası ve sayfalama.
+7. Listeye ekle, izledim, izliyorum, izleyeceğim, ilgilenmiyorum ve gizle hızlı eylemleri.
+8. Listemdeki içerikleri gizleme tercihi.
+9. Öneri açıklaması: hangi sinyallerin katkı verdiği.
+
+**Önemli algoritma sınırları**
+- Platform uygunluğu öneri skorundan çıkarılacak.
+- Yapım şirketi öneri skorunda kullanılmayacak.
+- Yönetmen/yaratıcı sinyalinin önceki etkisi %50 azaltılacak.
+- Oyuncu etkisi, izlenen yapımlarda tekrar sıklığına göre artacak.
+- Bir öneride birden fazla tanıdık oyuncunun birlikte bulunması, ortak kadro etkisini güçlendirecek.
+- İzlenmiş, gizlenmiş, ilgilenilmeyen ve tombstone ile silinmiş içerikler öneri dışı bırakılmalı.
+- Film ve dizi aday havuzları birbirine karışmamalı.
+
+**Dosyalar**
+
+| Dosya | Sorumluluk |
+|---|---|
+| `ui/screens/DiscoverScreen.kt` | Keşfet ekranı; mevcut native dosya genişletilecek |
+| `ui/viewmodel/DiscoverViewModel.kt` | Filtre, sayfalama, katalog ve öneri isteklerinin orkestrasyonu; mevcut |
+| `ui/state/DiscoverSessionState.kt` | Detaya gidip dönünce keşif oturumunun korunması; mevcut |
+| `ui/store/DiscoverPreferencesStore.kt` | Profil bazlı keşif tercihleri; mevcut |
+| `ui/contract/CatalogContract.kt` | UI'nin katalog/öneri gateway sözleşmesi; mevcut |
+| `ui/model/MediaUi.kt` | Katalog öğesinin UI modeli; mevcut |
+| `data/repository/TmdbCatalogRepository.kt` | TMDB katalog ve arama verisi |
+| `domain/catalog/TmdbGenres.kt` | Tür kimlikleri ve adları |
+| `domain/catalog/DiscoverGems.kt` | Keşif koleksiyonları / özel keşif listeleri |
+| `domain/recommendation/TasteProfileBuilder.kt` | Kullanıcı zevk profilini kurar |
+| `domain/recommendation/RecommendationEngineV3.kt` | V3 puanlama ve aday sıralaması |
+| `domain/recommendation/CandidateEnricher.kt` | Aday metadata/kadro zenginleştirme |
+| `domain/recommendation/RecommendationSelector.kt` | Çeşitlilik, ring ve aday seçimi |
+| `domain/recommendation/RecommendationExclusions.kt` | Kütüphane/gizli/ilgisiz/tombstone dışlama |
+| `domain/recommendation/RecommendationExplainer.kt` | Öneri gerekçesini UI'ye uygun açıklama modeline dönüştürür |
+| `domain/recommendation/ActorAffinity.kt` | Oyuncu sıklığı ve ortak kadro katkısı; mevcut değilse yeni |
+| `domain/recommendation/RecommendationWeightsV3.kt` | Ağırlıkların tek yerde tanımlanması; mevcut sabitler varsa burada tekilleştirilecek |
+| `ui/components/MediaPosterGrid.kt` | Poster ızgarası |
+| `ui/components/FilterPill.kt` | Filtre chip'i |
+| `ui/components/RecommendationReasonSheet.kt` | Öneri nedenleri alt paneli; yeni |
+| `ui/components/DiscoverFilterSheet.kt` | Gelişmiş filtre paneli; yeni veya mevcut filtreler ayrıştırılacak |
+
+**Kabul ölçütü:** Aynı kullanıcı profili ve aynı aday kümesi her çalıştırmada deterministik sıralama üretmeli. Film/dizi filtreleri, sayfalama, filtre temizleme, öneri dışlama ve öneri gerekçesi test edilmeli. Platform ve yapım şirketi puan bileşenlerinin bulunmadığı testle kanıtlanmalı.
+
+### 3.3 Kütüphanem
+
+**Amaç:** Kullanıcının eklediği tüm film/dizi kayıtlarının yönetildiği ana alan.
+
+**Ekran içeriği**
+1. Tümü.
+2. İzliyorum.
+3. İzleyeceğim.
+4. Tamamlandı / İzledim.
+5. Gizlenenler.
+6. İlgilenmediklerim.
+7. Yaklaşanlar (yayın tarihi verisi olan içerikler).
+8. Film / Dizi filtresi.
+9. Sıralama: eklenme, başlık, yayın yılı, puan, son güncelleme.
+10. Çoklu seçim ve toplu işlemler.
+11. Özel içerik ekleme/düzenleme.
+12. Yinelenen kayıtları bulma ve kullanıcı onayıyla birleştirme.
+13. Dizi sezon/bölüm ilerlemesi.
+14. Kayıt silme ve tombstone davranışı.
+
+**Dosyalar**
+
+| Dosya | Sorumluluk |
+|---|---|
+| `ui/screens/LibraryScreen.kt` | Kütüphane görünümü; mevcut |
+| `ui/viewmodel/LibraryViewModel.kt` | Filtre, tür, sıralama ve seçim durumu; mevcut |
+| `ui/model/LibraryState.kt` | Kütüphane UI durumu; mevcut |
+| `ui/model/LibrarySorting.kt` | Sıralama seçimi; mevcut |
+| `ui/model/LibraryPayload.kt` | Kayıt UI payload modeli; mevcut |
+| `ui/components/LibraryActions.kt` | Kart aksiyonları; mevcut |
+| `ui/components/CustomItemDialog.kt` | Özel içerik ekleme/düzenleme; mevcut |
+| `ui/state/OptimisticLibraryEdits.kt` | Yazma sırasında geçici UI güncellemesi ve hata geri alma; mevcut |
+| `domain/library/EffectiveItemState.kt` | Çakışan durumların önceliği |
+| `domain/library/MediaKeys.kt` | Film/dizi kimlik anahtarı |
+| `domain/library/LibrarySort.kt` | Saf sıralama kuralları |
+| `domain/library/DuplicateDetector.kt` | Yinelenen kayıt tespiti ve eşleştirme |
+| `domain/library/TombstoneVisibility.kt` | Silinen kaydın geri görünmesini engelleme |
+| `domain/series/EpisodeProgress.kt` | Sezon/bölüm ilerleme kuralları |
+| `data/local/dao/CinethosDao.kt` | Room okuma/yazma transaction'ları |
+| `data/repository/CinethosLocalRepository.kt` | Kütüphane repository'si |
+| `ui/components/DuplicateMergeDialog.kt` | Yinelenen kayıt birleştirme onayı; mevcut değilse yeni |
+
+**Kabul ölçütü:** Her işlem Room'a kalıcı yazılmalı; başarısız yazma UI'daki iyimser değişikliği geri almalı. Aynı TMDB ID'li film ve dizi ayrı kayıt kalmalı. Silme tombstone üretmeli. Profil verileri birbirinden yalıtılmalı.
+
+### 3.4 İçerik Detayı
+
+**Amaç:** Film/dizi hakkında karar vermek ve kullanıcının kendi izleme durumunu yönetmek.
+
+**Ekran içeriği**
+1. Hero görseli, poster, başlık, orijinal başlık, yıl, süre ve genel puan.
+2. Özet ve türler.
+3. İzleme durumu: İzleyeceğim / İzliyorum / Tamamlandı.
+4. Kişisel puan (1–10) ve puanı temizleme.
+5. İlgilenmiyorum ve Gizle.
+6. Oyuncular ve ekip; kişi detayına gidebilme.
+7. Benzer içerikler.
+8. Önerildiyse “Neden önerildi?”.
+9. Dizi için sezon/bölüm listesi ve ilerleme.
+10. Kütüphaneye ekle / listeden kaldır.
+
+**Dosyalar**
+
+| Dosya | Sorumluluk |
+|---|---|
+| `ui/screens/DetailScreen.kt` | Detay ekranı; mevcut |
+| `ui/components/DetailHero.kt` | Hero/poster başlık alanı; mevcut fonksiyon ayrıştırılabilir |
+| `ui/components/CastSection.kt` | Oyuncu/ekip yatay listesi; yeni |
+| `ui/components/RelatedMediaSection.kt` | Benzer içerikler; mevcut PosterRail ile bağlanabilir |
+| `ui/viewmodel/DetailViewModel.kt` | Detay metadata ve kullanıcı işlemleri; yeni |
+| `ui/model/MediaDetailUiState.kt` | Detay ekranının birleşik UI durumu; yeni |
+| `domain/usecase/GetMediaDetails.kt` | Katalog + yerel kullanıcı durumunu birleştirme; yeni |
+| `domain/usecase/UpdateMediaStatus.kt` | İzleme durumunu güncelleme; yeni |
+| `domain/usecase/RateMedia.kt` | Kişisel puan işlemi; yeni |
+| `domain/usecase/SetMediaSpecialStatus.kt` | Gizle/ilgilenmiyorum işlemi; yeni |
+
+### 3.5 Arama
+
+**Amaç:** Kullanıcının hem yerel kütüphanesinde hem TMDB kataloğunda içerik bulması.
+
+**Ekran içeriği**
+- Film / Dizi / Kişi arama türü.
+- Yazdıkça arama ve temizleme.
+- Yerel sonuçlar ve uzak katalog sonuçları ayrı gruplar.
+- Son aramalar.
+- Sonuçtan detaya geçiş.
+- Ağ yoksa yerel sonuçların çalışmaya devam etmesi.
+
+**Dosyalar**
+
+| Dosya | Sorumluluk |
+|---|---|
+| `ui/screens/SearchScreen.kt` | Arama görünümü; mevcut |
+| `ui/viewmodel/SearchViewModel.kt` | Debounce, sorgu ve sonuç durumları; yeni veya mevcut akıştan ayrıştırılacak |
+| `ui/model/SearchUiState.kt` | Arama UI modeli; yeni |
+| `data/repository/TmdbCatalogRepository.kt` | Uzak arama |
+| `data/repository/CinethosLocalRepository.kt` | Yerel kayıt araması |
+| `ui/components/SearchResultSection.kt` | Yerel/uzak sonuç grupları; yeni |
+
+### 3.6 Zevkim
+
+**Amaç:** Kullanıcıya kendi izleme alışkanlıklarının ve öneri algoritmasının ne öğrendiğinin anlaşılır bir görsel özetini sunmak.
+
+**Ekran içeriği**
+1. Zevk DNA özeti.
+2. Tür, dönem, tema ve oyuncu eğilimleri.
+3. Ring0 / Ring1 / Ring2 öneri yaşam döngüsü.
+4. Poster duvarı ve filtreler.
+5. Her eğilim için kanıt içerikleri.
+6. Zaman içinde zevk değişimi.
+7. Manuel tercihleri düzenleme/sıfırlama.
+8. Film/dizi ayrımı ve puan/uyum filtreleri.
+
+**Algoritma notu:** Yönetmen etkisi azaltılmış, platform ve yapım şirketi sinyalleri çıkarılmış, oyuncu sıklığı ve ortak oyuncu birlikteliği güçlendirilmiş yeni v3 sözleşmesi burada da aynı domain hesaplarıyla gösterilmeli. UI kendi başına skor hesaplamamalı.
+
+**Dosyalar**
+
+| Dosya | Sorumluluk |
+|---|---|
+| `ui/screens/TasteMapScreen.kt` | Zevk haritası ekranı; yeni |
+| `ui/viewmodel/TasteMapViewModel.kt` | Filtreler, kanıt ve dönem seçimi; yeni |
+| `ui/model/TasteMapUiState.kt` | Metrik ve kanıt UI modeli; yeni |
+| `domain/taste/TasteProfileBuilder.kt` | Zevk profilini üretme; öneri motoruyla ortak domain servisi olacak şekilde tekilleştir |
+| `domain/taste/TasteMetric.kt` | Metrik türleri ve değerleri; yeni |
+| `domain/taste/TasteEvidence.kt` | Bir metriği oluşturan kanıtlar; yeni |
+| `domain/taste/TasteTimeline.kt` | Zaman içindeki değişim; yeni |
+| `domain/recommendation/RingLifecycle.kt` | Ring0/1/2 yaşam döngüsü; mevcut kod varsa taşımadan eşlenecek |
+| `ui/components/TasteMetricCard.kt` | Metrik kartı; yeni |
+| `ui/components/TasteEvidenceSheet.kt` | Kanıt listesi; yeni |
+| `ui/components/TastePosterWall.kt` | Poster duvarı; yeni |
+
+### 3.7 İlişki Keşfi
+
+**Amaç:** İçerikler arasındaki evren, oyuncu, tür ve anlamsal ilişkileri keşfetmek.
+
+**Ekran içeriği**
+- Bir başlangıç içeriği seçme.
+- Grafik görünümü ve erişilebilir liste görünümü.
+- İlişki türleri: aynı evren/seri, ortak oyuncu/kişi, tür/anlatı benzerliği, kişisel ilgi.
+- Kenar detayında skor, güven ve kanıt.
+- Film/dizi ve ilişki türü filtreleri.
+
+**Dosyalar**
+
+| Dosya | Sorumluluk |
+|---|---|
+| `ui/screens/RelationshipsScreen.kt` | İlişki keşif ekranı; yeni |
+| `ui/viewmodel/RelationshipsViewModel.kt` | Odak içerik, filtre ve seçili ilişki; yeni |
+| `ui/model/RelationshipUiState.kt` | Grafik/liste UI modeli; yeni |
+| `domain/relationships/RelationshipExplorer.kt` | İlişki grafiği üretimi; yeni veya mevcut domain eşdeğeri |
+| `domain/relationships/RelationshipSemantics.kt` | İlişki türleri ve anlamları; yeni |
+| `domain/relationships/RelationshipEvidence.kt` | İlişki kanıtı; yeni |
+| `data/local/entity/RelationshipCacheEntity.kt` | Hesaplanan ilişkilerin önbelleği; ihtiyaç doğrulanırsa yeni |
+| `data/local/dao/RelationshipDao.kt` | İlişki önbelleği erişimi; yeni |
+| `ui/components/RelationshipGraph.kt` | Grafik görünümü; yeni |
+| `ui/components/RelationshipList.kt` | Erişilebilir liste alternatifi; yeni |
+| `ui/components/RelationshipDetailsSheet.kt` | Seçili ilişkinin ayrıntısı; yeni |
+
+### 3.8 Seriler ve Evrenler
+
+**Amaç:** Birbirine bağlı film/dizi serilerini takip etmek ve izleme sırasını anlamak.
+
+**Ekran içeriği**
+- Evren/seri kartları.
+- Sahip olunan parça, eksik parça, kapsam yüzdesi.
+- Vizyon sırası ve kronolojik izleme sırası.
+- Eksik parçayı izleme listesine ekleme.
+- Seri önerileri.
+- Kaynak eşleşmesi belirsizse kullanıcı onayı.
+
+**Dosyalar**
+
+| Dosya | Sorumluluk |
+|---|---|
+| `ui/screens/SeriesScreen.kt` | Evrenler ana ekranı; yeni |
+| `ui/screens/SeriesDetailScreen.kt` | Evren/seri detay ve izleme sırası; yeni |
+| `ui/viewmodel/SeriesViewModel.kt` | Seri listesi ve ilerleme durumu; yeni |
+| `domain/series/SeriesUniverse.kt` | Evren/seri domain modeli; yeni |
+| `domain/series/WatchOrder.kt` | Vizyon/kronolojik/özel sıra kuralları; yeni |
+| `domain/series/SeriesCoverage.kt` | Sahip olunan/eksik parça ve kapsam hesabı; yeni |
+| `data/repository/SeriesRepository.kt` | Seri seed/katalog ve kullanıcı kayıtlarını birleştirme; yeni |
+| `ui/components/UniverseCard.kt` | Evren kartı; yeni |
+| `ui/components/WatchOrderList.kt` | İzleme sırası listesi; yeni |
+
+### 3.9 İşlem Merkezi
+
+**Amaç:** Arka plan işlerinin, çevrimdışı kuyruğun ve katalog sağlığının kullanıcıya şeffaf gösterilmesi.
+
+**Ekran içeriği**
+- Bekleyen, çalışan, yeniden denenecek, başarısız, tamamlanan işler.
+- İş ayrıntısı ve hata açıklaması.
+- Güvenli yeniden dene/iptal et.
+- Katalog/poster/metadata stok sağlığı.
+- Çevrimdışı işlemler ve son senkronizasyon durumu (senkronizasyon özelliği etkinse).
+
+**Dosyalar**
+
+| Dosya | Sorumluluk |
+|---|---|
+| `ui/screens/OperationsScreen.kt` | İşlem merkezi ekranı; yeni |
+| `ui/viewmodel/OperationsViewModel.kt` | Görev ve sağlık durumu; yeni |
+| `ui/model/OperationUiState.kt` | Görev UI modeli; yeni |
+| `domain/operations/OperationStatus.kt` | Görev durum geçişleri; yeni |
+| `data/operations/WorkManagerScheduler.kt` | Android arka plan işlerini planlama; yeni |
+| `data/local/entity/OfflineOperationEntity.kt` | Gerekirse kalıcı kuyruk kaydı; mevcut offlineQueue modeliyle karşılaştırılacak |
+| `data/local/dao/OperationsDao.kt` | Görev/kuyruk sorguları; yeni |
+| `ui/components/OperationStatusCard.kt` | Görev kartı; yeni |
+| `ui/components/StockHealthPanel.kt` | Katalog sağlık paneli; yeni |
+
+### 3.10 Profil Yönetimi
+
+**Amaç:** Aynı cihazda birden fazla kişinin verisini birbirinden tamamen ayrı tutmak.
+
+**Ekran içeriği**
+- Profil listesi ve aktif profil işareti.
+- Profil oluşturma, ad değiştirme ve seçme.
+- Profil başına film/dizi listesi, puanlar, favori oyuncular ve tercihler.
+- Profil istatistikleri.
+- İki profilin ortak izleme kesişimi (“Birlikte ne izlesek?”) — ayrıcalıklı bir özellik olarak daha sonra açılabilir.
+
+**Dosyalar**
+
+| Dosya | Sorumluluk |
+|---|---|
+| `ui/screens/ProfileScreen.kt` | Profil seçme/yönetme; mevcut |
+| `ui/viewmodel/ProfileViewModel.kt` | Profil işlemleri; gerekirse ayrıştırılacak |
+| `data/local/entity/ProfileEntity.kt` | Profil kaydı; mevcut |
+| `data/local/dao/CinethosDao.kt` | Profil CRUD ve aktif profil metadata'sı |
+| `data/repository/CinethosLocalRepository.kt` | Profil repository işlemleri |
+| `domain/profile/ProfileStats.kt` | Profil istatistikleri |
+| `domain/profile/ProfileComparison.kt` | Ortak izleme kesişimi; yeni |
+
+### 3.11 Ayarlar
+
+**Ekran içeriği**
+- Sistem / Açık / Koyu tema.
+- Bildirim ve hatırlatma tercihleri.
+- Varsayılan katalog türü ve keşif tercihleri.
+- Veri/yedekleme alanına geçiş.
+- Uygulama sürümü ve lisanslar.
+
+**Dosyalar**
+
+| Dosya | Sorumluluk |
+|---|---|
+| `ui/screens/SettingsScreen.kt` | Ayarlar görünümü; mevcut |
+| `ui/viewmodel/SettingsViewModel.kt` | Ayarların UI durumu; yeni veya mevcut akış |
+| `ui/store/ThemeStore.kt` | Tema saklama; mevcut |
+| `data/local/datastore/AppPreferencesDataStore.kt` | Küçük uygulama ayarları; mevcut DataStore yapısı incelenerek |
+| `domain/preferences/AppPreferences.kt` | Ayar modeli; yeni |
+
+### 3.12 Yedekleme ve Geri Yükleme
+
+**Amaç:** Kullanıcının kendi verisini dışa aktarabilmesi ve güvenli biçimde geri yükleyebilmesi.
+
+**Ekran içeriği**
+- JSON yedeği dışa aktar.
+- Dosya seçerek içe aktar.
+- Dosya sürümü, profil sayısı, kayıt sayısı ve değişiklik önizlemesi.
+- MERGE veya REPLACE_ALL seçimi.
+- Üzerine yazma öncesi açık kullanıcı onayı.
+- İşlem sonucu ve hata açıklaması.
+
+**Dosyalar**
+
+| Dosya | Sorumluluk |
+|---|---|
+| `ui/screens/BackupScreen.kt` | Yedekleme ekranı; mevcut |
+| `ui/contract/AndroidBackupGateway.kt` | UI/yedekleme servis sınırı; mevcut |
+| `data/backup/BackupFileGateway.kt` | Android Storage Access Framework dosya erişimi; mevcut |
+| `data/backup/JsonBackupService.kt` | Önizleme, doğrulama, import/export ve rollback; mevcut |
+| `data/local/backup/CinethosBackupCodec.kt` | JSON v1–v4 codec; mevcut |
+| `data/local/backup/CinethosBackupRepository.kt` | Room transaction ile yedek uygulama |
+| `data/local/dao/CinethosDao.kt` | Atomik import ve doğrulama sorguları |
+| `ui/model/BackupUiState.kt` | Önizleme ve işlem durumu; yeni |
+
+**Kabul ölçütü:** İçe aktarma önizleme olmadan yazmamalı. REPLACE_ALL açık onay gerektirmeli. Hata halinde eski veri korunmalı. Başarı bildirimi ancak Room readback doğrulamasından sonra gösterilmeli. v1–v4 uyumluluğu korunmalı.
+
+---
+
+## 4. Ortak bileşen ve tasarım sistemi dosyaları
+
+| Dosya | Sorumluluk |
+|---|---|
+| `ui/theme/Theme.kt` | Açık/koyu tema; mevcut |
+| `ui/theme/Tokens.kt` | Renk, boşluk, radius, poster ve dokunma token'ları; mevcut |
+| `ui/components/Components.kt` | Ortak bileşenlerin dışa açılan yüzeyi; mevcut |
+| `ui/components/PosterCard.kt` | Poster kartı; mevcut bileşenle tekilleştir |
+| `ui/components/PosterRail.kt` | Yatay poster listesi; mevcut |
+| `ui/components/MediaPosterGrid.kt` | Poster ızgarası; mevcut |
+| `ui/components/StatePanel.kt` | Boş/yapılandırılmamış durum paneli; mevcut |
+| `ui/components/ErrorPanel.kt` | Hata ve tekrar dene paneli; mevcut |
+| `ui/components/FilterPill.kt` | Filtre chip'i; mevcut |
+| `ui/components/StatusPill.kt` | İzleme durumu rozeti; mevcut |
+| `ui/components/SectionHeader.kt` | Bölüm başlığı; mevcut |
+| `ui/components/BrandMark.kt` | Marka işareti; mevcut |
+| `ui/components/CinethosTopBar.kt` | Üst bar; mevcut |
+| `ui/components/LoadingSkeleton.kt` | Yükleme iskeleti; yeni veya mevcut durum bileşenlerine ek |
+| `ui/components/OfflineBanner.kt` | Çevrimdışı uyarısı; yeni veya mevcut bileşen |
+| `ui/components/ConfirmActionDialog.kt` | Yıkıcı işlem onayı; yeni veya mevcut AlertDialog kullanımı |
+
+Tasarım kuralları: 48dp minimum dokunma hedefi, 2:3 poster oranı, erişilebilir içerik açıklamaları, açık/koyu tema eşliği, 360dp küçük ekran ve 840dp geniş ekran kontrolü. Hareket azaltma tercihi dikkate alınmalı.
+
+---
+
+## 5. Veri, domain ve altyapı dosyaları
+
+### 5.1 Uygulama başlangıcı
+
+| Dosya | Sorumluluk |
+|---|---|
+| `CinethosApplication.kt` | Uygulama bağımlılıklarının kurulumu; mevcut |
+| `MainActivity.kt` | Compose uygulamasını başlatma; mevcut |
+| `core/di/AppContainer.kt` | Repository ve gateway bağımlılıklarını kurma; mevcut DI yaklaşımıyla uyumluysa |
+| `core/time/IsoTime.kt` | Zaman/ISO dönüşümleri; mevcut |
+| `core/result/AppResult.kt` | Ortak başarı/hata modeli; yeni veya mevcut hata sözleşmesi |
+
+### 5.2 Yerel veri
+
+| Dosya | Sorumluluk |
+|---|---|
+| `data/local/CinethosDatabase.kt` | Room veritabanı ve migration kaydı; mevcut |
+| `data/local/dao/CinethosDao.kt` | Temel DAO işlemleri; mevcut |
+| `data/local/entity/ProfileEntity.kt` | Profil tablosu; mevcut |
+| `data/local/entity/SavedItemEntity.kt` | Film/dizi kullanıcı kaydı; mevcut |
+| `data/local/entity/FavoriteActorEntity.kt` | Favori oyuncu; mevcut |
+| `data/local/entity/TombstoneEntity.kt` | Silme işareti; mevcut |
+| `data/local/entity/CatalogCacheEntity.kt` | Katalog önbelleği; mevcut |
+| `data/local/entity/CinemaKunyeEntity.kt` | Ortak katalog/ek veri; mevcut |
+| `data/local/entity/DocumentMetadataEntity.kt` | Aktif profil ve belge metadata'sı; mevcut |
+| `data/local/migration/DatabaseMigrations.kt` | Sürümlü Room migration'ları; yeni dosyaya ayrıştırılabilir |
+
+Room tek kullanıcı verisi kaynağı olmalı. UI DAO'ya doğrudan erişmemeli. Destructive migration kullanılmamalı. Her profil kapsamlı kayıt sorgusu profil kimliğiyle sınırlandırılmalı.
+
+### 5.3 TMDB ve görseller
+
+| Dosya | Sorumluluk |
+|---|---|
+| `core/network/TmdbApi.kt` | HTTP istekleri; mevcut |
+| `core/network/TmdbConfig.kt` | API yapılandırması; mevcut |
+| `core/network/TmdbDtos.kt` | TMDB DTO'ları; mevcut |
+| `core/network/TmdbMapper.kt` | DTO → domain/UI dönüşümü; mevcut |
+| `core/network/CatalogError.kt` | Çevrimdışı, yapılandırılmamış, rate-limit ve servis hataları; mevcut |
+| `data/repository/TmdbCatalogRepository.kt` | Katalog, detay, arama ve sayfalama; mevcut |
+| `data/local/entity/CatalogCacheEntity.kt` | Yerel katalog cache; mevcut |
+| `data/repository/ImageCachePolicy.kt` | Poster/backdrop cache ve görsel URL politikası; yeni veya Coil yapılandırmasına ek |
+
+TMDB anahtarı APK içine güvenli kabul edilerek gömülmemeli. Dağıtımda güvenli proxy veya açıkça tasarlanmış anahtar koruma modeli gereklidir. Ağ yokken yerel kütüphane ve önbellek çalışmaya devam etmeli.
+
+### 5.4 Domain / iş kuralları
+
+Domain katmanı ekranlardan bağımsız olmalı. Önerilen temel alanlar:
+
+- `domain/model/Catalog.kt` — film/dizi ve katalog modelleri.
+- `domain/model/MediaIdentity.kt` — medya türü + ID kimliği.
+- `domain/library/*` — izleme durumu, sıralama, duplicate, tombstone.
+- `domain/profile/*` — profil, dashboard ve istatistikler.
+- `domain/recommendation/*` — V3 zevk profili, sinyal ağırlıkları, oyuncu etkisi, aday seçimi ve açıklama.
+- `domain/series/*` — sezon/bölüm ilerlemesi, seri/evren ve izleme sırası.
+- `domain/relationships/*` — içerik ilişkileri ve kanıtları.
+- `domain/usecase/*` — ekranların çağırdığı iş akışları.
+
+Aynı hesaplama iki farklı ekranda kopyalanmamalı. UI yalnızca use case/ViewModel sonucunu göstermeli.
+
+---
+
+## 6. Test dosyası planı
+
+Her ekran için yalnızca “ekran açılıyor” testi yeterli değildir. Kullanıcı akışı, veri kalıcılığı, hata ve boş durumlar doğrulanmalıdır.
+
+| Test alanı | Önerilen dosyalar |
+|---|---|
+| Navigasyon | `ui/navigation/NavigationUiTest.kt` |
+| Ana Sayfa | `ui/screens/HomeScreenTest.kt`, `domain/profile/HomeDashboardTest.kt` |
+| Keşfet | `ui/screens/DiscoverScreenTest.kt`, `ui/viewmodel/DiscoverViewModelTest.kt` |
+| Öneri motoru | `domain/recommendation/RecommendationEngineV3Test.kt`, `ActorAffinityTest.kt`, `RecommendationExclusionsTest.kt`, `RecommendationExplainerTest.kt` |
+| Kütüphane | `ui/screens/LibraryScreenTest.kt`, `domain/library/LibraryRulesTest.kt` |
+| Detay | `ui/screens/DetailScreenTest.kt` |
+| Arama | `ui/screens/SearchScreenTest.kt`, `data/repository/CatalogSearchTest.kt` |
+| Zevkim | `domain/taste/TasteProfileTest.kt`, `ui/screens/TasteMapScreenTest.kt` |
+| İlişkiler | `domain/relationships/RelationshipExplorerTest.kt`, `ui/screens/RelationshipsScreenTest.kt` |
+| Seriler | `domain/series/SeriesCoverageTest.kt`, `ui/screens/SeriesScreenTest.kt` |
+| İşlem Merkezi | `data/operations/WorkManagerSchedulerTest.kt`, `ui/screens/OperationsScreenTest.kt` |
+| Profil | `data/repository/ProfileIsolationTest.kt`, `ui/screens/ProfileScreenTest.kt` |
+| Yedekleme | `data/backup/JsonBackupServiceTest.kt`, `data/local/backup/CinethosBackupRepositoryTest.kt` |
+| Room | `data/local/CinethosDatabaseTest.kt`, her migration için migration testi |
+| Erişilebilirlik/responsive | `ui/DesignSystemTest.kt`, `ui/ResponsiveLayoutTest.kt` |
+
+Testlerde 360dp, 840dp+, açık/koyu tema, fontScale 1.3, çevrimdışı kullanım, uygulama yeniden başlatma ve birden fazla profil senaryoları bulunmalı. Canlı TMDB testleri ayrı raporlanmalı; atlanan testler başarılı sayılmamalı.
+
+---
+
+## 7. Mevcut dosya / yeni dosya / taşınmayacak dosya ayrımı
+
+Her dosya envanterinde aşağıdaki etiketler kullanılacak:
+
+- **MEVCUT — KORU:** Native dalda doğru sorumlulukla var; test/eksik davranış tamamlanır.
+- **MEVCUT — GENİŞLET:** Var ama ürün kapsamını karşılamıyor.
+- **YENİ:** Native karşılığı yok; yeni dosya açılması gerekiyor.
+- **BİRLEŞTİR:** Aynı sorumluluğu yapan birden fazla dosya var; tek sahiplik belirlenir.
+- **TAŞINMAZ:** React, DOM, CSS, Express, IndexedDB veya PWA'ya özel altyapı. Aynı işlev gerekiyorsa native karşılığı tasarlanır.
+- **KARAR BEKLİYOR:** Ürün davranışı veya teknik tercih kullanıcı onayı gerektiriyor.
+
+HTML kaynak dosyaları davranış referansı olarak tutulur; HTML dosyaları Kotlin'e kopyalanmaz. Sunucuya özel dosyalar Android istemciye taşınmaz.
+
+---
+
+## 8. Uygulama sırası önerisi
+
+1. **Temel kabuk ve tasarım sistemi:** navigasyon, tema, ortak kartlar, yükleme/boş/hata panelleri.
+2. **Veri ve profil temeli:** Room, profil izolasyonu, migration, repository, yedek sözleşmesi.
+3. **Kütüphane + Detay:** temel kullanıcı akışının güvenilir hale getirilmesi.
+4. **Arama + Keşfet:** TMDB katalog, sayfalama, filtreler, çevrimdışı ve cache.
+5. **Öneri V3:** kullanıcı sinyalleri, oyuncu sıklığı/ortak kadro, yönetmen etkisinin azaltılması, platform/yapım şirketi sinyallerinin çıkarılması.
+6. **Ana Sayfa + Zevkim:** dashboard ve açıklanabilir kişisel profil.
+7. **İlişki Keşfi + Seriler:** daha ileri keşif modülleri.
+8. **İşlem Merkezi + Ayarlar + Yedekleme son doğrulaması.**
+9. **Parity, erişilebilirlik, performans ve gerçek cihaz testleri.**
+
+Bu sıralama öneridir; her aşama başlamadan önce dosya listesi ve kabul ölçütleri ayrıca onaylanır.
+
+---
+
+## 9. Açık ürün kararları
+
+Kodlamaya geçmeden önce aşağıdaki kararlar netleştirilmeli:
+
+1. Ana navigasyonda Zevkim ayrı ana sekme mi olacak, yoksa Daha Fazla altında mı kalacak?
+2. İlişki Keşfi, Seriler ve Evrenler ve İşlem Merkezi ilk sürümde tam özellikli mi olacak, yoksa sonraki aşamaya mı bırakılacak?
+3. Ana Sayfa'daki Sana Özel öneri rafı kaç içerik gösterecek ve yenileme davranışı nasıl olacak?
+4. Hatırlatmalar yalnızca uygulama içi mi olacak, Android bildirimleri de kullanılacak mı?
+5. Profil karşılaştırması / “Birlikte ne izlesek?” ilk sürüme dahil mi?
+6. Cloud/senkronizasyon ilk sürüm dışında mı tutulacak? Yerel kullanım bunun ön koşulu olmamalı.
+
+---
+
+## 10. Onay ve çalışma protokolü
+
+- Bu belge yalnızca planlama çıktısıdır.
+- Bu belge hazırlanırken `Android_final` dışındaki hiçbir dal değiştirilmemiştir.
+- Hiçbir PR merge edilmemiştir.
+- Kodlama, dosya taşıma, cherry-pick veya mimari refactor için ayrıca kullanıcı onayı alınır.
+- Kullanıcı onayından sonra ilk iş, seçilen native referans tabanının sabit commit SHA'sını belirlemek ve Android_final'e nasıl aktarılacağını ayrı bir entegrasyon planıyla kararlaştırmaktır.
+- Her geliştirme adımı önce inceleme, sonra değişiklik, test, rapor ve kullanıcı onayı sırasıyla yürütülür.
