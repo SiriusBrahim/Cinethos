@@ -328,7 +328,11 @@ class LegacyMigrationCoordinator(
     private fun isValidRecoveryContent(json: String): Boolean = runCatching {
         val root = JSONObject(json)
         if (root.has("error")) return false
-        val storage = root.optJSONObject("localStorage") ?: return false
+
+        // LegacyWebStorageSnapshot.dump() persists the localStorage map itself
+        // as the root object. The WebView bridge uses a { localStorage: ... }
+        // envelope, so accept that shape too for recovery compatibility.
+        val storage = root.optJSONObject("localStorage") ?: root
         val keys = storage.keys()
         while (keys.hasNext()) {
             if (storage.opt(keys.next()) !is String) return false
