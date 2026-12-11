@@ -422,14 +422,18 @@ Her ekranda dört şey tanımlanır: kullanıcıya gösterilecek alanlar, yapıl
 
 ### 3.10 Profil ve Online Hesap Bağlantısı
 
-**Amaç:** Uygulamada tek bir yerel profil tutmak; kullanıcı isterse bu profili Supabase hesabına bağlayarak çevrimiçi kimlik ve veri koruma/senkronizasyon akışını kullanabilmek.
+**Amaç:** Uygulamada tek bir yerel profil tutmak; Supabase'i Cinethos'un bulut altyapısı olarak kullanıp profil oluşturma/saklama ve kullanıcının kütüphanesini cihazlar arasında senkronize etmek. Geliştirme aşamasında Supabase'in ücretsiz planı kullanılacak.
 
 **Ürün kuralları**
 - Cihazda aynı anda en fazla bir yerel/offline profil bulunur.
 - Profil seçme veya çoklu profil listesi yoktur.
 - Kullanıcı offline profil oluşturabilir; bu profil cihazda yerel olarak çalışır.
 - Kullanıcı Supabase üzerinden hesap oluşturabilir/giriş yapabilir ve yerel profilini online hesaba bağlayabilir.
-- Supabase hesabı bağlandığında profilin korunması ve desteklenen verilerin senkronizasyonu hedeflenir. Senkronizasyon çatışma kuralları ayrıca tanımlanmalı; bağlantı kurulması tek başına tüm verilerin güvenle senkronize edildiği anlamına gelmez.
+- Supabase, online kimlik doğrulamanın yanında bulut veri katmanıdır: kullanıcı profili ve kütüphane verileri burada saklanır ve senkronize edilir.
+- İlk geliştirme aşamasında Supabase Free planı kullanılacaktır. Kota, depolama, bant genişliği ve kullanım sınırları izlenmeli; limit aşımı uygulamanın yerel kullanımını engellememelidir.
+- Room cihazdaki yerel çalışma ve çevrimdışı erişim için birincil yerel veri kaynağıdır; Supabase bulut kopyası/senkronizasyon hedefidir.
+- Kütüphane senkronizasyonu en azından film/dizi kayıtlarını, izleme durumlarını, kişisel puanları, bölüm ilerlemesini ve gizle/ilgilenmiyorum gibi kullanıcı durumlarını kapsar. Nihai alan eşlemesi veri sözleşmesinde tanımlanır.
+- Senkronizasyon artımlı ve tekrar çalıştırılabilir olmalı; bağlantı kesintisi, uygulamanın kapanması veya aynı kaydın iki cihazda değişmesi veri kaybına yol açmamalıdır. Çatışma çözümü ve silme/tombstone kuralları ayrıca tanımlanmalıdır.
 - Online hesaptan çıkış, yerel profilin otomatik silinmesi anlamına gelmez. Yerel veriyi silme veya hesabın bağlantısını kaldırma ayrı ve açık onay gerektirir.
 - Başka bir online hesaba giriş yapılacaksa mevcut profilin bağlılık durumu ve veri çakışması kullanıcıya açıklanmalı; otomatik üzerine yazma yapılmamalı.
 
@@ -460,6 +464,10 @@ Her ekranda dört şey tanımlanır: kullanıcıya gösterilecek alanlar, yapıl
 | `domain/usecase/SignOutAccount.kt` | Online oturumdan çıkış; yerel veriyi koruma politikasıyla |
 | `data/auth/SupabaseAuthRepository.kt` | Supabase Auth entegrasyonu; yeni |
 | `data/remote/SupabaseProfileRepository.kt` | Online profil kaydı ve profil metadata'sı; yeni |
+| `data/remote/SupabaseLibraryRepository.kt` | Kullanıcının kütüphane kayıtlarını bulutta okuma/yazma; yeni |
+| `data/sync/LibrarySyncWorker.kt` | WorkManager ile çevrimiçi/çevrimdışı kuyruk senkronizasyonu; yeni |
+| `data/sync/SyncCheckpointStore.kt` | Son başarılı senkronizasyon ve artımlı değişiklik işaretçileri; yeni |
+| `data/remote/SupabaseSchemaContract.md` | Supabase tablo, RLS, indeks ve veri sözleşmesi; yeni teknik belge |
 | `data/sync/ProfileSyncCoordinator.kt` | Yerel/uzak veri senkronizasyonu ve çatışma yönetimi; yeni |
 | `data/local/entity/ProfileEntity.kt` | Tek yerel profil kaydı; mevcut entity tek profil politikasına göre değerlendirilecek |
 | `data/local/dao/CinethosDao.kt` | Profilin atomik oluşturulması ve tek profil kuralı |
@@ -598,6 +606,7 @@ Domain katmanı ekranlardan bağımsız olmalı. Önerilen temel alanlar:
 - `domain/model/MediaIdentity.kt` — medya türü + ID kimliği.
 - `domain/library/*` — izleme durumu, sıralama, duplicate, tombstone.
 - `domain/profile/*` — profil, dashboard ve istatistikler.
+- `domain/sync/*` — senkronizasyon sözleşmeleri, değişiklik takibi, çatışma çözümü ve tombstone kuralları.
 - `domain/recommendation/*` — V3 zevk profili, sinyal ağırlıkları, oyuncu etkisi, aday seçimi ve açıklama.
 - `domain/series/*` — sezon/bölüm ilerlemesi, seri/evren ve izleme sırası.
 - `domain/relationships/*` — içerik ilişkileri ve kanıtları.
@@ -627,6 +636,7 @@ Her ekran için yalnızca “ekran açılıyor” testi yeterli değildir. Kulla
 | Profil | `data/repository/ProfileIsolationTest.kt`, `ui/screens/ProfileScreenTest.kt` |
 | Yedekleme | `data/backup/JsonBackupServiceTest.kt`, `data/local/backup/CinethosBackupRepositoryTest.kt` |
 | Room | `data/local/CinethosDatabaseTest.kt`, her migration için migration testi |
+| Supabase senkronizasyonu | `data/sync/ProfileSyncCoordinatorTest.kt`, `LibrarySyncWorkerTest.kt`, `SyncConflictResolverTest.kt`, RLS/erişim entegrasyon testleri |
 | Erişilebilirlik/responsive | `ui/DesignSystemTest.kt`, `ui/ResponsiveLayoutTest.kt` |
 
 Testlerde 360dp, 840dp+, açık/koyu tema, fontScale 1.3, çevrimdışı kullanım, uygulama yeniden başlatma ve birden fazla profil senaryoları bulunmalı. Canlı TMDB testleri ayrı raporlanmalı; atlanan testler başarılı sayılmamalı.
@@ -672,8 +682,9 @@ Kodlamaya geçmeden önce aşağıdaki kararlar netleştirilmeli:
 2. İlişki Keşfi, Seriler ve Evrenler ve İşlem Merkezi ilk sürümde tam özellikli mi olacak, yoksa sonraki aşamaya mı bırakılacak?
 3. Ana Sayfa'daki Sana Özel öneri rafı kaç içerik gösterecek ve yenileme davranışı nasıl olacak?
 4. Hatırlatmalar yalnızca uygulama içi mi olacak, Android bildirimleri de kullanılacak mı?
-5. Tek yerel profilin Supabase'e bağlanmasında hangi veri grupları senkronize edilecek; çakışma çözümünde hangi taraf öncelikli olacak?
-6. Supabase bağlantısı ilk sürümde hangi kapsamda sunulacak (yalnızca hesap/profil koruma mı, tüm kütüphane senkronizasyonu mu)? Offline kullanım her durumda çalışmalı.
+5. Kütüphane senkronizasyonunda eşzamanlı değişiklikler nasıl çözülecek (sunucu zamanı, sürüm/etag, alan bazlı birleştirme veya kullanıcıya seçim sunma)?
+6. Supabase şemasında hangi kullanıcı verileri ayrı tablolarda tutulacak; RLS politikaları ve hesap silme/veri dışa aktarma akışları nasıl uygulanacak?
+7. Supabase Free planının kota ve operasyon sınırlarına yaklaşınca hangi izleme/uyarı ve ölçekleme planı izlenecek? Ücretsiz planın güncel limitleri uygulama koduna sabit varsayım olarak gömülmemeli.
 
 ---
 
