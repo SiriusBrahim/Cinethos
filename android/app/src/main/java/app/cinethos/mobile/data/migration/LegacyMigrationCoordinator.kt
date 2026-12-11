@@ -3,11 +3,12 @@ package app.cinethos.mobile.data.migration
 import app.cinethos.mobile.data.local.backup.CinethosBackupRepository
 import app.cinethos.mobile.data.local.dao.CinethosDao
 import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
-import android.os.Build
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * A1 — eski WebView verisinin güvenli göçü.
@@ -143,39 +144,53 @@ class LegacyMigrationCoordinator(
      *  - geçersiz .previous silinir.
      */
     internal fun normalizeRecoveryLeftovers(target: File) {
+        val lock = lockFor(target)
+        lock.lock()
+        try {
+            normalizeRecoveryLeftoversLocked(target)
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    /**
+     * Kurtarma kuralı:
+     * - Geçerli hedef varsa hedef otoritedir; stale .previous ve .tmp temizlenir.
+     * - Hedef yok/bozuk, .previous geçerliyse .previous hedefe taşınarak kurtarılır.
+     * - Geçerli kopya yoksa bozuk artıkları içeri aktarılabilir veri sayma.
+     *
+     * Çağıran dosya yolu kilidini tutmalıdır.
+     */
+    private fun normalizeRecoveryLeftoversLocked(target: File) {
         val parent = target.parentFile ?: return
         val tmp = File(parent, target.name + ".tmp")
         val backup = File(parent, target.name + ".previous")
+        val backupTmp = File(parent, target.name + ".previous.tmp")
+
         runCatching { tmp.delete() }
+        runCatching { backupTmp.delete() }
 
         val targetValid = isValidRecoveryFile(target)
         val backupValid = isValidRecoveryFile(backup)
 
-        if (!target.exists()) {
-            if (backupValid) {
-                runCatching { backup.renameTo(target) }
-            } else if (backup.exists()) {
-                runCatching { backup.delete() }
-            }
-            return
-        }
-
-        if (!targetValid) {
-            if (backupValid) {
-                runCatching { target.delete() }
-                runCatching { backup.renameTo(target) }
-            } else {
-                runCatching { target.delete() }
-                if (backup.exists()) runCatching { backup.delete() }
-            }
-            return
-        }
-
-        // Hedef geçerliyse .previous stale olabilir; geçersizse temizle,
-        // geçerliyse yeni hedef başarıyla kurulana kadar koru.
-        if (backup.exists() && !backupValid) {
+        if (targetValid) {
+            // Hedef geçerliyse en son tamamlanmış atomik yazma budur.
             runCatching { backup.delete() }
+            return
         }
+
+        if (backupValid) {
+            // Hedef bozuk/yok: önceki doğrulanmış kopyayı hedefe taşı.
+            if (runCatching { moveReplacing(backup, target) }.getOrDefault(false)) {
+                return
+            }
+            // Kurtarma başarısızsa .previous korunur; sonraki açılış tekrar dener.
+            return
+        }
+
+        // İki kopya da geçersizse içeri aktarma yapılmamalı. Artıkları temizle.
+        if (backup.exists()) runCatching { backup.delete() }
+        if (target.exists() && !isValidRecoveryFile(target)) runCatching { target.delete() }
     }
 
     internal fun atomicWrite(target: File, content: String): Boolean {
@@ -186,13 +201,15 @@ class LegacyMigrationCoordinator(
         val lock = lockFor(target)
         lock.lock()
         return try {
-            normalizeRecoveryLeftovers(target)
+            normalizeRecoveryLeftoversLocked(target)
 
             val bytes = content.toByteArray(Charsets.UTF_8)
             val tmp = File(parent, target.name + ".tmp")
             val backup = File(parent, target.name + ".previous")
+            val backupTmp = File(parent, target.name + ".previous.tmp")
 
             runCatching { tmp.delete() }
+            runCatching { backupTmp.delete() }
 
             val writeOk = runCatching {
                 FileOutputStream(tmp).use { stream ->
@@ -200,7 +217,10 @@ class LegacyMigrationCoordinator(
                     stream.flush()
                     stream.fd.sync()
                 }
-                tmp.isFile && tmp.length() == bytes.size.toLong() && tmp.readBytes().contentEquals(bytes)
+                tmp.isFile &&
+                    tmp.length() == bytes.size.toLong() &&
+                    tmp.readBytes().contentEquals(bytes) &&
+                    isValidRecoveryContent(tmp.readText(Charsets.UTF_8))
             }.getOrDefault(false)
             if (!writeOk) {
                 runCatching { tmp.delete() }
@@ -208,66 +228,97 @@ class LegacyMigrationCoordinator(
             }
 
             val hadValidTarget = isValidRecoveryFile(target)
-
-            // Commit aşaması: geçerli eski hedefi .previous konumuna koru.
             if (hadValidTarget) {
-                if (backup.exists()) runCatching { backup.delete() }
-                if (!target.renameTo(backup)) {
+                // Eski hedefi taşımıyoruz: kopyasını fsync edip .previous'e
+                // kuruyoruz. Böylece atomik replace öncesinde hedef kaybolmaz.
+                val backupCopyOk = runCatching {
+                    FileOutputStream(backupTmp).use { stream ->
+                        target.inputStream().use { input -> input.copyTo(stream) }
+                        stream.flush()
+                        stream.fd.sync()
+                    }
+                    backupTmp.isFile &&
+                        backupTmp.length() == target.length() &&
+                        backupTmp.readBytes().contentEquals(target.readBytes()) &&
+                        isValidRecoveryFile(backupTmp)
+                }.getOrDefault(false)
+
+                if (!backupCopyOk || !moveReplacing(backupTmp, backup)) {
                     runCatching { tmp.delete() }
+                    runCatching { backupTmp.delete() }
                     return false
                 }
-            } else if (target.exists()) {
-                // Geçersiz hedef .previous'in üzerine yazılmaz; korunur.
-                runCatching { target.delete() }
             }
 
-            val moved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // Önce atomik replace denenir. Desteklenmiyorsa REPLACE_EXISTING
+            // fallback kullanılır; hedefi önceden silen/taşıyan fallback yoktur.
+            val moved = runCatching {
                 try {
-                    java.nio.file.Files.move(
+                    Files.move(
                         tmp.toPath(),
                         target.toPath(),
-                        java.nio.file.StandardCopyOption.ATOMIC_MOVE,
-                        java.nio.file.StandardCopyOption.REPLACE_EXISTING
+                        StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING
                     )
-                    true
                 } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
-                    tmp.renameTo(target)
-                } catch (_: Exception) {
-                    false
+                    Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
                 }
-            } else {
-                tmp.renameTo(target)
-            }
+                true
+            }.getOrDefault(false)
 
-            if (!moved || !target.isFile) {
-                if (hadValidTarget) runCatching { backup.renameTo(target) }
+            val targetVerified = moved &&
+                target.isFile &&
+                target.length() == bytes.size.toLong() &&
+                target.readBytes().contentEquals(bytes) &&
+                isValidRecoveryFile(target)
+
+            if (!targetVerified) {
+                // Eski hedefe dokunulmamışsa zaten yerindedir. Replace sonrası
+                // bozulma olduysa doğrulanmış .previous kopyasından geri dön.
+                if (hadValidTarget && isValidRecoveryFile(backup)) {
+                    runCatching { moveReplacing(backup, target) }
+                }
                 runCatching { tmp.delete() }
+                runCatching { backupTmp.delete() }
                 return false
             }
-            if (target.length() != bytes.size.toLong() || !target.readBytes().contentEquals(bytes)) {
-                runCatching { target.delete() }
-                if (hadValidTarget) runCatching { backup.renameTo(target) }
-                runCatching { tmp.delete() }
-                return false
-            }
 
-            // Yeni hedef başarıyla kuruldu ve doğrulandı: kurtarma kopyası gereksiz.
+            // Yeni hedefin byte ve JSON yapısı doğrulandıktan sonra yedek silinir.
             runCatching { backup.delete() }
             runCatching { tmp.delete() }
+            runCatching { backupTmp.delete() }
             true
-        } catch (error: Exception) {
-            val tmp = File(parent, target.name + ".tmp")
-            val backup = File(parent, target.name + ".previous")
-            runCatching { tmp.delete() }
-            if (!target.exists() && backup.exists()) runCatching { backup.renameTo(target) }
+        } catch (_: Exception) {
+            runCatching { normalizeRecoveryLeftoversLocked(target) }
             false
         } finally {
             lock.unlock()
         }
     }
 
+    private fun moveReplacing(source: File, destination: File): Boolean = runCatching {
+        try {
+            Files.move(
+                source.toPath(),
+                destination.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING
+            )
+        } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+            Files.move(source.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+        true
+    }.getOrDefault(false)
+
     private fun isValidRecoveryFile(file: File): Boolean =
-        file.exists() && file.isFile && file.canRead() && file.length() > 0
+        file.exists() && file.isFile && file.canRead() && file.length() > 0 &&
+            runCatching { isValidRecoveryContent(file.readText(Charsets.UTF_8)) }.getOrDefault(false)
+
+    private fun isValidRecoveryContent(json: String): Boolean {
+        val parsed = LegacyWebStorageReader.parseDump(json)
+        return parsed is LegacyWebStorageReadResult.SuccessEmpty ||
+            parsed is LegacyWebStorageReadResult.SuccessWithData
+    }
 
     private fun lockFor(target: File): ReentrantLock =
         Companion.fileLocks.computeIfAbsent(target.absolutePath) { ReentrantLock() }
