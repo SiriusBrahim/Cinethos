@@ -20,6 +20,7 @@ import {
 import { buildBackupFileName, buildLocalBackupDocument } from '../app/profile-backup.ts';
 import type { BackupImportMode } from '../app/profile-backup.ts';
 import { favActorsStorageKey } from '../app/profile-storage.ts';
+import { isNativeAndroid } from '../services/native-android.ts';
 
 export interface UseProfileBackupCoordinatorOptions {
   activeProfileId: string;
@@ -219,12 +220,15 @@ export function useProfileBackupCoordinator(options: UseProfileBackupCoordinator
     setPreferences(active.preferences);
     setDeletedKeys(activeDeleted);
     setFavoriteActors(active.favoriteActors || []);
-    try {
-      localStorage.setItem(
-        favActorsStorageKey(active.id),
-        JSON.stringify(active.favoriteActors || [])
-      );
-    } catch {}
+    // Android: favori oyuncular Room'a yazılır; tarayıcı deposuna düşülmez.
+    if (!isNativeAndroid()) {
+      try {
+        localStorage.setItem(
+          favActorsStorageKey(active.id),
+          JSON.stringify(active.favoriteActors || [])
+        );
+      } catch {}
+    }
 
     setPendingBackup(null);
     setProfileOpen(false);

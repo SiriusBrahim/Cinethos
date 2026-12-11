@@ -17,6 +17,7 @@ import { consumeStockItem } from '../services/stock-engine.ts';
 import { removeSurfacedKey, removeSkippedKeyIdb } from '../services/storage-idb.ts';
 import { indexItemForSeries } from '../services/series-service.ts';
 import { recordProfileChangeAndMaybeBackup } from '../services/auto-backup-service.ts';
+import { isNativeAndroid } from '../services/native-android.ts';
 import { displayTitle } from '../utils/helpers.ts';
 import type { ServerTasteSignal } from '../modules/recommendations/index.ts';
 
@@ -335,7 +336,10 @@ export function useLibraryController(ctx: LibraryControllerContext) {
               updated.forEach((item) => {
                 cache[`${item.media_type}:${item.id}`] = item;
               });
-              localStorage.setItem('cinetrack_disliked_cache', JSON.stringify(cache));
+              // Android: türetilmiş önbellek tarayıcıya yazılmaz.
+              if (!isNativeAndroid()) {
+                localStorage.setItem('cinetrack_disliked_cache', JSON.stringify(cache));
+              }
             } catch {}
             return updated;
           });

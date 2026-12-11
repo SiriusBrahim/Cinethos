@@ -1,6 +1,8 @@
 import { get, set, del, clear, createStore, entries, delMany, type UseStore } from 'idb-keyval';
 import type { TmdbPersonCreditItem } from '../types/tmdb.ts';
 import type { ActorFetchStatus } from '../core/cinetrack-core.ts';
+import { isNativeAndroid } from './native-android.ts';
+import { androidRoomGet, androidRoomSet, androidRoomDelete } from './android-room-kv.ts';
 
 export interface IdbWriteResult {
   persisted: boolean;
@@ -105,6 +107,22 @@ function getExtraDepotStore(
 
 const extraMemoryFallback = new Map<string, unknown>();
 
+/** Android'de skip-log ve ui-prefs depoları Room gruplarına eşlenir. */
+export function androidDepotTarget(
+  storeName: 'ct_skip_log' | 'ct_ui_prefs' | 'ct_actor_credits' | 'ct_encodings',
+  key: string
+): { group: 'skipLog' | 'uiPreferences'; scopeId: string; recordKey: string } | null {
+  if (storeName === 'ct_skip_log') {
+    const profileId = key.startsWith('skip:') ? key.slice('skip:'.length).trim() : '';
+    return profileId ? { group: 'skipLog', scopeId: profileId, recordKey: 'skipLog' } : null;
+  }
+  if (storeName === 'ct_ui_prefs') {
+    const profileId = key.startsWith('ui_prefs:') ? key.slice('ui_prefs:'.length).trim() : '';
+    return profileId ? { group: 'uiPreferences', scopeId: profileId, recordKey: 'uiPreferences' } : null;
+  }
+  return null;
+}
+
 async function depotGet<T>(
   storeName: 'ct_skip_log' | 'ct_ui_prefs' | 'ct_actor_credits' | 'ct_encodings',
   key: string
@@ -112,6 +130,19 @@ async function depotGet<T>(
   const composite = `${storeName}:${key}`;
   if (unpersistedDepotKeys.has(composite) && extraMemoryFallback.has(composite)) {
     return extraMemoryFallback.get(composite) as T;
+  }
+  const target = isNativeAndroid() ? androidDepotTarget(storeName, key) : null;
+  if (target) {
+    // Android: Browser Storage'a düşmeden yalnızca Room okunur. Okuma hatası
+    // boş veri gibi yorumlanmaz.
+    try {
+      const value = await androidRoomGet<T>(target.group, target.scopeId, target.recordKey);
+      if (value !== null) extraMemoryFallback.set(composite, value);
+      return value;
+    } catch (error) {
+      console.error(`[AndroidRoom] Read failed for ${composite}:`, error);
+      throw error;
+    }
   }
   const store = getExtraDepotStore(storeName);
   if (store) {
@@ -142,6 +173,13 @@ async function depotSet<T>(
     return recordDepotWriteOutcome(composite, false, 'Simulated QuotaExceededError');
   }
 
+  const target = isNativeAndroid() ? androidDepotTarget(storeName, key) : null;
+  if (target) {
+    // Android: yalnızca Room yazılır. Başarısız yazım Browser Storage'a düşmez.
+    const result = await androidRoomSet(target.group, target.scopeId, target.recordKey, value);
+    return recordDepotWriteOutcome(composite, result.persisted, result.error);
+  }
+
   const store = getExtraDepotStore(storeName);
   if (store) {
     try {
@@ -169,6 +207,11 @@ async function depotDel(
   extraMemoryFallback.delete(composite);
   if (forceWriteFailureForTests) {
     return recordDepotWriteOutcome(composite, false, 'Simulated QuotaExceededError');
+  }
+  const target = isNativeAndroid() ? androidDepotTarget(storeName, key) : null;
+  if (target) {
+    const result = await androidRoomDelete(target.group, target.scopeId, target.recordKey);
+    return recordDepotWriteOutcome(composite, result.persisted, result.error);
   }
   const store = getExtraDepotStore(storeName);
   if (store) {

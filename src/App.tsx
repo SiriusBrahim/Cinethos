@@ -142,6 +142,7 @@ import {
   type Stage3WriteFn,
 } from './app/persistence/android-room-flow.ts';
 import { createNativeRoomProfile, isNativeAndroid } from './services/native-android.ts';
+import { hydrateAndroidRoomStores } from './services/android-room-bootstrap.ts';
 
 // Stage 3 facade yazıcısı; Android Room akışları bu bağlantıyı kullanır.
 const stage3RoomWrite: Stage3WriteFn = (group, scopeId, records) =>
@@ -245,6 +246,8 @@ export function App() {
   const [serverTasteSignal, setServerTasteSignal] = useState<ServerTasteSignal | null>(null);
   const discoverState = useDiscoverState({
     initialHideListedItems: () => {
+      // Android: tercih Room'dan yüklenen uiPreferences kaydından gelir.
+      if (isNativeAndroid()) return false;
       try {
         return localStorage.getItem(HIDE_LISTED_STORAGE_KEY) === '1';
       } catch {
@@ -315,6 +318,7 @@ export function App() {
           const initial = profiles[0];
           if (!initial) throw new Error('Varsayılan profil bulunamadı.');
           await ensureInitialRoomProfile(stage3RoomCreate, initial);
+          await hydrateAndroidRoomStores(initial.id);
           if (cancelled) return;
           setRoomHydrationError(null);
           setRoomHydrated(true);
@@ -333,6 +337,10 @@ export function App() {
         }
         const nextProfiles = hydration.profiles;
         const nextActive = hydration.activeProfileId;
+        // Diğer persistence grupları da Room'dan yüklenir; hydration bitmeden
+        // hiçbir yazım başlamaz.
+        await hydrateAndroidRoomStores(nextActive);
+        if (cancelled) return;
         const target = nextProfiles.find((p) => p.id === nextActive) || nextProfiles[0];
         setProfiles(nextProfiles);
         setActiveProfileId(nextActive);
@@ -481,7 +489,8 @@ export function App() {
 
   // IMP-17 (IDB Schema Migration) + IMP-16 (Weekly Auto-Backup Check) + IMP-11 (Idle Stock Enrichment)
   useEffect(() => {
-    void runIdbSchemaMigrationsOnce();
+    // Android: tarayıcı IDB şema geçişi çalışmaz; kullanıcı verisi Room'dadır.
+    if (!isNativeAndroid()) void runIdbSchemaMigrationsOnce();
     void checkWeeklyAutoBackup();
     const stopIdleEnrichment = startIdleStockEnrichment();
     return () => {
@@ -490,6 +499,8 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    // Android: bu tercih uiPreferences Room grubunda saklanır.
+    if (isNativeAndroid()) return;
     try {
       localStorage.setItem(HIDE_LISTED_STORAGE_KEY, hideListedItems ? '1' : '0');
     } catch {}
@@ -722,19 +733,25 @@ export function App() {
     tmdbSource: tmdbSourceMeta.source,
   });
 
-  // Hydrate discovery-history & candidate-pool from IndexedDB on startup/profile switch (BUG-02)
+  // Zevk haritası ve aday havuzu açılışta/profil değişiminde Room'dan (Android)
+  // veya IndexedDB'den (Web) yüklenir. Havuz, haritaya bağlı olduğu için sırayla.
   useEffect(() => {
     let active = true;
-    void Promise.all([
-      hydrateDiscoveryHistoryIdb(activeProfileId),
-      hydrateCandidatePoolsIdb(activeProfileId),
-    ]).then(([hydratedMap]) => {
-      if (!active || !hydratedMap) return;
-      if ((hydratedMap.updatedAt || '') > (tasteMapRef.current?.updatedAt || '')) {
-        tasteMapRef.current = hydratedMap;
-        setTasteMap(hydratedMap);
+    void (async () => {
+      try {
+        const hydratedMap = await hydrateDiscoveryHistoryIdb(activeProfileId);
+        await hydrateCandidatePoolsIdb(activeProfileId);
+        if (!active || !hydratedMap) return;
+        // Android'de Room tek doğruluk kaynağıdır; güncelleme damgası eski olsa
+        // bile hidrasyon sonucu uygulanır.
+        if (isNativeAndroid() || (hydratedMap.updatedAt || '') > (tasteMapRef.current?.updatedAt || '')) {
+          tasteMapRef.current = hydratedMap;
+          setTasteMap(hydratedMap);
+        }
+      } catch (error) {
+        console.error('Discovery history hydration failed:', error);
       }
-    });
+    })();
     return () => {
       active = false;
     };
@@ -1243,7 +1260,10 @@ export function App() {
                 combined.forEach((item) => {
                   cache[`${item.media_type}:${item.id}`] = item;
                 });
-                localStorage.setItem('cinetrack_disliked_cache', JSON.stringify(cache));
+                // Android: türetilmiş önbellek tarayıcıya yazılmaz.
+                if (!isNativeAndroid()) {
+                  localStorage.setItem('cinetrack_disliked_cache', JSON.stringify(cache));
+                }
               } catch {}
               return combined;
             });

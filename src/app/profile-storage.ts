@@ -194,6 +194,8 @@ export function loadActiveProfileId(profiles: Profile[]): string {
 }
 
 export function loadDislikedCache(): unknown[] {
+  // Android: türetilmiş önbellek tarayıcı deposundan okunmaz.
+  if (isNativeAndroid()) return [];
   try {
     const cache = JSON.parse(localStorage.getItem(DISLIKED_CACHE_STORAGE) || '{}');
     return Object.values(cache);
