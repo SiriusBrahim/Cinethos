@@ -145,8 +145,6 @@ export function useProfileBackupCoordinator(options: UseProfileBackupCoordinator
   }, [setPendingBackup, showToast]);
 
   const applyBackupDocument = useCallback(async (document: ParsedBackupDocument, mode: BackupImportMode) => {
-    if (mode === 'overwrite') confirmNextBulkSyncRef.current = true;
-
     const nowIso = new Date().toISOString();
     const backupProfiles: Profile[] = document.profiles.map((profile) => ({
       id: profile.id,
