@@ -53,7 +53,6 @@ import app.cinethos.mobile.ui.contract.CatalogLoadState
 import app.cinethos.mobile.ui.contract.CatalogMediaType
 import app.cinethos.mobile.ui.contract.RecommendationItem
 import app.cinethos.mobile.ui.contract.RecommendationLoadState
-import app.cinethos.mobile.ui.contract.appendCatalogPage
 import app.cinethos.mobile.ui.contract.filterCatalogByGenre
 import app.cinethos.mobile.ui.contract.filterListedDiscoverItems
 import app.cinethos.mobile.ui.contract.isHideListedAvailable
@@ -119,17 +118,10 @@ fun DiscoverScreen(
 ) {
     // P1-3 / A14: süreç ölümünden sonra seçimler SavedStateHandle'dan gelir.
     // Yalnız yeni oturum kurulurken uygulanır; mevcut oturum korunur.
-    val session = sessionState ?: remember(stateModel) {
-        DiscoverSessionState().also { fresh ->
-            if (stateModel != null) {
-                fresh.restoreSelection(
-                    mediaType = stateModel.restoredMediaType(),
-                    filterId = stateModel.restoredFilterId(),
-                    genreId = stateModel.restoredGenreId()
-                )
-            }
-        }
-    }
+    // A14: orkestrasyon ViewModel'de. Ekran bir model vermezse kendi
+    // örneğini kurar (önizleme ve testler); böylece mantık iki yerde durmaz.
+    val model = stateModel ?: remember { DiscoverViewModel() }
+    val session = sessionState ?: remember(model) { DiscoverSessionState() }
     val preferenceStore = preferences ?: remember { InMemoryDiscoverPreferences() }
     val persistentGridState = gridState ?: rememberLazyGridState()
     var mediaType by session.mediaTypeState
@@ -137,7 +129,7 @@ fun DiscoverScreen(
     var selectedFilterId by session.selectedFilterIdState
     // P1-3 / A14: yükleme/boş/hata durumu ViewModel'de tutulur; oturum
     // nesnesi yalnız yedek olarak kalır (geriye uyumluluk).
-    var state by (stateModel?.catalogLoadStateState ?: session.catalogState)
+    var state by model.catalogLoadStateState
     var reloadToken by session.reloadTokenState
     var catalogItems by session.catalogItemsState
     var catalogPage by session.catalogPageState
@@ -147,51 +139,27 @@ fun DiscoverScreen(
     var selectedGenreId by session.selectedGenreIdState
     var hideListedItems by session.hideListedItemsState
 
-    var forYouState by (stateModel?.recommendationLoadStateState ?: session.forYouStateState)
-    var seenKeys by session.seenKeysState
-    var accumulatedRecommendations by session.accumulatedRecommendationsState
+    var forYouState by model.recommendationLoadStateState
     var loadingMore by session.loadingMoreState
     var forYouToken by session.forYouTokenState
 
-    // P1-3 / A14: dışarıdan verilen oturumda da kurtarılmış seçimler uygulanır.
-    // Kapsam anahtarı boşsa oturum henüz kurulmamıştır.
-    LaunchedEffect(stateModel) {
-        val model = stateModel ?: return@LaunchedEffect
-        if (session.scopeKeyState.value == null) {
-            mediaType = model.restoredMediaType()
-            selectedFilterId = model.restoredFilterId()
-            selectedGenreId = model.restoredGenreId()
-            // P1-3 devamı: süreç ölümünde yüklenen sayfa ve sayfalama durumu.
-            catalogPage = model.restoredCatalogPage()
-            catalogHasMore = model.restoredCatalogHasMore()
-            hideListedItems = model.restoredHideListedItems()
-        }
+    // P1-3 / A14: kurtarılmış seçimler yeni oturuma bir kez uygulanır.
+    LaunchedEffect(model, session) {
+        model.restoreSelectionInto(session)
     }
 
     // This key changes only when the active profile or media-type scope changes.
     // Returning from a detail route therefore preserves the loaded recommendation
     // pages, while switching profile/type starts a clean recommendation session.
-    LaunchedEffect(profileId, mediaType) {
-        val scopeKey = "${profileId.orEmpty()}:${mediaType?.value ?: "all"}"
-        if (session.scopeKeyState.value != scopeKey) {
-            session.scopeKeyState.value = scopeKey
-            seenKeys = emptySet()
-            accumulatedRecommendations = emptyList()
-            forYouState = RecommendationLoadState.Idle
-            loadingMore = false
-            session.lastForYouRequestKeyState.value = null
-            catalogItems = emptyList()
-            catalogPage = 1
-            catalogHasMore = false
-            catalogLoadingMore = false
-            catalogPageToken = 0
-            selectedGenreId = null
-            // Tercih profilde saklanır (HTML `ui-prefs`); tür/profil değişimi
-            // kullanıcı seçimini sıfırlamaz.
+    LaunchedEffect(model, session, profileId, mediaType) {
+        // Tercih profilde saklanır (HTML `ui-prefs`); tür/profil değişimi
+        // kullanıcı seçimini sıfırlamaz.
+        model.applyScope(
+            session = session,
+            profileId = profileId,
+            mediaType = mediaType,
             hideListedItems = preferenceStore.isHideListedItems(profileId.orEmpty())
-            session.lastCatalogPageRequestKeyState.value = null
-            stateModel?.resetScopeState()
-        }
+        )
         if (selectedFilterId != FOR_YOU && filters.none { it.id == selectedFilterId }) {
             selectedFilterId = filters.first().id
         }
@@ -205,119 +173,48 @@ fun DiscoverScreen(
         stateModel?.persistProgress(catalogPage, catalogHasMore, hideListedItems)
     }
 
-    LaunchedEffect(stateModel, state) {
-        stateModel?.persistCatalogLoadState(state)
-    }
-    LaunchedEffect(stateModel, forYouState) {
-        stateModel?.persistRecommendationLoadState(forYouState)
-    }
-
-    LaunchedEffect(mediaType, selectedFilterId, selectedGenreId, reloadToken, catalog) {
-        if (selectedFilterId == FOR_YOU) return@LaunchedEffect
-        // P2-8: tür de isteğin parçası. Tür değişince ilk sayfa yeniden istenir.
-        val requestKey = "${mediaType?.value ?: "all"}:$selectedFilterId:${selectedGenreId ?: "-"}:$reloadToken"
-        if (session.lastCatalogRequestKeyState.value == requestKey) return@LaunchedEffect
-        if (!catalog.isConfigured) {
-            state = CatalogLoadState.NotConfigured()
-            session.lastCatalogRequestKeyState.value = requestKey
-            return@LaunchedEffect
-        }
-        val filter = filters.firstOrNull { it.id == selectedFilterId } ?: filters.first()
-        val selectedMediaType = mediaType
-        state = CatalogLoadState.Loading
-        val loaded = if (selectedMediaType == null) {
-            catalog.discoverAll(filter, selectedGenreId)
-        } else {
-            catalog.discover(selectedMediaType, filter, selectedGenreId)
-        }
-        if (loaded is CatalogLoadState.Content) {
-            catalogItems = loaded.items
-            catalogPage = loaded.page
-            catalogHasMore = loaded.hasMore
-        } else {
-            catalogItems = emptyList()
-            catalogPage = 1
-            catalogHasMore = false
-        }
-        catalogLoadingMore = false
-        session.lastCatalogPageRequestKeyState.value = null
-        state = loaded
-        session.lastCatalogRequestKeyState.value = requestKey
+    // P1-3 / A14: çağrı ve tekilleştirme kararı ViewModel'de. Ekran yalnız
+    // hangi kapsamın istendiğini bildirir.
+    LaunchedEffect(model, session, mediaType, selectedFilterId, selectedGenreId, reloadToken, catalog) {
+        model.loadCatalog(
+            session = session,
+            gateway = catalog,
+            filters = filters,
+            mediaType = mediaType,
+            filterId = selectedFilterId,
+            genreId = selectedGenreId,
+            reloadToken = reloadToken
+        )
     }
 
     // Loads the next catalogue page when the grid nears its end. A failed or
     // empty page stops paging and keeps the rows that already loaded.
-    LaunchedEffect(mediaType, selectedFilterId, selectedGenreId, catalogPageToken, catalog) {
-        if (selectedFilterId == FOR_YOU || catalogPageToken == 0) return@LaunchedEffect
-        if (!catalogHasMore || catalogLoadingMore) return@LaunchedEffect
-        val pageRequestKey =
-            "${mediaType?.value ?: "all"}:$selectedFilterId:${selectedGenreId ?: "-"}:$catalogPageToken"
-        if (session.lastCatalogPageRequestKeyState.value == pageRequestKey) return@LaunchedEffect
-        session.lastCatalogPageRequestKeyState.value = pageRequestKey
-        val filter = filters.firstOrNull { it.id == selectedFilterId } ?: filters.first()
-        val selectedMediaType = mediaType
-        catalogLoadingMore = true
-        val next = if (selectedMediaType == null) {
-            catalog.discoverAllPage(filter, catalogPage + 1, selectedGenreId)
-        } else {
-            catalog.discoverPage(selectedMediaType, filter, catalogPage + 1, selectedGenreId)
-        }
-        if (next is CatalogLoadState.Content) {
-            catalogItems = appendCatalogPage(catalogItems, next.items)
-            catalogPage = next.page
-            catalogHasMore = next.hasMore
-        } else {
-            catalogHasMore = false
-        }
-        catalogLoadingMore = false
+    LaunchedEffect(model, session, mediaType, selectedFilterId, selectedGenreId, catalogPageToken, catalog) {
+        model.loadNextCatalogPage(
+            session = session,
+            gateway = catalog,
+            filters = filters,
+            mediaType = mediaType,
+            filterId = selectedFilterId,
+            genreId = selectedGenreId,
+            pageToken = catalogPageToken
+        )
     }
 
-    LaunchedEffect(profileId, mediaType, forYouToken, catalog) {
-        val requestKey = "${profileId.orEmpty()}:${mediaType?.value ?: "all"}:$forYouToken"
-        if (session.lastForYouRequestKeyState.value == requestKey) return@LaunchedEffect
-        if (!catalog.isConfigured) {
-            forYouState = RecommendationLoadState.NotConfigured
-            session.lastForYouRequestKeyState.value = requestKey
-            // Kişisel akış yokken kullanıcıyı boş sekmede bırakma.
-            if (selectedFilterId == FOR_YOU) selectedFilterId = filters.first().id
-            return@LaunchedEffect
-        }
-        if (accumulatedRecommendations.isEmpty()) {
-            forYouState = RecommendationLoadState.Loading
-        } else {
-            loadingMore = true
-        }
-        val next = catalog.forYou(profileId, mediaType, seenKeys, FOR_YOU_LIMIT)
-        when (next) {
-            is RecommendationLoadState.Content -> {
-                val additions = next.items.filter { candidate ->
-                    candidate.media.key !in seenKeys
-                }
-                accumulatedRecommendations = accumulatedRecommendations + additions
-                seenKeys = seenKeys + additions.map { it.media.key }
-                forYouState = RecommendationLoadState.Content(
-                    items = accumulatedRecommendations,
-                    exhausted = next.exhausted || additions.isEmpty()
-                )
-            }
-            is RecommendationLoadState.Empty -> {
-                if (accumulatedRecommendations.isNotEmpty()) {
-                    forYouState = RecommendationLoadState.Content(
-                        items = accumulatedRecommendations,
-                        exhausted = true
-                    )
-                } else {
-                    forYouState = next
-                }
-            }
-            else -> forYouState = next
-        }
-        loadingMore = false
-        session.lastForYouRequestKeyState.value = requestKey
+    LaunchedEffect(model, session, profileId, mediaType, forYouToken, catalog) {
+        model.loadForYou(
+            session = session,
+            gateway = catalog,
+            profileId = profileId,
+            mediaType = mediaType,
+            forYouToken = forYouToken,
+            limit = FOR_YOU_LIMIT
+        )
         // Kişisel akış hiç üretilemiyorsa kullanıcıyı boş bir sekmede bırakma:
         // genel katalog listesine geç.
-        if ((next is RecommendationLoadState.Unavailable ||
-                next is RecommendationLoadState.NotConfigured) &&
+        val current = forYouState
+        if ((current is RecommendationLoadState.Unavailable ||
+                current is RecommendationLoadState.NotConfigured) &&
             selectedFilterId == FOR_YOU
         ) {
             selectedFilterId = filters.first().id
@@ -385,9 +282,7 @@ fun DiscoverScreen(
                 onActions = onActions,
                 onRefresh = { forYouToken += 1 },
                 onReset = {
-                    seenKeys = emptySet()
-                    accumulatedRecommendations = emptyList()
-                    loadingMore = false
+                    model.resetForYou(session)
                     forYouToken += 1
                 },
                 loadingMore = loadingMore,

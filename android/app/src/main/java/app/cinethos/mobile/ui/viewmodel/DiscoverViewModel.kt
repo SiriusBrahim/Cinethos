@@ -4,9 +4,13 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import app.cinethos.mobile.ui.contract.CatalogFilter
+import app.cinethos.mobile.ui.contract.CatalogGateway
 import app.cinethos.mobile.ui.contract.CatalogLoadState
 import app.cinethos.mobile.ui.contract.CatalogMediaType
+import app.cinethos.mobile.ui.contract.appendCatalogPage
 import app.cinethos.mobile.ui.contract.RecommendationLoadState
+import app.cinethos.mobile.ui.state.DiscoverSessionState
 
 /**
  * P1-3 / A14 — Keşfet ekranı kapsam/filtre/tür seçimi, sayfa ilerlemesi ve
@@ -19,14 +23,34 @@ import app.cinethos.mobile.ui.contract.RecommendationLoadState
  *
  * Oturum nesnesi ([app.cinethos.mobile.ui.state.DiscoverSessionState]) hâlâ
  * NavHost üstünde tutulur; detay rotasından dönüşte yüklenen sayfaları korur.
- * Burada taşınan durumlar süreç ölümüne dayanıklılık içindir. Kalan alanlar
- * (istek tekilleştirme anahtarları, birikim listeleri) gerekçeli olarak oturum
- * nesnesinde kalır: bunlar geçicidir ve süreç ölümünden sonra yeniden
- * kurulmalıdır.
+ * Burada taşınan durumlar süreç ölümüne dayanıklılık içindir. İstek
+ * tekilleştirme anahtarları ve birikim listeleri bilerek yalnız oturum
+ * ömründedir: süreç ölümünden sonra ağdan yeniden üretilirler.
+ *
+ * P1-3 / A14 kapanışı: katalog ve öneri çağrılarını (repository
+ * orkestrasyonu) artık bu sınıf yürütür. Ekran yalnız niyeti bildirir ve
+ * sonucu gösterir; hangi isteğin ne zaman atılacağını ViewModel belirler.
  */
 class DiscoverViewModel(
     private val savedState: SavedStateHandle = SavedStateHandle()
 ) : ViewModel() {
+
+    // --- Oturum ömründeki istek tekilleştirme anahtarları -------------------
+    // SavedStateHandle'da tutulmaz: süreç ölümünden sonra ilk istek yeniden
+    // atılmalıdır, aksi hâlde ekran boş kalır.
+    private var scopeKey: String? = null
+    private var lastCatalogRequestKey: String? = null
+    private var lastCatalogPageRequestKey: String? = null
+    private var lastForYouRequestKey: String? = null
+    private var selectionRestored = false
+
+    /** Testler için sayaç: ağ geçidine giden gerçek katalog çağrısı sayısı. */
+    internal var catalogRequestCount = 0
+        private set
+
+    /** Testler için sayaç: ağ geçidine giden gerçek öneri çağrısı sayısı. */
+    internal var forYouRequestCount = 0
+        private set
 
     val catalogLoadStateState: MutableState<CatalogLoadState> =
         mutableStateOf(restoredCatalogLoadState())
@@ -82,6 +106,231 @@ class DiscoverViewModel(
     fun persistRecommendationLoadState(state: RecommendationLoadState) {
         savedState[KEY_RECO_STATE] = state.recommendationTag()
         recommendationLoadStateState.value = state
+    }
+
+    /**
+     * Kurtarılmış seçimleri yeni oturum nesnesine uygular. Her ViewModel
+     * örneğinde bir kez çalışır; kullanıcı seçimini ezmez.
+     */
+    fun restoreSelectionInto(session: DiscoverSessionState) {
+        if (selectionRestored) return
+        selectionRestored = true
+        session.restoreSelection(
+            mediaType = restoredMediaType(),
+            filterId = restoredFilterId(),
+            genreId = restoredGenreId()
+        )
+    }
+
+    /**
+     * Profil veya tür kapsamı değiştiğinde oturumun geçici durumunu temizler.
+     * İlk çağrıda süreç ölümünden kurtarılan sayfa/gizleme durumu uygulanır.
+     * Dönen değer: kapsam gerçekten değişti mi?
+     */
+    fun applyScope(
+        session: DiscoverSessionState,
+        profileId: String?,
+        mediaType: CatalogMediaType?,
+        hideListedItems: Boolean
+    ): Boolean {
+        val nextKey = "${profileId.orEmpty()}:${mediaType?.value ?: SCOPE_ALL}"
+        if (scopeKey == null) {
+            // Süreç ölümünden sonraki ilk kurulum: sayfa ilerlemesi ve gizleme
+            // tercihi SavedStateHandle'dan geri gelir, sıfırlanmaz.
+            scopeKey = nextKey
+            session.catalogPageState.intValue = restoredCatalogPage()
+            session.catalogHasMoreState.value = restoredCatalogHasMore()
+            session.hideListedItemsState.value = restoredHideListedItems() || hideListedItems
+            return false
+        }
+        if (scopeKey == nextKey) return false
+        scopeKey = nextKey
+        session.seenKeysState.value = emptySet()
+        session.accumulatedRecommendationsState.value = emptyList()
+        session.loadingMoreState.value = false
+        session.catalogItemsState.value = emptyList()
+        session.catalogPageState.intValue = 1
+        session.catalogHasMoreState.value = false
+        session.catalogLoadingMoreState.value = false
+        session.catalogPageTokenState.intValue = 0
+        session.selectedGenreIdState.value = null
+        session.hideListedItemsState.value = hideListedItems
+        lastCatalogRequestKey = null
+        lastCatalogPageRequestKey = null
+        lastForYouRequestKey = null
+        resetScopeState()
+        return true
+    }
+
+    /**
+     * İlk katalog sayfasını yükler. Aynı anahtarla ikinci çağrı ağ geçidine
+     * gitmez (istek tekilleştirme), böylece yeniden kompozisyon çift istek
+     * üretmez.
+     */
+    suspend fun loadCatalog(
+        session: DiscoverSessionState,
+        gateway: CatalogGateway,
+        filters: List<CatalogFilter>,
+        mediaType: CatalogMediaType?,
+        filterId: String,
+        genreId: Int?,
+        reloadToken: Int
+    ) {
+        if (filterId == DEFAULT_FILTER_ID) return
+        val requestKey =
+            "${mediaType?.value ?: SCOPE_ALL}:$filterId:${genreId ?: "-"}:$reloadToken"
+        if (lastCatalogRequestKey == requestKey) return
+        if (!gateway.isConfigured) {
+            setCatalogState(session, CatalogLoadState.NotConfigured())
+            lastCatalogRequestKey = requestKey
+            return
+        }
+        val filter = filters.firstOrNull { it.id == filterId } ?: filters.firstOrNull()
+            ?: return
+        setCatalogState(session, CatalogLoadState.Loading)
+        catalogRequestCount++
+        val loaded = if (mediaType == null) {
+            gateway.discoverAll(filter, genreId)
+        } else {
+            gateway.discover(mediaType, filter, genreId)
+        }
+        if (loaded is CatalogLoadState.Content) {
+            session.catalogItemsState.value = loaded.items
+            session.catalogPageState.intValue = loaded.page
+            session.catalogHasMoreState.value = loaded.hasMore
+        } else {
+            session.catalogItemsState.value = emptyList()
+            session.catalogPageState.intValue = 1
+            session.catalogHasMoreState.value = false
+        }
+        session.catalogLoadingMoreState.value = false
+        lastCatalogPageRequestKey = null
+        setCatalogState(session, loaded)
+        lastCatalogRequestKey = requestKey
+    }
+
+    /**
+     * Sonraki katalog sayfasını yükler. Aynı sayfa anahtarı ikinci kez
+     * istenmez; hata veya boş sayfa sayfalamayı durdurur ama yüklenmiş
+     * satırları korur.
+     */
+    suspend fun loadNextCatalogPage(
+        session: DiscoverSessionState,
+        gateway: CatalogGateway,
+        filters: List<CatalogFilter>,
+        mediaType: CatalogMediaType?,
+        filterId: String,
+        genreId: Int?,
+        pageToken: Int
+    ) {
+        if (filterId == DEFAULT_FILTER_ID || pageToken == 0) return
+        if (!session.catalogHasMoreState.value || session.catalogLoadingMoreState.value) return
+        val pageRequestKey =
+            "${mediaType?.value ?: SCOPE_ALL}:$filterId:${genreId ?: "-"}:$pageToken"
+        if (lastCatalogPageRequestKey == pageRequestKey) return
+        lastCatalogPageRequestKey = pageRequestKey
+        val filter = filters.firstOrNull { it.id == filterId } ?: filters.firstOrNull()
+            ?: return
+        session.catalogLoadingMoreState.value = true
+        catalogRequestCount++
+        val nextPage = session.catalogPageState.intValue + 1
+        val next = if (mediaType == null) {
+            gateway.discoverAllPage(filter, nextPage, genreId)
+        } else {
+            gateway.discoverPage(mediaType, filter, nextPage, genreId)
+        }
+        if (next is CatalogLoadState.Content) {
+            session.catalogItemsState.value =
+                appendCatalogPage(session.catalogItemsState.value, next.items)
+            session.catalogPageState.intValue = next.page
+            session.catalogHasMoreState.value = next.hasMore
+        } else {
+            session.catalogHasMoreState.value = false
+        }
+        session.catalogLoadingMoreState.value = false
+    }
+
+    /**
+     * "Sana Özel" akışını yükler. Gösterilen anahtarlar oturumda birikir;
+     * aynı yapım ikinci kez listeye eklenmez. Anahtar ve birikim listesi
+     * süreç ölümünde kaybolur, sonraki açılışta ağdan yeniden üretilir.
+     */
+    suspend fun loadForYou(
+        session: DiscoverSessionState,
+        gateway: CatalogGateway,
+        profileId: String?,
+        mediaType: CatalogMediaType?,
+        forYouToken: Int,
+        limit: Int
+    ) {
+        val requestKey = "${profileId.orEmpty()}:${mediaType?.value ?: SCOPE_ALL}:$forYouToken"
+        if (lastForYouRequestKey == requestKey) return
+        if (!gateway.isConfigured) {
+            setRecommendationState(session, RecommendationLoadState.NotConfigured)
+            lastForYouRequestKey = requestKey
+            return
+        }
+        val accumulated = session.accumulatedRecommendationsState.value
+        if (accumulated.isEmpty()) {
+            setRecommendationState(session, RecommendationLoadState.Loading)
+        } else {
+            session.loadingMoreState.value = true
+        }
+        val seen = session.seenKeysState.value
+        forYouRequestCount++
+        val next = gateway.forYou(profileId, mediaType, seen, limit)
+        when (next) {
+            is RecommendationLoadState.Content -> {
+                val additions = next.items.filter { candidate ->
+                    candidate.media.key !in seen
+                }
+                val merged = accumulated + additions
+                session.accumulatedRecommendationsState.value = merged
+                session.seenKeysState.value = seen + additions.map { it.media.key }
+                setRecommendationState(
+                    session,
+                    RecommendationLoadState.Content(
+                        items = merged,
+                        exhausted = next.exhausted || additions.isEmpty()
+                    )
+                )
+            }
+            is RecommendationLoadState.Empty -> {
+                if (accumulated.isNotEmpty()) {
+                    setRecommendationState(
+                        session,
+                        RecommendationLoadState.Content(items = accumulated, exhausted = true)
+                    )
+                } else {
+                    setRecommendationState(session, next)
+                }
+            }
+            else -> setRecommendationState(session, next)
+        }
+        session.loadingMoreState.value = false
+        lastForYouRequestKey = requestKey
+    }
+
+    /** "Listeyi sıfırla": birikim ve tekilleştirme anahtarları temizlenir. */
+    fun resetForYou(session: DiscoverSessionState) {
+        session.seenKeysState.value = emptySet()
+        session.accumulatedRecommendationsState.value = emptyList()
+        session.loadingMoreState.value = false
+        setRecommendationState(session, RecommendationLoadState.Idle)
+        lastForYouRequestKey = null
+    }
+
+    private fun setCatalogState(session: DiscoverSessionState, next: CatalogLoadState) {
+        persistCatalogLoadState(next)
+        session.catalogState.value = next
+    }
+
+    private fun setRecommendationState(
+        session: DiscoverSessionState,
+        next: RecommendationLoadState
+    ) {
+        persistRecommendationLoadState(next)
+        session.forYouStateState.value = next
     }
 
     /**

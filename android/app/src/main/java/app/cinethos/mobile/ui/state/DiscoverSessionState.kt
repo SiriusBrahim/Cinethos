@@ -28,7 +28,6 @@ class DiscoverSessionState {
     val catalogPageTokenState = mutableIntStateOf(0)
     val selectedGenreIdState = mutableStateOf<Int?>(null)
     val hideListedItemsState = mutableStateOf(false)
-    val lastCatalogPageRequestKeyState = mutableStateOf<String?>(null)
 
     val forYouStateState: MutableState<RecommendationLoadState> =
         mutableStateOf(RecommendationLoadState.Idle)
@@ -38,9 +37,6 @@ class DiscoverSessionState {
     val loadingMoreState = mutableStateOf(false)
     val forYouTokenState = mutableIntStateOf(0)
 
-    val scopeKeyState = mutableStateOf<String?>(null)
-    val lastCatalogRequestKeyState = mutableStateOf<String?>(null)
-    val lastForYouRequestKeyState = mutableStateOf<String?>(null)
 
     /**
      * P1-3 / A14: yeni oturum kurulurken [app.cinethos.mobile.ui.viewmodel.DiscoverViewModel]

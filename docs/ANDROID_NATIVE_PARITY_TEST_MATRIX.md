@@ -13,7 +13,8 @@
 | `BackupPolicyManifestTest` (2) | P1-4/A15: `allowBackup=false`, kural dosyası yok | JVM (statik manifest) |
 | `SaveItemDuplicateTitleTest` (2) | P1-2/A13: aynı başlık farklı kimlik → iki satır + onay adayı; aynı kimlik → gerçek güncelleme | Room/Robolectric |
 | `GemsDiscoverTest` (7) | P1-7: gems sorgu parametreleri, 15 yıl kesimi, gizleme kapsamı, SharedPreferences kalıcılığı | JVM + MockWebServer + Robolectric |
-| `ScreenViewModelStateTest` (4) | P1-3/A14: kütüphane ve keşfet seçimlerinin SavedStateHandle ile geri gelmesi | Robolectric |
+| `ScreenViewModelStateTest` (10) | P1-3/A14: kütüphane ve keşfet seçimlerinin SavedStateHandle ile geri gelmesi; yükleme/boş/hata geçişleri; kapsam sıfırlama | Robolectric |
+| `DiscoverViewModelOrchestrationTest` (5) | P1-3/A14: istek tekilleştirme, sayfa anahtarı, öneri birikimi tekilliği, kapsam temizliği, SavedStateHandle ↔ ağ listesi ayrımı | Robolectric |
 
 Güncellenen eski testler: `Phase1DataContractTest.saveItemKeepsDifferentIdsWithTheSameTitleAsSeparateRows`, `CatalogLibraryChainTest.savingTheSameTitleWithAnotherIdCreatesAnApprovalCandidate`. Bu iki test eski "başlıkla sessiz birleştirme" sözleşmesini doğruluyordu; P1-2 kapsamında yeni sözleşmeye çevrildi, iddialar zayıflatılmadı.
 

@@ -94,3 +94,21 @@ Proxy bu depoda **zaten var**; bu turda istemci ona bağlandı ve 429 başlığ�
 - Uç nokta denemesi: `GET /api/tmdb?path=/discover/movie&with_genres=28` → HTTP 401, gövde `{"status_code":7,"status_message":"Invalid API key..."}`. Bu, proxy'nin TMDB'ye ulaştığını ve kimliği sunucudan eklediğini gösterir; sahte anahtar nedeniyle TMDB reddetti.
 - Gerçek 200 ve `_source` alanı doğrulanmadı: geçerli `TMDB_API_KEY` yok. Dağıtım yapılmadı (barındırma/alan adı yok). P1-8 dağıtım maddesi YARIM kalır; yayın engeli olarak işaretli.
 - Node proxy testi: `node --test tests/tmdb-proxy-retry-after.test.mjs` → 3/3 geçti.
+
+## Ek — 2026-12-11: dağıtım kılavuzu ve üretim modu duman testi (P1-8)
+
+- `docs/ANDROID_NATIVE_PROXY_DEPLOY.md` eklendi: Docker/Node çalıştırma, TLS ters
+  proxy, `-PTMDB_BASE_URL` ile APK derleme ve `curl` duman testleri.
+- Üretim modu yeniden koşuldu (`NODE_ENV=production PORT=3099`, anahtarsız):
+  `GET /api/tmdb/status` yolunun doğru adı `/api/tmdb-status` ve yanıtı
+  `{"configured":false,"source":"demo"}`. `GET /api/tmdb?path=/discover/movie&with_genres=28`
+  → **200**, gövdede `_source: "demo"` ve `X-CineTrack-Source: demo`.
+- Sahte anahtarla (`TMDB_API_KEY=dummy-key`, `PORT=3100`): `/api/tmdb-status` →
+  `{"configured":true,"source":"live","cacheEntries":0}`; `/api/tmdb` → **401**
+  (`status_code: 7`, "Invalid API key"). Yani istek gerçekten TMDB'ye gitti ve
+  anahtar sunucuda eklendi.
+- İzin listesi: `path=/account` → 400, istemci `api_key=x` → 400, bilinmeyen
+  parametre (`foo`) → 400.
+- `node --test tests/tmdb-proxy-retry-after.test.mjs` → 3/3.
+- Kalan engel: barındırma adresi + gerçek anahtar. Docker bu ortamda kurulu
+  değil, imaj derlenmedi. Cihazda APK → proxy zinciri NOT RUN.

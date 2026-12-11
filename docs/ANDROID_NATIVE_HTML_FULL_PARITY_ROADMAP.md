@@ -1757,8 +1757,8 @@ Her ekran için 390×844 HTML referans görüntüsü ve aynı boyut sınıfında
 Başlangıç ucu: `b7fa358`. Yerel: 323 test / 0 hata / 8 atlandı, `assembleDebug` yeşil, lint 0 hata / 18 uyarı.
 
 - [x] P1-8 / A1 (istemci): proxy modu `/api/tmdb?path=...` sözleşmesine bağlandı; `api_key` ve `Authorization` gönderilmez. Sunucu 429 `Retry-After` başlığını korur. Kanıt: `TmdbProxyModeTest` 5, `tests/tmdb-proxy-retry-after.test.mjs` 3.
-- [ ] P1-8 (dağıtım): proxy sunucusu yayına alınmadı; `TMDB_BASE_URL` olmadan APK'da uzak katalog kapalı. Yayın engeli. Gerçek ağ denemesi NOT RUN.
-- [ ] P1-3 / A14: seçim + sayfa ilerlemesi `SavedStateHandle`'da; yükleme/boş/hata geçişleri hâlâ `DiscoverSessionState` içinde. YARIM. Süreç ölümü cihazda NOT RUN.
+- [ ] P1-8 (dağıtım): kod ve dağıtım kılavuzu hazır (`docs/ANDROID_NATIVE_PROXY_DEPLOY.md`); üretim modu yerelde doğrulandı (demo 200, sahte anahtar 401, izin listesi 400). Yayına alma yapılmadı: barındırma adresi ve gerçek `TMDB_API_KEY` yok. Yayın engeli. Gerçek ağ denemesi NOT RUN.
+- [x] P1-3 / A14: seçim + sayfa ilerlemesi `SavedStateHandle`'da; katalog/öneri orkestrasyonu, istek tekilleştirme anahtarları ve birikim listeleri `DiscoverViewModel`'e taşındı. Ekran yalnız niyet bildirir. Kanıt: `DiscoverViewModelOrchestrationTest` 5. Cihazda süreç ölümü NOT RUN.
 - [x] P2-8: tür süzgeci sunucuda (`with_genres`); gems + tür birlikte; tür değişimi ilk sayfayı tazeler. Kanıt: `DiscoverGenreServerFilterTest` 5.
 - [x] P2-9: kanıtlı daha yeni tombstone kütüphane görünümünde satırı gizler; zaman damgası okunamazsa veri korunur. Kanıt: `TombstoneVisibilityTest` 5.
 - [x] P3-5: boş `api_key=` gönderilmiyor (`TmdbProxyModeTest`).

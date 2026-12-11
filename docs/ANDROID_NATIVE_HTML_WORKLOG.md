@@ -1467,3 +1467,26 @@ Başlangıç ucu: `b7fa358`. Yerel doğrulama anahtarsız yapıldı (`TMDB_API_K
 - `pairMatchScore`: port edilmemiş → HTML formülü (sqrt(max(0,a)*max(0,b)))
 
 **Yerel doğrulama:** assembleDebug yeşil, lint 0 hata / 18 uyarı / 1 bilgi, test 333 / 0 hata / 8 atlandı (59 XML).
+
+## Oturum — 2026-12-11 (8. tur: P1-3 kapanışı + P1-8 dağıtım hazırlığı)
+
+**Branch:** ANDROID_NATIVE. **HEAD (önce):** c43c6c1.
+
+**P1-3 / A14 — orkestrasyon ViewModel'e taşındı.**
+- `DiscoverViewModel` artık katalog ve öneri çağrılarını yürütür: `loadCatalog`, `loadNextCatalogPage`, `loadForYou`, `applyScope`, `resetForYou`, `restoreSelectionInto`.
+- İstek tekilleştirme anahtarları (`scope`, ilk sayfa, sayfa anahtarı, "Sana Özel" anahtarı) ViewModel'de oturum ömründe tutulur; `SavedStateHandle`'a yazılmaz. Süreç ölümünden sonra ilk istek yeniden atılır.
+- `DiscoverSessionState` yalnız geçici veri tutar: yüklenen sayfalar, gösterilen anahtarlar, birikim listesi. Kullanılmayan dört anahtar alanı kaldırıldı.
+- `DiscoverScreen` artık repository çağrısı yapmaz; yalnız `model.loadX(...)` çağırır ve sonucu gösterir. Model verilmezse ekran kendi `DiscoverViewModel` örneğini kurar (önizleme/test), böylece mantık tek yerde kalır.
+- İlk kapsam kurulumunda `SavedStateHandle`'dan gelen sayfa ilerlemesi korunur (önceki kodda kapsam sıfırlaması bu değeri eziyordu).
+
+**P1-8 — dağıtım kılavuzu + üretim modu duman testi.**
+- `docs/ANDROID_NATIVE_PROXY_DEPLOY.md` eklendi: Docker/Node çalıştırma, TLS ters proxy, `-PTMDB_BASE_URL` ile derleme, `curl` duman testleri, doğrulanan/doğrulanamayan listesi.
+- `npm ci` yeşil, `npm run build` yeşil.
+- Anahtarsız üretim modu: `/api/tmdb-status` → `configured:false, source:demo`; `/api/tmdb?path=/discover/movie&with_genres=28` → 200, `_source:"demo"`, `X-CineTrack-Source: demo`.
+- Sahte anahtarla: `/api/tmdb-status` → `configured:true, source:live`; `/api/tmdb` → 401 `status_code:7` (TMDB sahte anahtarı reddetti). İstek TMDB'ye gitti, anahtar sunucuda eklendi.
+- İzin listesi: `path=/account` → 400, istemci `api_key=x` → 400, bilinmeyen parametre → 400.
+- `node --test tests/tmdb-proxy-retry-after.test.mjs` → 3/3.
+
+**Yerel doğrulama:** assembleDebug yeşil, lint 0 hata / 18 uyarı / 1 bilgi, test 338 / 0 hata / 8 atlandı (60 XML). Yeni: `DiscoverViewModelOrchestrationTest` 5, `ScreenViewModelStateTest` 10.
+
+**Doğrulanmayan:** süreç ölümü cihazda (NOT RUN), Docker imajı (Docker kurulu değil), gerçek TMDB 200 (gerçek anahtar yok), HTTPS üzerinden uçtan uca istek (barındırma yok), cihazda APK → proxy zinciri (NOT RUN).
