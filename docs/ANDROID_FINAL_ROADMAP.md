@@ -79,20 +79,29 @@ Planlanan hedef yerel Android uygulamasıdır. Mimari onayında aksi kararlaşt�
 
 **Çıkış kriteri:** Profil ve kullanıcı verilerinin yeniden başlatma, profil değiştirme, yedek alma/geri yükleme ve hata senaryolarında bütünlüğünü koruduğunu gösteren testler.
 
-### Aşama 3 — Temel uygulama özellikleri
+### Aşama 3 — Ekran bazlı dikey dilimler
 
-- Ana sayfa.
-- Film ve dizi keşfi.
+Bu aşama tek seferde bütün ekranları geliştirmez. Her ekran ayrı bir kapsam, dosya grubu, test paketi ve kullanıcı onayıyla tamamlanır.
+
+**İlk dikey dilim: yalnızca Ana Sayfa**
+- İlk çalışan arayüzde yalnızca Ana Sayfa gösterilir; henüz tamamlanmamış ekranlar ve boş sekmeler bulunmaz.
+- Ana Sayfa'nın UI, ViewModel, UI state, domain/use case ve gerekli repository katmanları tamamlanır.
+- Ana Sayfa'nın ihtiyaç duyduğu Room veri modeli/DAO/migration ve yerel kalıcılık tamamlanır.
+- Ana Sayfa'nın ihtiyaç duyduğu Supabase profil ve kütüphane bulut akışları, offline kuyruk ve yeniden bağlanma senaryoları tamamlanır.
+- Ana Sayfa'nın boş/yükleme/hata/offline durumları ve kullanıcı işlemleri test edilir.
+- Yalnızca Ana Sayfa'nın çalışması için gerekli ortak kabuk ve bileşenler hazırlanır.
+
+**Sonraki dikey dilimler (her biri ayrı ayrı planlanır ve tamamlanır):**
+- Keşfet ve katalog.
+- İçerik Detayı ve kütüphaneye ekleme.
+- Kütüphanem ve izleme durumu/kişisel puan işlemleri.
 - Arama ve filtreleme.
-- İçerik detayları.
-- İzleme listesi yönetimi.
-- İzleme durumu ve kişisel puan işlemleri.
-- Tek offline profil oluşturma ve profil bilgilerini düzenleme.
-- Supabase hesabına giriş/bağlama ve çıkış akışları.
-- Profil ve kütüphane için Supabase bulut senkronizasyonu; çevrimdışı kuyruk ve yeniden bağlanma akışları.
-- Profil yokken katalog/Keşfet erişimi; kişisel kayıt işlemlerinde profil oluşturma uyarısı.
+- Öneri V3 ve Zevkim.
+- Diğer modüller (İlişki Keşfi, Seriler ve Evrenler, İşlem Merkezi, Profil/Ayarlar/Yedekleme).
 
-**Çıkış kriteri:** Temel kullanıcı akışlarının yerel veriyle uçtan uca çalışması.
+Bir sonraki ekranın geliştirilmesi, önceki dilimin kabul ölçütleri ve testleri tamamlandıktan ve kullanıcı onayı alındıktan sonra başlar.
+
+**Çıkış kriteri:** İlk dikey dilim olarak Ana Sayfa'nın kendi bağımlılıklarıyla uçtan uca, kalıcı ve offline çalışması; tamamlanmamış ekranlara bağımlı olmaması.
 
 ### Aşama 4 — TMDB entegrasyonu
 
