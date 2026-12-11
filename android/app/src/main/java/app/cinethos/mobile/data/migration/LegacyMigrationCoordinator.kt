@@ -3,6 +3,7 @@ package app.cinethos.mobile.data.migration
 import app.cinethos.mobile.data.local.backup.CinethosBackupRepository
 import app.cinethos.mobile.data.local.dao.CinethosDao
 import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
+import android.os.Build
 import java.io.File
 import java.io.FileOutputStream
 
@@ -108,9 +109,18 @@ class LegacyMigrationCoordinator(
     }
 
     private suspend fun hasNativeData(): Boolean {
-        val profiles = dao.getAllProfiles()
-        if (profiles.any { dao.getSavedItemsForProfile(it.profileId).isNotEmpty() }) return true
-        return profiles.any { dao.getTombstones(it.profileId).isNotEmpty() }
+        // Profilin kendisi kullanıcı verisidir; izleme listesi boş olsa bile
+        // native veritabanı boş sayılmaz.
+        if (dao.getAllProfiles().isNotEmpty()) return true
+        if (dao.getAllSavedItems().isNotEmpty()) return true
+        if (dao.getAllTombstones().isNotEmpty()) return true
+        if (dao.getAllFavoriteActors().isNotEmpty()) return true
+        if (dao.getAllCinemaKunye().isNotEmpty()) return true
+        // Yedek kapsamındaki belge üst verisi kullanıcı verisidir; göç
+        // durum anahtarları bu kontrole sayılmaz.
+        return dao.getAllMetadata().any { metadata ->
+            metadata.key != STATE_KEY && metadata.key != DETAIL_KEY
+        }
     }
 
     private suspend fun mark(value: String, detail: String) {
@@ -120,23 +130,70 @@ class LegacyMigrationCoordinator(
 
     private fun atomicWrite(target: File, content: String): Boolean {
         val parent = target.parentFile ?: return false
-        parent.mkdirs()
+        if (!parent.exists() && !parent.mkdirs()) return false
+        if (!parent.isDirectory) return false
+
+        val bytes = content.toByteArray(Charsets.UTF_8)
         val tmp = File(parent, target.name + ".tmp")
+        val backup = File(parent, target.name + ".previous")
+        runCatching { tmp.delete() }
+        runCatching { backup.delete() }
+
         return try {
             FileOutputStream(tmp).use { stream ->
-                stream.write(content.toByteArray(Charsets.UTF_8))
+                stream.write(bytes)
                 stream.flush()
                 stream.fd.sync()
             }
-            if (target.exists() && !target.delete()) return false
-            val moved = tmp.renameTo(target)
-            if (!moved) {
-                tmp.copyTo(target, overwrite = true)
-                tmp.delete()
+            if (!tmp.isFile || tmp.length() != bytes.size.toLong()) {
+                runCatching { tmp.delete() }
+                return false
             }
-            target.isFile && target.length() > 0L
+            if (tmp.readBytes().contentEquals(bytes).not()) {
+                runCatching { tmp.delete() }
+                return false
+            }
+
+            // Önce eski hedefi koru; taşıma başarısız olursa geri yüklenebilir.
+            val hadTarget = target.exists()
+            if (hadTarget && !target.renameTo(backup)) return false
+
+            val moved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                try {
+                    java.nio.file.Files.move(
+                        tmp.toPath(),
+                        target.toPath(),
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING
+                    )
+                    true
+                } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+                    tmp.renameTo(target)
+                } catch (_: Exception) {
+                    false
+                }
+            } else {
+                tmp.renameTo(target)
+            }
+
+            if (!moved || !target.isFile) {
+                if (hadTarget) runCatching { backup.renameTo(target) }
+                runCatching { tmp.delete() }
+                return false
+            }
+            if (target.length() != bytes.size.toLong() || !target.readBytes().contentEquals(bytes)) {
+                runCatching { target.delete() }
+                if (hadTarget) runCatching { backup.renameTo(target) }
+                runCatching { tmp.delete() }
+                return false
+            }
+
+            runCatching { backup.delete() }
+            runCatching { tmp.delete() }
+            true
         } catch (error: Exception) {
             runCatching { tmp.delete() }
+            if (target.exists().not() && backup.exists()) runCatching { backup.renameTo(target) }
             false
         }
     }

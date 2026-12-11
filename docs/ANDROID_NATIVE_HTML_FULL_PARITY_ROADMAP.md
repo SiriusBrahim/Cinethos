@@ -1772,3 +1772,10 @@ Başlangıç ucu: `b7fa358`. Yerel: 323 test / 0 hata / 8 atlandı, `assembleDeb
 - [x] P3-1: başarısızlıkta iki tanılama artifact'ı yüklenir.
 - [x] P3-2: push tetikleyicisi `docs/**` içerir.
 - [~] Faz 5: başladı ve çekirdek parçaları kapandı (15 ağırlık, LovedSimilarity, CandidateEnricher, RecommendationSelector, surfaced/cooldown, tür bazlı aday sayfalama, popülerlik kademesi kotası, 500+500 aday havuzu). Açık kalanlar: P-014 Top-N sıralama golden testi, 15 bileşenli uçtan uca web/native karşılaştırması, gerçek TMDB ile rate-limit ölçümü. Bu nedenle Faz 5 hâlâ **TAMAMLANMAMIŞ** sayılır.
+
+## 12. tur kapanışı — 2026-12-11 (A1 native veri koruması + WebView yaşam döngüsü)
+
+- [x] P0: `LegacyMigrationCoordinator.hasNativeData()` profiller, profil tercihleri, favori oyuncular, CinemaKunye, kayıtlı öğeler, tombstone'lar ve yedek üst verisini korur; katalog cache sayılmaz.
+- [x] P1: `LegacyWebStorageReader` iptal/timeout yarışı güvenli yönetilir; temizlik tek sefer ve ana iş parçacığında; oluşturma/yükleme hatası `ReadFailed`.
+- [x] P1: `LegacyMigrationCoordinator.atomicWrite()` geçici dosya, flush/sync, byte/içerik doğrulaması, atomik move ve eski dosyayı koruyan fallback kullanır.
+- [ ] A1 cihaz yükseltme testi: **NOT RUN**.

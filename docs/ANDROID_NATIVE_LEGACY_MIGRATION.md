@@ -70,3 +70,10 @@ yedekleri destekler; profil, kayıt, tercih, favori oyuncu ve tombstone korunur.
 | Aynı imza ile güncelleme | **NOT RUN** |
 
 Kod yolu ve birim testleri geçse bile cihaz doğrulaması yapılmadan A1 "tam kapandı" sayılmaz.
+
+## 6. Round 12 ek emniyet kuralları
+
+- `hasNativeData()` yalnız `saved_items` ve `tombstones` ile sınırlı değildir. Profil varlığı, profil tercihleri (`preferencesJson`), favori oyuncular, CinemaKunye kayıtları ve yedek kapsamındaki belge üst verisi de native kullanıcı verisi sayılır. Katalog cache sayılmaz.
+- Profilin kendisi kullanıcı verisidir; izleme listesi boş olması veritabanının boş olduğu anlamına gelmez.
+- WebView okuma sırasında iptal/timeout yarışı güvenli yönetilir; `stopLoading()` ve `destroy()` yalnızca ana iş parçacığında ve tek seferde çalışır. Oluşturma veya yükleme hatası `ReadFailed` döner.
+- Kurtarma dosyası önce geçici dosyaya yazılır, flush/sync uygulanır, byte sayısı ve içerik doğrulanır, desteklenen ortamda atomik move kullanılır. Başarısızlıkta eski kurtarma dosyası korunur ve Room import başlamaz.

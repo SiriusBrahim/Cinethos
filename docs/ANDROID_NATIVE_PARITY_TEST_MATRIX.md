@@ -205,3 +205,12 @@ Kaynak: `src/core/cinetrack-core.ts:164-180` (`RECOMMENDATION_WEIGHTS_V3`); Andr
 | 15 | sourceSignal | 0.02 | `src/core/cinetrack-core.ts:179` | Port edildi (poolSources) |
 
 Normalizasyon: her bileşen `0..1`; `ScoreBreakdown.total` ağırlıklı toplam. `lovedSim` gerçek veriye bağlanmadan "geçti" sayılmaz. Aday DTO (`CandidateSignals`) cast/keywords/collection/runtime/original language/vote/providers alanları eklendi; `TmdbCatalogGateway` şu an `cast = emptyList()`, `genres = emptyList()` (zenginleştirme yok) → P2-1/P2-2 açık. `CandidateEnricher` + cache + `POOL_PAGES = 8` sınırının kaldırılması sonraki alt maddelerdir.
+
+## 8. Round 12 — A1 native veri koruması ve WebView yaşam döngüsü
+
+| Alan | Kanıt |
+|---|---|
+| `LegacyMigrationCoordinator.hasNativeData()` | Profil, profil tercihleri, favori oyuncu, CinemaKunye, kayıtlı öğe, tombstone ve yedek üst verisi; katalog cache hariç. |
+| WebView yaşam döngüsü | Setup öncesi iptal, oluşturma sonrası iptal, timeout/JS çakışması, tek destroy, ana iş parçacığı destroy, oluşturma/yükleme hatası `ReadFailed`. |
+| Atomik kurtarma dosyası | Başarılı yazım, mevcut dosyanın korunarak değiştirilmesi, yazma hatasında eski dosyanın bozulmaması, kısmi yazımda import başlamaması. |
+| A1 cihaz yükseltmesi | **NOT RUN**. |

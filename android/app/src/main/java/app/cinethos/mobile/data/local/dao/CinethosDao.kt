@@ -123,6 +123,9 @@ interface CinethosDao {
     @Query("SELECT * FROM favorite_actors WHERE profileId = :profileId ORDER BY name COLLATE NOCASE")
     fun observeFavoriteActors(profileId: String): Flow<List<FavoriteActorEntity>>
 
+    @Query("SELECT * FROM favorite_actors")
+    suspend fun getAllFavoriteActors(): List<FavoriteActorEntity>
+
     @Query("SELECT * FROM favorite_actors WHERE profileId = :profileId ORDER BY name COLLATE NOCASE, actorId")
     suspend fun getFavoriteActorsForProfile(profileId: String): List<FavoriteActorEntity>
 

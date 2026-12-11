@@ -1578,3 +1578,19 @@ Bu turda Ajan 2 raporundaki kodla kapatılabilir maddeler uygulandı; cihaz ve g
 **Yerel doğrulama:** `assembleDebug` yeşil, `lintDebug` yeşil (18 uyarı, 0 hata), **368 test / 0 hata / 8 atlandı** (66 XML). Node unit 1088/0/0, Taste 440/0/0. Gizlilik taraması temiz (909 dosya).
 
 **NOT RUN (değişmedi):** cihazda A1 eski APK → yeni APK yükseltme, gerçek WebView origin okuması, üretim TMDB 500+500 havuz ölçümü, HTTPS proxy yayını.
+
+## Oturum — 2026-12-11 (12. tur: A1 native veri koruması ve WebView yaşam döngüsü)
+
+**P0 — hasNativeData tüm native kullanıcı verisini korur.**
+- `LegacyMigrationCoordinator.hasNativeData()`: profillerin kendisi, profil tercihleri (`preferencesJson`), kayıtlı öğeler, tombstone'lar, favori oyuncular, CinemaKunye kayıtları ve yedek kapsamındaki belge üst verisi kontrol edilir. Katalog cache sayılmaz. `CinethosDao.getAllFavoriteActors()` eklendi.
+- Native veritabanında herhangi bir kullanıcı verisi varsa otomatik legacy import yapılmaz; mevcut veriler eski WebView yedeğiyle ezilmez.
+
+**P1 — WebView iptal/kurulum yarışı.**
+- `LegacyWebStorageReader`: setup başta `finished` kontrolü yapar; WebView oluşturulduktan sonra iptal/timeout güvenli yönetilir; `stopLoading()` ve `destroy()` yalnızca ana iş parçacığında çalışır; temizlik tek seferdir; JS callback, timeout ve iptal continuation'ı ikinci kez tamamlamaz. Oluşturma/yükleme hatası `ReadFailed` döner. WebView oluşturma `webViewFactory` arkasına alındı.
+
+**P1 — Kurtarma dosyası atomik yazma.**
+- `LegacyMigrationCoordinator.atomicWrite()`: geçici dosyaya yazar, flush/sync uygular, byte sayısını ve içeriği doğrular, desteklenen ortamda atomik move kullanır, başarısızlıkta eski hedef dosyayı koruyan fallback uygular. Kısmi yazımda import başlamaz.
+
+**Yerel doğrulama:** `assembleDebug` yeşil; `lintDebug` yeşil (18 uyarı, 0 hata); `testDebugUnitTest --rerun` yeşil; `npx tsc --noEmit` 0 hata; `npx tsc -p tsconfig.tests.json --noEmit` 0 hata; `npm run test` 1088/0/0; `npm run test:taste` 440/0/0; `node --test tests/tmdb-proxy-retry-after.test.mjs` 3/3; gizlilik taraması temiz (910 dosya).
+
+**NOT RUN (değişmedi):** cihazda A1 eski APK → yeni APK yükseltme, gerçek WebView origin okuması, üretim TMDB 500+500 havuz ölçümü, HTTPS proxy yayını.
