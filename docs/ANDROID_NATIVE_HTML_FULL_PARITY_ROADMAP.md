@@ -1779,3 +1779,9 @@ Başlangıç ucu: `b7fa358`. Yerel: 323 test / 0 hata / 8 atlandı, `assembleDeb
 - [x] P1: `LegacyWebStorageReader` iptal/timeout yarışı güvenli yönetilir; temizlik tek sefer ve ana iş parçacığında; oluşturma/yükleme hatası `ReadFailed`.
 - [x] P1: `LegacyMigrationCoordinator.atomicWrite()` geçici dosya, flush/sync, byte/içerik doğrulaması, atomik move ve eski dosyayı koruyan fallback kullanır.
 - [ ] A1 cihaz yükseltme testi: **NOT RUN**.
+
+## Round 13
+
+- [x] P0: `LegacyMigrationCoordinatorTest` native veri koruması ve atomik kurtarma senaryoları eklendi.
+- [x] P1: `LegacyWebStorageReader` iptal yarışı güçlendirildi; `.previous` koşulsuz silinmez; artıklar tanımlı biçimde ele alınır.
+- [ ] A1 cihaz yükseltme testi: **NOT RUN**.

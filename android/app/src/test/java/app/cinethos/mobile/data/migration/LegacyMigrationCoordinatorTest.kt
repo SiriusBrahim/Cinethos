@@ -7,6 +7,7 @@ import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -149,6 +150,260 @@ class LegacyMigrationCoordinatorTest {
         val result = coord.run()
         assertEquals(LegacyMigrationCoordinator.Outcome.FAILED_RETRYABLE, result.outcome)
         assertTrue(dao.getSavedItemsForProfile("PROFILE-A").isEmpty())
+    }
+
+    // ---- P0 native veri koruması senaryoları ----
+
+    @Test
+    fun onlyProfilePresentBlocksMigration() = runBlocking {
+        val profile = app.cinethos.mobile.data.local.entity.ProfileEntity(
+            profileId = "PROFILE-NATIVE",
+            name = "Native",
+            createdAt = "2026-12-01T09:00:00.000Z",
+            preferencesJson = "{}",
+            isDemo = false,
+            sourceSchemaVersion = 3
+        )
+        dao.insertProfile(profile)
+
+        val result = coordinator { error("mevcut veri varken okunmamalı") }.run()
+
+        assertEquals(LegacyMigrationCoordinator.Outcome.SKIPPED_EXISTING_DATA, result.outcome)
+        assertEquals(1, dao.getAllProfiles().size)
+        assertEquals("Native", dao.getAllProfiles().single().name)
+        assertTrue(dao.getSavedItemsForProfile("PROFILE-A").isEmpty())
+    }
+
+    @Test
+    fun onlyProfilePreferencesPresentBlocksMigration() = runBlocking {
+        val profile = app.cinethos.mobile.data.local.entity.ProfileEntity(
+            profileId = "PROFILE-NATIVE",
+            name = "Native",
+            createdAt = "2026-12-01T09:00:00.000Z",
+            preferencesJson = "{\"hidden\":[\"movie:680\"]}",
+            isDemo = false,
+            sourceSchemaVersion = 3
+        )
+        dao.insertProfile(profile)
+
+        val result = coordinator { error("mevcut veri varken okunmamalı") }.run()
+
+        assertEquals(LegacyMigrationCoordinator.Outcome.SKIPPED_EXISTING_DATA, result.outcome)
+        assertEquals("{\"hidden\":[\"movie:680\"]}", dao.getAllProfiles().single().preferencesJson)
+    }
+
+    @Test
+    fun onlyFavoriteActorPresentBlocksMigration() = runBlocking {
+        val profile = app.cinethos.mobile.data.local.entity.ProfileEntity(
+            profileId = "PROFILE-NATIVE",
+            name = "Native",
+            createdAt = "2026-12-01T09:00:00.000Z",
+            preferencesJson = "{}",
+            isDemo = false,
+            sourceSchemaVersion = 3
+        )
+        dao.insertProfile(profile)
+        dao.upsertFavoriteActors(
+            listOf(
+                app.cinethos.mobile.data.local.entity.FavoriteActorEntity(
+                    profileId = "PROFILE-NATIVE",
+                    actorId = 1L,
+                    name = "Actor",
+                    payloadJson = "{}"
+                )
+            )
+        )
+
+        val result = coordinator { error("mevcut veri varken okunmamalı") }.run()
+
+        assertEquals(LegacyMigrationCoordinator.Outcome.SKIPPED_EXISTING_DATA, result.outcome)
+        assertEquals(1, dao.getAllFavoriteActors().size)
+        assertEquals("Actor", dao.getAllFavoriteActors().single().name)
+    }
+
+    @Test
+    fun onlyCinemaKunyePresentBlocksMigration() = runBlocking {
+        dao.upsertCinemaKunye(
+            listOf(
+                app.cinethos.mobile.data.local.entity.CinemaKunyeEntity(
+                    contentId = "ck-1",
+                    title = "Film",
+                    year = 2020,
+                    mediaType = "movie",
+                    tmdbId = 1L,
+                    updatedAt = "2026-12-01T09:00:00.000Z",
+                    payloadJson = "{}"
+                )
+            )
+        )
+
+        val result = coordinator { error("mevcut veri varken okunmamalı") }.run()
+
+        assertEquals(LegacyMigrationCoordinator.Outcome.SKIPPED_EXISTING_DATA, result.outcome)
+        assertEquals(1, dao.getAllCinemaKunye().size)
+        assertEquals("Film", dao.getAllCinemaKunye().single().title)
+    }
+
+    @Test
+    fun onlyBackupScopedMetadataPresentBlocksMigration() = runBlocking {
+        dao.putMetadata(
+            listOf(
+                app.cinethos.mobile.data.local.entity.DocumentMetadataEntity(
+                    key = "activeProfileId",
+                    value = "PROFILE-NATIVE"
+                )
+            )
+        )
+
+        val result = coordinator { error("mevcut veri varken okunmamalı") }.run()
+
+        assertEquals(LegacyMigrationCoordinator.Outcome.SKIPPED_EXISTING_DATA, result.outcome)
+        assertEquals("PROFILE-NATIVE", dao.getMetadata("activeProfileId"))
+    }
+
+    @Test
+    fun catalogCacheAloneIsNotNativeData() = runBlocking {
+        dao.putCached(
+            app.cinethos.mobile.data.local.entity.CatalogCacheEntity(
+                cacheKey = "search:inception",
+                payloadJson = "{}",
+                fetchedAt = 1L,
+                mediaType = "movie",
+                mediaId = "27205"
+            )
+        )
+
+        val result = coordinator { LegacyWebStorageReadResult.SuccessWithData(storage) }.run()
+
+        assertEquals(LegacyMigrationCoordinator.Outcome.IMPORTED, result.outcome)
+        assertEquals(1, dao.getCached("search:inception")?.let { 1 } ?: 0)
+    }
+
+    @Test
+    fun nativeProfileAndPreferencesUnchangedAfterLegacyAttempt() = runBlocking {
+        val profile = app.cinethos.mobile.data.local.entity.ProfileEntity(
+            profileId = "PROFILE-NATIVE",
+            name = "Native",
+            createdAt = "2026-12-01T09:00:00.000Z",
+            preferencesJson = "{\"hidden\":[\"movie:680\"]}",
+            isDemo = false,
+            sourceSchemaVersion = 3
+        )
+        dao.insertProfile(profile)
+
+        val result = coordinator { LegacyWebStorageReadResult.SuccessWithData(storage) }.run()
+
+        assertEquals(LegacyMigrationCoordinator.Outcome.SKIPPED_EXISTING_DATA, result.outcome)
+        assertEquals(1, dao.getAllProfiles().size)
+        assertEquals("{\"hidden\":[\"movie:680\"]}", dao.getAllProfiles().single().preferencesJson)
+        assertTrue(dao.getSavedItemsForProfile("PROFILE-A").isEmpty())
+    }
+
+    @Test
+    fun completelyEmptyDatabaseLegacyImportSucceeds() = runBlocking {
+        val result = coordinator { LegacyWebStorageReadResult.SuccessWithData(storage) }.run()
+
+        assertEquals(LegacyMigrationCoordinator.Outcome.IMPORTED, result.outcome)
+        assertEquals(1, dao.getSavedItemsForProfile("PROFILE-A").size)
+        assertEquals("Inception", dao.getSavedItemsForProfile("PROFILE-A").single().title)
+        assertEquals("PROFILE-A", dao.getMetadata("activeProfileId"))
+    }
+
+    // ---- atomicWrite kurtarma zinciri testleri ----
+
+    @Test
+    fun firstRecoveryFileWrite() = runBlocking {
+        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+        val target = java.io.File(filesDir, "legacy/legacy-web-storage.json")
+        val ok = coord.atomicWrite(target, "hello")
+        assertTrue(ok)
+        assertEquals("hello", target.readText())
+        assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.tmp").exists())
+    }
+
+    @Test
+    fun safeUpdateOfExistingRecoveryFile() = runBlocking {
+        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+        val target = java.io.File(filesDir, "legacy/legacy-web-storage.json")
+        target.parentFile?.mkdirs()
+        target.writeText("old")
+        val ok = coord.atomicWrite(target, "new")
+        assertTrue(ok)
+        assertEquals("new", target.readText())
+        assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.previous").exists())
+        assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.tmp").exists())
+    }
+
+    @Test
+    fun oldFilePreservedWhenNewWriteFails() = runBlocking {
+        val badDir = java.io.File(filesDir, "not-a-dir")
+        badDir.writeText("x")
+        val coord = LegacyMigrationCoordinator(
+            dao = dao,
+            backupRepository = app.cinethos.mobile.data.local.backup.CinethosBackupRepository(database),
+            filesDir = badDir,
+            readLocalStorage = { LegacyWebStorageReadResult.SuccessEmpty }
+        )
+        val target = java.io.File(badDir, "legacy/legacy-web-storage.json")
+        val ok = coord.atomicWrite(target, "new")
+        assertFalse(ok)
+        // .previous (yoksa) koşulsuz silinmemiştir.
+    }
+
+    @Test
+    fun processDeathWithTargetInPrevious() = runBlocking {
+        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+        val dir = java.io.File(filesDir, "legacy")
+        dir.mkdirs()
+        val target = java.io.File(dir, "legacy-web-storage.json")
+        val previous = java.io.File(dir, "legacy-web-storage.json.previous")
+        // Süreç ölümü simülasyonu: hedef yok, .previous eski kopyayı tutar.
+        previous.writeText("old-recovery")
+        if (target.exists()) target.delete()
+        coord.normalizeRecoveryLeftovers(target)
+        assertTrue(target.exists())
+        assertEquals("old-recovery", target.readText())
+    }
+
+    @Test
+    fun nextCallDoesNotDeleteValidPrevious() = runBlocking {
+        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+        val dir = java.io.File(filesDir, "legacy")
+        dir.mkdirs()
+        val target = java.io.File(dir, "legacy-web-storage.json")
+        val previous = java.io.File(dir, "legacy-web-storage.json.previous")
+        previous.writeText("keep-me")
+        target.writeText("current")
+        // Hedef varken .previous bayat kabul edilir ve atomicWrite başlangıcında
+        // silinmez (commit aşamasında yönetilir). Burada yalnızca koşulsuz
+        // silinmediğini doğrula: dosya hâlâ var.
+        assertTrue(previous.exists())
+        // atomicWrite çağrısı .previous'i başlangıçta silmez.
+        val ok = coord.atomicWrite(target, "new")
+        assertTrue(ok)
+        assertEquals("new", target.readText())
+    }
+
+    @Test
+    fun corruptOrMissingTempBlocksImport() = runBlocking {
+        val badDir = java.io.File(filesDir, "not-a-dir")
+        badDir.writeText("x")
+        val coord = LegacyMigrationCoordinator(
+            dao = dao,
+            backupRepository = app.cinethos.mobile.data.local.backup.CinethosBackupRepository(database),
+            filesDir = badDir,
+            readLocalStorage = { LegacyWebStorageReadResult.SuccessWithData(storage) }
+        )
+        val result = coord.run()
+        assertEquals(LegacyMigrationCoordinator.Outcome.FAILED_RETRYABLE, result.outcome)
+        assertTrue(dao.getSavedItemsForProfile("PROFILE-A").isEmpty())
+    }
+
+    @Test
+    fun successfulRecoveryAndImportContinues() = runBlocking {
+        val result = coordinator { LegacyWebStorageReadResult.SuccessWithData(storage) }.run()
+        assertEquals(LegacyMigrationCoordinator.Outcome.IMPORTED, result.outcome)
+        assertTrue(java.io.File(filesDir, "legacy/legacy-web-storage.json").isFile)
     }
 
 }

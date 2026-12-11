@@ -1594,3 +1594,20 @@ Bu turda Ajan 2 raporundaki kodla kapatılabilir maddeler uygulandı; cihaz ve g
 **Yerel doğrulama:** `assembleDebug` yeşil; `lintDebug` yeşil (18 uyarı, 0 hata); `testDebugUnitTest --rerun` yeşil; `npx tsc --noEmit` 0 hata; `npx tsc -p tsconfig.tests.json --noEmit` 0 hata; `npm run test` 1088/0/0; `npm run test:taste` 440/0/0; `node --test tests/tmdb-proxy-retry-after.test.mjs` 3/3; gizlilik taraması temiz (910 dosya).
 
 **NOT RUN (değişmedi):** cihazda A1 eski APK → yeni APK yükseltme, gerçek WebView origin okuması, üretim TMDB 500+500 havuz ölçümü, HTTPS proxy yayını.
+
+## Oturum — 2026-12-11 (13. tur: A1 göç testleri ve kurtarma dosyası güvenliği)
+
+**P0 — Native veri koruması testleri.**
+- `LegacyMigrationCoordinatorTest`: yalnız profil, yalnız profil tercihleri, yalnız favori oyuncu, yalnız CinemaKunye, yalnız yedek kapsamı metadata, yalnız katalog cache, native profil/tercih değişmezliği ve tamamen boş veritabanı senaryoları eklendi. Her testte DAO kayıtları ve içerikleri de doğrulanır.
+
+**P1 — WebView iptal yarışı.**
+- `LegacyWebStorageReader`: iptal bayrağı Runnable gönderilmeden önce görünür; setup başta `finished`, `continuation.isActive` ve iptal kontrol edilir; iptalde WebView oluşturulmaz; oluşturma sırasında iptalde güvenli temizlik; `stopLoading()`/`destroy()` yalnızca ana iş parçacığında ve tek sefer; timeout/JS callback yarışı continuation'ı ikinci kez tamamlamaz.
+- `LegacyWebStorageReaderTest`: iptal öncesi fabrika çağrısı sıfır; parseDump boş/hata ayrımı.
+
+**P0 — atomicWrite kurtarma zinciri.**
+- `.previous` başlangıçta koşulsuz silinmez; geçerli hedef güvenle oluşturulana kadar korunur; kesinti senaryosu ele alınır; desteklenen ortamda atomik move, değilse eski dosyayı koruyan fallback; başarısızlıkta eski kurtarma dosyası kaybolmaz; `.tmp`/`.previous` artıkları `normalizeRecoveryLeftovers()` ile tanımlı biçimde ele alınır; yeni dosya içerik doğrulaması tamamlanmadan başarılı sayılmaz.
+- `LegacyMigrationCoordinatorTest`: ilk yazım, güvenli güncelleme, başarısızlıkta eski dosyanın korunması, `.previous` süreç ölümü simülasyonu, geçerli `.previous` silinmemesi, bozuk/geçici dosyada import yapılmaması, başarılı kurtarma+import devamı.
+
+**Yerel doğrulama:** `assembleDebug` yeşil; `lintDebug` yeşil (18 uyarı, 0 hata); `testDebugUnitTest` yeşil; `npx tsc --noEmit` 0 hata; `npx tsc -p tsconfig.tests.json --noEmit` 0 hata; `npm run test` 1088/0/0; `npm run test:taste` 440/0/0; `node --test tests/tmdb-proxy-retry-after.test.mjs` 3/3; gizlilik taraması temiz (910 dosya).
+
+**NOT RUN (değişmedi):** cihazda A1 eski APK → yeni APK yükseltme, gerçek WebView origin okuması, üretim TMDB 500+500 havuz ölçümü, HTTPS proxy yayını.

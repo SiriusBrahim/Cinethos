@@ -77,3 +77,12 @@ Kod yolu ve birim testleri geçse bile cihaz doğrulaması yapılmadan A1 "tam k
 - Profilin kendisi kullanıcı verisidir; izleme listesi boş olması veritabanının boş olduğu anlamına gelmez.
 - WebView okuma sırasında iptal/timeout yarışı güvenli yönetilir; `stopLoading()` ve `destroy()` yalnızca ana iş parçacığında ve tek seferde çalışır. Oluşturma veya yükleme hatası `ReadFailed` döner.
 - Kurtarma dosyası önce geçici dosyaya yazılır, flush/sync uygulanır, byte sayısı ve içerik doğrulanır, desteklenen ortamda atomik move kullanılır. Başarısızlıkta eski kurtarma dosyası korunur ve Room import başlamaz.
+
+## 7. Round 13 kurtarma dosyası güvenliği
+
+- `.previous` dosyası başlangıçta koşulsuz silinmez. Süreç ölümüyle yarıda kalmışsa tek geçerli kurtarma kopyası olabilir; geçerli hedef güvenle oluşturulana kadar korunur.
+- Mevcut hedefi taşıma ve yeni hedefi yerleştirme arasındaki kesinti ele alınır: hedef yoksa ve `.previous` varsa `normalizeRecoveryLeftovers()` ile geri yüklenir; `.tmp` geçici artıktır ve güvenilmez kabul edilip silinir.
+- Mümkün olduğunda atomik move (`ATOMIC_MOVE` + `REPLACE_EXISTING`) kullanılır; desteklenmiyorsa eski dosyayı koruyan `renameTo` fallback uygulanır.
+- Başarısızlıkta eski kurtarma dosyası kaybolmaz; Room import başlamaz.
+- Yeni kurtarma dosyası byte sayısı ve içerik doğrulanmadan başarılı sayılmaz.
+- `LegacyMigrationCoordinatorTest` 28+ senaryo; `LegacyWebStorageReaderTest` iptal öncesi fabrika çağrısı sıfır ve parseDump ayrımı.

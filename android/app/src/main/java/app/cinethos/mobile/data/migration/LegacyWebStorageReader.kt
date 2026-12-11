@@ -35,10 +35,13 @@ class LegacyWebStorageReader(
     suspend fun read(): LegacyWebStorageReadResult = suspendCancellableCoroutine { continuation ->
         val mainHandler = Handler(Looper.getMainLooper())
         val finished = AtomicBoolean(false)
+        val cancelled = AtomicBoolean(false)
         val webViewRef = AtomicReference<WebView?>(null)
         var timeoutRunnable: Runnable? = null
 
         fun finish(result: LegacyWebStorageReadResult) {
+            // Tek seferlik tamamlama: iptal/timeout/JS callback yarışı burada
+            // çözülür; continuation ikinci kez resume edilmez.
             if (!finished.compareAndSet(false, true)) return
             timeoutRunnable?.let { mainHandler.removeCallbacks(it) }
             val webView = webViewRef.getAndSet(null)
@@ -55,99 +58,109 @@ class LegacyWebStorageReader(
         }
 
         val setup = Runnable {
-            try {
-                if (finished.get()) return@Runnable
+            // Coroutine iptal edilmişse WebView oluşturulmaz. İptal bayrağı
+            // Runnable gönderilmeden önce görünür hale gelir; finished ve
+            // continuation durumu da başta kontrol edilir.
+            if (finished.get()) return@Runnable
+            if (!continuation.isActive) return@Runnable
+            if (cancelled.get()) return@Runnable
 
-                val webView = try {
-                    webViewFactory(context)
-                } catch (error: Exception) {
-                    finish(LegacyWebStorageReadResult.ReadFailed(error))
-                    return@Runnable
-                }
-
+            val webView = try {
+                webViewFactory(context)
+            } catch (error: Exception) {
                 // Oluşturma sırasında iptal/timeout olmuşsa WebView sahipsiz
                 // kalmamalı; hemen ana iş parçacığında temizlenir.
-                if (finished.get()) {
-                    runCatching { webView.stopLoading() }
-                    runCatching { webView.destroy() }
-                    return@Runnable
-                }
+                if (finished.get() || cancelled.get()) return@Runnable
+                finish(LegacyWebStorageReadResult.ReadFailed(error))
+                return@Runnable
+            }
 
-                webViewRef.set(webView)
-                webView.settings.javaScriptEnabled = true
-                webView.settings.domStorageEnabled = true
-                webView.settings.allowFileAccess = false
-                webView.settings.allowContentAccess = false
-                webView.settings.javaScriptCanOpenWindowsAutomatically = false
-                webView.addJavascriptInterface(object {
-                    @JavascriptInterface
-                    fun post(json: String) {
-                        val result = parseDump(json)
-                        mainHandler.post { finish(result) }
-                    }
-                }, BRIDGE_NAME)
-                webView.webViewClient = object : WebViewClient() {
-                    override fun shouldInterceptRequest(
-                        view: WebView,
-                        request: WebResourceRequest
-                    ): WebResourceResponse? {
-                        if (!request.url.toString().startsWith(PROBE_URL)) {
-                            return WebResourceResponse(
-                                "text/plain",
-                                "utf-8",
-                                404,
-                                "Not Found",
-                                emptyMap(),
-                                ByteArrayInputStream(ByteArray(0))
-                            )
-                        }
+            // Oluşturma sürerken iptal/timeout gerçekleştiyse oluşturulan
+            // WebView güvenli biçimde temizlenir; continuation tamamlanmaz
+            // (iptal/cleanup zaten tamamlamıştır).
+            if (finished.get() || cancelled.get() || !continuation.isActive) {
+                runCatching { webView.stopLoading() }
+                runCatching { webView.destroy() }
+                return@Runnable
+            }
+
+            try {
+            webViewRef.set(webView)
+            webView.settings.javaScriptEnabled = true
+            webView.settings.domStorageEnabled = true
+            webView.settings.allowFileAccess = false
+            webView.settings.allowContentAccess = false
+            webView.settings.javaScriptCanOpenWindowsAutomatically = false
+            webView.addJavascriptInterface(object {
+                @JavascriptInterface
+                fun post(json: String) {
+                    val result = parseDump(json)
+                    mainHandler.post { finish(result) }
+                }
+            }, BRIDGE_NAME)
+            webView.webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(
+                    view: WebView,
+                    request: WebResourceRequest
+                ): WebResourceResponse? {
+                    if (!request.url.toString().startsWith(PROBE_URL)) {
                         return WebResourceResponse(
-                            "text/html",
+                            "text/plain",
                             "utf-8",
-                            ByteArrayInputStream(PROBE_HTML.toByteArray(Charsets.UTF_8))
+                            404,
+                            "Not Found",
+                            emptyMap(),
+                            ByteArrayInputStream(ByteArray(0))
                         )
                     }
+                    return WebResourceResponse(
+                        "text/html",
+                        "utf-8",
+                        ByteArrayInputStream(PROBE_HTML.toByteArray(Charsets.UTF_8))
+                    )
+                }
 
-                    override fun onReceivedError(
-                        view: WebView,
-                        request: WebResourceRequest,
-                        error: android.webkit.WebResourceError
-                    ) {
-                        if (request.isForMainFrame) {
-                            mainHandler.post {
-                                finish(
-                                    LegacyWebStorageReadResult.ReadFailed(
-                                        Exception(error.description?.toString() ?: "WebView yükleme hatası")
-                                    )
+                override fun onReceivedError(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    error: android.webkit.WebResourceError
+                ) {
+                    if (request.isForMainFrame) {
+                        mainHandler.post {
+                            finish(
+                                LegacyWebStorageReadResult.ReadFailed(
+                                    Exception(error.description?.toString() ?: "WebView yükleme hatası")
                                 )
-                            }
+                            )
                         }
                     }
-
-                    override fun onPageFinished(view: WebView, url: String) {
-                        view.evaluateJavascript(DUMP_SCRIPT, null)
-                    }
                 }
-                val timeout = Runnable { finish(LegacyWebStorageReadResult.Timeout) }
-                timeoutRunnable = timeout
-                mainHandler.postDelayed(timeout, READ_TIMEOUT_MS)
-                webView.loadUrl(PROBE_URL)
-            } catch (error: Exception) {
-                val webView = webViewRef.getAndSet(null)
-                runCatching { webView?.stopLoading() }
-                runCatching { webView?.destroy() }
-                finish(LegacyWebStorageReadResult.ReadFailed(error))
+
+                override fun onPageFinished(view: WebView, url: String) {
+                    view.evaluateJavascript(DUMP_SCRIPT, null)
+                }
             }
+            val timeout = Runnable { finish(LegacyWebStorageReadResult.Timeout) }
+            timeoutRunnable = timeout
+            mainHandler.postDelayed(timeout, READ_TIMEOUT_MS)
+            webView.loadUrl(PROBE_URL)
+        } catch (error: Exception) {
+            val webView = webViewRef.getAndSet(null)
+            runCatching { webView?.stopLoading() }
+            runCatching { webView?.destroy() }
+            finish(LegacyWebStorageReadResult.ReadFailed(error))
+        }
         }
         mainHandler.post(setup)
 
         continuation.invokeOnCancellation {
-            // Temizlik ana iş parçacığında tek seferde yapılır; setup henüz
-            // çalışmadıysa finished bayrağı setup'ın WebView oluşturmamasını sağlar.
+            // İptal durumu Runnable gönderilmeden önce görünür hale gelir.
+            cancelled.set(true)
             mainHandler.post {
                 if (finished.compareAndSet(false, true)) {
                     timeoutRunnable?.let { mainHandler.removeCallbacks(it) }
                     val webView = webViewRef.getAndSet(null)
+                    // Temizlik yalnızca ana iş parçacığında ve tek seferde yapılır.
                     runCatching { webView?.stopLoading() }
                     runCatching { webView?.destroy() }
                 }

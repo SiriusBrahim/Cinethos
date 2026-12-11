@@ -36,6 +36,9 @@ class LegacyMigrationCoordinator(
     data class Result(val outcome: Outcome, val detail: String = "")
 
     suspend fun run(force: Boolean = false): Result {
+        val recoveryFile = File(filesDir, "$RECOVERY_DIR/$RECOVERY_FILE")
+        normalizeRecoveryLeftovers(recoveryFile)
+
         val state = dao.getMetadata(STATE_KEY)?.trim()
         if (!force) {
             when (state) {
@@ -90,7 +93,6 @@ class LegacyMigrationCoordinator(
                 return Result(Outcome.SKIPPED_NO_LEGACY_DATA)
             }
 
-        val recoveryFile = File(filesDir, "$RECOVERY_DIR/$RECOVERY_FILE")
         val writeOk = runCatching { atomicWrite(recoveryFile, LegacyWebStorageSnapshot.dump(storage)) }
             .getOrNull() ?: false
         if (!writeOk) {
@@ -128,7 +130,28 @@ class LegacyMigrationCoordinator(
         dao.putMetadata(listOf(DocumentMetadataEntity(DETAIL_KEY, detail)))
     }
 
-    private fun atomicWrite(target: File, content: String): Boolean {
+    /**
+     * Süreç ölümüyle yarıda kalmış .tmp/.previous artıklarını tanımlı biçimde
+     * ele alır:
+     *  - .tmp geçici bir artıktır, güvenilmez kabul edilip silinir;
+     *  - hedef dosya varsa ve .previous de varsa .previous bayattır, silinir;
+     *  - hedef dosya yoksa ve .previous varsa .previous son iyi kopya olarak
+     *    geri yüklenir (veri kaybı önlenir).
+     */
+    internal fun normalizeRecoveryLeftovers(target: File) {
+        val parent = target.parentFile ?: return
+        val tmp = File(parent, target.name + ".tmp")
+        val backup = File(parent, target.name + ".previous")
+        runCatching { tmp.delete() }
+        if (target.exists().not() && backup.exists()) {
+            // Hedef yoksa .previous son iyi kopyadır; geri yükle.
+            runCatching { backup.renameTo(target) }
+        }
+        // Hedef varken .previous bayat olabilir; burada silinmez; atomicWrite
+        // commit aşamasında yönetir.
+    }
+
+    internal fun atomicWrite(target: File, content: String): Boolean {
         val parent = target.parentFile ?: return false
         if (!parent.exists() && !parent.mkdirs()) return false
         if (!parent.isDirectory) return false
@@ -136,8 +159,11 @@ class LegacyMigrationCoordinator(
         val bytes = content.toByteArray(Charsets.UTF_8)
         val tmp = File(parent, target.name + ".tmp")
         val backup = File(parent, target.name + ".previous")
+
+        // Geçici dosya işlemsel bir artıktır; başlangıçta yalnızca .tmp
+        // temizlenir. .previous (önceki kurtarma kopyası) koşulsuz silinmez;
+        // süreç ölümüyle yarıda kalmışsa tek geçerli kopya olabilir.
         runCatching { tmp.delete() }
-        runCatching { backup.delete() }
 
         return try {
             FileOutputStream(tmp).use { stream ->
@@ -154,9 +180,19 @@ class LegacyMigrationCoordinator(
                 return false
             }
 
-            // Önce eski hedefi koru; taşıma başarısız olursa geri yüklenebilir.
+            // Commit aşaması: .tmp doğrulandıktan sonra eski hedefi koru.
             val hadTarget = target.exists()
-            if (hadTarget && !target.renameTo(backup)) return false
+            if (hadTarget) {
+                // Hedef geçerliyse eski .previous artık bayattır; ancak bu
+                // silme commit aşamasındadır, başlangıçta koşulsuz yapılmaz.
+                if (backup.exists()) runCatching { backup.delete() }
+                if (!target.renameTo(backup)) {
+                    runCatching { tmp.delete() }
+                    return false
+                }
+            }
+            // Hedef yok ama .previous varsa (süreç ölümü artığı) korunur;
+            // üzerine yazılmaz.
 
             val moved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 try {
@@ -177,6 +213,7 @@ class LegacyMigrationCoordinator(
             }
 
             if (!moved || !target.isFile) {
+                // Geri yükleme: eski hedef korunur.
                 if (hadTarget) runCatching { backup.renameTo(target) }
                 runCatching { tmp.delete() }
                 return false
@@ -188,6 +225,7 @@ class LegacyMigrationCoordinator(
                 return false
             }
 
+            // Başarı: eski kurtarma kopyası artık gereksiz.
             runCatching { backup.delete() }
             runCatching { tmp.delete() }
             true

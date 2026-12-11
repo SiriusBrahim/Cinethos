@@ -214,3 +214,9 @@ Normalizasyon: her bileşen `0..1`; `ScoreBreakdown.total` ağırlıklı toplam.
 | WebView yaşam döngüsü | Setup öncesi iptal, oluşturma sonrası iptal, timeout/JS çakışması, tek destroy, ana iş parçacığı destroy, oluşturma/yükleme hatası `ReadFailed`. |
 | Atomik kurtarma dosyası | Başarılı yazım, mevcut dosyanın korunarak değiştirilmesi, yazma hatasında eski dosyanın bozulmaması, kısmi yazımda import başlamaması. |
 | A1 cihaz yükseltmesi | **NOT RUN**. |
+
+## Round 13
+
+- `LegacyMigrationCoordinatorTest`: yalnız profil, yalnız profil tercihleri, yalnız favori oyuncu, yalnız CinemaKunye, yalnız yedek kapsamı metadata, yalnız katalog cache (native sayılmaz), native profil/tercih değişmezliği, tamamen boş veritabanı, atomik kurtarma zinciri senaryoları.
+- `LegacyWebStorageReaderTest`: iptal öncesi fabrika çağrısı sıfır, parseDump boş/hata ayrımı.
+- A1 cihaz yükseltmesi: **NOT RUN**.
