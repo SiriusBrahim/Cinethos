@@ -175,15 +175,9 @@ function loadProfilesFromBrowserStorage(): Profile[] {
     }
     if (profiles.length) return profiles;
     // Very old installs may have profile-scoped keys but no profiles[] index.
-    const legacyIds = new Set<string>();
-    for (let index = 0; index < localStorage.length; index += 1) {
-      const key = localStorage.key(index) || '';
-      const prefix = 'cinetrack.profile.';
-      const suffixes = ['.watchlist.v1', '.preferences.v1'];
-      if (!key.startsWith(prefix)) continue;
-      const suffix = suffixes.find((candidate) => key.endsWith(candidate));
-      if (suffix) legacyIds.add(key.slice(prefix.length, -suffix.length));
-    }
+    // Discover every supported profile data family, not only watchlist/preferences:
+    // a profile may legitimately contain only favorite actors or tombstones.
+    const legacyIds = collectLegacyProfileStorageIds();
     for (const storageId of legacyIds) {
       const id = normalizeProfileId(storageId);
       if (!id) continue;
@@ -206,15 +200,35 @@ export function loadInitialProfiles(): Profile[] {
 }
 
 /** Read-only compatibility source used only when Android Room has no profiles. */
+function collectLegacyProfileStorageIds(): Set<string> {
+  const ids = new Set<string>();
+  const profilePrefix = 'cinetrack.profile.';
+  const profileSuffixes = ['.watchlist.v1', '.preferences.v1'];
+  const favoritePrefix = 'cinetrack_fav_actors_';
+  const deletedPrefix = 'cinetrack_deleted_keys_';
+
+  for (let index = 0; index < localStorage.length; index += 1) {
+    const key = localStorage.key(index) || '';
+    if (key.startsWith(profilePrefix)) {
+      const suffix = profileSuffixes.find((candidate) => key.endsWith(candidate));
+      if (suffix) ids.add(key.slice(profilePrefix.length, -suffix.length));
+    } else if (key.startsWith(favoritePrefix)) {
+      ids.add(key.slice(favoritePrefix.length));
+    } else if (key.startsWith(deletedPrefix)) {
+      ids.add(key.slice(deletedPrefix.length));
+    }
+  }
+  return ids;
+}
+
+/** Read-only compatibility source used only when Android Room has no profiles. */
 export function hasLegacyProfileDataForAndroid(): boolean {
   try {
     if (hasPersistedProfilesInStorage() || localStorage.getItem(PROFILE_STORAGE)) return true;
-    for (let index = 0; index < localStorage.length; index += 1) {
-      const key = localStorage.key(index) || '';
-      if (key.startsWith('cinetrack.profile.') || key.startsWith('cinetrack_fav_actors_') || key.startsWith('cinetrack_deleted_keys_')) return true;
-    }
-  } catch {}
-  return false;
+    return collectLegacyProfileStorageIds().size > 0;
+  } catch {
+    return false;
+  }
 }
 
 export function loadLegacyProfilesForAndroid(): Profile[] {
