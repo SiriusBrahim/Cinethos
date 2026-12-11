@@ -511,9 +511,9 @@ class LegacyMigrationCoordinatorTest {
         tmp.writeText("garbage")
         if (target.exists()) target.delete()
         val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
-        val ok = coord.atomicWrite(target, "clean")
+        val ok = coord.atomicWrite(target, recoveryDump("clean"))
         assertTrue(ok)
-        assertEquals("clean", target.readText())
+        assertEquals(recoveryDump("clean"), target.readText())
         assertFalse(tmp.exists())
     }
 
@@ -542,7 +542,7 @@ class LegacyMigrationCoordinatorTest {
         previous.writeText(recoveryDump("old"))
         val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
         coord.normalizeRecoveryLeftovers(target)
-        assertEquals("current", target.readText())
+        assertEquals(recoveryDump("current"), target.readText())
     }
 
     @Test
