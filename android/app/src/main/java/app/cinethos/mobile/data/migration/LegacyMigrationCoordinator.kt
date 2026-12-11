@@ -3,6 +3,7 @@ package app.cinethos.mobile.data.migration
 import app.cinethos.mobile.data.local.backup.CinethosBackupRepository
 import app.cinethos.mobile.data.local.dao.CinethosDao
 import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
+import android.os.Build
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
@@ -253,15 +254,20 @@ class LegacyMigrationCoordinator(
             // Önce atomik replace denenir. Desteklenmiyorsa REPLACE_EXISTING
             // fallback kullanılır; hedefi önceden silen/taşıyan fallback yoktur.
             val moved = runCatching {
-                try {
-                    Files.move(
-                        tmp.toPath(),
-                        target.toPath(),
-                        StandardCopyOption.ATOMIC_MOVE,
-                        StandardCopyOption.REPLACE_EXISTING
-                    )
-                } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
-                    Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    try {
+                        Files.move(
+                            tmp.toPath(),
+                            target.toPath(),
+                            StandardCopyOption.ATOMIC_MOVE,
+                            StandardCopyOption.REPLACE_EXISTING
+                        )
+                    } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+                        Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                    }
+                } else {
+                    // Eski Android sürümlerinde hedefi önceden silmeden rename dene.
+                    if (!tmp.renameTo(target)) throw java.io.IOException("renameTo failed")
                 }
                 true
             }.getOrDefault(false)
@@ -297,15 +303,19 @@ class LegacyMigrationCoordinator(
     }
 
     private fun moveReplacing(source: File, destination: File): Boolean = runCatching {
-        try {
-            Files.move(
-                source.toPath(),
-                destination.toPath(),
-                StandardCopyOption.ATOMIC_MOVE,
-                StandardCopyOption.REPLACE_EXISTING
-            )
-        } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
-            Files.move(source.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                Files.move(
+                    source.toPath(),
+                    destination.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING
+                )
+            } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+                Files.move(source.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        } else {
+            if (!source.renameTo(destination)) throw java.io.IOException("renameTo failed")
         }
         true
     }.getOrDefault(false)
