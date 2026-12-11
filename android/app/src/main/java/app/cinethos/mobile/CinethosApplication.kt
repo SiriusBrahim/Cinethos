@@ -7,6 +7,7 @@ import app.cinethos.mobile.core.network.TmdbConfig
 import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.backup.CinethosBackupRepository
 import app.cinethos.mobile.data.migration.LegacyMigrationCoordinator
+import app.cinethos.mobile.data.migration.LegacyMigrationGate
 import app.cinethos.mobile.data.migration.LegacyWebStorageReadResult
 import app.cinethos.mobile.data.migration.LegacyWebStorageReader
 import app.cinethos.mobile.data.migration.LegacyWebViewDataLocator
@@ -75,17 +76,23 @@ class CinethosApplication : Application() {
         // A1: eski WebView kullanıcısı ilk kez native sürümü açtığında
         // localStorage verisi boş veritabanına MERGE ile taşınır.
         if (LegacyWebViewDataLocator.exists(applicationContext)) {
+            // Round 16: göç bitmeden UI varsayılan profil oluşturmasın.
+            LegacyMigrationGate.begin()
             appScope.launch {
-                LegacyMigrationCoordinator(
-                    dao = database.cinethosDao(),
-                    backupRepository = CinethosBackupRepository(database),
-                    filesDir = filesDir,
-                    readLocalStorage = {
-                        withTimeoutOrNull(LEGACY_READ_TIMEOUT_MS) {
-                            LegacyWebStorageReader(applicationContext).read()
-                        } ?: LegacyWebStorageReadResult.Timeout
-                    }
-                ).run()
+                try {
+                    LegacyMigrationCoordinator(
+                        dao = database.cinethosDao(),
+                        backupRepository = CinethosBackupRepository(database),
+                        filesDir = filesDir,
+                        readLocalStorage = {
+                            withTimeoutOrNull(LEGACY_READ_TIMEOUT_MS) {
+                                LegacyWebStorageReader(applicationContext).read()
+                            } ?: LegacyWebStorageReadResult.Timeout
+                        }
+                    ).run()
+                } finally {
+                    LegacyMigrationGate.finish()
+                }
             }
         }
     }

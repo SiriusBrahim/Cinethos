@@ -60,3 +60,17 @@ yüzden sonuç raporunda "gerçek uygulama yükseltmesi" olarak adlandırılmaz.
 Birim/Robolectric testleri `android.yml` içinde ayrı raporlanmaya devam eder.
 Testler ağa bağlı değildir; sonda sayfası `shouldInterceptRequest` ile yerel
 olarak sağlanır.
+
+### 9.5 Emülatör testinin bulduğu açılış yarışı
+
+İlk gerçek yükseltme koşusunda Room'da üç profil oluştu:
+`PROFILE-ALPHA`, `PROFILE-BETA` ve boş bir `PROFILE-...` varsayılan profili.
+Neden: `Application.onCreate` göçü arka planda başlatırken Compose, profil
+listesi boş görünce varsayılan "Profilim" profilini oluşturuyordu. Bu profil
+göçün `hasNativeData()` kontrolünden önce oluşursa göç kalıcı olarak atlanır
+ve eski veri hiç içe aktarılmaz.
+
+Düzeltme: `LegacyMigrationGate` eklendi. Göç başlarken kapı kapanır;
+`CinethosLocalRepository.ensureDefaultProfile()` kapıyı bekler. Göç bitince
+(başarı, atlama veya hata) kapı açılır ve varsayılan profil yalnız veritabanı
+hâlâ boşsa oluşturulur. Emülatör testi artık tam iki profil bekler.

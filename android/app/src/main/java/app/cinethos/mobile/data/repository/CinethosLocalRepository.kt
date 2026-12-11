@@ -6,6 +6,7 @@ import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.data.local.entity.TombstoneEntity
+import app.cinethos.mobile.data.migration.LegacyMigrationGate
 import app.cinethos.mobile.domain.library.DuplicateCandidate
 import app.cinethos.mobile.domain.library.DuplicateDetector
 import app.cinethos.mobile.domain.library.ItemPreferences
@@ -88,6 +89,10 @@ class CinethosLocalRepository(
     }
 
     suspend fun ensureDefaultProfile(): ProfileEntity {
+        // Round 16: eski WebView göçü sürüyorsa önce onun bitmesini bekle.
+        // Aksi halde burada oluşturulan boş "Profilim" göçün "veritabanı boş"
+        // kontrolünü yanıltır ve eski veri hiç içe aktarılmaz.
+        LegacyMigrationGate.await()
         val profiles = dao.getAllProfiles()
         val active = activeProfileId()
         profiles.firstOrNull { it.profileId == active }?.let {
