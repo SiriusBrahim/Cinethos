@@ -72,15 +72,14 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            set -o pipefail
+            # android-emulator-runner bu betiği `sh` ile çalıştırır; `pipefail` yok.
+            set -eu
             cd android
+            LOG="$RUNNER_TEMP/logcat-webview.txt"
+            trap 'adb logcat -d > "$LOG" || true' EXIT
             adb logcat -c
             ./gradlew :app:connectedDebugAndroidTest --no-daemon --console=plain \
               -Pandroid.testInstrumentationRunnerArguments.class=app.cinethos.mobile.data.migration.LegacyWebViewOriginInstrumentedTest,app.cinethos.mobile.data.migration.LegacyWebViewMigrationEndToEndInstrumentedTest
-
-      - name: Capture logcat on failure
-        if: failure()
-        run: adb logcat -d > "$RUNNER_TEMP/logcat-webview.txt" || true
 
       - name: Upload WebView test diagnostics
         if: failure()
@@ -173,7 +172,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            set -euo pipefail
+            # android-emulator-runner bu betiği `sh` ile çalıştırır; `pipefail` yok.
+            set -eu
             cd android
             LOG="$RUNNER_TEMP/logcat-upgrade.txt"
             trap 'adb logcat -d > "$LOG" || true' EXIT
