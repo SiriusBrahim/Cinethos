@@ -60,7 +60,10 @@ Planlanan hedef yerel Android uygulamasıdır. Mimari onayında aksi kararlaşt�
 ### Aşama 2 — Veri mimarisi ve yerel kalıcılık
 
 - Film ve dizi veri modelleri.
-- Çoklu kullanıcı profilleri ve aktif profil yönetimi.
+- Tek yerel/offline profil oluşturma ve aktif profil yönetimi (cihazda en fazla bir profil).
+- Supabase hesabına profil bağlama ve online oturum yönetimi.
+- Online bağlantı olmadan yerel kullanım; çıkışta yerel veriyi koruma.
+- Supabase senkronizasyon kapsamı, veri sahipliği ve çakışma çözüm kuralları.
 - İzleme listeleri ve izleme durumları.
 - Kişisel puanlar ve kullanıcı tercihleri.
 - Favori oyuncular, gizleme ve ilgilenmiyorum sinyalleri.
@@ -79,7 +82,9 @@ Planlanan hedef yerel Android uygulamasıdır. Mimari onayında aksi kararlaşt�
 - İçerik detayları.
 - İzleme listesi yönetimi.
 - İzleme durumu ve kişisel puan işlemleri.
-- Profil oluşturma, seçme ve değiştirme.
+- Tek offline profil oluşturma ve profil bilgilerini düzenleme.
+- Supabase hesabına giriş/bağlama ve çıkış akışları.
+- Profil yokken katalog/Keşfet erişimi; kişisel kayıt işlemlerinde profil oluşturma uyarısı.
 
 **Çıkış kriteri:** Temel kullanıcı akışlarının yerel veriyle uçtan uca çalışması.
 
@@ -155,6 +160,8 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [x] `Android_final` dalı oluşturuldu.
 - [x] Bu yol haritası GitHub'a eklendi.
 - [ ] Aşama 0 referans envanteri tamamlanacak.
+- [x] Dosya düzeyinde uygulama haritası ayrı belge olarak oluşturuldu.
+- [ ] Tek profil + Supabase bağlantısı veri/kimlik mimarisi kesinleştirilecek.
 - [ ] Mimari kararlar ve teknik taslak kullanıcı tarafından onaylanacak.
 - [ ] Kodlama için ayrıca onay alınacak.
 
