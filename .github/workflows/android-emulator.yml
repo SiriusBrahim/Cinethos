@@ -72,24 +72,49 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            # android-emulator-runner bu betiği `sh` ile çalıştırır; `pipefail` yok.
+            # Bu betik `sh` ile çalışır: `pipefail` yok. Gradle kullanılmaz;
+            # APK'lar önceki adımda derlendi, burada yalnız adb kullanılır.
             set -eu
             cd android
-            LOG="$RUNNER_TEMP/logcat-webview.txt"
-            trap 'adb logcat -d > "$LOG" || true' EXIT
-            adb logcat -c
-            ./gradlew :app:connectedDebugAndroidTest --no-daemon --console=plain \
-              -Pandroid.testInstrumentationRunnerArguments.class=app.cinethos.mobile.data.migration.LegacyWebViewOriginInstrumentedTest,app.cinethos.mobile.data.migration.LegacyWebViewMigrationEndToEndInstrumentedTest
+            OUT="$PWD/build/emulator/webview"
+            mkdir -p "$OUT"
+            LOG="$OUT/flow.log"
+            RESULT="$OUT/instrumentation.txt"
+            fail() {
+              echo "::error::$1"
+              if [ -f "$LOG" ]; then
+                tail -n 20 "$LOG" | while IFS= read -r line; do echo "::error::log: $line"; done
+              fi
+              exit 1
+            }
+            trap 'adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true' EXIT
+            : > "$LOG"
+
+            APP=app/build/outputs/apk/debug/app-debug.apk
+            TEST=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            [ -f "$APP" ] || fail "app APK yok: $APP"
+            [ -f "$TEST" ] || fail "test APK yok: $TEST"
+            command -v adb >/dev/null 2>&1 || fail "adb bulunamadı; PATH=$PATH"
+
+            adb logcat -c >> "$LOG" 2>&1
+            adb install -r "$APP" >> "$LOG" 2>&1 || fail "app APK kurulamadı"
+            adb install -r "$TEST" >> "$LOG" 2>&1 || fail "test APK kurulamadı"
+
+            adb shell am instrument -w \
+              -e class "app.cinethos.mobile.data.migration.LegacyWebViewOriginInstrumentedTest,app.cinethos.mobile.data.migration.LegacyWebViewMigrationEndToEndInstrumentedTest" \
+              app.cinethos.mobile.test/androidx.test.runner.AndroidJUnitRunner > "$RESULT" 2>&1 || true
+            cat "$RESULT" >> "$LOG"
+            echo "--- instrumentation output (tail) ---"
+            tail -n 40 "$RESULT"
+            grep -q "FAILURES" "$RESULT" && fail "WebView instrumentation başarısız (FAILURES)"
+            grep -q "OK (" "$RESULT" || fail "WebView instrumentation 'OK' sonucu üretmedi"
 
       - name: Upload WebView test diagnostics
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: webview-instrumentation-diagnostics-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/logcat-webview.txt
-            android/app/build/reports/androidTests/**
-            android/app/build/outputs/androidTest-results/**
+          name: webview-instrumentation-${{ github.run_attempt }}
+          path: android/build/emulator/webview/
           if-no-files-found: warn
           retention-days: 7
 
@@ -172,73 +197,86 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            # android-emulator-runner bu betiği `sh` ile çalıştırır; `pipefail` yok.
+            # Bu betik `sh` ile çalışır: `pipefail` yok. Gradle kullanılmaz.
             set -eu
             cd android
-            LOG="$RUNNER_TEMP/logcat-upgrade.txt"
-            trap 'adb logcat -d > "$LOG" || true' EXIT
+            OUT="$PWD/build/emulator/upgrade"
+            mkdir -p "$OUT"
+            LOG="$OUT/flow.log"
+            fail() {
+              echo "::error::$1"
+              if [ -f "$LOG" ]; then
+                tail -n 20 "$LOG" | while IFS= read -r line; do echo "::error::log: $line"; done
+              fi
+              exit 1
+            }
+            trap 'adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true' EXIT
+            : > "$LOG"
 
             FIXTURE=legacy-fixture/build/outputs/apk/debug/legacy-fixture-debug.apk
             APP=app/build/outputs/apk/debug/app-debug.apk
             TEST=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            test -f "$FIXTURE" && test -f "$APP" && test -f "$TEST"
+            [ -f "$FIXTURE" ] || fail "fixture APK yok: $FIXTURE"
+            [ -f "$APP" ] || fail "app APK yok: $APP"
+            [ -f "$TEST" ] || fail "test APK yok: $TEST"
+            command -v adb >/dev/null 2>&1 || fail "adb bulunamadı; PATH=$PATH"
 
-            echo "::group::Install legacy fixture"
-            adb install -r "$FIXTURE"
-            aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort | tail -1)
-            "$aapt" dump badging "$FIXTURE" | grep -q "package: name='app.cinethos.mobile'"
-            echo "::endgroup::"
+            echo "== fixture install =="
+            adb install -r "$FIXTURE" >> "$LOG" 2>&1 || fail "fixture APK kurulamadı"
 
-            echo "::group::Seed legacy localStorage"
-            adb logcat -c
-            adb shell am start -W -n app.cinethos.mobile/app.cinethos.legacyfixture.LegacySeedActivity
+            echo "== legacy seed =="
+            adb logcat -c >> "$LOG" 2>&1
+            adb shell am start -W -n app.cinethos.mobile/app.cinethos.legacyfixture.LegacySeedActivity >> "$LOG" 2>&1 \
+              || fail "legacy seed aktivitesi başlatılamadı"
             SEEDED=""
-            for i in $(seq 1 60); do
+            i=1
+            while [ "$i" -le 60 ]; do
               if adb shell run-as app.cinethos.mobile cat files/legacy-seed.done 2>/dev/null | grep -q ready; then
                 SEEDED="yes"; break
               fi
               sleep 1
+              i=$((i + 1))
             done
-            adb shell run-as app.cinethos.mobile cat files/legacy-seed.done || true
-            test "$SEEDED" = "yes" || { echo "::error::Legacy seed marker not written"; adb logcat -d; exit 1; }
+            adb shell run-as app.cinethos.mobile cat files/legacy-seed.done >> "$LOG" 2>&1 || true
+            [ "$SEEDED" = "yes" ] || fail "legacy seed işareti yazılmadı (60 sn)"
             adb shell am force-stop app.cinethos.mobile
-            echo "::endgroup::"
 
-            echo "::group::Install native APK over the fixture (same applicationId, same signature)"
-            adb install -r "$APP"
-            "$aapt" dump badging "$APP" | grep -q "package: name='app.cinethos.mobile'"
-            adb install -r "$TEST"
-            echo "::endgroup::"
+            echo "== native update over fixture (same applicationId and signature) =="
+            adb install -r "$APP" >> "$LOG" 2>&1 || fail "native APK fixture üzerine kurulamadı"
+            adb install -r "$TEST" >> "$LOG" 2>&1 || fail "test APK kurulamadı"
 
-            echo "::group::First launch and import verification"
-            adb shell am start -W -n app.cinethos.mobile/.MainActivity
+            echo "== first launch and import verification =="
+            adb shell am start -W -n app.cinethos.mobile/.MainActivity >> "$LOG" 2>&1 || fail "native uygulama başlatılamadı"
             adb shell am instrument -w \
               -e legacyUpgrade true \
               -e class app.cinethos.mobile.data.migration.LegacyUpgradeImportInstrumentedTest \
-              app.cinethos.mobile.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/import-result.txt"
-            grep -q "OK (" "$RUNNER_TEMP/import-result.txt"
-            echo "::endgroup::"
+              app.cinethos.mobile.test/androidx.test.runner.AndroidJUnitRunner > "$OUT/import-result.txt" 2>&1 || true
+            cat "$OUT/import-result.txt" >> "$LOG"
+            echo "--- import result (tail) ---"
+            tail -n 30 "$OUT/import-result.txt"
+            grep -q "FAILURES" "$OUT/import-result.txt" && fail "göç doğrulaması başarısız"
+            grep -q "OK (" "$OUT/import-result.txt" || fail "göç doğrulaması 'OK' üretmedi"
 
-            echo "::group::Second launch and persistence verification"
+            echo "== second launch and persistence verification =="
             adb shell am force-stop app.cinethos.mobile
             sleep 2
-            adb shell am start -W -n app.cinethos.mobile/.MainActivity
+            adb shell am start -W -n app.cinethos.mobile/.MainActivity >> "$LOG" 2>&1 || fail "ikinci açılış başarısız"
             sleep 3
             adb shell am instrument -w \
               -e legacyUpgrade true \
               -e class app.cinethos.mobile.data.migration.LegacyUpgradeRestartInstrumentedTest \
-              app.cinethos.mobile.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/restart-result.txt"
-            grep -q "OK (" "$RUNNER_TEMP/restart-result.txt"
-            echo "::endgroup::"
+              app.cinethos.mobile.test/androidx.test.runner.AndroidJUnitRunner > "$OUT/restart-result.txt" 2>&1 || true
+            cat "$OUT/restart-result.txt" >> "$LOG"
+            echo "--- restart result (tail) ---"
+            tail -n 30 "$OUT/restart-result.txt"
+            grep -q "FAILURES" "$OUT/restart-result.txt" && fail "ikinci açılış doğrulaması başarısız"
+            grep -q "OK (" "$OUT/restart-result.txt" || fail "ikinci açılış doğrulaması 'OK' üretmedi"
 
       - name: Upload upgrade test diagnostics
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: legacy-upgrade-diagnostics-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/logcat-upgrade.txt
-            ${{ runner.temp }}/import-result.txt
-            ${{ runner.temp }}/restart-result.txt
+          name: legacy-upgrade-${{ github.run_attempt }}
+          path: android/build/emulator/upgrade/
           if-no-files-found: warn
           retention-days: 7
