@@ -1561,3 +1561,20 @@ Bu turda Ajan 2 raporundaki kodla kapatılabilir maddeler uygulandı; cihaz ve g
 - Bu turda kaynak kodu değişmedi; yalnız bu belge ve proxy kılavuzu değişti.
 
 **Kalan NOT RUN (değişmedi):** cihazda A1 yükseltme testi, üretim TMDB ile 500+500 havuz ölçümü, HTTPS proxy yayını.
+
+## Oturum — 2026-12-11 (11. tur: A1 göç güvenliği + CI retryAfter)
+
+**P0 — A1 WebView göç güvenliği.**
+- `LegacyWebViewDataLocator`: gerçek Android WebView profil yapısı tespit edilir (`app_webview/Default/Local Storage`, `Default/IndexedDB`, `Default/databases`, eski `app_webview/IndexedDB`, alternatif `app_webview_*` dizinleri). Tek varsayılan yapıya güvenilmez.
+- `LegacyWebStorageReadResult` (sealed interface): `SuccessWithData`, `SuccessEmpty`, `ReadFailed`, `Timeout`, `Cancelled` ayrımı.
+- `LegacyWebStorageReader.read()`: 10 sn zaman aşımı, coroutine iptalinde temizlik, çift temizleme engeli (AtomicBoolean), JS köprüsü sonucu main thread'e aktarılır, WebView destroy main thread'de. `parseDump` hata/boş ayrımı yapar.
+- `LegacyMigrationCoordinator`: durum makinesi `NOT_STARTED/IN_PROGRESS/DONE/SKIPPED_NO_LEGACY_DATA/FAILED_RETRYABLE`; ham döküm atomik yazılır (tmp + flush/sync + taşıma) ve yazı doğrulanmadan import başlamaz; Room import hatasında DONE yazılmaz; native veri varsa dokunulmaz; her zaman MERGE; eski WebView deposu silinmez.
+- Testler: `LegacyMigrationCoordinatorTest` 10 test, `LegacyWebStorageSnapshotTest` 9 test (locator senaryoları dahil).
+
+**P0 — TypeScript retryAfter.**
+- `src/server/tmdb-proxy.ts`: `inFlightRequests` Promise tipi açık `TmdbProxyFetchResult` arayüzüne taşındı; `retryAfter: string | null` tüm dönüş yolunda. 429 `Retry-After` başlığı korunur.
+- `npx tsc --noEmit` ve `npx tsc -p tsconfig.tests.json --noEmit`: 0 hata. `node --test tests/tmdb-proxy-retry-after.test.mjs`: 3/3.
+
+**Yerel doğrulama:** `assembleDebug` yeşil, `lintDebug` yeşil (18 uyarı, 0 hata), **368 test / 0 hata / 8 atlandı** (66 XML). Node unit 1088/0/0, Taste 440/0/0. Gizlilik taraması temiz (909 dosya).
+
+**NOT RUN (değişmedi):** cihazda A1 eski APK → yeni APK yükseltme, gerçek WebView origin okuması, üretim TMDB 500+500 havuz ölçümü, HTTPS proxy yayını.

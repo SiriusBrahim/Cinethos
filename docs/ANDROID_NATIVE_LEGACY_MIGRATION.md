@@ -26,7 +26,17 @@ Eski Capacitor uygulaması kullanıcı verisini `https://localhost` origin'inde 
 3. `LegacyWebStorageSnapshot` bu dökümü **v3 yedek JSON**'una çevirir.
 4. Ham döküm `files/legacy/legacy-web-storage.json` dosyasına yazılır (kurtarma kopyası).
 5. `CinethosBackupRepository.importJson(..., MERGE)` veriyi tek Room transaction'ında yazar.
-6. Sonuç `document_metadata` içine yazılır: `legacyWebMigration.v1 = done|skipped`.
+6. Sonuç `document_metadata` içine yazılır: `legacyWebMigration.v1 = done | skipped_no_legacy_data | in_progress | failed_retryable`.
+
+Durum makinesi (11. tur):
+- `NOT_STARTED` (kayıt yok) → `IN_PROGRESS` → `DONE` (başarılı import)
+- `SKIPPED_NO_LEGACY_DATA` yalnız başarılı ve gerçekten boş okumadan sonra
+- `FAILED_RETRYABLE` kalıcı atlama değildir; sonraki açılışta yeniden denenir
+- `IN_PROGRESS` kalan kayıt yeniden denenebilir (beklenmedik kapanma)
+- Eski WebView deposu silinmez; ham döküm yazılmadan import başlamaz.
+
+Okuma sonucu (11. tur): `SUCCESS_WITH_DATA / SUCCESS_EMPTY / READ_FAILED / TIMEOUT / CANCELLED`.
+WebView veri dizini tespiti (11. tur): `app_webview/Default/{Local Storage,IndexedDB,databases}` ve eski `app_webview/{IndexedDB,Local Storage,databases}` ve alternatif `app_webview_*` profilleri.
 
 ## 3. Emniyet kuralları
 
@@ -53,8 +63,8 @@ yedekleri destekler; profil, kayıt, tercih, favori oyuncu ve tombstone korunur.
 
 | Kontrol | Sonuç |
 |---|---|
-| `LegacyWebStorageSnapshotTest` (4 test) | Birim testi |
-| `LegacyMigrationCoordinatorTest` (3 test) | Birim testi (Robolectric + Room in-memory) |
+| `LegacyWebStorageSnapshotTest` (9 test) | Birim testi |
+| `LegacyMigrationCoordinatorTest` (10 test) | Birim testi (Robolectric + Room in-memory) |
 | Gerçek eski APK → yeni APK yükseltmesi | **NOT RUN** (cihaz/emülatör yok) |
 | `https://localhost` origin okuması | **NOT RUN** (WebView cihazda çalıştırılmadı) |
 | Aynı imza ile güncelleme | **NOT RUN** |

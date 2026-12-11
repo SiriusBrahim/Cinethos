@@ -91,4 +91,38 @@ class LegacyWebStorageSnapshotTest {
         assertTrue(LegacyWebViewDataLocator.exists(root))
         root.deleteRecursively()
     }
+
+    @Test
+    fun locatorDetectsNestedDefaultPaths() {
+        val root = java.nio.file.Files.createTempDirectory("legacy-webview-default").toFile()
+        assertTrue(!LegacyWebViewDataLocator.exists(root))
+        assertTrue(java.io.File(root, "Default/Local Storage").mkdirs())
+        assertTrue(LegacyWebViewDataLocator.exists(root))
+        root.deleteRecursively()
+    }
+
+    @Test
+    fun locatorDetectsNestedIndexedDb() {
+        val root = java.nio.file.Files.createTempDirectory("legacy-webview-idx").toFile()
+        assertTrue(java.io.File(root, "Default/IndexedDB").mkdirs())
+        assertTrue(LegacyWebViewDataLocator.exists(root))
+        root.deleteRecursively()
+    }
+
+    @Test
+    fun locatorIgnoresIrrelevantFiles() {
+        val root = java.nio.file.Files.createTempDirectory("legacy-webview-irr").toFile()
+        assertTrue(java.io.File(root, "random.txt").createNewFile())
+        assertTrue(java.io.File(root, "Default").mkdirs())
+        assertTrue(java.io.File(root, "Default/readme.md").createNewFile())
+        assertTrue(!LegacyWebViewDataLocator.exists(root))
+        root.deleteRecursively()
+    }
+
+    @Test
+    fun locatorEmptyDirectoryIsFalse() {
+        val root = java.nio.file.Files.createTempDirectory("legacy-webview-empty").toFile()
+        assertTrue(!LegacyWebViewDataLocator.exists(root))
+        root.deleteRecursively()
+    }
 }

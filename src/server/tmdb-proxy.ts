@@ -661,10 +661,14 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
     string,
     { at: number; body: string; contentType: string; ttl: number; source: 'live' | 'demo' }
   >();
-  const inFlightRequests = new Map<
-    string,
-    Promise<{ status: number; body: string; contentType: string; ok: boolean }>
-  >();
+  interface TmdbProxyFetchResult {
+    status: number;
+    body: string;
+    contentType: string;
+    ok: boolean;
+    retryAfter: string | null;
+  }
+  const inFlightRequests = new Map<string, Promise<TmdbProxyFetchResult>>();
 
   const handleStatus = (_req: Request, res: Response): void => {
     res.setHeader('Cache-Control', 'no-store');

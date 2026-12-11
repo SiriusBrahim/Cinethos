@@ -178,7 +178,7 @@ ParityP010Test yazılırken HTML ↔ Android formül farkları tespit edildi ve 
 
 ### 7.3 Toplam test sayısı
 
-- Yerel toplam: **360 test / 0 hata / 8 atlandı** (66 XML). P-010 artık gerçek `LovedSimilarity.compute()` çağırır (7/7); `RecommendationSelectorTest` 10, `CandidatePoolCollectorTest` 3, `SurfacedStoreProfileIsolationTest` 4, `TombstoneRecommendationChainTest` 2, `LegacyWebStorageSnapshotTest` 4, `LegacyMigrationCoordinatorTest` 3.
+- Yerel toplam: **368 test / 0 hata / 8 atlandı** (66 XML). P-010 artık gerçek `LovedSimilarity.compute()` çağırır (7/7); `RecommendationSelectorTest` 10, `CandidatePoolCollectorTest` 3, `SurfacedStoreProfileIsolationTest` 4, `TombstoneRecommendationChainTest` 2, `LegacyWebStorageSnapshotTest` 9, `LegacyMigrationCoordinatorTest` 10.
 - Cihaz/emülatör, backup-restore, süreç ölümü: **NOT RUN**.
 - P-014 Top-N sıralama parity testi: **yazılmadı** (fixture mevcut, CandidateSignals tam veri gerektirir). Android'in `selectBalancedRecommendations` portu olmadığı için bu test ayrı iş olarak açık kalır.
 

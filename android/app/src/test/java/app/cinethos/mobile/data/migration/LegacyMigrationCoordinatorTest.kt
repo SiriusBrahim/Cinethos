@@ -16,10 +16,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 
-/**
- * A1 — göç koordinatörü: boş veritabanına bir kez MERGE, mevcut veri varsa
- * dokunma, ham dökümü kurtarma dosyasına yaz.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class LegacyMigrationCoordinatorTest {
@@ -53,7 +49,7 @@ class LegacyMigrationCoordinatorTest {
         filesDir.deleteRecursively()
     }
 
-    private fun coordinator(read: suspend () -> Map<String, String>) = LegacyMigrationCoordinator(
+    private fun coordinator(read: suspend () -> LegacyWebStorageReadResult) = LegacyMigrationCoordinator(
         dao = dao,
         backupRepository = CinethosBackupRepository(database),
         filesDir = filesDir,
@@ -62,9 +58,8 @@ class LegacyMigrationCoordinatorTest {
 
     @Test
     fun importsIntoAnEmptyDatabaseOnlyOnce() = runBlocking {
-        val first = coordinator { storage }.run()
+        val first = coordinator { LegacyWebStorageReadResult.SuccessWithData(storage) }.run()
         assertEquals(LegacyMigrationCoordinator.Outcome.IMPORTED, first.outcome)
-        // Yedek codec'i profil kimliğini kanonik büyük harfe çevirir.
         assertEquals(1, dao.getSavedItemsForProfile("PROFILE-A").size)
         assertEquals("Inception", dao.getSavedItemsForProfile("PROFILE-A").single().title)
         assertEquals("PROFILE-A", dao.getMetadata("activeProfileId"))
@@ -111,11 +106,49 @@ class LegacyMigrationCoordinatorTest {
 
     @Test
     fun failedReadIsNotMarkedDoneAndCanRetry() = runBlocking {
-        val failed = coordinator { throw IllegalStateException("WebView yok") }.run()
-        assertEquals(LegacyMigrationCoordinator.Outcome.FAILED, failed.outcome)
+        val failed = coordinator { LegacyWebStorageReadResult.ReadFailed(IllegalStateException("WebView yok")) }.run()
+        assertEquals(LegacyMigrationCoordinator.Outcome.FAILED_RETRYABLE, failed.outcome)
 
-        val retry = coordinator { storage }.run()
+        val retry = coordinator { LegacyWebStorageReadResult.SuccessWithData(storage) }.run()
         assertEquals(LegacyMigrationCoordinator.Outcome.IMPORTED, retry.outcome)
         assertEquals(1, dao.getSavedItemsForProfile("PROFILE-A").size)
     }
+
+    @Test
+    fun emptyReadIsSkippedNoLegacyData() = runBlocking {
+        val result = coordinator { LegacyWebStorageReadResult.SuccessEmpty }.run()
+        assertEquals(LegacyMigrationCoordinator.Outcome.SKIPPED_NO_LEGACY_DATA, result.outcome)
+        assertTrue(dao.getSavedItemsForProfile("PROFILE-A").isEmpty())
+        assertEquals("skipped_no_legacy_data", dao.getMetadata("legacyWebMigration.v1"))
+    }
+
+    @Test
+    fun timeoutIsRetryable() = runBlocking {
+        val result = coordinator { LegacyWebStorageReadResult.Timeout }.run()
+        assertEquals(LegacyMigrationCoordinator.Outcome.FAILED_RETRYABLE, result.outcome)
+        assertEquals("failed_retryable", dao.getMetadata("legacyWebMigration.v1"))
+    }
+
+    @Test
+    fun cancellationIsRetryable() = runBlocking {
+        val result = coordinator { LegacyWebStorageReadResult.Cancelled }.run()
+        assertEquals(LegacyMigrationCoordinator.Outcome.FAILED_RETRYABLE, result.outcome)
+    }
+
+    @Test
+    fun recoveryFileWriteFailureBlocksImport() = runBlocking {
+        // filesDir'i salt okunur bir dosya yaparak yazmayı engelle.
+        val badDir = File(filesDir, "not-a-dir")
+        badDir.writeText("x")
+        val coord = LegacyMigrationCoordinator(
+            dao = dao,
+            backupRepository = CinethosBackupRepository(database),
+            filesDir = badDir,
+            readLocalStorage = { LegacyWebStorageReadResult.SuccessWithData(storage) }
+        )
+        val result = coord.run()
+        assertEquals(LegacyMigrationCoordinator.Outcome.FAILED_RETRYABLE, result.outcome)
+        assertTrue(dao.getSavedItemsForProfile("PROFILE-A").isEmpty())
+    }
+
 }

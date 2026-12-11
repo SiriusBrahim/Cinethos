@@ -7,6 +7,7 @@ import app.cinethos.mobile.core.network.TmdbConfig
 import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.backup.CinethosBackupRepository
 import app.cinethos.mobile.data.migration.LegacyMigrationCoordinator
+import app.cinethos.mobile.data.migration.LegacyWebStorageReadResult
 import app.cinethos.mobile.data.migration.LegacyWebStorageReader
 import app.cinethos.mobile.data.migration.LegacyWebViewDataLocator
 import app.cinethos.mobile.data.repository.CinethosLocalRepository
@@ -82,7 +83,7 @@ class CinethosApplication : Application() {
                     readLocalStorage = {
                         withTimeoutOrNull(LEGACY_READ_TIMEOUT_MS) {
                             LegacyWebStorageReader(applicationContext).read()
-                        } ?: emptyMap()
+                        } ?: LegacyWebStorageReadResult.Timeout
                     }
                 ).run()
             }

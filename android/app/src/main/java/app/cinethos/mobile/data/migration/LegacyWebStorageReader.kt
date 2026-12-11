@@ -12,6 +12,8 @@ import android.webkit.WebViewClient
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 
 /**
@@ -21,30 +23,30 @@ import kotlin.coroutines.resume
  * yüklenen bir sonda sayfası eski `localStorage` verisini okuyabilir; veri
  * JavaScript köprüsüyle String olarak geri gelir.
  *
- * Not: cihaz/emülatörde doğrulanmamıştır (NOT RUN). Origin farklıysa (ör.
- * eski sürüm `http://localhost` kullandıysa) okuma boş döner ve göç
- * atlanır; bu durumda kullanıcı eski uygulamadan indirdiği JSON yedeğini
- * içe aktarır.
+ * Sonuç [LegacyWebStorageReadResult] ile açıkça ayrılır: başarılı boş okuma
+ * ile hata/zaman aşımı/iptal birbirine karışmaz.
  */
 class LegacyWebStorageReader(private val context: Context) {
 
-    // JS yalnızca kendi sonda sayfamızda çalışır; sayfa shouldInterceptRequest ile
-    // sabit URL'den servis edilir, dosya/içerik erişimi kapalıdır ve dış istekler
-    // engellenir. Eski localStorage'ı okumak için JavaScript zorunludur.
     @SuppressLint("SetJavaScriptEnabled")
-    suspend fun read(): Map<String, String> = suspendCancellableCoroutine { continuation ->
-        val main = Handler(Looper.getMainLooper())
-        main.post {
+    suspend fun read(): LegacyWebStorageReadResult = suspendCancellableCoroutine { continuation ->
+        val mainHandler = Handler(Looper.getMainLooper())
+        val finished = AtomicBoolean(false)
+        val webViewRef = AtomicReference<WebView?>(null)
+        var timeoutRunnable: Runnable? = null
+
+        fun finish(result: LegacyWebStorageReadResult) {
+            if (!finished.compareAndSet(false, true)) return
+            timeoutRunnable?.let { mainHandler.removeCallbacks(it) }
+            val webView = webViewRef.getAndSet(null)
+            runCatching { webView?.stopLoading() }
+            runCatching { webView?.destroy() }
+            if (continuation.isActive) continuation.resume(result)
+        }
+
+        val setup = Runnable {
             val webView = WebView(context)
-            var finished = false
-
-            fun finish(values: Map<String, String>) {
-                if (finished) return
-                finished = true
-                runCatching { webView.destroy() }
-                if (continuation.isActive) continuation.resume(values)
-            }
-
+            webViewRef.set(webView)
             webView.settings.javaScriptEnabled = true
             webView.settings.domStorageEnabled = true
             webView.settings.allowFileAccess = false
@@ -53,7 +55,8 @@ class LegacyWebStorageReader(private val context: Context) {
             webView.addJavascriptInterface(object {
                 @JavascriptInterface
                 fun post(json: String) {
-                    finish(parseDump(json))
+                    val result = parseDump(json)
+                    mainHandler.post { finish(result) }
                 }
             }, BRIDGE_NAME)
             webView.webViewClient = object : WebViewClient() {
@@ -62,7 +65,6 @@ class LegacyWebStorageReader(private val context: Context) {
                     request: WebResourceRequest
                 ): WebResourceResponse? {
                     if (!request.url.toString().startsWith(PROBE_URL)) {
-                        // Sonda sayfası dış kaynak yüklemez; dış istekleri kapat.
                         return WebResourceResponse(
                             "text/plain",
                             "utf-8",
@@ -83,17 +85,43 @@ class LegacyWebStorageReader(private val context: Context) {
                     view.evaluateJavascript(DUMP_SCRIPT, null)
                 }
             }
+            val timeout = Runnable { finish(LegacyWebStorageReadResult.Timeout) }
+            timeoutRunnable = timeout
+            mainHandler.postDelayed(timeout, READ_TIMEOUT_MS)
             webView.loadUrl(PROBE_URL)
+        }
+        mainHandler.post(setup)
+
+        continuation.invokeOnCancellation {
+            if (finished.compareAndSet(false, true)) {
+                timeoutRunnable?.let { mainHandler.removeCallbacks(it) }
+                val webView = webViewRef.getAndSet(null)
+                mainHandler.post {
+                    runCatching { webView?.stopLoading() }
+                    runCatching { webView?.destroy() }
+                }
+            }
         }
     }
 
     companion object {
         internal const val BRIDGE_NAME = "CinethosLegacyBridge"
         internal const val PROBE_URL = "https://localhost/__cinethos_legacy_probe"
+        internal const val READ_TIMEOUT_MS = 10_000L
 
-        internal fun parseDump(json: String): Map<String, String> {
-            val root = runCatching { JSONObject(json) }.getOrNull() ?: return emptyMap()
-            val storage = root.optJSONObject("localStorage") ?: return emptyMap()
+        internal fun parseDump(json: String): LegacyWebStorageReadResult {
+            val root = runCatching { JSONObject(json) }.getOrNull()
+                ?: return LegacyWebStorageReadResult.ReadFailed(
+                    IllegalArgumentException("geçersiz JSON")
+                )
+            if (root.has("error")) {
+                val message = root.optString("error").ifBlank { "WebView okuma hatası" }
+                return LegacyWebStorageReadResult.ReadFailed(Exception(message))
+            }
+            val storage = root.optJSONObject("localStorage")
+                ?: return LegacyWebStorageReadResult.ReadFailed(
+                    IllegalStateException("localStorage eksik")
+                )
             val result = linkedMapOf<String, String>()
             val keys = storage.keys()
             while (keys.hasNext()) {
@@ -101,7 +129,11 @@ class LegacyWebStorageReader(private val context: Context) {
                 val value = storage.opt(key)
                 if (value is String) result[key] = value
             }
-            return result
+            return if (result.isEmpty()) {
+                LegacyWebStorageReadResult.SuccessEmpty
+            } else {
+                LegacyWebStorageReadResult.SuccessWithData(result)
+            }
         }
 
         private val PROBE_HTML = """
