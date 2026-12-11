@@ -364,9 +364,6 @@ interface CinethosDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertStage3Records(records: List<Stage3RecordEntity>)
 
-    @Query("DELETE FROM stage3_records WHERE groupName = :groupName AND scopeId = :scopeId")
-    suspend fun deleteStage3RecordsForScope(groupName: String, scopeId: String)
-
     @Query("DELETE FROM stage3_records WHERE groupName = :groupName AND scopeId = :scopeId AND recordKey = :recordKey")
     suspend fun deleteStage3Record(groupName: String, scopeId: String, recordKey: String): Int
 
@@ -382,9 +379,6 @@ interface CinethosDao {
      * `candidatePoolUserData` içindeki `movie` ve `tv` kayıtları ile
      * `surfacedHistory` içindeki `surfaced_entries` ve `surfaced_keys`
      * birbirini silmez. Tüm adımlar tek Room transaction'ında çalışır.
-     *
-     * `replaceScope` yalnız açıkça istenirse kapsamı temizler; varsayılan
-     * false'tur ve mevcut çağıranların hiçbiri bunu istemez.
      */
     @Transaction
     suspend fun applyStage3Write(
@@ -394,7 +388,6 @@ interface CinethosDao {
         groupName: String,
         scopeId: String,
         records: List<Stage3RecordEntity>,
-        replaceScope: Boolean = false,
         profilesToUpsert: List<ProfileEntity> = emptyList(),
         activateProfileId: String? = null
     ): String {
@@ -410,7 +403,6 @@ interface CinethosDao {
             require(getProfile(activateProfileId) != null) { "PROFILE_NOT_FOUND" }
             putMetadata(listOf(DocumentMetadataEntity("activeProfileId", activateProfileId)))
         }
-        if (replaceScope) deleteStage3RecordsForScope(groupName, scopeId)
         if (records.isNotEmpty()) upsertStage3Records(records)
         insertStage3Idempotency(Stage3IdempotencyEntity(requestId, operation, responseJson, System.currentTimeMillis()))
         return responseJson

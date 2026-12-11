@@ -34,16 +34,6 @@ export interface RoomFacade {
   remove?(group: Stage3Group, scopeId: string, recordKey: string): Promise<unknown>;
 }
 
-export function androidRoomEnabled(): boolean {
-  return isNativeAndroid();
-}
-
-/** Enjekte edilen sahte facade testlerde platform kontrolünü atlar. */
-function ensureEnabled(facade?: RoomFacade): void {
-  if (facade) return;
-  if (!isNativeAndroid()) throw new Error('Android Room deposu etkin değil.');
-}
-
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -79,7 +69,9 @@ export async function androidRoomGet<T>(
   recordKey: string,
   facade: RoomFacade = stage3Persistence,
 ): Promise<T | null> {
-  ensureEnabled(facade === stage3Persistence ? undefined : facade);
+  if (facade === stage3Persistence && !isNativeAndroid()) {
+    throw new Error('Android Room deposu etkin değil.');
+  }
   const rows = await facade.read<T>(group, scopeId);
   const row = rows.find((entry) => entry && entry.key === recordKey);
   return row ? row.payload : null;

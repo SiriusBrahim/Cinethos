@@ -2,7 +2,6 @@ package app.cinethos.mobile.bridge
 
 import app.cinethos.mobile.CinethosApplication
 import app.cinethos.mobile.data.local.CinethosDatabase
-import app.cinethos.mobile.bridge.readRoomExportSnapshot
 import app.cinethos.mobile.data.local.entity.CinemaKunyeEntity
 import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
 import app.cinethos.mobile.data.local.entity.FavoriteActorEntity

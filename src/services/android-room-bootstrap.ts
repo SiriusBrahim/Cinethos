@@ -13,8 +13,7 @@ import { hydrateCandidatePoolsIdb, hydrateDiscoveryHistoryIdb } from './discover
 import { hydrateAndroidOfflineQueue } from './offline-queue.ts';
 import { hydrateCinemaKunyeFromRoom } from '../hooks/useCinemaKunye.ts';
 import { hydrateThemeFromRoom } from '../utils/theme.ts';
-import { loadSkipLogIdb } from './client-depots.ts';
-import { loadUiPrefsIdb } from './client-depots.ts';
+import { loadSkipLogIdb, loadUiPrefsIdb } from './client-depots.ts';
 
 export interface AndroidRoomHydrationReport {
   profileId: string;
