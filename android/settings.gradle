@@ -21,3 +21,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Cinethos"
 include ':app'
+// Round 16 — yalnız emülatör yükseltme testi için kontrollü eski sürüm kabuğu.
+include ':legacy-fixture'

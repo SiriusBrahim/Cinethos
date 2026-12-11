@@ -1,0 +1,244 @@
+name: Cinethos Android Emulator Tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-emulator.yml'
+  push:
+    branches: [ANDROID_NATIVE]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-emulator.yml'
+
+concurrency:
+  group: native-android-emulator-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Gerçek WebView motoru + Room uçtan uca göç. Robolectric birim testleri
+  # ayrı iş akışında (android.yml) çalışmaya devam eder.
+  webview-instrumentation:
+    name: Real WebView instrumentation (emulator)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Ensure Android SDK packages
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$SDK/tools/bin/sdkmanager"; fi
+          test -x "$SDKMANAGER" || { echo "sdkmanager not found"; exit 1; }
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "emulator" "system-images;android-35;google_apis;x86_64" > /dev/null
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build app and instrumentation APKs
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --console=plain
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run real WebView tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set -o pipefail
+            cd android
+            adb logcat -c
+            ./gradlew :app:connectedDebugAndroidTest --no-daemon --console=plain \
+              -Pandroid.testInstrumentationRunnerArguments.class=app.cinethos.mobile.data.migration.LegacyWebViewOriginInstrumentedTest,app.cinethos.mobile.data.migration.LegacyWebViewMigrationEndToEndInstrumentedTest
+
+      - name: Capture logcat on failure
+        if: failure()
+        run: adb logcat -d > "$RUNNER_TEMP/logcat-webview.txt" || true
+
+      - name: Upload WebView test diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: webview-instrumentation-diagnostics-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/logcat-webview.txt
+            android/app/build/reports/androidTests/**
+            android/app/build/outputs/androidTest-results/**
+          if-no-files-found: warn
+          retention-days: 7
+
+  # Kontrollü eski sürüm fixture'ı ile paket yükseltmesi. Gerçek eski
+  # Capacitor APK'sı depoda yok; bu iş onun yerine geçmez ve raporda öyle
+  # adlandırılmaz.
+  legacy-upgrade-fixture:
+    name: Legacy upgrade (fixture) on emulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Ensure Android SDK packages
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$SDK/tools/bin/sdkmanager"; fi
+          test -x "$SDKMANAGER" || { echo "sdkmanager not found"; exit 1; }
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "emulator" "system-images;android-35;google_apis;x86_64" > /dev/null
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # Native APK ve fixture aynı sertifikayla imzalanmalı; aksi halde
+      # paket güncellemesi kurulamaz.
+      - name: Prepare persistent test signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.CINETHOS_DEBUG_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.CINETHOS_DEBUG_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.CINETHOS_DEBUG_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.CINETHOS_DEBUG_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            test -n "$STORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" || {
+              echo "::error::All four CINETHOS_DEBUG_* secrets must be configured together."
+              exit 1
+            }
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/cinethos-test.jks"
+            chmod 600 "$RUNNER_TEMP/cinethos-test.jks"
+            echo "CINETHOS_DEBUG_KEYSTORE_FILE=$RUNNER_TEMP/cinethos-test.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Persistent test signing is not configured; fixture and native APK use the runner's default debug key."
+          fi
+
+      - name: Build fixture, native and instrumentation APKs
+        working-directory: android
+        env:
+          CINETHOS_DEBUG_STORE_PASSWORD: ${{ secrets.CINETHOS_DEBUG_STORE_PASSWORD }}
+          CINETHOS_DEBUG_KEY_ALIAS: ${{ secrets.CINETHOS_DEBUG_KEY_ALIAS }}
+          CINETHOS_DEBUG_KEY_PASSWORD: ${{ secrets.CINETHOS_DEBUG_KEY_PASSWORD }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :legacy-fixture:assembleDebug :app:assembleDebug :app:assembleDebugAndroidTest \
+            --no-daemon --console=plain
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run legacy fixture upgrade flow
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set -euo pipefail
+            cd android
+            LOG="$RUNNER_TEMP/logcat-upgrade.txt"
+            trap 'adb logcat -d > "$LOG" || true' EXIT
+
+            FIXTURE=legacy-fixture/build/outputs/apk/debug/legacy-fixture-debug.apk
+            APP=app/build/outputs/apk/debug/app-debug.apk
+            TEST=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            test -f "$FIXTURE" && test -f "$APP" && test -f "$TEST"
+
+            echo "::group::Install legacy fixture"
+            adb install -r "$FIXTURE"
+            aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort | tail -1)
+            "$aapt" dump badging "$FIXTURE" | grep -q "package: name='app.cinethos.mobile'"
+            echo "::endgroup::"
+
+            echo "::group::Seed legacy localStorage"
+            adb logcat -c
+            adb shell am start -W -n app.cinethos.mobile/app.cinethos.legacyfixture.LegacySeedActivity
+            SEEDED=""
+            for i in $(seq 1 60); do
+              if adb shell run-as app.cinethos.mobile cat files/legacy-seed.done 2>/dev/null | grep -q ready; then
+                SEEDED="yes"; break
+              fi
+              sleep 1
+            done
+            adb shell run-as app.cinethos.mobile cat files/legacy-seed.done || true
+            test "$SEEDED" = "yes" || { echo "::error::Legacy seed marker not written"; adb logcat -d; exit 1; }
+            adb shell am force-stop app.cinethos.mobile
+            echo "::endgroup::"
+
+            echo "::group::Install native APK over the fixture (same applicationId, same signature)"
+            adb install -r "$APP"
+            "$aapt" dump badging "$APP" | grep -q "package: name='app.cinethos.mobile'"
+            adb install -r "$TEST"
+            echo "::endgroup::"
+
+            echo "::group::First launch and import verification"
+            adb shell am start -W -n app.cinethos.mobile/.MainActivity
+            adb shell am instrument -w \
+              -e legacyUpgrade true \
+              -e class app.cinethos.mobile.data.migration.LegacyUpgradeImportInstrumentedTest \
+              app.cinethos.mobile.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/import-result.txt"
+            grep -q "OK (" "$RUNNER_TEMP/import-result.txt"
+            echo "::endgroup::"
+
+            echo "::group::Second launch and persistence verification"
+            adb shell am force-stop app.cinethos.mobile
+            sleep 2
+            adb shell am start -W -n app.cinethos.mobile/.MainActivity
+            sleep 3
+            adb shell am instrument -w \
+              -e legacyUpgrade true \
+              -e class app.cinethos.mobile.data.migration.LegacyUpgradeRestartInstrumentedTest \
+              app.cinethos.mobile.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/restart-result.txt"
+            grep -q "OK (" "$RUNNER_TEMP/restart-result.txt"
+            echo "::endgroup::"
+
+      - name: Upload upgrade test diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-upgrade-diagnostics-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/logcat-upgrade.txt
+            ${{ runner.temp }}/import-result.txt
+            ${{ runner.temp }}/restart-result.txt
+          if-no-files-found: warn
+          retention-days: 7

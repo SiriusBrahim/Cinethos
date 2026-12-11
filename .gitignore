@@ -32,3 +32,5 @@ artifacts/*.apk
 !android/app/src/main/java/app/cinethos/mobile/data/**
 !android/app/src/test/java/app/cinethos/mobile/data/
 !android/app/src/test/java/app/cinethos/mobile/data/**
+!android/app/src/androidTest/java/app/cinethos/mobile/data/
+!android/app/src/androidTest/java/app/cinethos/mobile/data/**
