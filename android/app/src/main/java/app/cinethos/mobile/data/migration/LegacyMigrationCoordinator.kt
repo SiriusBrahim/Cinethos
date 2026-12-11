@@ -197,7 +197,11 @@ class LegacyMigrationCoordinator(
 
     internal fun atomicWrite(target: File, content: String): Boolean {
         val parent = target.parentFile ?: return false
-        if (!parent.exists() && !parent.mkdirs()) return false
+        // Concurrent writers can race on mkdirs(): its result is unreliable
+        // when another thread created the directory, so verify existence after.
+        if (!parent.isDirectory) {
+            parent.mkdirs()
+        }
         if (!parent.isDirectory) return false
 
         val lock = lockFor(target)
