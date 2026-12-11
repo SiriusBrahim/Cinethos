@@ -340,10 +340,37 @@ class CinethosNativePlugin : Plugin() {
         }
         ioScope.launch {
             try {
-                if ((group in PROFILE_STAGE3_GROUPS || scopeId != "global") && app.database.cinethosDao().getProfile(scopeId) == null) {
+                val dao = app.database.cinethosDao()
+                // Gerçek Room profiles tablosu tek doğruluk kaynağıdır. Tablo
+                // doluysa JSON aynası değil, tablo okunur.
+                if (group == "profiles") {
+                    val profiles = dao.getAllProfiles()
+                    if (profiles.isNotEmpty()) {
+                        val json = JSONArray().put(
+                            JSONObject()
+                                .put("key", "profiles")
+                                .put("payloadJson", Stage3ProfileRecords.encodeProfiles(profiles))
+                        )
+                        val data = JSObject().put("schemaVersion", 1).put("group", group)
+                            .put("scopeId", scopeId).put("recordsJson", json.toString())
+                        call.resolve(BridgeContract.success(data, requestId)); return@launch
+                    }
+                }
+                if (group == "activeProfile") {
+                    val active = dao.getMetadata("activeProfileId")
+                    if (!active.isNullOrBlank() && dao.getProfile(active) != null) {
+                        val json = JSONArray().put(
+                            JSONObject().put("key", "activeProfile").put("payloadJson", JSONObject.quote(active))
+                        )
+                        val data = JSObject().put("schemaVersion", 1).put("group", group)
+                            .put("scopeId", scopeId).put("recordsJson", json.toString())
+                        call.resolve(BridgeContract.success(data, requestId)); return@launch
+                    }
+                }
+                if ((group in PROFILE_STAGE3_GROUPS || scopeId != "global") && dao.getProfile(scopeId) == null) {
                     call.resolve(BridgeContract.failure("PROFILE_NOT_FOUND", "İstenen profil bulunamadı.", requestId = requestId)); return@launch
                 }
-                val rows = app.database.cinethosDao().getStage3Records(group!!, scopeId)
+                val rows = dao.getStage3Records(group!!, scopeId)
                 val json = JSONArray()
                 rows.forEach { json.put(JSONObject().put("key", it.recordKey).put("payloadJson", it.payloadJson)) }
                 val data = JSObject().put("schemaVersion", 1).put("group", group).put("scopeId", scopeId).put("recordsJson", json.toString())
@@ -389,16 +416,112 @@ class CinethosNativePlugin : Plugin() {
                     JSONObject(payload)
                     Stage3RecordEntity(group!!, scopeId, key, payload, now)
                 }
+                // `profiles` yazımı gerçek Room profil satırlarını da oluşturur;
+                // `activeProfile` yazımı Room metadata'sını da günceller. İkisi de
+                // aynı transaction içinde yapılır.
+                var profilesToUpsert: List<ProfileEntity> = emptyList()
+                var activateProfileId: String? = null
+                if (group == "profiles") {
+                    require(records.size == 1 && records[0].recordKey == "profiles") { "PROFILE_SNAPSHOT_INVALID" }
+                    profilesToUpsert = Stage3ProfileRecords.parseProfiles(records[0].payloadJson)
+                } else if (group == "activeProfile") {
+                    require(records.size == 1 && records[0].recordKey == "activeProfile") { "ACTIVE_PROFILE_INVALID" }
+                    activateProfileId = Stage3ProfileRecords.parseActiveProfileId(records[0].payloadJson)
+                }
                 val operation = "write:$group:$scopeId"
                 val result = JSONObject().put("schemaVersion", 1).put("group", group).put("scopeId", scopeId).put("recordCount", records.size).toString()
-                val committed = dao.applyStage3Write(requestId, operation, result, group!!, scopeId, records)
+                val committed = dao.applyStage3Write(
+                    requestId,
+                    operation,
+                    result,
+                    group!!,
+                    scopeId,
+                    records,
+                    profilesToUpsert = profilesToUpsert,
+                    activateProfileId = activateProfileId
+                )
                 call.resolve(BridgeContract.success(JSObject(committed), requestId))
+            } catch (e: IllegalArgumentException) {
+                val code = when (e.message) {
+                    "PROFILE_NOT_FOUND" -> "PROFILE_NOT_FOUND"
+                    "PROFILE_SNAPSHOT_INVALID", "ACTIVE_PROFILE_INVALID" -> "INVALID_PERSISTENCE_REQUEST"
+                    else -> "PERSISTENCE_WRITE_FAILED"
+                }
+                call.resolve(BridgeContract.failure(code, "Kalıcı veri yazılamadı.", code == "PERSISTENCE_WRITE_FAILED", requestId))
             } catch (e: IllegalStateException) {
                 val code = if (e.message == "IDEMPOTENCY_CONFLICT") "IDEMPOTENCY_CONFLICT" else "PERSISTENCE_WRITE_FAILED"
                 call.resolve(BridgeContract.failure(code, "Kalıcı veri yazılamadı.", code == "PERSISTENCE_WRITE_FAILED", requestId))
             } catch (_: Exception) {
                 call.resolve(BridgeContract.failure("PERSISTENCE_WRITE_FAILED", "Kalıcı veri yazılamadı.", true, requestId))
             }
+        }
+    }
+
+    /**
+     * Profil oluşturma/kayıt onarımı. Gerçek Room profil satırları, başlangıç
+     * grup kayıtları (preferences, favoriteActors, tombstones, savedItems),
+     * `profiles`/`activeProfile` aynaları ve aktif profil tek transaction'da
+     * yazılır. Hata halinde hiçbir satır kalmaz.
+     */
+    @PluginMethod
+    fun createRoomProfile(call: PluginCall) {
+        val requestId = call.getString("requestId")
+        val profilesJson = call.getString("profilesJson")
+        val activeProfileId = call.getString("activeProfileId")
+        val initialRecordsJson = call.getString("initialRecordsJson") ?: "[]"
+        val app = activity.application as? CinethosApplication
+        if (requestId.isNullOrBlank() || requestId.length > 120 || app == null ||
+            profilesJson.isNullOrBlank() || profilesJson.length > 2_000_000 ||
+            activeProfileId.isNullOrBlank() || !activeProfileId.matches(Regex("[A-Za-z0-9_-]{1,100}")) ||
+            initialRecordsJson.length > 2_000_000) {
+            call.resolve(BridgeContract.failure("INVALID_PERSISTENCE_REQUEST", "Profil oluşturma isteği geçersiz.", requestId = requestId)); return
+        }
+        val profilesPayload = profilesJson
+        val activeId = activeProfileId
+        ioScope.launch {
+            try {
+                val dao = app.database.cinethosDao()
+                val profiles = Stage3ProfileRecords.parseProfiles(profilesPayload)
+                require(profiles.any { it.profileId == activeId }) { "PROFILE_NOT_FOUND" }
+                val now = System.currentTimeMillis()
+                val records = parseInitialRecords(initialRecordsJson)
+                    .filterNot { it.groupName == "profiles" || it.groupName == "activeProfile" }
+                    .toMutableList()
+                records += Stage3RecordEntity("profiles", "global", "profiles", Stage3ProfileRecords.encodeProfiles(profiles), now)
+                records += Stage3RecordEntity("activeProfile", "global", "activeProfile", JSONObject.quote(activeId), now)
+                val result = JSONObject()
+                    .put("schemaVersion", 1)
+                    .put("profilesJson", Stage3ProfileRecords.encodeProfiles(profiles))
+                    .put("activeProfileId", activeId)
+                    .put("recordCount", records.size)
+                    .toString()
+                val committed = dao.createProfilesWithRecords(requestId, result, profiles, activeId, records)
+                call.resolve(BridgeContract.success(JSObject(committed), requestId))
+            } catch (e: IllegalArgumentException) {
+                val code = if (e.message == "PROFILE_NOT_FOUND") "PROFILE_NOT_FOUND" else "PERSISTENCE_WRITE_FAILED"
+                call.resolve(BridgeContract.failure(code, "Profil Room'a oluşturulamadı.", true, requestId))
+            } catch (_: Exception) {
+                call.resolve(BridgeContract.failure("PERSISTENCE_WRITE_FAILED", "Profil Room'a oluşturulamadı.", true, requestId))
+            }
+        }
+    }
+
+    /** `{group, scopeId, key, payloadJson}` listesini doğrulanmış Stage 3 satırlarına çevirir. */
+    private fun parseInitialRecords(raw: String): List<Stage3RecordEntity> {
+        val array = JSONArray(raw)
+        require(array.length() <= 5000) { "INVALID_PERSISTENCE_REQUEST" }
+        val now = System.currentTimeMillis()
+        return (0 until array.length()).map { index ->
+            val row = array.getJSONObject(index)
+            val group = row.getString("group")
+            val scopeId = row.getString("scopeId")
+            val key = row.getString("key")
+            val payload = row.getString("payloadJson")
+            require(group in STAGE3_GROUPS) { "INVALID_PERSISTENCE_REQUEST" }
+            require(scopeId.matches(Regex("[A-Za-z0-9_-]{1,100}"))) { "INVALID_PERSISTENCE_REQUEST" }
+            require(key.isNotBlank() && key.length <= 240 && payload.length <= 500_000) { "INVALID_PERSISTENCE_REQUEST" }
+            JSONObject(payload)
+            Stage3RecordEntity(group, scopeId, key, payload, now)
         }
     }
 

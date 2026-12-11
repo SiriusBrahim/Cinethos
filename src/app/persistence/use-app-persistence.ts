@@ -62,7 +62,7 @@ export interface PersistProfileSnapshotsDeps {
   /** Web/PWA Browser Storage; Android'de null olabilir. */
   storage: Storage | null;
   /** Room (Stage 3 facade) yazımı. */
-  roomWrite: (group: 'preferences' | 'favoriteActors' | 'tombstones' | 'profiles', scopeId: string, records: readonly { key: string; payload: unknown }[]) => Promise<unknown>;
+  roomWrite: (group: 'preferences' | 'favoriteActors' | 'tombstones' | 'savedItems' | 'profiles', scopeId: string, records: readonly { key: string; payload: unknown }[]) => Promise<unknown>;
   /** Web/PWA IndexedDB kullanıcı listesi yazımı. */
   writeUserLists: (profileId: string, items: SavedItem[]) => Promise<unknown>;
 }
@@ -77,9 +77,57 @@ export async function persistProfileSnapshots(
   deps: PersistProfileSnapshotsDeps,
 ): Promise<string[]> {
   const failures: string[] = [];
+  const plans = buildProfileWritePlans(profilesList);
+
+  if (deps.isAndroid) {
+    // Önce `profiles` kaydı yazılır: gerçek Room profil satırları bu yazımla
+    // oluşur/güncellenir. Satırlar yokken grup yazımı PROFILE_NOT_FOUND alır.
+    if (plans.length > 0) {
+      try {
+        await deps.roomWrite('profiles', 'global', [{ key: 'profiles', payload: profilesList }]);
+      } catch (error) {
+        const reason = String((error as { message?: unknown })?.message ?? error);
+        failures.push(`room:${reason}`);
+        console.warn('Stage 3 persistence write failed:', reason);
+        return failures;
+      }
+    }
+    const pendingWrites: Promise<unknown>[] = [];
+    for (const plan of plans) {
+      const profile = profilesList.find((p) => p.id === plan.profileId);
+      // Her profilin kendi kapsamındaki kayıtları yazılır; böylece profil
+      // değişiminde hedef profil verisi Room'da hazır olur.
+      pendingWrites.push(
+        deps.roomWrite('preferences', plan.profileId, [
+          { key: 'preferences', payload: profile?.preferences ?? {} },
+        ]),
+        deps.roomWrite('favoriteActors', plan.profileId, [
+          { key: 'favoriteActors', payload: profile?.favoriteActors ?? [] },
+        ]),
+        deps.roomWrite('tombstones', plan.profileId, [
+          { key: 'tombstones', payload: profile?.deleted_keys ?? {} },
+        ]),
+        deps.roomWrite('savedItems', plan.profileId, [
+          { key: 'savedItems', payload: plan.items },
+        ]),
+      );
+    }
+    const results = await Promise.allSettled(pendingWrites);
+    // Promise.allSettled sonuçlarının her biri kontrol edilir; herhangi bir
+    // Room yazımı başarısızsa hata persistence hata mekanizmasına iletilir.
+    for (const result of results) {
+      if (result.status === 'rejected') {
+        const reason = String((result.reason as { message?: unknown })?.message ?? result.reason);
+        failures.push(`room:${reason}`);
+        console.warn('Stage 3 persistence write failed:', reason);
+      }
+    }
+    return failures;
+  }
+
   const pendingWrites: Promise<unknown>[] = [];
-  for (const plan of buildProfileWritePlans(profilesList)) {
-    if (deps.storage && !deps.isAndroid) {
+  for (const plan of plans) {
+    if (deps.storage) {
       const result = applyStorageWrites(deps.storage, plan.writes);
       failures.push(...result.failed.map((failure) => failure.key));
       // B-21: kota hatasında liste kırpılarak yazılmaz; hata raporlanır ve
@@ -91,38 +139,13 @@ export async function persistProfileSnapshots(
         console.warn('LocalStorage save warning:', error);
       }
     }
-    const profile = profilesList.find((p) => p.id === plan.profileId);
-    if (deps.isAndroid) {
-      // Room yazımları ortak facade üzerinden await edilir (fail-closed).
-      pendingWrites.push(
-        deps.roomWrite('preferences', plan.profileId, [
-          { key: 'preferences', payload: profile?.preferences ?? {} },
-        ]),
-      );
-      pendingWrites.push(
-        deps.roomWrite('favoriteActors', plan.profileId, [
-          { key: 'favoriteActors', payload: profile?.favoriteActors ?? [] },
-        ]),
-      );
-      pendingWrites.push(
-        deps.roomWrite('tombstones', plan.profileId, [
-          { key: 'tombstones', payload: profile?.deleted_keys ?? {} },
-        ]),
-      );
-      pendingWrites.push(
-        deps.roomWrite('profiles', 'global', [{ key: 'profiles', payload: profilesList }]),
-      );
-    } else {
-      // Web/PWA: IndexedDB kullanıcı listeleri yazımı.
-      pendingWrites.push(deps.writeUserLists(plan.profileId, plan.items));
-    }
+    // Web/PWA: IndexedDB kullanıcı listeleri yazımı (Android'de çağrılmaz).
+    pendingWrites.push(deps.writeUserLists(plan.profileId, plan.items));
   }
   const results = await Promise.allSettled(pendingWrites);
-  // Promise.allSettled sonuçlarının her biri kontrol edilir; herhangi bir
-  // Room yazımı başarısızsa hata persistence hata mekanizmasına iletilir.
   for (const result of results) {
     if (result.status === 'rejected') {
-      const reason = String(result.reason?.message ?? result.reason);
+      const reason = String((result.reason as { message?: unknown })?.message ?? result.reason);
       failures.push(`room:${reason}`);
       console.warn('Stage 3 persistence write failed:', reason);
     }

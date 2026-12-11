@@ -377,11 +377,28 @@ interface CinethosDao {
     suspend fun insertStage3Idempotency(entry: Stage3IdempotencyEntity)
 
     @Transaction
-    suspend fun applyStage3Write(requestId: String, operation: String, responseJson: String, groupName: String, scopeId: String, records: List<Stage3RecordEntity>, replaceScope: Boolean = true): String {
+    suspend fun applyStage3Write(
+        requestId: String,
+        operation: String,
+        responseJson: String,
+        groupName: String,
+        scopeId: String,
+        records: List<Stage3RecordEntity>,
+        replaceScope: Boolean = true,
+        profilesToUpsert: List<ProfileEntity> = emptyList(),
+        activateProfileId: String? = null
+    ): String {
         val prior = getStage3Idempotency(requestId)
         if (prior != null) {
             check(prior.operation == operation) { "IDEMPOTENCY_CONFLICT" }
             return prior.responseJson
+        }
+        // Gerçek profil satırları grup kayıtlarıyla aynı transaction'da yazılır:
+        // JSON aynası tek başına profil oluşturmaz.
+        if (profilesToUpsert.isNotEmpty()) upsertProfiles(profilesToUpsert)
+        if (activateProfileId != null) {
+            require(getProfile(activateProfileId) != null) { "PROFILE_NOT_FOUND" }
+            putMetadata(listOf(DocumentMetadataEntity("activeProfileId", activateProfileId)))
         }
         if (replaceScope) deleteStage3RecordsForScope(groupName, scopeId)
         upsertStage3Records(records)
@@ -389,7 +406,44 @@ interface CinethosDao {
         return responseJson
     }
 
+    /**
+     * Profil oluşturma/kayıt onarımı: gerçek profil satırları, başlangıç grup
+     * kayıtları ve aktif profil tek Room transaction'ında yazılır. Herhangi bir
+     * adım başarısızsa tüm yazım geri alınır.
+     */
+    @Transaction
+    suspend fun createProfilesWithRecords(
+        requestId: String,
+        responseJson: String,
+        profiles: List<ProfileEntity>,
+        activeProfileId: String,
+        records: List<Stage3RecordEntity>
+    ): String {
+        require(profiles.isNotEmpty()) { "PROFILE_LIST_EMPTY" }
+        val prior = getStage3Idempotency(requestId)
+        if (prior != null) {
+            check(prior.operation == PROFILE_REGISTRATION_OPERATION) { "IDEMPOTENCY_CONFLICT" }
+            return prior.responseJson
+        }
+        upsertProfiles(profiles)
+        require(getProfile(activeProfileId) != null) { "PROFILE_NOT_FOUND" }
+        putMetadata(listOf(DocumentMetadataEntity("activeProfileId", activeProfileId)))
+        if (records.isNotEmpty()) upsertStage3Records(records)
+        insertStage3Idempotency(
+            Stage3IdempotencyEntity(
+                requestId,
+                PROFILE_REGISTRATION_OPERATION,
+                responseJson,
+                System.currentTimeMillis()
+            )
+        )
+        return responseJson
+    }
+
 }
+
+/** Profil kayıt transaction'ının idempotency işlem adı. */
+private const val PROFILE_REGISTRATION_OPERATION = "registerProfiles"
 
 /** `mediaKey` ("movie:42") → Room birincil anahtar üçlüsü. */
 private fun tripleOf(profileId: String, mediaKey: String): Triple<String, String, String>? {

@@ -130,18 +130,30 @@ import {
 } from './services/storage-idb.ts';
 import { stage3Persistence } from './services/stage3-persistence.ts';
 import {
+  createRoomProfile,
+  ensureInitialRoomProfile,
   loadRoomProfileHydration,
   readRoomProfileView,
+  registerRoomProfiles,
   writeRoomActiveProfile,
   writeRoomSavedItems,
+  type RoomProfileCreateFn,
   type RoomProfileView,
   type Stage3WriteFn,
 } from './app/persistence/android-room-flow.ts';
-import { isNativeAndroid } from './services/native-android.ts';
+import { createNativeRoomProfile, isNativeAndroid } from './services/native-android.ts';
 
 // Stage 3 facade yazıcısı; Android Room akışları bu bağlantıyı kullanır.
 const stage3RoomWrite: Stage3WriteFn = (group, scopeId, records) =>
   stage3Persistence.write(group, scopeId, records);
+
+// Gerçek Room profil satırlarını tek transaction'da yazan köprü bağlantısı.
+const stage3RoomCreate: RoomProfileCreateFn = (input) =>
+  createNativeRoomProfile({
+    profiles: input.profiles,
+    activeProfileId: input.activeProfileId,
+    records: input.records,
+  });
 import {
   registerLocalSavedSeriesHints,
 } from './services/series-service.ts';
@@ -292,14 +304,32 @@ export function App() {
     let cancelled = false;
     void (async () => {
       try {
-        const hydration = await loadRoomProfileHydration(stage3Persistence.read);
+        const readView = (profileId: string) =>
+          readRoomProfileView(stage3Persistence.read, profileId);
+        const hydration = await loadRoomProfileHydration(stage3Persistence.read, readView);
         if (cancelled) return;
         if (hydration.status === 'empty') {
-          // İlk kurulum: Room'da profil yok. Mevcut varsayılan profil korunur ve
-          // burada hiçbir yazım yapılmaz; yazımlar kullanıcı etkileşimiyle başlar.
+          // İlk kurulum: gerçek Room profil satırı yok. Varsayılan profil tek
+          // transaction'da oluşturulur; oluşmadan roomHydrated=true olmaz ve
+          // kayıt effect'leri çalışmaz.
+          const initial = profiles[0];
+          if (!initial) throw new Error('Varsayılan profil bulunamadı.');
+          await ensureInitialRoomProfile(stage3RoomCreate, initial);
+          if (cancelled) return;
           setRoomHydrationError(null);
           setRoomHydrated(true);
           return;
+        }
+        if (hydration.status === 'needs-registration') {
+          // Real Room satırları yok, yalnızca profil JSON aynası var. Veri
+          // kaybını önlemek için mevcut anlık görüntü gerçek Room satırlarına
+          // ve grup kayıtlarına yazılır. Browser Storage okunmaz.
+          await registerRoomProfiles(
+            stage3RoomCreate,
+            hydration.profiles,
+            hydration.activeProfileId,
+          );
+          if (cancelled) return;
         }
         const nextProfiles = hydration.profiles;
         const nextActive = hydration.activeProfileId;
@@ -326,7 +356,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [roomHydrated, roomHydrationAttempt, showToast]);
+  }, [roomHydrated, roomHydrationAttempt, profiles, showToast]);
 
   const lastForYouQueryKeyRef = useRef<string>('');
   const confirmNextBulkSyncRef = useRef<boolean>(false);
@@ -1464,14 +1494,16 @@ export function App() {
       deletedKeys: deletedKeysRef.current,
     });
 
-    // Android: hedef profilin verisi React state'e dokunmadan önce yalnızca
-    // Room'dan okunur. Okuma hatasında mevcut state korunur ve hata bildirilir.
+    // Android: hedef profilin kaydı ve verisi React state'e dokunmadan önce
+    // yalnızca Room'dan okunur; hedef yoksa veya okuma başarısızsa kalınır.
+    // Aktif profil ancak okuma başarılıysa Room'a yazılır.
     let loadedView: RoomProfileView | null = null;
     if (isNativeAndroid()) {
       try {
         loadedView = await readRoomProfileView(stage3Persistence.read, newId);
+        await writeRoomActiveProfile(stage3RoomWrite, newId);
       } catch (error) {
-        console.warn('Room profile switch read failed:', error);
+        console.warn('Room profile switch failed:', error);
         showToast('Hedef profil Room\'dan okunamadı. Mevcut profilde kalındı.', 'error');
         return;
       }
@@ -1526,20 +1558,10 @@ export function App() {
     deletedKeysRef.current = next.deletedKeys;
     setDeletedKeys(next.deletedKeys);
 
-    // Android: giden profil (kendi kapsamıyla) ve aktif profil kaydı Room'a
-    // yazılır. Hedef profil taze Room verisiyle güncellendiği için stale veri
-    // üzerine yazılmaz. Yazım hatası persistence hata mekanizmasına gider.
-    if (isNativeAndroid()) {
-      void persistProfilesBestEffort(mergedProfiles);
-      try {
-        await writeRoomActiveProfile(stage3RoomWrite, newId);
-      } catch (error) {
-        console.warn('Room active profile write failed:', error);
-        showToast('Aktif profil Room\'a kaydedilemedi.', 'error');
-      }
-    } else {
-      persistProfilesBestEffort(mergedProfiles);
-    }
+    // Giden profilin kayıtları kendi kapsamıyla Room'a yazılır. Hedef profil
+    // taze Room verisiyle güncellendiği için stale veri üzerine yazılmaz.
+    // Aktif profil zaten yukarıda Room'a yazıldı.
+    void persistProfilesBestEffort(mergedProfiles);
     const nextTasteMap = loadPersistentTasteMap(newId);
     tasteMapRef.current = nextTasteMap;
     setTasteMap(nextTasteMap);
@@ -1550,7 +1572,13 @@ export function App() {
     setProfileOpen(false);
   };
 
-  const handleCreateProfile = (name: string, isDemo = false) => {
+  const handleCreateProfile = async (name: string, isDemo = false) => {
+    // Hidrasyon yoksa profil oluşturma kapalıdır: mevcut veri yanlış profille
+    // eşleşmemeli.
+    if (isNativeAndroid() && !roomHydrated) {
+      showToast('Profil verileri yüklenmeden yeni profil oluşturulamaz.', 'error');
+      return;
+    }
     const newProf = createProfileRecord({ name, isDemo });
     const newId = newProf.id;
     const nextProfiles = [
@@ -1564,9 +1592,21 @@ export function App() {
       }),
       newProf,
     ];
+    if (isNativeAndroid()) {
+      // Gerçek Room profil satırı, başlangıç kayıtları ve aktif profil tek
+      // transaction'da oluşur. Hata halinde React state değişmez ve Browser
+      // Storage'a düşülmez.
+      try {
+        await createRoomProfile(stage3RoomCreate, nextProfiles, newProf);
+      } catch (error) {
+        console.warn('Room profile creation failed:', error);
+        showToast('Profil Room\'a oluşturulamadı.', 'error');
+        return;
+      }
+    }
     profilesRef.current = nextProfiles;
     setProfiles(nextProfiles);
-    persistProfilesBestEffort(nextProfiles);
+    if (!isNativeAndroid()) persistProfilesBestEffort(nextProfiles);
 
     setActiveProfileId(newId);
     activeProfileIdRef.current = newId;

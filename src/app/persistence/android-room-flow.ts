@@ -3,10 +3,14 @@
  *
  * Kurallar:
  * - Bu modül Browser Storage'a hiç dokunmaz. Okuma/yazma yalnızca verilen
- *   Stage 3 okuyucu/yazıcısı üzerinden yapılır.
+ *   Stage 3 okuyucu/yazıcısı ve profil oluşturucu üzerinden yapılır.
+ * - Tek doğruluk kaynağı gerçek Room `profiles` tablosudur. Stage 3 `profiles`
+ *   JSON kaydı yalnızca uyumluluk aynasıdır; profil yalnızca JSON yazılarak
+ *   oluşturulmuş sayılmaz.
  * - Okuma hatası ile "Room'da profil yok" durumu ayrılır. Okuma hatası
  *   fırlatılır; çağıran taraf mevcut durumu korur ve yazımları kapatır.
- * - Room'da hiç profil yoksa ilk kurulum kabul edilir ve hiçbir şey yazılmaz.
+ * - Room'da hiç profil yoksa ilk kurulum kabul edilir ve varsayılan profil
+ *   gerçek Room satırıyla oluşturulur.
  */
 
 import type {
@@ -35,18 +39,75 @@ export type Stage3WriteFn = (
 
 export type RoomProfileHydration =
   | { status: 'loaded'; profiles: Profile[]; activeProfileId: string }
-  | { status: 'empty' };
+  | { status: 'empty' }
+  /** Profil JSON aynası var ama gerçek Room satırları yok. */
+  | { status: 'needs-registration'; profiles: Profile[]; activeProfileId: string };
+
+export interface RoomProfileView {
+  items: SavedItem[];
+  preferences: Preferences;
+  favoriteActors: FavoriteActorInfo[];
+  deletedKeys: Record<string, string>;
+}
+
+export type ProfileViewFn = (profileId: string) => Promise<RoomProfileView>;
 
 function findPayload<T>(rows: Stage3RecordLike<T>[], key: string): T | undefined {
   return rows.find((row) => row && row.key === key)?.payload;
 }
 
+function emptyPreferences(): Preferences {
+  return { disliked: [], providers: [], mood: '', reminders: false, notified: [] };
+}
+
+function assertProfileId(profileId: string): void {
+  if (typeof profileId !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(profileId)) {
+    throw new Error('Android profil kimliği geçersiz.');
+  }
+}
+
+function isProfileNotFoundError(error: unknown): boolean {
+  return Boolean(
+    error &&
+      typeof error === 'object' &&
+      (error as { code?: unknown }).code === 'PROFILE_NOT_FOUND',
+  );
+}
+
+function hasMeaningfulPreferences(preferences: Preferences | undefined): boolean {
+  if (!preferences) return false;
+  return (
+    (preferences.disliked?.length || 0) > 0 ||
+    (preferences.hidden?.length || 0) > 0 ||
+    (preferences.providers?.length || 0) > 0 ||
+    Boolean(preferences.mood) ||
+    Boolean(preferences.reminders) ||
+    (preferences.notified?.length || 0) > 0
+  );
+}
+
 /**
- * Açılış hidrasyonu. Okuma hatası fırlatılır; boş sonuç "ilk kurulum" demektir.
+ * Profil kaydı ile profil kapsamlı grup kayıtlarını birleştirir. Grup kayıtları
+ * (savedItems, preferences, favoriteActors, tombstones) esastır.
  */
-export async function loadRoomProfileHydration(
-  read: Stage3ReadFn,
-): Promise<RoomProfileHydration> {
+function mergeRoomView(profile: Profile, view: RoomProfileView): Profile {
+  const preferences = hasMeaningfulPreferences(view.preferences)
+    ? view.preferences
+    : profile.preferences ?? view.preferences;
+  const deletedKeys =
+    Object.keys(view.deletedKeys).length > 0 ? view.deletedKeys : profile.deleted_keys;
+  return {
+    ...profile,
+    items: view.items,
+    preferences,
+    favoriteActors: view.favoriteActors,
+    ...(deletedKeys && Object.keys(deletedKeys).length > 0
+      ? { deleted_keys: deletedKeys }
+      : {}),
+  };
+}
+
+async function readProfileSnapshot(read: Stage3ReadFn): Promise<RoomProfileHydration> {
   const profileRows = await read<Profile[]>('profiles', 'global');
   const activeRows = await read<string>('activeProfile', 'global');
   const profiles = findPayload(profileRows, 'profiles');
@@ -61,21 +122,41 @@ export async function loadRoomProfileHydration(
   return { status: 'loaded', profiles, activeProfileId };
 }
 
-export interface RoomProfileView {
-  items: SavedItem[];
-  preferences: Preferences;
-  favoriteActors: FavoriteActorInfo[];
-  deletedKeys: Record<string, string>;
-}
-
-function emptyPreferences(): Preferences {
-  return { disliked: [], providers: [], mood: '', reminders: false, notified: [] };
-}
-
-function assertProfileId(profileId: string): void {
-  if (typeof profileId !== 'string' || !profileId.trim()) {
-    throw new Error('Android profil kimliği geçersiz.');
+/**
+ * Açılış hidrasyonu.
+ *
+ * - Okuma hatası fırlatılır; çağıran fail-closed davranır.
+ * - Hiç profil yoksa `empty` (ilk kurulum).
+ * - Profiller var ama gerçek Room satırları yoksa `needs-registration`.
+ * - Her profilin savedItems/preferences/favoriteActors/tombstones grupları da
+ *   Room'dan okunur; açılış ile profil değiştirme aynı kuralı kullanır.
+ */
+export async function loadRoomProfileHydration(
+  read: Stage3ReadFn,
+  readView?: ProfileViewFn,
+): Promise<RoomProfileHydration> {
+  const snapshot = await readProfileSnapshot(read);
+  if (snapshot.status === 'empty' || !readView) return snapshot;
+  const views: RoomProfileView[] = [];
+  try {
+    for (const profile of snapshot.profiles) {
+      views.push(await readView(profile.id));
+    }
+  } catch (error) {
+    if (isProfileNotFoundError(error)) {
+      return {
+        status: 'needs-registration',
+        profiles: snapshot.profiles,
+        activeProfileId: snapshot.activeProfileId,
+      };
+    }
+    throw error;
   }
+  return {
+    status: 'loaded',
+    profiles: snapshot.profiles.map((profile, index) => mergeRoomView(profile, views[index])),
+    activeProfileId: snapshot.activeProfileId,
+  };
 }
 
 /**
@@ -132,4 +213,127 @@ export async function writeRoomActiveProfile(
 ): Promise<void> {
   assertProfileId(profileId);
   await write('activeProfile', 'global', [{ key: 'activeProfile', payload: profileId }]);
+}
+
+export interface RoomRecordWrite {
+  group: Stage3Group;
+  scopeId: string;
+  key: string;
+  payload: unknown;
+}
+
+export interface RoomProfileCreateInput {
+  /** Tüm profil listesi; mevcut profiller aynen korunur. */
+  profiles: readonly Profile[];
+  activeProfileId: string;
+  /** Yeni/onarılan profil için başlangıç grup kayıtları. */
+  records: readonly RoomRecordWrite[];
+}
+
+/**
+ * Gerçek Room profil satırlarını ve başlangıç kayıtlarını tek transaction'da
+ * yazan köprü. Hata fırlatırsa Room'da hiçbir satır kalmaz.
+ */
+export type RoomProfileCreateFn = (
+  input: RoomProfileCreateInput,
+) => Promise<{ activeProfileId: string }>;
+
+/** Bir profilin başlangıç grup kayıtları. Boş profil boş listelerle yazılır. */
+export function profileGroupRecords(profile: Profile): RoomRecordWrite[] {
+  assertProfileId(profile.id);
+  return [
+    { group: 'preferences', scopeId: profile.id, key: 'preferences', payload: profile.preferences ?? emptyPreferences() },
+    { group: 'favoriteActors', scopeId: profile.id, key: 'favoriteActors', payload: profile.favoriteActors ?? [] },
+    { group: 'tombstones', scopeId: profile.id, key: 'tombstones', payload: profile.deleted_keys ?? {} },
+    { group: 'savedItems', scopeId: profile.id, key: 'savedItems', payload: Array.isArray(profile.items) ? profile.items : [] },
+  ];
+}
+
+function assertProfile(profile: Profile): void {
+  assertProfileId(profile.id);
+  if (typeof profile.name !== 'string' || !profile.name.trim()) {
+    throw new Error('Profil adı geçersiz.');
+  }
+}
+
+function assertUniqueProfiles(profiles: readonly Profile[]): void {
+  if (!Array.isArray(profiles) || profiles.length === 0 || profiles.length > 20) {
+    throw new Error('Profil listesi geçersiz.');
+  }
+  const ids = new Set<string>();
+  for (const profile of profiles) {
+    assertProfile(profile);
+    if (ids.has(profile.id)) throw new Error('Profil kimliği yineleniyor.');
+    ids.add(profile.id);
+  }
+}
+
+function assertCreateResult(
+  result: { activeProfileId: string } | null | undefined,
+  expected: string,
+): void {
+  if (!result || result.activeProfileId !== expected) {
+    throw new Error('Room aktif profil yanıtı eşleşmiyor.');
+  }
+}
+
+/**
+ * Yeni profil oluşturma girdisi. Mevcut profil listesi olduğu gibi gönderilir:
+ * mevcut profillerin kayıtları boş veriyle ezilmez.
+ */
+export function buildProfileCreateInput(
+  profiles: readonly Profile[],
+  newProfile: Profile,
+): RoomProfileCreateInput {
+  assertUniqueProfiles(profiles);
+  assertProfile(newProfile);
+  if (!profiles.some((profile) => profile.id === newProfile.id)) {
+    throw new Error('Yeni profil listeye eklenmedi.');
+  }
+  return {
+    profiles: [...profiles],
+    activeProfileId: newProfile.id,
+    records: profileGroupRecords(newProfile),
+  };
+}
+
+/** Yeni profili gerçek Room satırı ve başlangıç kayıtlarıyla oluşturur. */
+export async function createRoomProfile(
+  create: RoomProfileCreateFn,
+  profiles: readonly Profile[],
+  newProfile: Profile,
+): Promise<void> {
+  const input = buildProfileCreateInput(profiles, newProfile);
+  assertCreateResult(await create(input), newProfile.id);
+}
+
+/** Profil JSON aynasından gerçek Room satırlarını ve kayıtlarını yeniden kurar. */
+export async function registerRoomProfiles(
+  create: RoomProfileCreateFn,
+  profiles: readonly Profile[],
+  activeProfileId: string,
+): Promise<void> {
+  assertUniqueProfiles(profiles);
+  assertProfileId(activeProfileId);
+  if (!profiles.some((profile) => profile.id === activeProfileId)) {
+    throw new Error('Aktif profil listede yok.');
+  }
+  const records = profiles.flatMap(profileGroupRecords);
+  assertCreateResult(await create({ profiles: [...profiles], activeProfileId, records }), activeProfileId);
+}
+
+/** İlk kurulum: varsayılan profil gerçek Room satırıyla oluşturulur. */
+export async function ensureInitialRoomProfile(
+  create: RoomProfileCreateFn,
+  profile: Profile,
+): Promise<void> {
+  assertProfile(profile);
+  assertCreateResult(
+    await create({
+      profiles: [profile],
+      activeProfileId: profile.id,
+      records: profileGroupRecords(profile),
+    }),
+    profile.id,
+  );
 }

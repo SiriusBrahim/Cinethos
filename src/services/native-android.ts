@@ -50,10 +50,17 @@ interface CinethosNativePlugin {
   saveTextFile(options: { requestId: string; fileName: string; mimeType: string; content: string }): Promise<NativeBridgeResponse<{ fileName: string; savedLocation: string; byteLength: number }>>;
   readStage3Records(options: { requestId: string; group: Stage3Group; scopeId: string }): Promise<NativeBridgeResponse<Stage3ReadResult>>;
   writeStage3Records(options: { requestId: string; group: Stage3Group; scopeId: string; recordsJson: string }): Promise<NativeBridgeResponse<Stage3WriteResult>>;
+  createRoomProfile(options: { requestId: string; profilesJson: string; activeProfileId: string; initialRecordsJson: string }): Promise<NativeBridgeResponse<NativeProfileRegistrationResult>>;
 }
 export type Stage3Group = 'profiles' | 'activeProfile' | 'savedItems' | 'preferences' | 'favoriteActors' | 'tombstones' | 'cinemaKunye' | 'uiPreferences' | 'offlineQueue' | 'surfacedHistory' | 'skipLog' | 'discoveryHistory' | 'tasteMap' | 'candidatePoolUserData' | 'stockUserData' | 'seriesIndexUserData' | 'appSettings';
 export interface Stage3ReadResult { schemaVersion: 1; group: Stage3Group; scopeId: string; recordsJson: string }
 export interface Stage3WriteResult { schemaVersion: 1; group: Stage3Group; scopeId: string; recordCount: number }
+export interface NativeProfileRegistrationResult {
+  readonly schemaVersion: 1;
+  readonly profilesJson: string;
+  readonly activeProfileId: string;
+  readonly recordCount: number;
+}
 
 const NativeBridge = registerPlugin<CinethosNativePlugin>('CinethosNative');
 export const NATIVE_BRIDGE_CONTRACT_VERSION = 1 as const;
@@ -233,6 +240,43 @@ export async function readNativeStage3Records(group: Stage3Group, scopeId: strin
   if (value.schemaVersion !== 1 || value.group !== group || value.scopeId !== scopeId || typeof value.recordsJson !== 'string') throw new Error('Native persistence response schema is invalid.');
   return value;
 }
+/**
+ * Gerçek Room profil satırlarını ve başlangıç grup kayıtlarını tek
+ * transaction'da oluşturur. Hata fırlatırsa Room'da hiçbir satır kalmaz.
+ */
+export async function createNativeRoomProfile(input: {
+  profiles: readonly unknown[];
+  activeProfileId: string;
+  records: readonly { group: Stage3Group; scopeId: string; key: string; payload: unknown }[];
+}): Promise<NativeProfileRegistrationResult> {
+  if (!isNativeAndroid()) throw new Error('Native persistence is available only on Android.');
+  if (!Array.isArray(input.profiles) || input.profiles.length === 0 || input.profiles.length > 20) throw new Error('Native profile registration is invalid.');
+  if (typeof input.activeProfileId !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(input.activeProfileId)) throw new Error('Native profile registration is invalid.');
+  if (!Array.isArray(input.records) || input.records.length > 5000) throw new Error('Native profile registration is invalid.');
+  const requestId = createRequestId();
+  const profilesJson = JSON.stringify(input.profiles);
+  const initialRecordsJson = JSON.stringify(input.records.map(({ group, scopeId, key, payload }) => ({
+    group,
+    scopeId,
+    key,
+    payloadJson: JSON.stringify(payload),
+  })));
+  if (profilesJson.length > 2_000_000 || initialRecordsJson.length > 2_000_000) throw new Error('Native profile registration is too large.');
+  const value = unwrapNativeResponse(
+    await withNativePersistenceTimeout(NativeBridge.createRoomProfile({ requestId, profilesJson, activeProfileId: input.activeProfileId, initialRecordsJson })),
+    requestId,
+  );
+  if (
+    value.schemaVersion !== 1 ||
+    typeof value.profilesJson !== 'string' ||
+    value.activeProfileId !== input.activeProfileId ||
+    !Number.isInteger(value.recordCount)
+  ) {
+    throw new Error('Native profile registration response schema is invalid.');
+  }
+  return value;
+}
+
 export async function writeNativeStage3Records(group: Stage3Group, scopeId: string, records: readonly { key: string; payload: unknown }[], requestId = createRequestId()): Promise<Stage3WriteResult> {
   if (!isNativeAndroid()) throw new Error('Native persistence is available only on Android.');
   if (!requestId || requestId.length > 120 || records.length > 5000) throw new Error('Native persistence request is invalid.');
