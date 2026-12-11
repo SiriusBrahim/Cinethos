@@ -98,43 +98,67 @@ Her ekranda dört şey tanımlanır: kullanıcıya gösterilecek alanlar, yapıl
 
 ### 3.1 Ana Sayfa
 
-**Amaç:** Kullanıcı uygulamayı açtığında kendi sinema/dizi dünyasının özetini ve devam edebileceği işleri görmeli.
+**Amaç:** Uygulama açıldığında kullanıcının profilini, izleme durumunu, devam ettiği içerikleri ve kişisel keşif alanlarını tek ekranda sunmak. Kullanıcı henüz profil oluşturmamışsa katalogu inceleyebilir; kişisel veriye yazan işlemler için önce profil oluşturması istenir.
 
 **Ekran içeriği**
-1. Karşılama başlığı ve aktif profil adı.
-2. Profil değiştirme kısayolu.
-3. Kütüphane özeti: toplam içerik, film, dizi, tamamlanan, izleniyor, izlenecek.
-4. İzlemeye devam et: devam eden diziler/filmler ve tek dokunuşla sonraki bölüm veya durumu güncelleme.
-5. Son eklenenler.
-6. İzleme listemden seçilmiş içerikler.
-7. Sana Özel öneriler.
-8. Yaklaşan bölüm/vizyon hatırlatmaları (veri mevcutsa).
-9. Son etkinlik zaman çizelgesi.
-10. Boş profil için Keşfet ve Yedekleme'ye yönlendiren başlangıç paneli.
+1. Karşılama başlığı.
+2. Profil avatarı ve profil alanı:
+   - Tek bir yerel/offline profil oluşturulabilir.
+   - Profil avatarı, profil adı ve online bağlantı durumu gösterilir.
+   - Supabase hesabı bağlanmışsa profilin çevrimiçi hesabıyla ilişkilendirildiği belirtilir.
+   - Birden fazla yerel profil oluşturma veya profil seçici bulunmaz.
+3. Kütüphane özeti: toplam içerik, film, dizi, tamamlanan, izleniyor ve izlenecek sayıları.
+4. İzlemeye devam et: kullanıcının devam eden film/dizi kayıtları; dizilerde sıradaki bölüm bilgisi.
+5. İzleme listemden seçilmiş içerikler: izlenecek listesinden rastgele film/dizi seçen çarkıfelek deneyimi. Film/dizi filtresi ve yeniden çevirme bulunur. Seçilen içerik detaya açılır.
+6. Sana Özel öneriler: öneri kartları, film/dizi filtresi ve öneriyi kütüphaneye ekleme eylemi.
+7. Yaklaşan bölüm/vizyon hatırlatmaları (güvenilir tarih verisi mevcutsa).
+8. Profil henüz oluşturulmamışsa Keşfet/katalog içerikleri gösterilir. Kullanıcı bir içeriği listesine eklemek veya izleme durumunu kaydetmek istediğinde “Profil oluştur” uyarısı gösterilir.
 
 **Etkileşimler**
 - İçerik kartından detaya gitme.
 - Devam et / bölüm ilerletme.
-- Kütüphanenin ilgili filtresine gitme.
-- Önerinin neden gösterildiğini açma.
-- Aktif profili değiştirme.
+- İzleme listesinden çarkıfelek ile rastgele içerik seçme.
+- Çarkıfelek sonucunu detaya açma.
+- Sana Özel önerileri film/dizi olarak filtreleme.
+- Öneriyi kütüphaneye ekleme; profil yoksa önce profil oluşturma akışını açma.
+- Profil avatarına dokunarak Profil alanına gitme.
+- Profil alanından online hesaba giriş/çıkış yapma veya mevcut online hesabı bağlama.
+- Offline profil oluşturma; cihazda en fazla bir yerel profil bulunabilir.
+- Online hesaptan çıkış yapıldığında yerel profilin ve yerel verilerin silinip silinmeyeceği ayrıca açık kullanıcı onayıyla belirlenmeli; varsayılan davranış veri silmemek olmalı.
 
 **Dosyalar**
 
 | Dosya | Sorumluluk |
 |---|---|
-| `ui/screens/HomeScreen.kt` | Ana sayfanın Compose görünümü; mevcut native dosya genişletilecek |
-| `ui/viewmodel/HomeViewModel.kt` | Dashboard verisini, yükleme/hata/boş durumlarını yönetir |
-| `ui/model/HomeUiState.kt` | Sayaçlar, raflar, etkinlik ve devam et verisinin UI modeli |
-| `domain/profile/HomeDashboard.kt` | Sayaç, raf sıralaması, devam eden içerik ve özet hesapları; mevcut domain dosyası referans alınacak |
+| `ui/screens/HomeScreen.kt` | Ana sayfa görünümü; mevcut native dosya genişletilecek |
+| `ui/viewmodel/HomeViewModel.kt` | Dashboard, öneriler, devam et, çarkıfelek ve boş profil durumlarını yönetir |
+| `ui/model/HomeUiState.kt` | Sayaçlar, raflar, çarkıfelek sonucu, öneriler ve profil durumu |
+| `domain/profile/HomeDashboard.kt` | Kütüphane özeti, raf sıralaması ve devam et hesapları |
 | `domain/profile/ProfileStats.kt` | Profil istatistikleri |
-| `domain/profile/ProfileActivity.kt` | Son etkinlik sıralaması ve zaman çizelgesi; yoksa yeni |
+| `domain/profile/ProfileActivity.kt` | Son etkinlik zaman çizelgesi; ihtiyaç varsa |
+| `domain/library/WatchlistRoulette.kt` | İzlenecek listesinden filtreli rastgele seçim; yeni |
+| `domain/recommendation/RecommendationFeed.kt` | Ana sayfaya uygun öneri akışı; öneri motorundan ayrı UI sıralama sözleşmesi |
+| `domain/recommendation/RecommendationExclusions.kt` | Kütüphanedeki, gizlenen ve ilgilenilmeyen içerikleri dışlama |
+| `ui/components/ProfileAvatar.kt` | Avatar ve online/offline bağlantı göstergesi; yeni veya mevcut profil bileşeni |
+| `ui/components/WatchlistRoulette.kt` | Çarkıfelek görseli, filtre ve seçim eylemi; yeni |
+| `ui/components/RecommendationRail.kt` | Öneri kartları ve ekleme eylemi; yeni veya PosterRail üzerinden |
 | `ui/components/PosterRail.kt` | Yatay poster rafı; mevcut ortak bileşen |
 | `ui/components/StatTile.kt` | İstatistik kartı; mevcut ortak bileşen |
 | `ui/components/SectionHeader.kt` | Bölüm başlığı ve tümünü gör eylemi |
-| `domain/usecase/ObserveHomeDashboard.kt` | Repository akışlarından dashboard üretimi; ihtiyaç doğrulanırsa yeni |
+| `ui/components/CreateProfileRequiredDialog.kt` | Profil yokken kişisel işlem isteyen kullanıcıya profil oluşturma uyarısı; yeni |
+| `domain/usecase/ObserveHomeDashboard.kt` | Yerel repository akışlarından dashboard üretimi |
+| `domain/usecase/DrawWatchlistItem.kt` | Filtreli izlenecek listesinden rastgele içerik seçimi; yeni |
 
-**Kabul ölçütü:** Sayaçlar ve raflar aktif profile göre hesaplanmalı; profil değişimi ve uygulama yeniden açılışı sonrasında doğru veri görünmeli. Boş kütüphane, yalnızca izlenecek içerik, devam eden dizi olmaması ve katalog çevrimdışı durumları ayrı ele alınmalı.
+**Kabul ölçütü**
+- Tek yerel profil sınırı hem UI hem domain/repository katmanında zorlanmalı; paralel isteklerle ikinci profil oluşturulamamalı.
+- Profil yokken Ana Sayfa boş kalmamalı; Keşfet/katalog içeriği göstermeli.
+- Profil yokken kişisel kayıt gerektiren her eylem profil oluşturma uyarısına yönlendirmeli.
+- Sayaçlar ve raflar tek aktif profile göre hesaplanmalı; online bağlantı durumu avatar alanında görünmeli.
+- Çarkıfelek yalnızca İzleyeceğim durumundaki kayıtları seçmeli, film/dizi filtresine uymalı ve boş listeyi güvenli ele almalı.
+- Öneriyi ekleme işlemi profil yoksa veri yazmamalı; profil oluşturma akışına yönlendirmeli.
+- Uygulama yeniden açıldığında profil ve yerel kayıtlar korunmalı.
+- Online bağlantı kesildiğinde offline kullanım devam etmeli.
+- Çıkış işlemi yerel veriyi kendiliğinden silmemeli.
 
 ### 3.2 Keşfet
 
@@ -396,28 +420,58 @@ Her ekranda dört şey tanımlanır: kullanıcıya gösterilecek alanlar, yapıl
 | `ui/components/OperationStatusCard.kt` | Görev kartı; yeni |
 | `ui/components/StockHealthPanel.kt` | Katalog sağlık paneli; yeni |
 
-### 3.10 Profil Yönetimi
+### 3.10 Profil ve Online Hesap Bağlantısı
 
-**Amaç:** Aynı cihazda birden fazla kişinin verisini birbirinden tamamen ayrı tutmak.
+**Amaç:** Uygulamada tek bir yerel profil tutmak; kullanıcı isterse bu profili Supabase hesabına bağlayarak çevrimiçi kimlik ve veri koruma/senkronizasyon akışını kullanabilmek.
+
+**Ürün kuralları**
+- Cihazda aynı anda en fazla bir yerel/offline profil bulunur.
+- Profil seçme veya çoklu profil listesi yoktur.
+- Kullanıcı offline profil oluşturabilir; bu profil cihazda yerel olarak çalışır.
+- Kullanıcı Supabase üzerinden hesap oluşturabilir/giriş yapabilir ve yerel profilini online hesaba bağlayabilir.
+- Supabase hesabı bağlandığında profilin korunması ve desteklenen verilerin senkronizasyonu hedeflenir. Senkronizasyon çatışma kuralları ayrıca tanımlanmalı; bağlantı kurulması tek başına tüm verilerin güvenle senkronize edildiği anlamına gelmez.
+- Online hesaptan çıkış, yerel profilin otomatik silinmesi anlamına gelmez. Yerel veriyi silme veya hesabın bağlantısını kaldırma ayrı ve açık onay gerektirir.
+- Başka bir online hesaba giriş yapılacaksa mevcut profilin bağlılık durumu ve veri çakışması kullanıcıya açıklanmalı; otomatik üzerine yazma yapılmamalı.
 
 **Ekran içeriği**
-- Profil listesi ve aktif profil işareti.
-- Profil oluşturma, ad değiştirme ve seçme.
-- Profil başına film/dizi listesi, puanlar, favori oyuncular ve tercihler.
-- Profil istatistikleri.
-- İki profilin ortak izleme kesişimi (“Birlikte ne izlesek?”) — ayrıcalıklı bir özellik olarak daha sonra açılabilir.
+- Tek profil avatarı, adı ve düzenleme alanı.
+- Profilin Offline / Online bağlı durumu.
+- Supabase ile hesap oluşturma, giriş ve çıkış.
+- E-posta doğrulama ve parola sıfırlama (Supabase yapılandırmasına bağlı).
+- Profil bağlantısı ve son senkronizasyon bilgisi.
+- Offline profil oluşturma (yalnızca yerel profil henüz yoksa).
+- Online hesaba bağlama / mevcut hesaba giriş.
+- Hesaptan çıkış, hesabı ayırma ve yerel veriyi silme işlemlerinde ayrı onay adımları.
 
 **Dosyalar**
 
 | Dosya | Sorumluluk |
 |---|---|
-| `ui/screens/ProfileScreen.kt` | Profil seçme/yönetme; mevcut |
-| `ui/viewmodel/ProfileViewModel.kt` | Profil işlemleri; gerekirse ayrıştırılacak |
-| `data/local/entity/ProfileEntity.kt` | Profil kaydı; mevcut |
-| `data/local/dao/CinethosDao.kt` | Profil CRUD ve aktif profil metadata'sı |
-| `data/repository/CinethosLocalRepository.kt` | Profil repository işlemleri |
-| `domain/profile/ProfileStats.kt` | Profil istatistikleri |
-| `domain/profile/ProfileComparison.kt` | Ortak izleme kesişimi; yeni |
+| `ui/screens/ProfileScreen.kt` | Tek profilin görüntülenmesi ve yönetimi; mevcut dosya yeniden kapsamlandırılacak |
+| `ui/viewmodel/ProfileViewModel.kt` | Profil, oturum ve bağlantı durumunun UI orkestrasyonu |
+| `ui/model/ProfileUiState.kt` | Profil ve online/offline bağlantı durumu; yeni veya mevcut model genişletilecek |
+| `ui/screens/AccountConnectionScreen.kt` | Supabase hesap giriş/bağlama ekranı; yeni |
+| `ui/viewmodel/AccountConnectionViewModel.kt` | Giriş, kayıt, çıkış ve bağlantı işlemleri; yeni |
+| `domain/profile/LocalProfilePolicy.kt` | Tek yerel profil kuralı; yeni |
+| `domain/auth/AccountSession.kt` | Online oturum domain modeli; yeni |
+| `domain/auth/AccountLinkState.kt` | Offline / bağlı / bağlantı hatalı durumları; yeni |
+| `domain/usecase/CreateLocalProfile.kt` | Yalnızca profil yoksa yerel profil oluşturma; yeni |
+| `domain/usecase/LinkOnlineAccount.kt` | Yerel profili online hesaba bağlama akışı; yeni |
+| `domain/usecase/SignOutAccount.kt` | Online oturumdan çıkış; yerel veriyi koruma politikasıyla |
+| `data/auth/SupabaseAuthRepository.kt` | Supabase Auth entegrasyonu; yeni |
+| `data/remote/SupabaseProfileRepository.kt` | Online profil kaydı ve profil metadata'sı; yeni |
+| `data/sync/ProfileSyncCoordinator.kt` | Yerel/uzak veri senkronizasyonu ve çatışma yönetimi; yeni |
+| `data/local/entity/ProfileEntity.kt` | Tek yerel profil kaydı; mevcut entity tek profil politikasına göre değerlendirilecek |
+| `data/local/dao/CinethosDao.kt` | Profilin atomik oluşturulması ve tek profil kuralı |
+| `data/repository/CinethosLocalRepository.kt` | Yerel profil repository'si |
+
+**Kabul ölçütü**
+- İkinci yerel profil oluşturma denemesi domain ve veri katmanında reddedilmeli.
+- Offline profil Supabase bağlantısı olmadan oluşturulup kullanılabilmeli.
+- Supabase erişimi yokken yerel profil ve kütüphane çalışmaya devam etmeli.
+- Çıkış, açıkça onaylanmadıkça yerel profil veya kütüphane verisini silmemeli.
+- Online hesaba bağlama ve yeniden giriş senaryoları veri kaybı ve hesaplar arası veri sızıntısı testlerinden geçmeli.
+- Aynı yerel profilin yanlışlıkla iki farklı online hesaba bağlanması engellenmeli veya güvenli bir hesap değiştirme akışı gerektirmeli.
 
 ### 3.11 Ayarlar
 
@@ -618,8 +672,8 @@ Kodlamaya geçmeden önce aşağıdaki kararlar netleştirilmeli:
 2. İlişki Keşfi, Seriler ve Evrenler ve İşlem Merkezi ilk sürümde tam özellikli mi olacak, yoksa sonraki aşamaya mı bırakılacak?
 3. Ana Sayfa'daki Sana Özel öneri rafı kaç içerik gösterecek ve yenileme davranışı nasıl olacak?
 4. Hatırlatmalar yalnızca uygulama içi mi olacak, Android bildirimleri de kullanılacak mı?
-5. Profil karşılaştırması / “Birlikte ne izlesek?” ilk sürüme dahil mi?
-6. Cloud/senkronizasyon ilk sürüm dışında mı tutulacak? Yerel kullanım bunun ön koşulu olmamalı.
+5. Tek yerel profilin Supabase'e bağlanmasında hangi veri grupları senkronize edilecek; çakışma çözümünde hangi taraf öncelikli olacak?
+6. Supabase bağlantısı ilk sürümde hangi kapsamda sunulacak (yalnızca hesap/profil koruma mı, tüm kütüphane senkronizasyonu mu)? Offline kullanım her durumda çalışmalı.
 
 ---
 
