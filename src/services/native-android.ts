@@ -50,11 +50,13 @@ interface CinethosNativePlugin {
   saveTextFile(options: { requestId: string; fileName: string; mimeType: string; content: string }): Promise<NativeBridgeResponse<{ fileName: string; savedLocation: string; byteLength: number }>>;
   readStage3Records(options: { requestId: string; group: Stage3Group; scopeId: string }): Promise<NativeBridgeResponse<Stage3ReadResult>>;
   writeStage3Records(options: { requestId: string; group: Stage3Group; scopeId: string; recordsJson: string }): Promise<NativeBridgeResponse<Stage3WriteResult>>;
+  deleteStage3Records(options: { requestId: string; group: Stage3Group; scopeId: string; recordKey: string }): Promise<NativeBridgeResponse<Stage3DeleteResult>>;
   createRoomProfile(options: { requestId: string; profilesJson: string; activeProfileId: string; initialRecordsJson: string }): Promise<NativeBridgeResponse<NativeProfileRegistrationResult>>;
 }
 export type Stage3Group = 'profiles' | 'activeProfile' | 'savedItems' | 'preferences' | 'favoriteActors' | 'tombstones' | 'cinemaKunye' | 'uiPreferences' | 'offlineQueue' | 'surfacedHistory' | 'skipLog' | 'discoveryHistory' | 'tasteMap' | 'candidatePoolUserData' | 'stockUserData' | 'seriesIndexUserData' | 'appSettings';
 export interface Stage3ReadResult { schemaVersion: 1; group: Stage3Group; scopeId: string; recordsJson: string }
 export interface Stage3WriteResult { schemaVersion: 1; group: Stage3Group; scopeId: string; recordCount: number }
+export interface Stage3DeleteResult { schemaVersion: 1; group: Stage3Group; scopeId: string; recordKey: string }
 export interface NativeProfileRegistrationResult {
   readonly schemaVersion: 1;
   readonly profilesJson: string;
@@ -274,6 +276,16 @@ export async function createNativeRoomProfile(input: {
   ) {
     throw new Error('Native profile registration response schema is invalid.');
   }
+  return value;
+}
+
+/** Tek kaydı siler; aynı grup/kapsamdaki diğer kayıtlar Room'da kalır. */
+export async function deleteNativeStage3Record(group: Stage3Group, scopeId: string, recordKey: string): Promise<Stage3DeleteResult> {
+  if (!isNativeAndroid()) throw new Error('Native persistence is available only on Android.');
+  if (!recordKey || recordKey.length > 240) throw new Error('Native persistence request is invalid.');
+  const requestId = createRequestId();
+  const value = unwrapNativeResponse(await withNativePersistenceTimeout(NativeBridge.deleteStage3Records({ requestId, group, scopeId, recordKey })), requestId);
+  if (value.schemaVersion !== 1 || value.group !== group || value.scopeId !== scopeId || value.recordKey !== recordKey) throw new Error('Native persistence response schema is invalid.');
   return value;
 }
 

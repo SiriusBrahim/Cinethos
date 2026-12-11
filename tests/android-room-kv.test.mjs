@@ -66,6 +66,47 @@ test('Android Room KV: silme yalnızca hedef kaydı kaldırır', async () => {
   assert.deepEqual(await androidRoomGet('candidatePoolUserData', 'PROFILE-A', 'tv', facade), { items: [2] });
 });
 
+test('Android Room KV: silme native tek kayıt silme kullanır', async () => {
+  const removed = [];
+  const facade = {
+    async read() {
+      return [];
+    },
+    async write() {
+      throw new Error('write çağrılmamalı');
+    },
+    async remove(group, scopeId, recordKey) {
+      removed.push([group, scopeId, recordKey]);
+    },
+  };
+  const result = await androidRoomDelete('candidatePoolUserData', 'PROFILE-A', 'movie', facade);
+  assert.deepEqual(result, { persisted: true });
+  assert.deepEqual(removed, [['candidatePoolUserData', 'PROFILE-A', 'movie']]);
+});
+
+test('Android Room KV: eşzamanlı yazımlar tüm kayıtları korur', async () => {
+  const stores = new Map();
+  const keyOf = (group, scopeId) => `${group}:${scopeId}`;
+  const facade = {
+    async read(group, scopeId) {
+      return [...(stores.get(keyOf(group, scopeId))?.values() ?? [])];
+    },
+    async write(group, scopeId, records) {
+      const store = stores.get(keyOf(group, scopeId)) ?? new Map();
+      for (const row of records) store.set(row.key, { ...row });
+      stores.set(keyOf(group, scopeId), store);
+    },
+  };
+
+  await Promise.all([
+    androidRoomSet('candidatePoolUserData', 'PROFILE-A', 'movie', { items: [1] }, facade),
+    androidRoomSet('candidatePoolUserData', 'PROFILE-A', 'tv', { items: [2] }, facade),
+  ]);
+
+  assert.deepEqual(await androidRoomGet('candidatePoolUserData', 'PROFILE-A', 'movie', facade), { items: [1] });
+  assert.deepEqual(await androidRoomGet('candidatePoolUserData', 'PROFILE-A', 'tv', facade), { items: [2] });
+});
+
 test('Android depo eşlemesi: global gruplar global kapsamda kalır', () => {
   assert.deepEqual(storageTarget('ct_stock', 'stock_main'), {
     group: 'stockUserData', scopeId: 'global', recordKey: 'stock',

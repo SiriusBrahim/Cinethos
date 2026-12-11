@@ -458,6 +458,46 @@ class CinethosNativePlugin : Plugin() {
     }
 
     /**
+     * Tek Stage 3 kaydını siler. Aynı grup/kapsamdaki diğer kayıtlar korunur;
+     * silme ve idempotency kaydı tek Room transaction'ında yazılır.
+     */
+    @PluginMethod
+    fun deleteStage3Records(call: PluginCall) {
+        val requestId = call.getString("requestId")
+        val group = call.getString("group")
+        val scopeId = call.getString("scopeId") ?: "global"
+        val recordKey = call.getString("recordKey")
+        val app = activity.application as? CinethosApplication
+        if (requestId.isNullOrBlank() || requestId.length > 120 || group !in STAGE3_GROUPS || app == null ||
+            !scopeId.matches(Regex("[A-Za-z0-9_-]{1,100}")) || recordKey.isNullOrBlank() || recordKey.length > 240 ||
+            (group in GLOBAL_ONLY_STAGE3_GROUPS && scopeId != "global")) {
+            call.resolve(BridgeContract.failure("INVALID_PERSISTENCE_REQUEST", "Kalıcı veri silme isteği geçersiz.", requestId = requestId)); return
+        }
+        ioScope.launch {
+            try {
+                val dao = app.database.cinethosDao()
+                if ((group in PROFILE_STAGE3_GROUPS || scopeId != "global") && dao.getProfile(scopeId) == null) {
+                    call.resolve(BridgeContract.failure("PROFILE_NOT_FOUND", "İstenen profil bulunamadı.", requestId = requestId)); return@launch
+                }
+                val operation = "delete:$group:$scopeId:$recordKey"
+                val result = JSONObject()
+                    .put("schemaVersion", 1)
+                    .put("group", group)
+                    .put("scopeId", scopeId)
+                    .put("recordKey", recordKey)
+                    .toString()
+                val committed = dao.applyStage3Delete(requestId, operation, result, group!!, scopeId, recordKey)
+                call.resolve(BridgeContract.success(JSObject(committed), requestId))
+            } catch (e: IllegalStateException) {
+                val code = if (e.message == "IDEMPOTENCY_CONFLICT") "IDEMPOTENCY_CONFLICT" else "PERSISTENCE_WRITE_FAILED"
+                call.resolve(BridgeContract.failure(code, "Kalıcı veri silinemedi.", code == "PERSISTENCE_WRITE_FAILED", requestId))
+            } catch (_: Exception) {
+                call.resolve(BridgeContract.failure("PERSISTENCE_WRITE_FAILED", "Kalıcı veri silinemedi.", true, requestId))
+            }
+        }
+    }
+
+    /**
      * Profil oluşturma/kayıt onarımı. Gerçek Room profil satırları, başlangıç
      * grup kayıtları (preferences, favoriteActors, tombstones, savedItems),
      * `profiles`/`activeProfile` aynaları ve aktif profil tek transaction'da

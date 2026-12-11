@@ -376,6 +376,16 @@ interface CinethosDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertStage3Idempotency(entry: Stage3IdempotencyEntity)
 
+    /**
+     * Stage 3 grup yazımı gerçek upsert'tir: yalnızca gelen kayıtlar
+     * yazılır, aynı grup/kapsamdaki diğer kayıtlar korunur. Böylece
+     * `candidatePoolUserData` içindeki `movie` ve `tv` kayıtları ile
+     * `surfacedHistory` içindeki `surfaced_entries` ve `surfaced_keys`
+     * birbirini silmez. Tüm adımlar tek Room transaction'ında çalışır.
+     *
+     * `replaceScope` yalnız açıkça istenirse kapsamı temizler; varsayılan
+     * false'tur ve mevcut çağıranların hiçbiri bunu istemez.
+     */
     @Transaction
     suspend fun applyStage3Write(
         requestId: String,
@@ -384,7 +394,7 @@ interface CinethosDao {
         groupName: String,
         scopeId: String,
         records: List<Stage3RecordEntity>,
-        replaceScope: Boolean = true,
+        replaceScope: Boolean = false,
         profilesToUpsert: List<ProfileEntity> = emptyList(),
         activateProfileId: String? = null
     ): String {
@@ -401,7 +411,31 @@ interface CinethosDao {
             putMetadata(listOf(DocumentMetadataEntity("activeProfileId", activateProfileId)))
         }
         if (replaceScope) deleteStage3RecordsForScope(groupName, scopeId)
-        upsertStage3Records(records)
+        if (records.isNotEmpty()) upsertStage3Records(records)
+        insertStage3Idempotency(Stage3IdempotencyEntity(requestId, operation, responseJson, System.currentTimeMillis()))
+        return responseJson
+    }
+
+    /**
+     * Tek kaydı siler; aynı grup/kapsamdaki diğer kayıtlar korunur. Silme ve
+     * idempotency kaydı tek transaction'da yazılır; hata halinde hiçbir şey
+     * değişmez.
+     */
+    @Transaction
+    suspend fun applyStage3Delete(
+        requestId: String,
+        operation: String,
+        responseJson: String,
+        groupName: String,
+        scopeId: String,
+        recordKey: String
+    ): String {
+        val prior = getStage3Idempotency(requestId)
+        if (prior != null) {
+            check(prior.operation == operation) { "IDEMPOTENCY_CONFLICT" }
+            return prior.responseJson
+        }
+        deleteStage3Record(groupName, scopeId, recordKey)
         insertStage3Idempotency(Stage3IdempotencyEntity(requestId, operation, responseJson, System.currentTimeMillis()))
         return responseJson
     }

@@ -5,11 +5,16 @@
  * kullanılır. Okuma/yazma hataları yutulmaz; çağıran başarısızlığı görür ve
  * Browser Storage'a sessizce düşülmez.
  *
+ * Yazma gerçek upsert'tir: yalnızca verilen kayıt yazılır, aynı grup/kapsam
+ * altındaki diğer kayıtlar korunur. Silme yalnızca istenen kaydı kaldırır.
+ * Aynı grup/kapsam için yazma ve silme işlemleri sıraya alınır; eşzamanlı
+ * çağrılar birbirinin güncellemesini kaybetmez.
+ *
  * Bu modül yalnızca okuma/yazma yardımcılarını içerir. Servisler kendi
  * kapsamlarını (profil/global) ve kayıt anahtarlarını açıkça verir.
  */
 
-import { isNativeAndroid, type Stage3Group } from './native-android.ts';
+import { deleteNativeStage3Record, isNativeAndroid, type Stage3Group } from './native-android.ts';
 import { stage3Persistence } from './stage3-persistence.ts';
 
 export interface AndroidRoomWriteResult {
@@ -25,6 +30,8 @@ export interface RoomFacade {
     scopeId: string,
     records: readonly { key: string; payload: T }[],
   ): Promise<unknown>;
+  /** Tek kaydı siler. Verilmezse okuma + kalanları yazma yoluna düşülür. */
+  remove?(group: Stage3Group, scopeId: string, recordKey: string): Promise<unknown>;
 }
 
 export function androidRoomEnabled(): boolean {
@@ -39,6 +46,30 @@ function ensureEnabled(facade?: RoomFacade): void {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Aynı grup/kapsam için işlemleri sıraya alır. Room yazımı upsert olsa da
+ * okuma-değiştirme-yazma ve silme adımları arasında yarış olmamalıdır.
+ */
+const scopeChains = new Map<string, Promise<unknown>>();
+
+async function serializeScope<T>(
+  group: Stage3Group,
+  scopeId: string,
+  task: () => Promise<T>,
+): Promise<T> {
+  const chainKey = `${group}\u0000${scopeId}`;
+  const previous = scopeChains.get(chainKey) ?? Promise.resolve();
+  const run = previous.then(task, task);
+  scopeChains.set(
+    chainKey,
+    run.then(
+      () => undefined,
+      () => undefined,
+    ),
+  );
+  return run;
 }
 
 /** Tek kaydı Room'dan okur; kayıt yoksa null döner. Okuma hatası fırlatılır. */
@@ -69,7 +100,9 @@ export async function androidRoomSet<T>(
     return { persisted: false, error: 'Android Room deposu etkin değil.' };
   }
   try {
-    await facade.write<T>(group, scopeId, [{ key: recordKey, payload }]);
+    await serializeScope(group, scopeId, () =>
+      facade.write<T>(group, scopeId, [{ key: recordKey, payload }]),
+    );
     return { persisted: true };
   } catch (error) {
     const message = errorMessage(error);
@@ -89,12 +122,23 @@ export async function androidRoomDelete(
     return { persisted: false, error: 'Android Room deposu etkin değil.' };
   }
   try {
-    const rows = await facade.read(group, scopeId);
-    const remaining = rows
-      .filter((entry) => entry && entry.key !== recordKey)
-      .map((entry) => ({ key: entry.key, payload: entry.payload }));
-    if (rows.length === remaining.length) return { persisted: true };
-    await facade.write(group, scopeId, remaining);
+    await serializeScope(group, scopeId, async () => {
+      if (facade === stage3Persistence) {
+        await deleteNativeStage3Record(group, scopeId, recordKey);
+        return;
+      }
+      if (facade.remove) {
+        await facade.remove(group, scopeId, recordKey);
+        return;
+      }
+      // Sahte facade geri dönüşü: yalnızca hedef kayıt çıkarılır.
+      const rows = await facade.read(group, scopeId);
+      const remaining = rows
+        .filter((entry) => entry && entry.key !== recordKey)
+        .map((entry) => ({ key: entry.key, payload: entry.payload }));
+      if (rows.length === remaining.length) return;
+      await facade.write(group, scopeId, remaining);
+    });
     return { persisted: true };
   } catch (error) {
     const message = errorMessage(error);
