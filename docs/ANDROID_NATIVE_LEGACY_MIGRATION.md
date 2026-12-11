@@ -1,0 +1,62 @@
+# Cinethos — Eski WebView Verisinin Native Sürüme Göçü (A1)
+
+**Dal:** `ANDROID_NATIVE`
+**Durum:** Kod ve birim testleri hazır. Gerçek cihazda yükseltme testi **NOT RUN**.
+
+## 1. Ne taşınır
+
+Eski Capacitor uygulaması kullanıcı verisini `https://localhost` origin'inde `localStorage` içinde tutar
+(`src/features/profile/profile-storage.ts`):
+
+| localStorage anahtarı | Native karşılığı |
+|---|---|
+| `cinetrack.profiles.v1` | `profiles` |
+| `cinetrack.activeProfile.v1` | aktif profil |
+| `cinetrack.profile.<id>.watchlist.v1` | `saved_items` |
+| `cinetrack.profile.<id>.preferences.v1` | profil `preferencesJson` (hidden/disliked dahil) |
+| `cinetrack_fav_actors_<id>` | favori oyuncular |
+| `cinetrack_deleted_keys_<id>` | `tombstones` |
+
+## 2. Akış
+
+1. Uygulama açılışında `app_webview` dizini ve içinde `IndexedDB`, `Local Storage` veya `databases`
+   var mı diye bakılır (`LegacyWebViewDataLocator`). Yoksa göç hiç başlamaz.
+2. `LegacyWebStorageReader` aynı origin'de (`https://localhost/__cinethos_legacy_probe`) bir sonda
+   sayfası yükler ve `localStorage` içeriğini JavaScript köprüsüyle String olarak alır.
+3. `LegacyWebStorageSnapshot` bu dökümü **v3 yedek JSON**'una çevirir.
+4. Ham döküm `files/legacy/legacy-web-storage.json` dosyasına yazılır (kurtarma kopyası).
+5. `CinethosBackupRepository.importJson(..., MERGE)` veriyi tek Room transaction'ında yazar.
+6. Sonuç `document_metadata` içine yazılır: `legacyWebMigration.v1 = done|skipped`.
+
+## 3. Emniyet kuralları
+
+- Göç yalnız **native veritabanı boşken** çalışır. Kullanıcı native sürümde kayıt yaptıysa göç atlanır;
+  mevcut veri ezilmez.
+- Her zaman `MERGE` kullanılır. `REPLACE_ALL` kullanıcı verisini silebileceği için göçte kullanılmaz.
+- Eski WebView deposu **silinmez**. Ham döküm dosyası da silinmez.
+- Başarısız göç `done` olarak işaretlenmez; sonraki açılışta yeniden denenir.
+- Boş veya ilgisiz depo için yedek yazılmaz (`toBackupJson` → `null`).
+
+## 4. Desteklenmeyen durum: JSON ile aktarım
+
+Aşağıdaki durumlarda otomatik okuma veri getirmez:
+
+- eski sürüm `http://localhost` veya başka bir origin kullandıysa,
+- kullanıcı eski uygulamayı kaldırıp yeniden kurduysa (WebView verisi silinmişse),
+- cihaz üreticisi WebView deposunu temizlediyse.
+
+Bu durumda kullanıcı eski uygulamada **Yedek indir** ile JSON dosyasını alır ve native sürümde
+**Daha Fazla → Yedekleme → İçe aktar (Birleştir)** ile yükler. Mevcut `JsonBackupService` v1–v4
+yedekleri destekler; profil, kayıt, tercih, favori oyuncu ve tombstone korunur.
+
+## 5. Doğrulama
+
+| Kontrol | Sonuç |
+|---|---|
+| `LegacyWebStorageSnapshotTest` (4 test) | Birim testi |
+| `LegacyMigrationCoordinatorTest` (3 test) | Birim testi (Robolectric + Room in-memory) |
+| Gerçek eski APK → yeni APK yükseltmesi | **NOT RUN** (cihaz/emülatör yok) |
+| `https://localhost` origin okuması | **NOT RUN** (WebView cihazda çalıştırılmadı) |
+| Aynı imza ile güncelleme | **NOT RUN** |
+
+Kod yolu ve birim testleri geçse bile cihaz doğrulaması yapılmadan A1 "tam kapandı" sayılmaz.

@@ -5,6 +5,10 @@ import android.content.Context
 import app.cinethos.mobile.core.network.TmdbApi
 import app.cinethos.mobile.core.network.TmdbConfig
 import app.cinethos.mobile.data.local.CinethosDatabase
+import app.cinethos.mobile.data.local.backup.CinethosBackupRepository
+import app.cinethos.mobile.data.migration.LegacyMigrationCoordinator
+import app.cinethos.mobile.data.migration.LegacyWebStorageReader
+import app.cinethos.mobile.data.migration.LegacyWebViewDataLocator
 import app.cinethos.mobile.data.repository.CinethosLocalRepository
 import app.cinethos.mobile.data.repository.TmdbCatalogRepository
 import app.cinethos.mobile.ui.contract.AndroidBackupGateway
@@ -16,6 +20,11 @@ import app.cinethos.mobile.ui.store.SharedPreferencesSurfacedStore
 import app.cinethos.mobile.ui.store.RepositoryLocalStore
 import app.cinethos.mobile.ui.store.SharedPreferencesThemeStore
 import app.cinethos.mobile.ui.store.ThemeStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class CinethosApplication : Application() {
     /** Single Room instance shared by the local UI repository and the N-04/N-05 layers. */
@@ -32,6 +41,8 @@ class CinethosApplication : Application() {
         private set
     lateinit var catalogGateway: CatalogGateway
         private set
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
@@ -59,5 +70,27 @@ class CinethosApplication : Application() {
             dao = database.cinethosDao(),
             surfacedStore = SharedPreferencesSurfacedStore(applicationContext)
         )
+
+        // A1: eski WebView kullanıcısı ilk kez native sürümü açtığında
+        // localStorage verisi boş veritabanına MERGE ile taşınır.
+        if (LegacyWebViewDataLocator.exists(applicationContext)) {
+            appScope.launch {
+                LegacyMigrationCoordinator(
+                    dao = database.cinethosDao(),
+                    backupRepository = CinethosBackupRepository(database),
+                    filesDir = filesDir,
+                    readLocalStorage = {
+                        withTimeoutOrNull(LEGACY_READ_TIMEOUT_MS) {
+                            LegacyWebStorageReader(applicationContext).read()
+                        } ?: emptyMap()
+                    }
+                ).run()
+            }
+        }
+    }
+
+    private companion object {
+        /** WebView açılmazsa göç akışı açılışta asılı kalmasın. */
+        const val LEGACY_READ_TIMEOUT_MS = 10_000L
     }
 }

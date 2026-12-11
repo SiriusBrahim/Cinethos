@@ -7,6 +7,8 @@ on:
       - 'android/**'
       - '.github/workflows/android.yml'
       - '.github/workflows/ci.yml'
+      # Yol haritası/kabul kriteri değiştiren PR da doğrulanır (push ile aynı kapsam).
+      - 'docs/**'
   push:
     branches: [main, master, ANDROID_NATIVE]
     paths:

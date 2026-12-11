@@ -202,6 +202,18 @@ Sabit 12 adaylı çevrimdışı havuzla `scoreRecommendationPool` + `selectRecom
 | B0-16 | P-011 metrik kapsamı eksikti | Eski fixture 1/35 metrik; üretici düzeltildi, 35/35 | DOĞRULANDI (yeniden üretim) |
 | B0-17 | "Sinema Kimliğim" sekmesi sunucu profili ister | Demo profilde "Profil bulunamadı"; Poster Duvarı çalışıyor | DOĞRULANDI (tarayıcıda). Ekran görüntüsü kayıtlı; hata durumu |
 
+### 9.6b Baseline SHA uzlaşması (D-03)
+
+İki farklı SHA farklı amaçlarla tutulur; biri diğerinin yerine geçmez:
+
+| SHA | Nerede | Amaç |
+|---|---|---|
+| `8307233bc9a9e55de013fb5b81af1a8e3fb3c31a` | Ana yol haritası | Android **kabul baseline**'ı: A1–A15 bulgularının çıkarıldığı kaynak ağacı |
+| `de74412db0745811cd88c81a75e6c85ffaf870fb` | Parity test matrisi | Fixture/karşılaştırma **referans** commit'i: test matrisinin üretildiği an |
+| `051a746068169f27ffad69e705b6c6e2ab81c59e` | Fixture `htmlRef` | HTML `master` referansı: beklenen değerleri üreten kod |
+
+Kural: kabul kararı verilirken Android tarafı için ana yol haritasındaki baseline, beklenen davranış için HTML `master` `051a7460` esas alınır. Parity matrisindeki SHA yalnız test eşlemesi içindir.
+
 ### 9.7 Faz 0 kapı durumu (Oturum 3 sonu)
 
 | Kriter | Durum |

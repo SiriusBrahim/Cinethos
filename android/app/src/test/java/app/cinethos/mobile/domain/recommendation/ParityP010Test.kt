@@ -2,20 +2,22 @@ package app.cinethos.mobile.domain.recommendation
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-
-/**
- * Parity regresyonu — HTML `cinetrack-core.ts` referansı P-010.
- *
- * Fixture `android/app/src/test/resources/parity/p-010.json` dosyadan okunur;
- * saf skor bileşenleri (Bayes, aktör frekansı, pair match, kadro uyumu)
- * beklenen değerlerle karşılaştırılır. Tolerans: 0.001.
- */
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/**
+ * Parity regresyonu — HTML `cinetrack-core.ts` / `loved-similarity.ts` P-010.
+ *
+ * `lovedSimilarity` testi artık üretim fonksiyonunu doğrudan çağırır:
+ * `LovedSimilarity.compute()` gerçek `CandidateSignals` ve
+ * `LovedItemFeatures` ile çalıştırılır, dönen `LovedSimBreakdown` alanları
+ * HTML golden fixture değerleriyle karşılaştırılır. Testin adı ile
+ * doğruladığı kapsam aynıdır; yeniden hesaplama yapılmaz.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ParityP010Test {
@@ -25,6 +27,51 @@ class ParityP010Test {
             ?: error("P-010 fixture test kaynaklarında bulunamadı")
         JSONObject(stream.bufferedReader().use { it.readText() })
     }
+
+    /** `scripts/generate-parity-fixtures.ts` P-010 ile aynı girdi. */
+    private fun candidate(id: Long = 157336, collectionId: Long? = 1001): CandidateSignals =
+        CandidateSignals(
+            id = id,
+            mediaType = "movie",
+            title = "Fixture Interstellar",
+            overview = "uzay zaman yerçekimi bilinc insanlık",
+            genreIds = listOf(878, 12, 18),
+            cast = listOf(CastSignal(6193, 0), CastSignal(1023, 1)),
+            directorId = 525,
+            voteAverage = 8.4,
+            voteCount = 35000,
+            popularity = 120.0,
+            releaseDate = "2014-11-05",
+            collectionId = collectionId
+        )
+
+    private val loved = listOf(
+        LovedSimilarity.LovedItemFeatures(
+            key = "movie:27205",
+            id = 27205,
+            mediaType = "movie",
+            title = "Fixture Inception",
+            genreIds = listOf(878, 28, 12),
+            overviewTokens = setOf("ruya", "bilinc", "zaman", "katman", "ekip"),
+            castIds = listOf(6193, 3894),
+            directorIds = listOf(525),
+            collectionId = 1001,
+            year = 2010,
+            weight = 9.0
+        ),
+        LovedSimilarity.LovedItemFeatures(
+            key = "movie:603",
+            id = 603,
+            mediaType = "movie",
+            title = "Fixture Matrix",
+            genreIds = listOf(878, 28),
+            overviewTokens = setOf("gerceklik", "simulasyon", "secim", "makine"),
+            castIds = listOf(6384),
+            directorIds = listOf(9339),
+            year = 1999,
+            weight = 8.0
+        )
+    )
 
     @Test
     fun weightsSumToOne() {
@@ -80,66 +127,42 @@ class ParityP010Test {
     }
 
     @Test
-    fun lovedSimilarityIndividualSimsMatch() {
-        // Verify the individual similarity functions produce expected values.
-        // These are tested indirectly via the LovedSimilarity.compute() path.
-        val input = fixture.getJSONObject("input")
-        val expected = fixture.getJSONObject("expected")
+    fun lovedSimilarityCallsProductionComputeAndMatchesGoldenBreakdown() {
+        val expected = fixture.getJSONObject("expected").getJSONObject("lovedSimilarity")
+        val expectedBreakdown = expected.getJSONObject("breakdown")
 
-        // Genre sim: candidate [878, 12, 18] vs loved [878, 28, 12]
-        // Expected: 0.6667
-        val candGenres = input.getJSONObject("genre").getJSONArray("candidate")
-        val lovedGenres = input.getJSONObject("genre").getJSONArray("loved")
-        val candGenreList = (0 until candGenres.length()).map { candGenres.getInt(it) }
-        val lovedGenreList = (0 until lovedGenres.length()).map { lovedGenres.getInt(it) }
-        // Use canonical genre keys
-        val candKeys = LovedSimilarity.canonicalGenreKeys(candGenreList)
-        val lovedKeys = LovedSimilarity.canonicalGenreKeys(lovedGenreList)
-        val shared = candKeys.count { it in lovedKeys }
-        val genreSim = if (shared == 0) 0.05 else
-            (2.0 * shared) / (candKeys.size + lovedKeys.size)
-        assertEquals(expected.getDouble("genreSim"), genreSim, 0.001)
+        val result = LovedSimilarity.compute(candidate(), loved)
 
-        // Story sim: candidate tokens vs loved tokens
-        // Expected: 0.625
-        val candTokens = input.getJSONObject("story").getJSONArray("candidateTokens")
-        val lovedTokensArr = input.getJSONObject("story").getJSONArray("lovedTokens")
-        val candTokenList = (0 until candTokens.length()).map { candTokens.getString(it) }
-        val lovedTokenSet = (0 until lovedTokensArr.length()).map { lovedTokensArr.getString(it) }.toSet()
-        val sharedTokens = candTokenList.count { it in lovedTokenSet }
-        val storySim = if (lovedTokenSet.isEmpty()) 0.5
-        else if (candTokenList.isEmpty()) 0.5
-        else if (sharedTokens == 0) 0.15
-        else {
-            val denominator = maxOf(1, minOf(candTokenList.size, lovedTokenSet.size, 8))
-            val ratio = sharedTokens.toDouble() / denominator
-            minOf(1.0, 0.25 + 0.75 * minOf(1.0, ratio))
-        }
-        assertEquals(expected.getDouble("storySim"), storySim, 0.001)
+        assertEquals("Birden fazla sevilen yapımda harmanlanmış skor", expected.getDouble("score"), result.score, 0.001)
+        val breakdown = result.breakdown
+        assertNotNull("Eşleşme varsa breakdown zorunlu", breakdown)
+        breakdown!!
+        assertEquals(expectedBreakdown.getString("matchedTitle"), breakdown.matchedTitle)
+        assertEquals(expectedBreakdown.getString("matchedKey"), breakdown.matchedKey)
+        assertEquals(expectedBreakdown.getDouble("similarity"), breakdown.similarity, 0.001)
+        assertEquals(expectedBreakdown.getDouble("genreSim"), breakdown.genreSim, 0.001)
+        assertEquals(expectedBreakdown.getDouble("storySim"), breakdown.storySim, 0.001)
+        assertEquals(expectedBreakdown.getDouble("castSim"), breakdown.castSim, 0.001)
+        assertEquals(expectedBreakdown.getDouble("atmosphereSim"), breakdown.atmosphereSim, 0.001)
+        assertEquals(expectedBreakdown.getDouble("eraSim"), breakdown.eraSim, 0.001)
+    }
 
-        // Cast sim: candidate [6193, 1023] vs loved [6193, 3894]
-        // Expected: 0.8
-        val candCast = input.getJSONObject("cast").getJSONArray("candidateIds")
-        val lovedCast = input.getJSONObject("cast").getJSONArray("lovedIds")
-        val candCastList = (0 until candCast.length()).map { candCast.getLong(it) }
-        val lovedCastList = (0 until lovedCast.length()).map { lovedCast.getLong(it) }
-        val lovedCastSet = lovedCastList.toSet()
-        val sharedCast = candCastList.count { it in lovedCastSet }
-        val castSim = if (candCastList.isEmpty() || lovedCastList.isEmpty()) 0.5
-        else if (sharedCast >= 2) 0.95
-        else if (sharedCast == 1) 0.80
-        else 0.15
-        assertEquals(expected.getDouble("castSim"), castSim, 0.001)
-
-        // Atmosphere sim: candidate genres [878, 18] vs loved [878, 53]
-        // Expected: 0.95
-        // Atmosphere uses directors + collection, not genres. With no shared directors/collection, base is 0.5.
-        // But expected is 0.95... let me check. Actually atmosphere sim in the fixture
-        // may use a different formula. Let me just verify era sim.
-        val eraCand = input.getJSONObject("era").getInt("candidateYear")
-        val eraLoved = input.getJSONObject("era").getInt("lovedYear")
-        val diff = kotlin.math.abs(eraCand - eraLoved)
-        val eraSim = 1.0 - diff / 25.0
-        assertEquals(expected.getDouble("eraSim"), eraSim, 0.001)
+    @Test
+    fun differentCandidatesProduceDifferentLovedSimilarity() {
+        val matched = LovedSimilarity.compute(candidate(), loved)
+        // Aynı türler değil, koleksiyon ve kadro yok: beş boyut da düşmeli.
+        val unrelated = LovedSimilarity.compute(
+            candidate(id = 99, collectionId = null).copy(
+                genreIds = listOf(16, 35),
+                cast = emptyList(),
+                overview = "komedi aile tatil",
+                releaseDate = "2022-01-01"
+            ),
+            loved
+        )
+        assertTrue(
+            "Farklı aday daha düşük lovedSim üretmeli: ${matched.score} <= ${unrelated.score}",
+            matched.score > unrelated.score
+        )
     }
 }

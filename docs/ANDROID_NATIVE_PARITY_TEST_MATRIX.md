@@ -92,8 +92,10 @@ Fixture'lar gerçek HTML kaynak fonksiyonlarının çalıştırılmasıyla üret
 | P-010 | Recommendation candidate pool + 15 score features | feature vector, component scores, final rank, top 20 | native score vector/rank comparator |
 | P-011 | Taste metrics/evidence/confidence | metric snapshot + evidence ledger | native metric/evidence output |
 | P-012 | Relationship graph | nodes, edges, semantic labels, confidence | native graph output |
-| P-013 | Series/universe | owned/missing parts + watch order | native universe output |
-| P-014 | Operations task lifecycle | task states and retry/cancel results | native WorkManager queue lifecycle |
+| P-015 | Series/universe | owned/missing parts + watch order | native universe output |
+| P-016 | Operations task lifecycle | task states and retry/cancel results | native WorkManager queue lifecycle |
+
+**D-02 düzeltmesi (2026-12-11):** Bu tabloda P-013 ve P-014 daha önce Series/universe ve Operations için kullanılıyordu; oysa üretilen fixture'lar P-013 = profil metrikleri, P-014 = Top-N öneri sıralamasıdır. Kimlik çakışması kaldırıldı: seri/evren **P-015**, operasyon yaşam döngüsü **P-016** oldu. P-013/P-014 anlamları `docs/ANDROID_NATIVE_PARITY_FIXTURES.md` ile aynıdır.
 
 ## 3. Differential comparison tolerances
 
@@ -116,8 +118,8 @@ Fixture'lar gerçek HTML kaynak fonksiyonlarının çalıştırılmasıyla üret
 | 6 | P-009 + detail/person | detay alanları, sezon/bölüm ve kişi bilgileri karşılaştırılır |
 | 7–8 | P-011 | profil metrikleri, evidence ve taste ring lifecycle parity |
 | 9 | P-012 | graph node/edge/provenance parity ve erişilebilir list view |
-| 10 | P-009/P-013 | universe, watch order, calendar ve season progress parity |
-| 11 | P-014 | task lifecycle, retry/cancel/idempotency parity |
+| 10 | P-009/P-015 | universe, watch order, calendar ve season progress parity |
+| 11 | P-016 | task lifecycle, retry/cancel/idempotency parity |
 | 12 / 12-S | backup/cloud/privacy fixtures | JSON/XLSX, explicit consent, local-first ve cloud restore kabul |
 | 13 | tüm fixture seti + device matrix | tüm kritik testler geçer; bilinen farklar açıkça kabul edilmiş; release upgrade/backup/accessibility doğrulanmış |
 
@@ -176,9 +178,9 @@ ParityP010Test yazılırken HTML ↔ Android formül farkları tespit edildi ve 
 
 ### 7.3 Toplam test sayısı
 
-- Yerel toplam: **333 test / 0 hata / 8 atlandı** (59 XML) — ParityP010Test (6) eklendi.
+- Yerel toplam: **360 test / 0 hata / 8 atlandı** (66 XML). P-010 artık gerçek `LovedSimilarity.compute()` çağırır (7/7); `RecommendationSelectorTest` 10, `CandidatePoolCollectorTest` 3, `SurfacedStoreProfileIsolationTest` 4, `TombstoneRecommendationChainTest` 2, `LegacyWebStorageSnapshotTest` 4, `LegacyMigrationCoordinatorTest` 3.
 - Cihaz/emülatör, backup-restore, süreç ölümü: **NOT RUN**.
-- P-014 Top-N sıralama parity testi: **yazılmadı** (fixture mevcut, CandidateSignals tam veri gerektirir).
+- P-014 Top-N sıralama parity testi: **yazılmadı** (fixture mevcut, CandidateSignals tam veri gerektirir). Android'in `selectBalancedRecommendations` portu olmadığı için bu test ayrı iş olarak açık kalır.
 
 ## Faz 5 — 15 skor ağırlığı (HTML kaynak) — 2026-12-10
 

@@ -1490,3 +1490,74 @@ Başlangıç ucu: `b7fa358`. Yerel doğrulama anahtarsız yapıldı (`TMDB_API_K
 **Yerel doğrulama:** assembleDebug yeşil, lint 0 hata / 18 uyarı / 1 bilgi, test 338 / 0 hata / 8 atlandı (60 XML). Yeni: `DiscoverViewModelOrchestrationTest` 5, `ScreenViewModelStateTest` 10.
 
 **Doğrulanmayan:** süreç ölümü cihazda (NOT RUN), Docker imajı (Docker kurulu değil), gerçek TMDB 200 (gerçek anahtar yok), HTTPS üzerinden uçtan uca istek (barındırma yok), cihazda APK → proxy zinciri (NOT RUN).
+
+## Oturum — 2026-12-11 (9. tur: Ajan 2 bağımsız denetim bulgularının kapatılması)
+
+**Branch:** ANDROID_NATIVE. **Başlangıç HEAD:** 2f218ee.
+
+Bu turda Ajan 2 raporundaki kodla kapatılabilir maddeler uygulandı; cihaz ve gerçek TMDB gerektirenler açıkça NOT RUN bırakıldı.
+
+**P2 — Çeşitlendirme HTML parity'si (rapor §4.1).**
+- `RecommendationSelector.diversify` HTML `multiDimensionalDiversify` ile birebir üç geçişe çevrildi: 1. geçiş tür 5 / dönem 8 / popülerlik kademesi 10, 2. geçiş yalnız tür kotasını +2 gevşetir, 3. geçiş kalanları alır.
+- `determineTier` artık gerçekten kullanılıyor; HTML'de olmayan yıl kotası kaldırıldı.
+- `determineEra` / `determineTier` sınıflandırması teste açıldı.
+- Test: `RecommendationSelectorTest` 7 → 10 (HTML `core.test.mjs` senaryosunun portu, gevşeme ve sınıflandırma testleri).
+
+**P1 — P-010 test güvenilirliği (rapor §4.3).**
+- Eski test benzerlikleri kendi içinde yeniden hesaplıyordu ve atmosferi hiç assert etmiyordu.
+- Yeni test `LovedSimilarity.compute()` üretim fonksiyonunu gerçek `CandidateSignals` + `LovedItemFeatures` ile çağırır; fixture'daki `score`, `similarity`, `genreSim`, `storySim`, `castSim`, `atmosphereSim`, `eraSim` alanlarını karşılaştırır.
+- Ayrıca farklı adayın daha düşük lovedSim ürettiği doğrulanır.
+- Test: `ParityP010Test` 7/7.
+
+**P1 — Surfaced profil izolasyonu (rapor §5, A14 yeni risk).**
+- `SurfacedStore` API'si profil kapsamlı oldu: `activeCooldownKeys(profileId, ...)`, `recordSurfaced(profileId, ...)`, `clear(profileId)`, `clearAll()`.
+- SharedPreferences anahtarı `surfaced:<profileId>:<mediaKey>` oldu; bir profilin 48 saatlik geçmişi diğerini etkilemez.
+- `TmdbCatalogGateway.forYou` profil kimliğini geçirir.
+- Test: `SurfacedStoreProfileIsolationTest` 4/4.
+
+**P1 — A12 aday havuzu (rapor §5).**
+- `CandidatePoolCollector`: film ve dizi için ayrı 500 benzersiz aday hedefi, tür bazında sayım, 25 trending + 25 discover sayfa sınırı.
+- `TmdbCatalogGateway.candidatePool` artık bu toplayıcıyı kullanır; 40 adayda erken durma kaldırıldı.
+- Enrichment bütçesi: en popüler 500 aday, 4 eşzamanlı istek; kalan adaylar özet sinyalle skorlanır.
+- Test: `CandidatePoolCollectorTest` 3/3 (1000 benzersiz aday, hedefte durma, boş sayfa).
+
+**P0 — A10 tombstone → öneri dışlama zinciri (rapor §5).**
+- Dışlama kümesi tek kaynağa alındı: `RecommendationExclusions.keys(saved, hidden, disliked, tombstones)`. `forYou` bunu kullanır.
+- Yeni test sil → tombstone → export → MERGE ve REPLACE_ALL import → selector akışını Room üzerinde uçtan uca doğrular; silinen, gizli, ilgilenilmeyen ve kütüphanedeki anahtarlar öneriye dönmez.
+- Test: `TombstoneRecommendationChainTest` 2/2, `RecommendationExclusionsTest` 2/2.
+
+**P0 — A1 eski WebView verisi göçü (rapor §5 ve §8).**
+- `LegacyWebStorageSnapshot`: eski `localStorage` anahtarlarını (profiller, aktif profil, watchlist, preferences, favori oyuncular, deleted_keys) v3 yedek JSON'una çevirir.
+- `LegacyWebStorageReader`: aynı `https://localhost` origin'inde sonda sayfası + JavaScript köprüsüyle veriyi okur (10 sn zaman aşımı).
+- `LegacyMigrationCoordinator`: yalnız native veritabanı boşken, yalnız MERGE ile içe aktarır; ham dökümü `files/legacy/legacy-web-storage.json` dosyasına yazar; sonucu metadata'ya işler; başarısızlıkta yeniden dener.
+- `docs/ANDROID_NATIVE_LEGACY_MIGRATION.md` eklendi (JSON ile aktarım alternatifi dahil).
+- Test: `LegacyWebStorageSnapshotTest` 4/4, `LegacyMigrationCoordinatorTest` 3/3.
+- Cihazda gerçek yükseltme ve WebView origin okuması **NOT RUN**.
+
+**P2 — Workflow tetikleyicileri (rapor §9).**
+- `ci.yml` push tetikleyicisine `ANDROID_NATIVE` eklendi.
+- `android.yml` pull_request yol listesine `docs/**` eklendi.
+
+**Dokümantasyon (D-01, D-02, D-03).**
+- D-01: roadmap'teki "Faz 5 başlamadı" satırı gerçek duruma çevrildi; Faz 5 hâlâ TAMAMLANMAMIŞ (P-014 ve 15 bileşenli golden test açık).
+- D-02: parity matrisindeki P-013/P-014 çakışması kaldırıldı; Series/universe → P-015, Operations → P-016.
+- D-03: baseline'a SHA uzlaşma tablosu eklendi (kabul baseline / parity referansı / HTML master).
+
+**Yerel doğrulama:** `assembleDebug` yeşil, `lintDebug` yeşil, **360 test / 0 hata / 8 atlandı** (66 XML). Önceki tur: 338 test.
+
+**Doğrulanmayan (NOT RUN):** üretim TMDB ile 500+500 havuz ve rate-limit ölçümü, cihazda eski APK → yeni APK yükseltmesi, WebView origin okuması, süreç ölümü, TalkBack.
+
+## Oturum — 2026-12-11 (10. tur: gizli anahtar kapısı düzeltmesi + denetim patch'i)
+
+**P0 — Genel CI / B-32 gizli anahtar kapısı (yanlış pozitif).**
+- `docs/ANDROID_NATIVE_PROXY_DEPLOY.md` 28. ve 37. satırlarda `TMDB_API_KEY` değişkenine açılı parantezli yer tutucu yazılmıştı; `assigned_secret` deseni bunu gizli anahtar sayıyordu.
+- Yer tutucular `TMDB_API_KEY=YOUR_TMDB_API_KEY` biçimine çevrildi; tarayıcı `YOUR_` önekini örnek sayıp atlıyor.
+- Yerel doğrulama: `node scripts/check-personal-data-leak.mjs` → "taraması temiz (896 izlenen dosya)", çıkış kodu 0.
+
+**Denetim paketi.**
+- Tüm çalışma ağacı farkı tek dosyaya aktarıldı: `android-native-audit.patch` (`git diff --binary HEAD`, izlenmeyen dosyalar `git add -N` ile dahil, 26 dosya).
+- Durum listesi: `android-native-audit-status.txt`.
+- Patch ters uygulama kontrolü (`git apply --check --reverse`) geçti; dosya çalışma ağacının birebir aynısı.
+- Bu turda kaynak kodu değişmedi; yalnız bu belge ve proxy kılavuzu değişti.
+
+**Kalan NOT RUN (değişmedi):** cihazda A1 yükseltme testi, üretim TMDB ile 500+500 havuz ölçümü, HTTPS proxy yayını.

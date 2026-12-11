@@ -25,7 +25,7 @@ Doğrudan Node ile:
 ```bash
 npm ci
 npm run build
-TMDB_API_KEY=<anahtar> NODE_ENV=production PORT=3000 node server.ts
+TMDB_API_KEY=YOUR_TMDB_API_KEY NODE_ENV=production PORT=3000 node server.ts
 ```
 
 Docker ile (depoda `Dockerfile` var):
@@ -34,7 +34,7 @@ Docker ile (depoda `Dockerfile` var):
 docker build -t cinethos-proxy .
 docker run -d --name cinethos-proxy \
   -p 3000:3000 \
-  -e TMDB_API_KEY=<anahtar> \
+  -e TMDB_API_KEY=YOUR_TMDB_API_KEY \
   -e NODE_ENV=production \
   -v cinethos-data:/app/data \
   cinethos-proxy

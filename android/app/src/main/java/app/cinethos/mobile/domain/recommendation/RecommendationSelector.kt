@@ -24,14 +24,14 @@ data class RecommendedMedia(
 
 object RecommendationSelector {
 
-    private const val MAX_PER_YEAR = 5
-    private const val MAX_PER_GENRE = 5
-    private const val MAX_PER_ERA = 8
+    internal const val MAX_PER_GENRE = 5
+    internal const val MAX_PER_ERA = 8
+    internal const val MAX_PER_TIER = 10
 
     /**
      * HTML `determineItemEra` karşılığı: release year → era bucket.
      */
-    private fun determineEra(dateStr: String?): String {
+    internal fun determineEra(dateStr: String?): String {
         if (dateStr.isNullOrBlank()) return "modern"
         val year = dateStr.take(4).toIntOrNull() ?: return "modern"
         return when {
@@ -45,7 +45,7 @@ object RecommendationSelector {
     /**
      * HTML `determineItemPopularityTier` karşılığı.
      */
-    private fun determineTier(popularity: Double?, voteAverage: Double?): String {
+    internal fun determineTier(popularity: Double?, voteAverage: Double?): String {
         val pop = popularity ?: 0.0
         val rating = voteAverage ?: 0.0
         return when {
@@ -57,8 +57,14 @@ object RecommendationSelector {
     }
 
     /**
-     * HTML `multiDimensionalDiversify` karşılığı — 3 geçişli çeşitlendirme.
-     * Tür, dönem ve popülerlik kotaları gözetilerek aday havuzu dengeli seçilir.
+     * HTML `multiDimensionalDiversify` birebir portu (`src/core/cinetrack-core.ts`).
+     *
+     * Üç geçiş:
+     *  1. sıkı kotalar: tür 5, dönem 8, popülerlik kademesi 10,
+     *  2. tür kotası 2 gevşetilir; dönem ve kademe kotaları uygulanmaz,
+     *  3. kalan adaylar sırayla alınır.
+     *
+     * HTML'de yıl kotası yoktur; bu yüzden Android de yıl kotası uygulamaz.
      */
     private fun diversify(
         ranked: List<RecommendedMedia>,
@@ -69,57 +75,44 @@ object RecommendationSelector {
         val seen = mutableSetOf<String>()
         val genreCounts = mutableMapOf<String, Int>()
         val eraCounts = mutableMapOf<String, Int>()
-        val yearCounts = mutableMapOf<String, Int>()
+        val tierCounts = mutableMapOf<String, Int>()
 
-        // 1. Geçiş: sıkı kotalar (tür + dönem + yıl)
+        fun genreOf(item: RecommendedMedia): String =
+            item.candidate.genreIds.firstOrNull()?.toString() ?: ""
+
+        // 1. Geçiş: sıkı çok boyutlu kotalar.
         for (item in ranked) {
             if (picked.size >= limit) break
             val key = item.candidate.mediaKey.lowercase()
             if (seen.contains(key)) continue
-            val genre = item.candidate.genreIds.firstOrNull()?.toString() ?: ""
+            val genre = genreOf(item)
             val era = determineEra(item.candidate.releaseDate)
-            val year = item.candidate.releaseDate?.take(4)?.takeIf { it.length == 4 } ?: "unknown"
+            val tier = determineTier(item.candidate.popularity, item.candidate.voteAverage)
             if (genre.isNotBlank() && (genreCounts[genre] ?: 0) >= MAX_PER_GENRE) continue
             if ((eraCounts[era] ?: 0) >= MAX_PER_ERA) continue
-            if (year != "unknown" && (yearCounts[year] ?: 0) >= MAX_PER_YEAR) continue
+            if ((tierCounts[tier] ?: 0) >= MAX_PER_TIER) continue
             picked.add(item)
             seen.add(key)
             if (genre.isNotBlank()) genreCounts[genre] = (genreCounts[genre] ?: 0) + 1
             eraCounts[era] = (eraCounts[era] ?: 0) + 1
-            if (year != "unknown") yearCounts[year] = (yearCounts[year] ?: 0) + 1
+            tierCounts[tier] = (tierCounts[tier] ?: 0) + 1
         }
 
-        // 2. Geçiş: tür kotasını gevşet
+        // 2. Geçiş: yalnızca tür kotası gevşetilir.
         if (picked.size < limit) {
             for (item in ranked) {
                 if (picked.size >= limit) break
                 val key = item.candidate.mediaKey.lowercase()
                 if (seen.contains(key)) continue
-                val genre = item.candidate.genreIds.firstOrNull()?.toString() ?: ""
+                val genre = genreOf(item)
                 if (genre.isNotBlank() && (genreCounts[genre] ?: 0) >= MAX_PER_GENRE + 2) continue
-                val year2 = item.candidate.releaseDate?.take(4)?.takeIf { it.length == 4 } ?: "unknown"
-                if (year2 != "unknown" && (yearCounts[year2] ?: 0) >= MAX_PER_YEAR) continue
                 picked.add(item)
                 seen.add(key)
                 if (genre.isNotBlank()) genreCounts[genre] = (genreCounts[genre] ?: 0) + 1
-                if (year2 != "unknown") yearCounts[year2] = (yearCounts[year2] ?: 0) + 1
             }
         }
 
-        // 3. Geçiş: kalan adayları al (yıl kotasına yumuşak saygı)
-        if (picked.size < limit) {
-            for (item in ranked) {
-                if (picked.size >= limit) break
-                val key = item.candidate.mediaKey.lowercase()
-                if (seen.contains(key)) continue
-                val year = item.candidate.releaseDate?.take(4)?.takeIf { it.length == 4 } ?: "unknown"
-                if (year != "unknown" && (yearCounts[year] ?: 0) >= MAX_PER_YEAR) continue
-                picked.add(item)
-                seen.add(key)
-                if (year != "unknown") yearCounts[year] = (yearCounts[year] ?: 0) + 1
-            }
-        }
-        // 4. Geçiş: hâlâ limitin altındaysa yıl kotasını yoksay
+        // 3. Geçiş: hedef sayıyı garanti etmek için kalan adaylar.
         if (picked.size < limit) {
             for (item in ranked) {
                 if (picked.size >= limit) break
@@ -172,9 +165,7 @@ object RecommendationSelector {
             )
             .toList()
 
-        // Çok boyutlu çeşitlendirme: tür, dönem ve yıl kotaları gözetilerek
-        // aday havuzu dengeli seçilir. HTML `multiDimensionalDiversify` karşılığı.
-        // Yumuşak kota: alternatifler tükenirse kalan slotlar doldurulur.
+        // HTML `multiDimensionalDiversify`: tür, dönem ve popülerlik kademesi.
         return diversify(ranked, limit)
     }
 }

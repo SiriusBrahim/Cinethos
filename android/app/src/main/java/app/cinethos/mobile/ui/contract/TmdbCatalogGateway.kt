@@ -11,6 +11,7 @@ import app.cinethos.mobile.domain.model.MediaDetails
 import app.cinethos.mobile.domain.model.MediaSummary
 import app.cinethos.mobile.domain.recommendation.CandidateEnricher
 import app.cinethos.mobile.domain.recommendation.CandidateSignals
+import app.cinethos.mobile.domain.recommendation.RecommendationExclusions
 import app.cinethos.mobile.domain.recommendation.RecommendationSelector
 import app.cinethos.mobile.domain.recommendation.TasteProfileBuilder
 import app.cinethos.mobile.ui.model.MediaUi
@@ -22,7 +23,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 
 /**
  * N-05 data source behind the UX catalog contract.
@@ -240,20 +243,22 @@ class TmdbCatalogGateway(
         }
 
         // Merge persisted surfaced (cooldown) keys with the in-memory seen set.
+        // A14: the cooldown is profile-scoped; another profile's history must
+        // not hide titles from this profile's feed.
         val cooldownMs = 48L * 60 * 60 * 1000
         val persistedSeen = surfacedStore?.activeCooldownKeys(
-            System.currentTimeMillis(), cooldownMs
+            profile, System.currentTimeMillis(), cooldownMs
         ) ?: emptySet()
         val mergedSeen = seen + persistedSeen
 
         // Nothing that already exists in any list, is hidden, disliked or
-        // deleted may be suggested again.
-        val excluded = buildSet {
-            addAll(preferences.hidden)
-            addAll(preferences.disliked)
-            addAll(tombstones)
-            saved.forEach { add("${it.mediaType}:${it.mediaId}") }
-        }
+        // deleted may be suggested again (A10 tombstone chain).
+        val excluded = RecommendationExclusions.keys(
+            saved = saved.map { "${it.mediaType}:${it.mediaId}" },
+            hidden = preferences.hidden,
+            disliked = preferences.disliked,
+            tombstones = tombstones
+        )
 
         val taste = TasteProfileBuilder.build(saved, preferences)
         val picks = RecommendationSelector.select(
@@ -278,6 +283,7 @@ class TmdbCatalogGateway(
 
         // Record surfaced keys for cooldown persistence.
         surfacedStore?.recordSurfaced(
+            profile,
             picks.map { it.candidate.mediaKey },
             System.currentTimeMillis()
         )
@@ -316,46 +322,23 @@ class TmdbCatalogGateway(
             val cacheKey = type?.value ?: "all"
             poolCache[cacheKey]?.let { return@withLock it }
 
-            val collected = linkedMapOf<String, MediaSummary>()
-            fun add(page: CatalogPage) {
-                page.items.forEach { summary ->
-                    val key = "${summary.mediaType}:${summary.id}"
-                    if (!collected.containsKey(key)) collected[key] = summary
-                }
-            }
-            // CandidatePoolManager: tür bazlı sayfalama, POOL_PAGES sınırı kaldırıldı.
-            // Hedef: en az 40 aday (film + dizi), boş sayfa gelene kadar.
-            var trendingPage = 1
-            while (trendingPage <= 10) {
-                val result = repository.trending(trendingPage) as? CatalogResult.Success ?: break
-                if (result.data.items.isEmpty()) break
-                add(result.data)
-                trendingPage++
-                if (collected.size >= 40) break
-            }
+            // A12: film ve dizi için ayrı 500 benzersiz aday hedefi.
+            // Tür bazında dolan havuz diğer türü durdurmaz.
             val types = when (type) {
                 CatalogMediaType.MOVIE -> listOf(CatalogMediaType.MOVIE)
                 CatalogMediaType.TV -> listOf(CatalogMediaType.TV)
                 null -> CatalogMediaType.entries
             }
-            for (mediaType in types) {
-                // Popularity supplies current mainstream releases; top-rated
-                // pages add catalogue depth and older titles to the same pool.
-                for (sort in listOf("popularity.desc", "vote_average.desc")) {
-                    var discoverPage = 1
-                while (discoverPage <= 10) {
-                        val result = repository.discover(mediaType.value, page = discoverPage, sortBy = sort) as? CatalogResult.Success ?: break
-                        if (result.data.items.isEmpty()) break
-                        add(result.data)
-                        discoverPage++
-                        if (collected.size >= 40) break
-                    }
+            val collected = CandidatePoolCollector.collect(
+                types = types,
+                fetchTrending = { page ->
+                    (repository.trending(page) as? CatalogResult.Success)?.data
+                },
+                fetchDiscover = { mediaType, page, sort ->
+                    (repository.discover(mediaType, page = page, sortBy = sort) as? CatalogResult.Success)?.data
                 }
-            }
-            // Enrich each candidate with TMDB details (cast, director, collection,
-            // runtime) so the scoring engine has real data. Fetch in parallel.
-            val filtered = collected.values.filter { type == null || it.mediaType == type.value }
-            val enriched = enrichCandidates(filtered)
+            )
+            val enriched = enrichCandidates(collected)
             enriched.also { poolCache[cacheKey] = it }
         }
 
@@ -366,18 +349,28 @@ class TmdbCatalogGateway(
      */
     private suspend fun enrichCandidates(summaries: List<MediaSummary>): List<CandidateSignals> =
         coroutineScope {
-            summaries.map { summary ->
+            // Enrichment is the expensive part (one TMDB detail request per
+            // candidate). Spend the budget on the most popular candidates and
+            // keep the rest as summary-only signals; concurrency is capped so a
+            // cold start cannot burst through the rate limit.
+            val ordered = summaries.sortedByDescending { it.popularity ?: 0.0 }
+            val budgeted = ordered.take(ENRICH_LIMIT)
+            val permits = Semaphore(ENRICH_PARALLELISM)
+            val enriched = budgeted.map { summary ->
                 async {
-                    val details = runCatching {
-                        (repository.details(summary.mediaType, summary.id) as? CatalogResult.Success)?.data
-                    }.getOrNull()
-                    if (details != null) {
-                        CandidateEnricher.fromSummaryAndDetails(summary, details)
-                    } else {
-                        summary.toSignals()
+                    permits.withPermit {
+                        val details = runCatching {
+                            (repository.details(summary.mediaType, summary.id) as? CatalogResult.Success)?.data
+                        }.getOrNull()
+                        if (details != null) {
+                            CandidateEnricher.fromSummaryAndDetails(summary, details)
+                        } else {
+                            summary.toSignals()
+                        }
                     }
                 }
             }.awaitAll()
+            enriched + ordered.drop(ENRICH_LIMIT).map { it.toSignals() }
         }
 
     /** P2-8: tür süzgeci artık istemcide değil, TMDB sorgusunda (`with_genres`). */
@@ -474,10 +467,9 @@ class TmdbCatalogGateway(
     )
 
     private companion object {
-        // CandidatePoolManager: POOL_PAGES sınırı kaldırıldı.
-        // Havuz hedefi: en az 40 aday (film + dizi birleşimi).
-        const val POOL_TARGET = 40
-        const val MAX_PAGES = 10
+        /** A12: havuz hedefi tür başına 500; film + dizi = 1000 aday. */
+        const val ENRICH_LIMIT = 500
+        const val ENRICH_PARALLELISM = 4
     }
 }
 

@@ -76,21 +76,58 @@ class RecommendationSelectorTest {
     }
 
     @Test
-    fun firstPageBalancesReleaseYearsWhenOlderAlternativesExist() {
-        val pool = (1L..10L).map { id ->
-            candidate(id, popularity = 100.0).copy(releaseDate = "2026-01-01")
-        } + (11L..20L).map { id ->
-            candidate(id, popularity = 90.0).copy(releaseDate = "2024-01-01")
-        } + (21L..30L).map { id ->
-            candidate(id, popularity = 80.0).copy(releaseDate = "2018-01-01")
+    fun threePassDiversificationBalancesGenreLikeHtml() {
+        // HTML `core.test.mjs` multiDimensionalDiversify senaryosunun portu:
+        // 20 dram, 15 aksiyon, 15 bilimkurgu; dönem ve kademe dağılımı aynı.
+        val pool = (1..50).map { i ->
+            val id = i.toLong()
+            val genre = when {
+                i <= 20 -> 18
+                i <= 35 -> 28
+                else -> 878
+            }
+            val date = when {
+                i <= 10 -> "1994-01-01"
+                i <= 25 -> "2015-01-01"
+                else -> "2024-01-01"
+            }
+            candidate(id, genres = listOf(genre), popularity = if (i <= 15) 100.0 else 5.0)
+                .copy(releaseDate = date, voteAverage = 8.0)
         }
 
-        val result = RecommendationSelector.select(pool, taste, emptySet(), limit = 12)
-        val counts = result.groupingBy { it.candidate.releaseDate!!.take(4) }.eachCount()
+        val result = RecommendationSelector.select(pool, taste, emptySet(), limit = 20)
+        val genreCounts = result.groupingBy { it.candidate.genreIds.first() }.eachCount()
 
+        assertEquals(20, result.size)
+        assertTrue("Tek bir tür 20 sonucun tamamını ele geçirmemeli", (genreCounts[18] ?: 0) <= 8)
+        assertTrue("Aksiyon dahil edilmeli", (genreCounts[28] ?: 0) >= 1)
+        assertTrue("Bilimkurgu dahil edilmeli", (genreCounts[878] ?: 0) >= 1)
+    }
+
+    @Test
+    fun eraQuotaRelaxesOnTheSecondPassWhenThePoolIsNarrow() {
+        // HTML: 1. geçiş dönem kotası 8; 2. geçişte yalnız tür kotası kalır.
+        val pool = (1L..20L).map { id ->
+            candidate(id, genres = listOf(18, 28, 878)).copy(releaseDate = "2026-01-01", popularity = 100.0)
+        }
+        val result = RecommendationSelector.select(pool, taste, emptySet(), limit = 12)
         assertEquals(12, result.size)
-        assertTrue("Tek bir yıl 5 öneriyi aşmamalı", counts.values.all { it <= 5 })
-        assertTrue("Daha eski yıllar da temsil edilmeli", counts.keys.size >= 2)
+    }
+
+    @Test
+    fun popularityTierMatchesHtmlClassification() {
+        assertEquals("high", RecommendationSelector.determineTier(60.0, 7.5))
+        assertEquals("medium", RecommendationSelector.determineTier(25.0, 7.0))
+        assertEquals("indie", RecommendationSelector.determineTier(5.0, 8.2))
+        assertEquals("low", RecommendationSelector.determineTier(5.0, 5.0))
+    }
+
+    @Test
+    fun eraBucketsMatchHtmlClassification() {
+        assertEquals("new", RecommendationSelector.determineEra("2024-05-01"))
+        assertEquals("modern", RecommendationSelector.determineEra("2014-05-01"))
+        assertEquals("retro", RecommendationSelector.determineEra("2004-05-01"))
+        assertEquals("classic", RecommendationSelector.determineEra("1994-05-01"))
     }
 
     @Test

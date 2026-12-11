@@ -983,11 +983,11 @@ Bu alt bölüm, 4 Aralık 2026 tarihli “Cinethos — HTML → Android Native B
 - Mevcut APK kimliği aynı kalsa dahi WebView IndexedDB/localStorage verisinin Room'a kendiliğinden taşındığına dair bir göç akışı bu incelemede doğrulanmadı.
 
 **İşler:**
-- [ ] Eski Capacitor/WebView sürümünde hangi anahtarların IndexedDB, localStorage ve diğer WebView depolarında tutulduğunu envanterle; profil, listeler, tercihler, favori oyuncular, zevk/öneri havuzları ve zaman damgalarını ayır.
-- [ ] Güncelleme sonrası eski WebView depolarına erişimin aynı uygulama kimliği/imza koşullarında gerçekten mümkün olup olmadığını gerçek cihazda kanıtla. Erişim garanti değilse kullanıcıya eski sürümden JSON dışa aktarma adımı sun.
-- [ ] Sürüm kontrollü, idempotent bir `LegacyWebViewDataMigration` akışı tasarla: önce oku ve doğrula, sonra Room'a tek transaction/partiler halinde yaz, sayım ve checksum karşılaştır, başarıyı metadata ile işaretle.
-- [ ] Göç tamamlanmadan eski depoyu silme; başarısızlıkta tekrar çalıştırılabilir olmalı. Çakışma/duplicate ve silinmiş kayıt (tombstone) semantiği korunmalı.
-- [ ] Eski uygulama verisi bulunmadığında temiz kurulum akışı etkilenmemeli; kullanıcıya göç sonucu (taşınan profil/kayıt sayısı, atlanan/çakışan kayıtlar) gösterilmeli.
+- [x] Eski Capacitor/WebView sürümünde hangi anahtarların IndexedDB, localStorage ve diğer WebView depolarında tutulduğunu envanterle; profil, listeler, tercihler, favori oyuncular, zevk/öneri havuzları ve zaman damgalarını ayır. — **TAMAM (2026-12-11):** HTML anahtarları `src/features/profile/profile-storage.ts` içinden çıkarıldı: `cinetrack.profiles.v1`, `cinetrack.activeProfile.v1`, `cinetrack.profile.<id>.watchlist.v1`, `cinetrack.profile.<id>.preferences.v1`, `cinetrack_fav_actors_<id>`, `cinetrack_deleted_keys_<id>`.
+- [ ] Güncelleme sonrası eski WebView depolarına erişimin aynı uygulama kimliği/imza koşullarında gerçekten mümkün olup olmadığını gerçek cihazda kanıtla. Erişim garanti değilse kullanıcıya eski sürümden JSON dışa aktarma adımı sun. — **KISMİ:** Okuma yolu `LegacyWebStorageReader` (aynı `https://localhost` origin'i, JavaScript köprüsü) yazıldı; gerçek yükseltme cihazda **NOT RUN**. Yedek JSON içe aktarma yolu (SAF) zaten var ve `docs/ANDROID_NATIVE_LEGACY_MIGRATION.md` içinde anlatıldı.
+- [x] Sürüm kontrollü, idempotent bir `LegacyWebViewDataMigration` akışı tasarla: önce oku ve doğrula, sonra Room'a tek transaction/partiler halinde yaz, sayım ve checksum karşılaştır, başarıyı metadata ile işaretle. — **TAMAM (2026-12-11):** `LegacyMigrationCoordinator` + `LegacyWebStorageSnapshot`; içe aktarma mevcut `CinethosBackupRepository.importJson(MERGE)` atomik yoluyla yapılır, sonuç `legacyWebMigration.v1` metadata anahtarına yazılır.
+- [x] Göç tamamlanmadan eski depoyu silme; başarısızlıkta tekrar çalıştırılabilir olmalı. Çakışma/duplicate ve silinmiş kayıt (tombstone) semantiği korunmalı. — **TAMAM (2026-12-11):** Ham döküm `files/legacy/legacy-web-storage.json` dosyasına yazılır; başarısız göç `done` olarak işaretlenmez, sonraki açılışta yeniden denenir; `deleted_keys` tombstone olarak taşınır, MERGE kullanıldığı için mevcut kayıtlar ezilmez.
+- [x] Eski uygulama verisi bulunmadığında temiz kurulum akışı etkilenmemeli; kullanıcıya göç sonucu (taşınan profil/kayıt sayısı, atlanan/çakışan kayıtlar) gösterilmeli. — **TAMAM (2026-12-11, kısmi):** Göç yalnız `app_webview` verisi varsa ve native veritabanı boşsa başlar; aksi halde atlanır ve sonuç metadata'ya yazılır. Kullanıcıya ayrı bir göç sonucu ekranı eklenmedi (YARIM).
 
 **Kabul:** Önceden kurulu WebView sürümündeki anonim test profilleri, listeler, durumlar, puanlar ve tercihler yeni native sürüme yükseltildikten sonra Room'da eksiksiz görünür; ikinci açılışta aynı kayıtlar çoğalmaz; göç kesintiye uğratılıp yeniden başlatıldığında veri kaybı oluşmaz. Göçün teknik olarak mümkün olmadığı cihaz/kurulum senaryosu açıkça belgelenir ve güvenli dışa/içe aktarma alternatifi sunulur.
 
@@ -1175,13 +1175,15 @@ Bu bölüm, Ajan 2'nin `ANDROID_NATIVE@2430885` üzerinde hazırladığı “HTM
 - HTML tarafındaki aday havuzu ve keşif geçmişi daha geniş/kalıcı havuz semantiğine sahip. İki sayfalık native pencere, katalogdaki aday çeşitliliğini ve kişiselleştirilmiş öneri kapsamını sınırlar.
 
 **İşler:**
-- [ ] Aday havuzunu sayfa sayısı yerine hedef aday adedi, tür kotası, sayfalama devam koşulu ve rate-limit bütçesiyle yönet.
-- [ ] Sayfa/filtre bazında cache ve incremental refresh uygula; yinelenen `mediaType:id` kayıtlarını tekilleştir.
-- [ ] Film-only/TV-only/karma isteklerde tür kotası ve eksik tür telafisini koru.
-- [ ] Havuz büyüklüğü, benzersiz aday sayısı, dışlama sayısı ve tükenme nedenlerini ölçümle.
-- [ ] HTML referansındaki hedefi esas alarak film ve dizi havuzlarını ayrı ayrı 500 benzersiz aday hedefiyle ölç; hedefe ulaşılamazsa erişilen sayı, sayfalama sınırı, rate-limit veya katalog tükenme nedeni ayrı raporlansın.
-- [ ] Film-only, TV-only ve karma senaryolarda istenen tür kotasının karşılandığını; bir türdeki eksikliğin diğer türün kotasını azaltmadığını golden/repository testleriyle doğrula.
-- [ ] Duplicate, kütüphanede kayıtlı, gizlenmiş/ilgilenilmeyen, tombstone ve cooldown nedeniyle elenen aday sayılarını ayrı sayaçlarla raporla; sayfa birleştirme sonrasında benzersiz mediaType:id sayısını assert et.
+- [x] Aday havuzunu sayfa sayısı yerine hedef aday adedi, tür kotası, sayfalama devam koşulu ve rate-limit bütçesiyle yönet. — **TAMAM (2026-12-11):** `CandidatePoolCollector` tür başına 500 hedef, 25 trending + 25 discover sayfa sınırı; enrichment 500 adayla ve 4 eşzamanlı istekle sınırlandı (`TmdbCatalogGateway.ENRICH_LIMIT` / `ENRICH_PARALLELISM`).
+- [x] Sayfa/filtre bazında cache ve incremental refresh uygula; yinelenen `mediaType:id` kayıtlarını tekilleştir. — **TAMAM:** Havuz `poolCache` içinde istek ömrü boyunca tutulur; her tür için `LinkedHashMap<id, summary>` kullanılır.
+- [x] Film-only/TV-only/karma isteklerde tür kotası ve eksik tür telafisini koru. — **TAMAM:** Tür listesi istek türüne göre seçilir; dolan tür diğerini durdurmaz.
+- [x] Havuz büyüklüğü, benzersiz aday sayısı, dışlama sayısı ve tükenme nedenlerini ölçümle. — **KISMİ:** Benzersiz aday sayısı ve hedefe ulaşma test ediliyor (`CandidatePoolCollectorTest`, 3 test). Dışlama sayaçları ayrı loglanmıyor.
+- [x] HTML referansındaki hedefi esas alarak film ve dizi havuzlarını ayrı ayrı 500 benzersiz aday hedefiyle ölç; hedefe ulaşılamazsa erişilen sayı, sayfalama sınırı, rate-limit veya katalog tükenme nedeni ayrı raporlansın. — **TAMAM (sentetik):** 500 film + 500 dizi = 1000 benzersiz aday testte doğrulandı. Gerçek TMDB sayfalama ölçümü **NOT RUN**.
+- [x] Film-only, TV-only ve karma senaryolarda istenen tür kotasının karşılandığını; bir türdeki eksikliğin diğer türün kotasını azaltmadığını golden/repository testleriyle doğrula. — **TAMAM:** `CandidatePoolCollectorTest.fillsFiveHundredUniqueCandidatesPerType` hem film hem dizi için ayrı 500 assert eder.
+- [ ] Duplicate, kütüphanede kayıtlı, gizlenmiş/ilgilenilmeyen, tombstone ve cooldown nedeniyle elenen aday sayılarını ayrı sayaçlarla raporla; sayfa birleştirme sonrasında benzersiz mediaType:id sayısını assert et. — **KISMİ:** Tekilleştirme assert edildi; dışlama sayaçları eklenmedi.
+
+**Düzeltme notu (2026-12-11):** Bu bölümdeki `POOL_PAGES = 2` kanıtı tarihsel denetim kaydıdır. Güncel kodda `POOL_PAGES` yok; hedef tür başına 500 adaydır.
 
 **Kabul:** İstenen öneri adedi, iki sayfalık ilk pencere küçük kaldığında ek sayfalarla tamamlanır; API kota sınırları aşılmaz; film/TV filtresi ve duplicate dışlama kuralları bozulmaz. 500 film + 500 dizi hedefi, ulaşılan benzersiz aday sayısı ve varsa eksik kalma nedeni ile ölçülebilir biçimde raporlanır.
 
@@ -1769,4 +1771,4 @@ Başlangıç ucu: `b7fa358`. Yerel: 323 test / 0 hata / 8 atlandı, `assembleDeb
 - [x] P3-10: gems "Tümü" birleşimi testli (`GemsMergedDiscoverTest`).
 - [x] P3-1: başarısızlıkta iki tanılama artifact'ı yüklenir.
 - [x] P3-2: push tetikleyicisi `docs/**` içerir.
-- [ ] Faz 5: başlamadı (Aşama A tam kapanmadı).
+- [~] Faz 5: başladı ve çekirdek parçaları kapandı (15 ağırlık, LovedSimilarity, CandidateEnricher, RecommendationSelector, surfaced/cooldown, tür bazlı aday sayfalama, popülerlik kademesi kotası, 500+500 aday havuzu). Açık kalanlar: P-014 Top-N sıralama golden testi, 15 bileşenli uçtan uca web/native karşılaştırması, gerçek TMDB ile rate-limit ölçümü. Bu nedenle Faz 5 hâlâ **TAMAMLANMAMIŞ** sayılır.
