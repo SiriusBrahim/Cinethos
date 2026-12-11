@@ -262,7 +262,7 @@ class LegacyMigrationCoordinator(
                             StandardCopyOption.ATOMIC_MOVE,
                             StandardCopyOption.REPLACE_EXISTING
                         )
-                    } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+                    } catch (_: Exception) {
                         Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
                     }
                 } else {
@@ -311,7 +311,7 @@ class LegacyMigrationCoordinator(
                     StandardCopyOption.ATOMIC_MOVE,
                     StandardCopyOption.REPLACE_EXISTING
                 )
-            } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+            } catch (_: Exception) {
                 Files.move(source.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
         } else {
