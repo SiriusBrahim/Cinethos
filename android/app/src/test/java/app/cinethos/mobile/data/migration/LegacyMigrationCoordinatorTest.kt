@@ -25,6 +25,9 @@ class LegacyMigrationCoordinatorTest {
     private lateinit var dao: app.cinethos.mobile.data.local.dao.CinethosDao
     private lateinit var filesDir: File
 
+    private fun recoveryDump(marker: String) =
+        """{"localStorage":{"marker":"$marker"}}"""
+
     private val storage = mapOf(
         "cinetrack.profiles.v1" to """[{"id":"profile-a","name":"Ana Profil"}]""",
         "cinetrack.activeProfile.v1" to "profile-a",
@@ -315,9 +318,9 @@ class LegacyMigrationCoordinatorTest {
     fun firstRecoveryFileWrite() = runBlocking {
         val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
         val target = java.io.File(filesDir, "legacy/legacy-web-storage.json")
-        val ok = coord.atomicWrite(target, "hello")
+        val ok = coord.atomicWrite(target, recoveryDump("hello"))
         assertTrue(ok)
-        assertEquals("hello", target.readText())
+        assertEquals(recoveryDump("hello"), target.readText())
         assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.tmp").exists())
     }
 
@@ -326,10 +329,10 @@ class LegacyMigrationCoordinatorTest {
         val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
         val target = java.io.File(filesDir, "legacy/legacy-web-storage.json")
         target.parentFile?.mkdirs()
-        target.writeText("old")
-        val ok = coord.atomicWrite(target, "new")
+        target.writeText(recoveryDump("old"))
+        val ok = coord.atomicWrite(target, recoveryDump("new"))
         assertTrue(ok)
-        assertEquals("new", target.readText())
+        assertEquals(recoveryDump("new"), target.readText())
         assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.previous").exists())
         assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.tmp").exists())
     }
@@ -345,7 +348,7 @@ class LegacyMigrationCoordinatorTest {
             readLocalStorage = { LegacyWebStorageReadResult.SuccessEmpty }
         )
         val target = java.io.File(badDir, "legacy/legacy-web-storage.json")
-        val ok = coord.atomicWrite(target, "new")
+        val ok = coord.atomicWrite(target, recoveryDump("new"))
         assertFalse(ok)
         // .previous (yoksa) koşulsuz silinmemiştir.
     }
@@ -358,11 +361,11 @@ class LegacyMigrationCoordinatorTest {
         val target = java.io.File(dir, "legacy-web-storage.json")
         val previous = java.io.File(dir, "legacy-web-storage.json.previous")
         // Süreç ölümü simülasyonu: hedef yok, .previous eski kopyayı tutar.
-        previous.writeText("old-recovery")
+        previous.writeText(recoveryDump("old-recovery"))
         if (target.exists()) target.delete()
         coord.normalizeRecoveryLeftovers(target)
         assertTrue(target.exists())
-        assertEquals("old-recovery", target.readText())
+        assertEquals(recoveryDump("old-recovery"), target.readText())
     }
 
     @Test
@@ -372,16 +375,16 @@ class LegacyMigrationCoordinatorTest {
         dir.mkdirs()
         val target = java.io.File(dir, "legacy-web-storage.json")
         val previous = java.io.File(dir, "legacy-web-storage.json.previous")
-        previous.writeText("keep-me")
-        target.writeText("current")
+        previous.writeText(recoveryDump("keep-me"))
+        target.writeText(recoveryDump("current"))
         // Hedef varken .previous bayat kabul edilir ve atomicWrite başlangıcında
         // silinmez (commit aşamasında yönetilir). Burada yalnızca koşulsuz
         // silinmediğini doğrula: dosya hâlâ var.
         assertTrue(previous.exists())
         // atomicWrite çağrısı .previous'i başlangıçta silmez.
-        val ok = coord.atomicWrite(target, "new")
+        val ok = coord.atomicWrite(target, recoveryDump("new"))
         assertTrue(ok)
-        assertEquals("new", target.readText())
+        assertEquals(recoveryDump("new"), target.readText())
     }
 
     @Test
@@ -414,9 +417,9 @@ class LegacyMigrationCoordinatorTest {
     fun round14FirstRecoveryFileWrite() = runBlocking {
         val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
         val target = java.io.File(filesDir, "legacy/legacy-web-storage.json")
-        val ok = coord.atomicWrite(target, "first")
+        val ok = coord.atomicWrite(target, recoveryDump("first"))
         assertTrue(ok)
-        assertEquals("first", target.readText())
+        assertEquals(recoveryDump("first"), target.readText())
         assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.tmp").exists())
         assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.previous").exists())
     }
@@ -426,10 +429,10 @@ class LegacyMigrationCoordinatorTest {
         val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
         val target = java.io.File(filesDir, "legacy/legacy-web-storage.json")
         target.parentFile?.mkdirs()
-        target.writeText("old")
-        val ok = coord.atomicWrite(target, "new")
+        target.writeText(recoveryDump("old"))
+        val ok = coord.atomicWrite(target, recoveryDump("new"))
         assertTrue(ok)
-        assertEquals("new", target.readText())
+        assertEquals(recoveryDump("new"), target.readText())
         assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.previous").exists())
         assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.tmp").exists())
     }
@@ -439,14 +442,14 @@ class LegacyMigrationCoordinatorTest {
         val dir = java.io.File(filesDir, "atomic-fail")
         dir.mkdirs()
         val target = java.io.File(dir, "recovery.json")
-        target.writeText("old")
+        target.writeText(recoveryDump("old"))
         val tmp = java.io.File(dir, "recovery.json.tmp")
         tmp.mkdirs()
         java.io.File(tmp, "blocker").writeText("x")
         val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
-        val ok = coord.atomicWrite(target, "new")
+        val ok = coord.atomicWrite(target, recoveryDump("new"))
         assertFalse(ok)
-        assertEquals("old", target.readText())
+        assertEquals(recoveryDump("old"), target.readText())
         assertTrue(tmp.exists())
     }
 
@@ -456,12 +459,12 @@ class LegacyMigrationCoordinatorTest {
         dir.mkdirs()
         val target = java.io.File(dir, "legacy-web-storage.json")
         val previous = java.io.File(dir, "legacy-web-storage.json.previous")
-        previous.writeText("old-recovery")
+        previous.writeText(recoveryDump("old-recovery"))
         if (target.exists()) target.delete()
         val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
         coord.normalizeRecoveryLeftovers(target)
         assertTrue(target.exists())
-        assertEquals("old-recovery", target.readText())
+        assertEquals(recoveryDump("old-recovery"), target.readText())
         assertFalse(previous.exists())
     }
 
@@ -471,13 +474,13 @@ class LegacyMigrationCoordinatorTest {
         dir.mkdirs()
         val target = java.io.File(dir, "legacy-web-storage.json")
         val previous = java.io.File(dir, "legacy-web-storage.json.previous")
-        previous.writeText("restart-recovery")
+        previous.writeText(recoveryDump("restart-recovery"))
         if (target.exists()) target.delete()
         val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
         coord.normalizeRecoveryLeftovers(target)
         coord.normalizeRecoveryLeftovers(target)
         assertTrue(target.exists())
-        assertEquals("restart-recovery", target.readText())
+        assertEquals(recoveryDump("restart-recovery"), target.readText())
     }
 
     @Test
@@ -486,16 +489,17 @@ class LegacyMigrationCoordinatorTest {
         dir.mkdirs()
         val target = java.io.File(dir, "recovery.json")
         val previous = java.io.File(dir, "recovery.json.previous")
-        target.writeText("current")
-        previous.writeText("keep-me")
+        target.writeText(recoveryDump("current"))
+        previous.writeText(recoveryDump("keep-me"))
         val tmp = java.io.File(dir, "recovery.json.tmp")
         tmp.mkdirs()
         java.io.File(tmp, "blocker").writeText("x")
         val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
-        val ok = coord.atomicWrite(target, "new")
+        val ok = coord.atomicWrite(target, recoveryDump("new"))
         assertFalse(ok)
-        assertEquals("current", target.readText())
-        assertEquals("keep-me", previous.readText())
+        assertEquals(recoveryDump("current"), target.readText())
+        // A valid target is authoritative; stale .previous is cleaned.
+        assertFalse(previous.exists())
     }
 
     @Test
@@ -520,12 +524,12 @@ class LegacyMigrationCoordinatorTest {
         val target = java.io.File(dir, "legacy-web-storage.json")
         val previous = java.io.File(dir, "legacy-web-storage.json.previous")
         target.writeBytes(ByteArray(0))
-        previous.writeText("valid-previous")
+        previous.writeText(recoveryDump("valid-previous"))
         val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
         coord.normalizeRecoveryLeftovers(target)
         assertTrue(target.exists())
         assertTrue(target.isFile)
-        assertEquals("valid-previous", target.readText())
+        assertEquals(recoveryDump("valid-previous"), target.readText())
     }
 
     @Test
@@ -534,8 +538,8 @@ class LegacyMigrationCoordinatorTest {
         dir.mkdirs()
         val target = java.io.File(dir, "legacy-web-storage.json")
         val previous = java.io.File(dir, "legacy-web-storage.json.previous")
-        target.writeText("current")
-        previous.writeText("old")
+        target.writeText(recoveryDump("current"))
+        previous.writeText(recoveryDump("old"))
         val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
         coord.normalizeRecoveryLeftovers(target)
         assertEquals("current", target.readText())
@@ -548,13 +552,13 @@ class LegacyMigrationCoordinatorTest {
         val target = java.io.File(dir, "legacy-web-storage.json")
         val previous = java.io.File(dir, "legacy-web-storage.json.previous")
         val tmp = java.io.File(dir, "legacy-web-storage.json.tmp")
-        target.writeText("old")
-        previous.writeText("older")
+        target.writeText(recoveryDump("old"))
+        previous.writeText(recoveryDump("older"))
         tmp.writeText("junk")
         val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
-        val ok = coord.atomicWrite(target, "new")
+        val ok = coord.atomicWrite(target, recoveryDump("new"))
         assertTrue(ok)
-        assertEquals("new", target.readText())
+        assertEquals(recoveryDump("new"), target.readText())
         assertFalse(previous.exists())
         assertFalse(tmp.exists())
     }
@@ -563,9 +567,9 @@ class LegacyMigrationCoordinatorTest {
     fun round14ConsecutiveWrites() = runBlocking {
         val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
         val target = java.io.File(filesDir, "legacy/legacy-web-storage.json")
-        assertTrue(coord.atomicWrite(target, "first"))
-        assertTrue(coord.atomicWrite(target, "second"))
-        assertEquals("second", target.readText())
+        assertTrue(coord.atomicWrite(target, recoveryDump("first")))
+        assertTrue(coord.atomicWrite(target, recoveryDump("second")))
+        assertEquals(recoveryDump("second"), target.readText())
         assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.previous").exists())
         assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.tmp").exists())
     }
@@ -574,7 +578,7 @@ class LegacyMigrationCoordinatorTest {
     fun round14ConcurrentWritesDoNotLoseData() = runBlocking {
         val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
         val target = java.io.File(filesDir, "legacy/legacy-web-storage.json")
-        val values = (0 until 8).map { "value-$it" }
+        val values = (0 until 8).map { recoveryDump("value-$it") }
         val threads = values.map { value ->
             Thread {
                 assertTrue(coord.atomicWrite(target, value))
