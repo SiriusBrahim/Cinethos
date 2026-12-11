@@ -56,25 +56,26 @@ Native referanslarda mevcut ekran haritası Ana Sayfa, Keşfet, Arama, Kütüpha
 
 ## 2. Uygulamanın ana navigasyonu
 
-### 2.1 Önerilen ana gezinme
+### 2.1 Aşamalı ana gezinme
 
-Telefon ekranında beş ana hedef önerilir:
+**İlk teslimat / ilk çalışan arayüz:** Uygulama yalnızca Ana Sayfa modülünü içerir. Keşfet, Kütüphanem, Zevkim, Daha Fazla ve bunların alt ekranları henüz oluşturulmaz; boş/işlevsiz sekmeler gösterilmez.
 
+Ürün kapsamı tamamlandıkça hedeflenen ana gezinme sırası:
 1. **Ana Sayfa**
 2. **Keşfet**
 3. **Kütüphanem**
 4. **Zevkim**
 5. **Daha Fazla**
 
-Daha Fazla içinde:
-- İlişki Keşfi
-- Seriler ve Evrenler
-- İşlem Merkezi
-- Profil yönetimi
-- Ayarlar
-- Yedekleme
+Daha Fazla ilerleyen aşamalarda İlişki Keşfi, Seriler ve Evrenler, İşlem Merkezi, Profil, Ayarlar ve Yedekleme girişlerini barındırır. Arama, kendi ekranı tamamlanana kadar görünür bir navigasyon hedefi olarak eklenmez; tamamlandığında üst bardan veya kararlaştırılan ortak girişten açılır. İçerik Detayı, ilgili ekran modülüyle birlikte eklenen alt rotadır.
 
-Arama, üst bardaki arama ikonu ile her ana ekrandan açılabilir. İçerik Detayı tam ekran bir alt rota olur.
+**Instagram'dan esinlenen alt bar tasarım ilkeleri (birebir kopya değil):**
+- Sade, ikon ağırlıklı ve görsel gürültüsü düşük beş hedefli navigasyon.
+- Seçili hedef net bir ikon/renk/dolgu farkıyla ayırt edilir; seçili durum yalnızca renge bağlı kalmaz.
+- Alt bar ekran içeriğinden ayrışan, hafif yüzey/elevation veya ince ayırıcı kullanan dengeli bir yüzey olur.
+- Android gesture/navigation alanı ve edge-to-edge safe area ile çakışmaz; dokunma hedefleri erişilebilir boyutta kalır.
+- Etiket kullanımı, ikon boyutu, aktif animasyon ve yüzeyin opak/translucent olması tasarım sistemi içinde tutarlı belirlenir.
+- İlk teslimatta yalnızca Ana Sayfa hedefi görünür ve seçilidir. Diğer hedefler, ilgili modülün ekranı, veri akışı ve testleri tamamlanınca menüye eklenir. Son durumda beş ana hedefe genişler.
 
 Geniş ekranda (tablet/katlanabilir, önerilen eşik 840dp) alt navigasyon yerine NavigationRail kullanılabilir. Eşik ve yerleşim gerçek cihaz testleriyle doğrulanır.
 
@@ -94,7 +95,7 @@ Geniş ekranda (tablet/katlanabilir, önerilen eşik 840dp) alt navigasyon yerin
 
 ## 3. Ekran bazında ürün ve dosya planı
 
-Her ekranda dört şey tanımlanır: kullanıcıya gösterilecek alanlar, yapılabilecek işlemler, veri kaynağı ve bu işi üstlenecek dosyalar.
+Her ekran kendi başına tamamlanabilir bir dikey dilim (vertical slice) olarak ele alınır: kullanıcıya gösterilecek alanlar, işlemler, veri kaynağı, domain kuralları, UI/ViewModel, repository, hata/boş/yükleme durumları ve testleri birlikte tamamlanır. Başlangıçta yalnızca Ana Sayfa geliştirilir. Sonraki ekranlar sırayla eklenir; henüz başlamamış modüllerin UI'ı veya iş mantığı önceden yarım bırakılmaz.
 
 ### 3.1 Ana Sayfa
 
@@ -660,17 +661,17 @@ HTML kaynak dosyaları davranış referansı olarak tutulur; HTML dosyaları Kot
 
 ## 8. Uygulama sırası önerisi
 
-1. **Temel kabuk ve tasarım sistemi:** navigasyon, tema, ortak kartlar, yükleme/boş/hata panelleri.
-2. **Veri ve profil temeli:** Room, profil izolasyonu, migration, repository, yedek sözleşmesi.
-3. **Kütüphane + Detay:** temel kullanıcı akışının güvenilir hale getirilmesi.
-4. **Arama + Keşfet:** TMDB katalog, sayfalama, filtreler, çevrimdışı ve cache.
-5. **Öneri V3:** kullanıcı sinyalleri, oyuncu sıklığı/ortak kadro, yönetmen etkisinin azaltılması, platform/yapım şirketi sinyallerinin çıkarılması.
-6. **Ana Sayfa + Zevkim:** dashboard ve açıklanabilir kişisel profil.
-7. **İlişki Keşfi + Seriler:** daha ileri keşif modülleri.
-8. **İşlem Merkezi + Ayarlar + Yedekleme son doğrulaması.**
-9. **Parity, erişilebilirlik, performans ve gerçek cihaz testleri.**
+1. **Ana Sayfa dikey dilimi:** İlk arayüz yalnızca Ana Sayfa olur. Ana Sayfa'nın UI, ViewModel, state, domain/use case, gerekli Room tabloları/repository'leri, gerekli Supabase profil/kütüphane senkronizasyonu, hata/boş/yükleme durumları ve testleri uçtan uca tamamlanır.
+2. **Ana Sayfa sağlamlaştırma:** uygulama yeniden başlatma, offline/online geçiş, senkronizasyon hatası, veri bütünlüğü, erişilebilirlik ve gerçek cihaz kontrolleri tamamlanır.
+3. **Keşfet dikey dilimi:** yalnızca Keşfet için gereken katalog/API, ekran ve test altyapısı eklenir.
+4. **İçerik Detayı ve Kütüphaneye ekleme dikey dilimi.**
+5. **Kütüphanem dikey dilimi:** listeleme, filtreleme, izleme durumları ve senkronizasyon.
+6. **Arama dikey dilimi.**
+7. **Öneri V3 ve ardından Zevkim dikey dilimi.**
+8. **İlişki Keşfi, Seriler ve Evrenler, İşlem Merkezi, Profil/Ayarlar/Yedekleme:** her biri ayrı ayrı planlanıp tamamlanır.
+9. **Her dikey dilimde sürekli kalite:** birim/UI/integrasyon testleri, erişilebilirlik, responsive düzen ve gerçek cihaz doğrulaması.
 
-Bu sıralama öneridir; her aşama başlamadan önce dosya listesi ve kabul ölçütleri ayrıca onaylanır.
+Sıra, kullanıcı onayıyla güncellenebilir. Her yeni dilim başlamadan önce yalnızca o dilimin dosya listesi, bağımlılıkları, entegrasyon noktaları ve kabul ölçütleri hazırlanır.
 
 ---
 
@@ -696,3 +697,7 @@ Kodlamaya geçmeden önce aşağıdaki kararlar netleştirilmeli:
 - Kodlama, dosya taşıma, cherry-pick veya mimari refactor için ayrıca kullanıcı onayı alınır.
 - Kullanıcı onayından sonra ilk iş, seçilen native referans tabanının sabit commit SHA'sını belirlemek ve Android_final'e nasıl aktarılacağını ayrı bir entegrasyon planıyla kararlaştırmaktır.
 - Her geliştirme adımı önce inceleme, sonra değişiklik, test, rapor ve kullanıcı onayı sırasıyla yürütülür.
+- Geliştirme ekran/modül bazında dikey dilimler halinde yapılır; ilk çalışan arayüz yalnızca Ana Sayfa'dır.
+- Bir modülün dosyaları kendi sorumluluklarıyla tamamlanır. Başka modüllere ait dosyalar, o modülün geliştirme sırası gelmeden önceden oluşturulmaz.
+- Ortak dosyalar yalnızca yeni modülün entegrasyonu için gerçekten gerektiğinde ve mümkün olan en küçük kapsamda değiştirilir; değişiklik etkisi ve regresyon testleri raporlanır.
+- Alt navigasyona yalnızca tamamlanmış ve kullanılabilir ekran hedefleri eklenir.
