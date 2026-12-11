@@ -6,6 +6,7 @@ import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
 import android.os.Build
 import java.io.File
 import java.io.FileOutputStream
+import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
 import java.nio.file.Files
@@ -324,11 +325,16 @@ class LegacyMigrationCoordinator(
         file.exists() && file.isFile && file.canRead() && file.length() > 0 &&
             runCatching { isValidRecoveryContent(file.readText(Charsets.UTF_8)) }.getOrDefault(false)
 
-    private fun isValidRecoveryContent(json: String): Boolean {
-        val parsed = LegacyWebStorageReader.parseDump(json)
-        return parsed is LegacyWebStorageReadResult.SuccessEmpty ||
-            parsed is LegacyWebStorageReadResult.SuccessWithData
-    }
+    private fun isValidRecoveryContent(json: String): Boolean = runCatching {
+        val root = JSONObject(json)
+        if (root.has("error")) return false
+        val storage = root.optJSONObject("localStorage") ?: return false
+        val keys = storage.keys()
+        while (keys.hasNext()) {
+            if (storage.opt(keys.next()) !is String) return false
+        }
+        true
+    }.getOrDefault(false)
 
     private fun lockFor(target: File): ReentrantLock =
         Companion.fileLocks.computeIfAbsent(target.absolutePath) { ReentrantLock() }
