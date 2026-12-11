@@ -36,6 +36,9 @@ const {
   deletedKeysStorageKey,
   favActorsStorageKey,
   hasPersistedProfilesInStorage,
+  hasLegacyProfileDataForAndroid,
+  loadLegacyProfilesForAndroid,
+  loadLegacyActiveProfileId,
   listStorageKey,
   loadActiveProfileId,
   loadInitialProfiles,
@@ -44,6 +47,46 @@ const {
 } = await import('../src/app/profile-storage.ts');
 
 test.beforeEach(() => localStorageStub.clear());
+
+test('Android legacy bootstrap fixture: profiles index olmadan profil kapsamlı Browser Storage anahtarları okunur', () => {
+  localStorageStub.setItem(PROFILE_STORAGE, 'Eski tek profil');
+  localStorageStub.setItem(listStorageKey('profile-old'), JSON.stringify([
+    { id: 77, media_type: 'movie', title: 'Legacy film', status: 'completed' },
+  ]));
+  localStorageStub.setItem(preferencesStorageKey('profile-old'), JSON.stringify({ mood: 'dark' }));
+  localStorageStub.setItem(ACTIVE_PROFILE_STORAGE, 'profile-old');
+  assert.equal(hasLegacyProfileDataForAndroid(), true);
+  const profiles = loadLegacyProfilesForAndroid();
+  assert.equal(profiles.length, 1);
+  assert.equal(profiles[0].id, 'PROFILE-OLD');
+  assert.equal(profiles[0].items[0].id, 77);
+  assert.equal(profiles[0].preferences.mood, 'dark');
+  assert.equal(loadLegacyActiveProfileId(profiles), 'PROFILE-OLD');
+  assert.equal(localStorageStub.getItem(listStorageKey('profile-old')) !== null, true, 'legacy source remains untouched');
+});
+
+test('Android legacy bootstrap: yalnız favori veya silme anahtarı bulunan profiller keşfedilir', () => {
+  localStorageStub.setItem(
+    favActorsStorageKey('profile-favorites-only'),
+    JSON.stringify([{ id: 31, name: 'Favori Oyuncu' }])
+  );
+  localStorageStub.setItem(
+    deletedKeysStorageKey('profile-tombstones-only'),
+    JSON.stringify({ 'movie:91': '2026-12-01T10:00:00.000Z' })
+  );
+  localStorageStub.setItem(ACTIVE_PROFILE_STORAGE, 'profile-tombstones-only');
+
+  assert.equal(hasLegacyProfileDataForAndroid(), true);
+  const profiles = loadLegacyProfilesForAndroid();
+  assert.equal(profiles.length, 2);
+  const favoritesOnly = profiles.find((profile) => profile.id === 'PROFILE-FAVORITES-ONLY');
+  const tombstonesOnly = profiles.find((profile) => profile.id === 'PROFILE-TOMBSTONES-ONLY');
+  assert.deepEqual(favoritesOnly.favoriteActors.map((actor) => actor.id), [31]);
+  assert.deepEqual(tombstonesOnly.deleted_keys, { 'movie:91': '2026-12-01T10:00:00.000Z' });
+  assert.equal(loadLegacyActiveProfileId(profiles), 'PROFILE-TOMBSTONES-ONLY');
+  assert.equal(localStorageStub.getItem(favActorsStorageKey('profile-favorites-only')) !== null, true);
+  assert.equal(localStorageStub.getItem(deletedKeysStorageKey('profile-tombstones-only')) !== null, true);
+});
 
 test('eski ham profil kimliğiyle yazılmış listeler kanonik kimliğe kayıpsız taşınır', () => {
   localStorageStub.setItem(

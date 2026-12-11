@@ -22,12 +22,17 @@ import {
   type TmdbDataSource,
 } from '../services/api.ts';
 import { mapLimit } from '../utils/helpers.ts';
+import { isNativeAndroid } from '../services/native-android.ts';
+import { androidRoomGet, androidRoomSet } from '../services/android-room-kv.ts';
 
 const CINEMA_KUNYE_STORAGE_KEY = 'ct:cinema-kunye';
+let cinemaKunyeMirror: CinemaKunyeDocument | null = null;
 const ENRICH_BATCH_SIZE = 6;
 const ENRICH_CONCURRENCY = 2;
 
 function loadCachedCinemaKunye(): CinemaKunyeDocument {
+  // Android: tarayıcı deposu okunmaz; açılışta Room'dan hidrasyon yapılır.
+  if (isNativeAndroid()) return cinemaKunyeMirror ?? createEmptyCinemaKunyeDocument();
   try {
     const raw = localStorage.getItem(CINEMA_KUNYE_STORAGE_KEY);
     if (!raw) return createEmptyCinemaKunyeDocument();
@@ -38,11 +43,31 @@ function loadCachedCinemaKunye(): CinemaKunyeDocument {
 }
 
 function persistCachedCinemaKunye(doc: CinemaKunyeDocument): void {
+  if (isNativeAndroid()) {
+    // Android: yalnızca Room. Yazım hatası sessizce yutulmaz.
+    cinemaKunyeMirror = doc;
+    void androidRoomSet('cinemaKunye', 'global', 'cinemaKunye', doc).then((result) => {
+      if (!result.persisted) {
+        console.error('[AndroidRoom] CinemaKunye write failed:', result.error);
+      }
+    });
+    return;
+  }
   try {
     localStorage.setItem(CINEMA_KUNYE_STORAGE_KEY, JSON.stringify(doc));
   } catch {
     // Ignore storage quota warnings; full copy is persisted on server data/sinema-kunyesi.json
   }
+}
+
+/** Android açılışta sinema künyesi belgesini Room'dan yükler. */
+export async function hydrateCinemaKunyeFromRoom(): Promise<CinemaKunyeDocument | null> {
+  if (!isNativeAndroid()) return null;
+  const stored = await androidRoomGet<CinemaKunyeDocument>('cinemaKunye', 'global', 'cinemaKunye');
+  if (!stored || typeof stored !== 'object') return null;
+  const normalized = normalizeCinemaKunyeDocument(stored);
+  cinemaKunyeMirror = normalized;
+  return normalized;
 }
 
 // Belge nesnesi her değişimde üretilir (merge/normalize taze nesne döndürür), bu yüzden imza
@@ -94,6 +119,21 @@ export function useCinemaKunye({
   tmdbSource = 'unknown',
 }: UseCinemaKunyeParams): UseCinemaKunyeResult {
   const [cinemaKunye, setCinemaKunye] = useState<CinemaKunyeDocument>(loadCachedCinemaKunye);
+  // Android: açılışta Room'daki belge yüklenir; tarayıcı deposuna düşülmez.
+  useEffect(() => {
+    if (!isNativeAndroid()) return;
+    let active = true;
+    void hydrateCinemaKunyeFromRoom()
+      .then((stored) => {
+        if (active && stored) setCinemaKunye(stored);
+      })
+      .catch((error) => {
+        console.error('[AndroidRoom] CinemaKunye hydration failed:', error);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   // P1-01: çevrimdışı (beklenen) ile gerçek sunucu arızası ayrı raporlanır.
   const [serverSyncIssue, setServerSyncIssue] = useState<{
     status: CinemaKunyeServerSyncStatus;

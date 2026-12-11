@@ -28,6 +28,8 @@ import {
 import { migratePersistentTasteMapData } from '../core/keys.ts';
 import { normalizeProfileId } from '../core/profile-id.ts';
 import { registerCandidatePoolStorePort } from '../core/candidate-pool-store-port.ts';
+import { isNativeAndroid } from './native-android.ts';
+import { androidRoomGet, androidRoomSet, androidRoomDelete } from './android-room-kv.ts';
 
 let discoveryHistoryIdbStore: UseStore | undefined;
 let candidatePoolIdbStore: UseStore | undefined;
@@ -38,6 +40,8 @@ const inMemoryPoolFallback = new Map<string, { storageRef: unknown; raw: string 
 const pendingCoreIdbWrites = new Set<Promise<void>>();
 
 export function getDiscoveryHistoryIdbStore(): UseStore | undefined {
+  // Android: keşif/zevk verisi tarayıcı depolarından değil Room'dan okunur.
+  if (isNativeAndroid()) return undefined;
   if (typeof indexedDB === 'undefined') return undefined;
   if (!discoveryHistoryIdbStore) {
     discoveryHistoryIdbStore = createIdbStore('cinetrack-discovery-history-db', 'ct_discovery_history');
@@ -46,6 +50,7 @@ export function getDiscoveryHistoryIdbStore(): UseStore | undefined {
 }
 
 export function getCandidatePoolIdbStore(): UseStore | undefined {
+  if (isNativeAndroid()) return undefined;
   if (typeof indexedDB === 'undefined') return undefined;
   if (!candidatePoolIdbStore) {
     candidatePoolIdbStore = createIdbStore('cinetrack-candidate-pool-db', 'ct_candidate_pool');
@@ -100,8 +105,18 @@ export async function listPersistentTasteMapProfileIdsAsync(): Promise<string[]>
 /** Zevk haritasını her iki depodan siler ve silindiğini geri okuyarak doğrular. */
 export async function deletePersistentTasteMap(profileId: string): Promise<boolean> {
   const key = getTasteMapStorageKey(profileId);
+  const canonicalProfileId = normalizeProfileId(profileId);
   idbHydratedTasteMaps.delete(key);
   inMemoryTasteMapFallback.delete(key);
+
+  if (isNativeAndroid()) {
+    if (!canonicalProfileId) return false;
+    const deleted = await androidRoomDelete('tasteMap', canonicalProfileId, 'tasteMap');
+    if (!deleted.persisted) return false;
+    // Geri okuma: kayıt gerçekten gitmiş mi?
+    const remaining = await androidRoomGet('tasteMap', canonicalProfileId, 'tasteMap');
+    return remaining === null;
+  }
 
   try {
     if (typeof localStorage !== 'undefined') localStorage.removeItem(key);
@@ -142,6 +157,12 @@ export async function verifyPersistentTasteMap(
 ): Promise<boolean> {
   const key = getTasteMapStorageKey(profileId);
   const expectedJson = JSON.stringify(expected);
+  if (isNativeAndroid()) {
+    const canonicalProfileId = normalizeProfileId(profileId);
+    if (!canonicalProfileId) return false;
+    const stored = await androidRoomGet<PersistentTasteMapData>('tasteMap', canonicalProfileId, 'tasteMap');
+    return Boolean(stored) && JSON.stringify(stored) === expectedJson;
+  }
   const store = getDiscoveryHistoryIdbStore();
   if (store) {
     try {
@@ -286,6 +307,18 @@ export async function hydrateDiscoveryHistoryIdb(profileId: string): Promise<Per
   const canonicalProfileId = normalizeProfileId(profileId);
   if (!canonicalProfileId) return createDefaultTasteMapData(profileId);
   const key = getTasteMapStorageKey(canonicalProfileId);
+  if (isNativeAndroid()) {
+    // Android: zevk haritası yalnızca Room'dan okunur.
+    const raw = await androidRoomGet<PersistentTasteMapData>('tasteMap', canonicalProfileId, 'tasteMap');
+    if (raw && typeof raw.entries === 'object') {
+      const sanitized = sanitizeLoadedTasteMapObject(canonicalProfileId, raw);
+      if (sanitized) {
+        idbHydratedTasteMaps.set(key, sanitized.loadedData);
+        return sanitized.loadedData;
+      }
+    }
+    return createDefaultTasteMapData(canonicalProfileId);
+  }
   const store = getDiscoveryHistoryIdbStore();
   if (store) {
     try {
@@ -323,10 +356,12 @@ export function loadPersistentTasteMap(profileId: string): PersistentTasteMapDat
   const canonicalProfileId = normalizeProfileId(profileId);
   if (!canonicalProfileId) return createDefaultTasteMapData(profileId);
   const key = getTasteMapStorageKey(canonicalProfileId);
-  const store = getDiscoveryHistoryIdbStore();
-  if (store && idbHydratedTasteMaps.has(key)) {
+  // Room'dan hidrasyon bellekteki kopyayı doldurur; Android'de başka kaynak yok.
+  if (idbHydratedTasteMaps.has(key)) {
     return idbHydratedTasteMaps.get(key) as PersistentTasteMapData;
   }
+  if (isNativeAndroid()) return createDefaultTasteMapData(canonicalProfileId);
+  const store = getDiscoveryHistoryIdbStore();
 
   try {
     if (typeof localStorage !== 'undefined') {
@@ -378,6 +413,19 @@ export function savePersistentTasteMap(profileId: string, data: PersistentTasteM
     archivedEntries: pruneArchivedTasteEntries(data.archivedEntries || {}),
   };
 
+  if (isNativeAndroid()) {
+    idbHydratedTasteMaps.set(key, normalizedData);
+    inMemoryTasteMapFallback.delete(key);
+    trackCoreIdbWrite(
+      androidRoomSet('tasteMap', canonicalProfileId, 'tasteMap', normalizedData).then((result) => {
+        if (!result.persisted) {
+          console.error('[AndroidRoom] Taste map write failed:', result.error);
+        }
+      })
+    );
+    return;
+  }
+
   const store = getDiscoveryHistoryIdbStore();
   if (store) {
     idbHydratedTasteMaps.set(key, normalizedData);
@@ -423,6 +471,28 @@ export async function hydrateCandidatePoolsIdb(
   const canonicalProfileId = normalizeProfileId(profileId);
   if (!canonicalProfileId) {
     return { movie: createDefaultPoolData('movie'), tv: createDefaultPoolData('tv') };
+  }
+  if (isNativeAndroid()) {
+    // Android: aday havuzları yalnızca Room'dan okunur.
+    for (const mediaType of ['movie', 'tv'] as const) {
+      const stored = await androidRoomGet<PersistentCandidatePoolData>(
+        'candidatePoolUserData',
+        canonicalProfileId,
+        mediaType
+      );
+      if (stored && stored.mediaType === mediaType && Array.isArray(stored.items)) {
+        idbHydratedPools.set(`cinetrack_pool_${mediaType}_${canonicalProfileId}`, {
+          mediaType,
+          updatedAt: stored.updatedAt || new Date().toISOString(),
+          items: stored.items,
+          cursors: { ...createDefaultPoolCursors(), ...(stored.cursors || {}) },
+        });
+      }
+    }
+    return {
+      movie: loadPersistentPoolData(canonicalProfileId, 'movie'),
+      tv: loadPersistentPoolData(canonicalProfileId, 'tv'),
+    };
   }
   const store = getCandidatePoolIdbStore();
   if (store) {
@@ -477,8 +547,7 @@ export function loadPersistentPoolData(
   const canonicalProfileId = normalizeProfileId(profileId);
   if (!canonicalProfileId) return createDefaultPoolData(mediaType);
   const key = `cinetrack_pool_${mediaType}_${canonicalProfileId}`;
-  const store = getCandidatePoolIdbStore();
-  if (store && idbHydratedPools.has(key)) {
+  if (idbHydratedPools.has(key)) {
     const cached = idbHydratedPools.get(key) as PersistentCandidatePoolData;
     const tasteMap = loadPersistentTasteMap(profileId);
     const syncedItems = syncPoolCandidatesWithTasteMap(cached.items || [], tasteMap);
@@ -486,12 +555,15 @@ export function loadPersistentPoolData(
       mediaType,
       updatedAt: cached.updatedAt || new Date().toISOString(),
       items: syncedItems,
-      cursors: {
-        ...createDefaultPoolCursors(),
-        ...(cached.cursors || {}),
-      },
-    };
-  }
+              cursors: {
+          ...createDefaultPoolCursors(),
+          ...(cached.cursors || {}),
+        },
+      };
+    }
+
+  if (isNativeAndroid()) return createDefaultPoolData(mediaType);
+  const store = getCandidatePoolIdbStore();
 
   try {
     if (typeof localStorage !== 'undefined') {
@@ -558,6 +630,19 @@ export function savePersistentPoolData(
     items: sliced,
     cursors: data.cursors,
   };
+
+  if (isNativeAndroid()) {
+    idbHydratedPools.set(key, poolRecord);
+    inMemoryPoolFallback.delete(key);
+    trackCoreIdbWrite(
+      androidRoomSet('candidatePoolUserData', canonicalProfileId, data.mediaType, poolRecord).then((result) => {
+        if (!result.persisted) {
+          console.error('[AndroidRoom] Candidate pool write failed:', result.error);
+        }
+      })
+    );
+    return;
+  }
 
   const store = getCandidatePoolIdbStore();
   if (store) {
