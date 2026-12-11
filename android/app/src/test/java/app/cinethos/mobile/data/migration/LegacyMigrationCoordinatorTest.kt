@@ -575,18 +575,28 @@ class LegacyMigrationCoordinatorTest {
     }
 
     @Test
-    fun round14ConcurrentWritesDoNotLoseData() = runBlocking {
-        val coord = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+    fun round14ConcurrentWritesDoNotLoseDataAcrossCoordinatorInstances() = runBlocking {
         val target = java.io.File(filesDir, "legacy/legacy-web-storage.json")
         val values = (0 until 8).map { recoveryDump("value-$it") }
+        val failures = java.util.concurrent.ConcurrentLinkedQueue<Throwable>()
         val threads = values.map { value ->
             Thread {
-                assertTrue(coord.atomicWrite(target, value))
+                runCatching {
+                    val independentCoordinator = coordinator { LegacyWebStorageReadResult.SuccessEmpty }
+                    check(independentCoordinator.atomicWrite(target, value)) {
+                        "atomicWrite returned false for $value"
+                    }
+                }.onFailure { failures.add(it) }
             }.apply { start() }
         }
         threads.forEach { it.join() }
+        assertTrue("writer failures: $failures", failures.isEmpty())
         val finalValue = target.readText()
         assertTrue(finalValue in values)
+        assertTrue(
+            LegacyWebStorageReader.parseDump(finalValue) is LegacyWebStorageReadResult.SuccessWithData
+        )
         assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.tmp").exists())
+        assertFalse(java.io.File(filesDir, "legacy/legacy-web-storage.json.previous").exists())
     }
 }
