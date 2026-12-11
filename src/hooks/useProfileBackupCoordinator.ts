@@ -20,7 +20,9 @@ import {
 import { buildBackupFileName, buildLocalBackupDocument } from '../app/profile-backup.ts';
 import type { BackupImportMode } from '../app/profile-backup.ts';
 import { favActorsStorageKey } from '../app/profile-storage.ts';
-import { isNativeAndroid } from '../services/native-android.ts';
+import { importNativeBackupDocument, inspectNativeBackupDocument, isNativeAndroid } from '../services/native-android.ts';
+import { stage3Persistence } from '../services/stage3-persistence.ts';
+import { loadRoomProfileHydration, readRoomProfileView } from '../app/persistence/android-room-flow.ts';
 
 export interface UseProfileBackupCoordinatorOptions {
   activeProfileId: string;
@@ -53,7 +55,7 @@ export interface UseProfileBackupCoordinatorOptions {
   setActiveProfileId: (id: string) => void;
   setDeletedKeys: (keys: Record<string, string>) => void;
   setProfileName: (name: string) => void;
-  persistProfiles?: (profiles: Profile[]) => void;
+  persistProfiles?: (profiles: Profile[]) => Promise<unknown> | void;
   revision?: number;
 }
 
@@ -65,12 +67,29 @@ export interface UseProfileBackupCoordinatorOptions {
  * - Tek profil yedekleri (v1–v3) geriye dönük uyumlu kalır: `overwrite`
  *   yalnızca aktif profili değiştirir, diğer profillere dokunmaz.
  */
+function stableBackupValue(value: unknown): string {
+  return JSON.stringify(value, (_key, item) => item && typeof item === 'object' && !Array.isArray(item)
+    ? Object.fromEntries(Object.keys(item).sort().map((key) => [key, item[key]])) : item);
+}
+
+function verifyRoomBackup(expected: Profile[], activeId: string, actual: Awaited<ReturnType<typeof loadRoomProfileHydration>>) {
+  if (actual.status !== 'loaded' || actual.activeProfileId !== activeId || actual.profiles.length !== expected.length) throw new Error('Room readback profil kümesi doğrulanamadı.');
+  for (const profile of expected) {
+    const stored = actual.profiles.find((item) => item.id === profile.id);
+    if (!stored || stored.name !== profile.name || stored.createdAt !== profile.createdAt ||
+      stableBackupValue(stored.preferences) !== stableBackupValue(profile.preferences) ||
+      stableBackupValue(stored.items) !== stableBackupValue(profile.items) ||
+      stableBackupValue(stored.favoriteActors || []) !== stableBackupValue(profile.favoriteActors || []) ||
+      stableBackupValue(normalizeDeletedKeys(stored.deleted_keys)) !== stableBackupValue(normalizeDeletedKeys(profile.deleted_keys))) throw new Error('Room profil readback eşleşmedi: ' + profile.id);
+  }
+}
+
 export function useProfileBackupCoordinator(options: UseProfileBackupCoordinatorOptions) {
   const {
     activeProfileId, profileName, savedItems, preferences, favoriteActorsRef,
     genresMap, cinemaKunye, isDemo, pendingBackup, setPendingBackup, setSavedItems,
     savedItemsRef, lastForYouQueryKeyRef, setForYouItems, setPreferences, setFavoriteActors,
-    setProfiles, setProfileOpen, confirmNextBulkSyncRef, mergeIncomingCinemaKunye,
+    setProfiles, setProfileOpen, confirmNextBulkSyncRef,
     replaceCinemaKunye, showToast, profiles, deletedKeys, setActiveProfileId, setDeletedKeys,
     setProfileName, persistProfiles, revision,
   } = options;
@@ -125,7 +144,7 @@ export function useProfileBackupCoordinator(options: UseProfileBackupCoordinator
     }
   }, [setPendingBackup, showToast]);
 
-  const applyBackupDocument = useCallback((document: ParsedBackupDocument, mode: BackupImportMode) => {
+  const applyBackupDocument = useCallback(async (document: ParsedBackupDocument, mode: BackupImportMode) => {
     if (mode === 'overwrite') confirmNextBulkSyncRef.current = true;
 
     const nowIso = new Date().toISOString();
@@ -204,28 +223,50 @@ export function useProfileBackupCoordinator(options: UseProfileBackupCoordinator
     }
 
     const effectiveKunye = mode === 'merge'
-      ? mergeIncomingCinemaKunye(document.cinemaKunye)
-      : replaceCinemaKunye(document.cinemaKunye);
+      ? mergeCinemaKunyeDocumentsLossless(cinemaKunye, document.cinemaKunye)
+      : document.cinemaKunye;
     const importedItems = enrichSavedItemsFromCinemaKunye(active.items, effectiveKunye);
-    const activeDeleted = normalizeDeletedKeys(active.deleted_keys);
 
-    savedItemsRef.current = importedItems;
-    setSavedItems(importedItems);
+    const nextProfilesWithKunye = nextProfiles.map((profile) => ({
+      ...profile, items: enrichSavedItemsFromCinemaKunye(profile.items, effectiveKunye),
+    }));
+    const nextActive = nextProfilesWithKunye.find((profile) => profile.id === nextActiveId)!;
+    try {
+      if (isNativeAndroid()) {
+        if (nextProfilesWithKunye.some((p) => !/^(PROFILE-[A-Z0-9_-]{1,60}|PROFIL-[A-Z0-9_-]{1,60}|P[0-9]{1,10})$/.test(p.id))) throw new Error('Profil kimliği native yedek biçimiyle uyumlu değil.');
+        const content = JSON.stringify({ version: 4, schemaVersion: CURRENT_SCHEMA_VERSION, engineVersion: ENGINE_VERSION, activeProfileId: nextActiveId, profiles: nextProfilesWithKunye, cinemaKunye: effectiveKunye, revision: document.revision ?? 0, updatedAt: nowIso, exportedAt: nowIso });
+        const input = { content, fileName: 'cinethos-import.json', mode: 'REPLACE_ALL' as const };
+        const preview = await inspectNativeBackupDocument(input);
+        if (preview.profileCount !== nextProfilesWithKunye.length || preview.activeProfileId !== nextActiveId) throw new Error('Native yedek önizlemesi uyuşmadı.');
+        const result = await importNativeBackupDocument({ ...input, confirmed: true });
+        if (result.profileCount !== nextProfilesWithKunye.length || result.activeProfileId !== nextActiveId) throw new Error('Room import sonucu uyuşmadı.');
+        const view = await loadRoomProfileHydration(stage3Persistence.read, (id) => readRoomProfileView(stage3Persistence.read, id));
+        verifyRoomBackup(nextProfilesWithKunye, nextActiveId, view);
+      } else {
+        await persistProfiles?.(nextProfilesWithKunye);
+      }
+    } catch (error) {
+      showToast('Yedek içe aktarılamadı: ' + (error instanceof Error ? error.message : 'Room kalıcılık hatası.') + ' Mevcut profil ekranı korundu.');
+      return;
+    }
+    if (mode === 'overwrite') confirmNextBulkSyncRef.current = true;
+    replaceCinemaKunye(effectiveKunye);
+    savedItemsRef.current = nextActive.items;
+    setSavedItems(nextActive.items);
     lastForYouQueryKeyRef.current = '';
     setForYouItems([]);
-    setProfiles(nextProfiles);
-    persistProfiles?.(nextProfiles);
-    setActiveProfileId(active.id);
-    setProfileName(active.name || 'Profilim');
-    setPreferences(active.preferences);
-    setDeletedKeys(activeDeleted);
-    setFavoriteActors(active.favoriteActors || []);
+    setProfiles(nextProfilesWithKunye);
+    setActiveProfileId(nextActive.id);
+    setProfileName(nextActive.name || 'Profilim');
+    setPreferences(nextActive.preferences);
+    setDeletedKeys(normalizeDeletedKeys(nextActive.deleted_keys));
+    setFavoriteActors(nextActive.favoriteActors || []);
     // Android: favori oyuncular Room'a yazılır; tarayıcı deposuna düşülmez.
     if (!isNativeAndroid()) {
       try {
         localStorage.setItem(
-          favActorsStorageKey(active.id),
-          JSON.stringify(active.favoriteActors || [])
+          favActorsStorageKey(nextActive.id),
+          JSON.stringify(nextActive.favoriteActors || [])
         );
       } catch {}
     }
@@ -233,11 +274,11 @@ export function useProfileBackupCoordinator(options: UseProfileBackupCoordinator
     setPendingBackup(null);
     setProfileOpen(false);
     showToast(
-      `Yedek başarıyla içe aktarıldı (${nextProfiles.length} profil, ${importedItems.length} içerik)!`
+      `Yedek başarıyla içe aktarıldı (${nextProfilesWithKunye.length} profil, ${importedItems.length} içerik)!`
     );
   }, [
     confirmNextBulkSyncRef,
-    mergeIncomingCinemaKunye,
+    cinemaKunye,
     replaceCinemaKunye,
     activeProfileId,
     profiles,
@@ -261,7 +302,7 @@ export function useProfileBackupCoordinator(options: UseProfileBackupCoordinator
   const handleConfirmImport = useCallback(
     (mode: BackupImportMode) => {
       if (!pendingBackup) return;
-      applyBackupDocument(pendingBackup, mode);
+      void applyBackupDocument(pendingBackup, mode);
     },
     [pendingBackup, applyBackupDocument]
   );
@@ -273,7 +314,7 @@ export function useProfileBackupCoordinator(options: UseProfileBackupCoordinator
    */
   const handleImportBackupFileWithMode = useCallback(async (file: File, mode: BackupImportMode) => {
     const text = await file.text();
-    applyBackupDocument(parseBackupText(text), mode);
+    await applyBackupDocument(parseBackupText(text), mode);
   }, [applyBackupDocument]);
 
   return {

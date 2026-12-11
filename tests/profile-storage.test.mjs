@@ -36,6 +36,9 @@ const {
   deletedKeysStorageKey,
   favActorsStorageKey,
   hasPersistedProfilesInStorage,
+  hasLegacyProfileDataForAndroid,
+  loadLegacyProfilesForAndroid,
+  loadLegacyActiveProfileId,
   listStorageKey,
   loadActiveProfileId,
   loadInitialProfiles,
@@ -44,6 +47,23 @@ const {
 } = await import('../src/app/profile-storage.ts');
 
 test.beforeEach(() => localStorageStub.clear());
+
+test('Android legacy bootstrap fixture: profiles index olmadan profil kapsamlı Browser Storage anahtarları okunur', () => {
+  localStorageStub.setItem(PROFILE_STORAGE, 'Eski tek profil');
+  localStorageStub.setItem(listStorageKey('profile-old'), JSON.stringify([
+    { id: 77, media_type: 'movie', title: 'Legacy film', status: 'completed' },
+  ]));
+  localStorageStub.setItem(preferencesStorageKey('profile-old'), JSON.stringify({ mood: 'dark' }));
+  localStorageStub.setItem(ACTIVE_PROFILE_STORAGE, 'profile-old');
+  assert.equal(hasLegacyProfileDataForAndroid(), true);
+  const profiles = loadLegacyProfilesForAndroid();
+  assert.equal(profiles.length, 1);
+  assert.equal(profiles[0].id, 'PROFILE-OLD');
+  assert.equal(profiles[0].items[0].id, 77);
+  assert.equal(profiles[0].preferences.mood, 'dark');
+  assert.equal(loadLegacyActiveProfileId(profiles), 'PROFILE-OLD');
+  assert.equal(localStorageStub.getItem(listStorageKey('profile-old')) !== null, true, 'legacy source remains untouched');
+});
 
 test('eski ham profil kimliğiyle yazılmış listeler kanonik kimliğe kayıpsız taşınır', () => {
   localStorageStub.setItem(

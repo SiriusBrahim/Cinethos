@@ -128,6 +128,40 @@ test('Android profil değişimi: okuma hatası fırlatır ve kısmi durum üretm
   assert.deepEqual(storageCalls, []);
 });
 
+test('Android upgrade: Room boşken eski APK profil verisi yalnızca okunur ve needs-registration döner', async () => {
+  const previousStorage = globalThis.localStorage;
+  globalThis.__CINETHOS_FORCE_NATIVE_ANDROID__ = true;
+  const values = new Map([
+    ['cinetrack.profiles.v1', JSON.stringify([{ id: 'profile-old', name: 'Eski Profil', createdAt: '2025-01-01' }, { id: 'profile-second', name: 'İkinci Profil', createdAt: '2025-02-01' }])],
+    ['cinetrack.activeProfile.v1', 'profile-second'],
+    ['cinetrack.profile.profile-old.watchlist.v1', JSON.stringify([{ id: 88, media_type: 'movie', title: 'Eski Film', status: 'completed' }])],
+    ['cinetrack.profile.profile-old.preferences.v1', JSON.stringify({ mood: 'dark' })],
+    ['cinetrack.profile.profile-second.watchlist.v1', JSON.stringify([{ id: 89, media_type: 'tv', name: 'Eski Dizi', status: 'watching' }])],
+  ]);
+  globalThis.localStorage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: (key) => values.delete(key),
+    key: (index) => Array.from(values.keys())[index] ?? null,
+    get length() { return values.size; },
+  };
+  try {
+    const { read } = readStub({ 'profiles:global': [], 'activeProfile:global': [] });
+    const result = await loadRoomProfileHydration(read, async () => { throw new Error('legacy import should not read Room profile groups yet'); });
+    assert.equal(result.status, 'needs-registration');
+    assert.equal(result.activeProfileId, 'PROFILE-SECOND');
+    assert.equal(result.profiles.length, 2);
+    assert.equal(result.profiles[0].items[0].id, 88);
+    assert.equal(result.profiles[1].items[0].id, 89);
+    assert.equal(result.profiles[0].preferences.mood, 'dark');
+    assert.equal(values.has('cinetrack.profile.profile-old.watchlist.v1'), true, 'legacy source must remain intact');
+    assert.equal(values.get('cinetrack.activeProfile.v1'), 'profile-second', 'active profile source must remain intact');
+  } finally {
+    globalThis.localStorage = previousStorage;
+    delete globalThis.__CINETHOS_FORCE_NATIVE_ANDROID__;
+  }
+});
+
 test('Android profil görünümü: kayıt yoksa boş ama güvenli varsayılanlar döner', async () => {
   const { read } = readStub({});
   const view = await readRoomProfileView(read, 'profile-new');

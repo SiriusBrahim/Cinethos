@@ -4,6 +4,7 @@ import androidx.room.Room
 import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.backup.CinethosBackupRepository.ImportMode
 import app.cinethos.mobile.data.local.entity.ProfileEntity
+import app.cinethos.mobile.data.local.entity.Stage3RecordEntity
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -98,6 +99,23 @@ class CinethosBackupRepositoryTest {
         } finally {
             secondDatabase.close()
         }
+    }
+
+    @Test
+    fun backupImportWritesStage3ProfileSnapshotsAtomicallyAndPreservesOtherStage3Data() = runBlocking {
+        val dao = database.cinethosDao()
+        dao.upsertStage3Records(listOf(Stage3RecordEntity("surfacedHistory", "global", "surfaced_entries", "[]", 1L)))
+        repository.importJson(v4Fixture(), ImportMode.REPLACE_ALL)
+        val profiles = dao.getStage3Records("profiles", "global").single()
+        val active = dao.getStage3Records("activeProfile", "global").single()
+        assertEquals("\"PROFILE-B\"", active.payloadJson)
+        val profileArray = JSONArray(profiles.payloadJson)
+        assertEquals(2, profileArray.length())
+        assertEquals("PROFILE-A", profileArray.getJSONObject(0).getString("id"))
+        assertEquals(2, JSONArray(dao.getStage3Records("savedItems", "PROFILE-A").single().payloadJson).length())
+        assertEquals(1, JSONArray(dao.getStage3Records("favoriteActors", "PROFILE-A").single().payloadJson).length())
+        assertTrue(dao.getStage3Records("tombstones", "PROFILE-A").single().payloadJson.contains("movie:41"))
+        assertTrue(dao.getStage3Records("surfacedHistory", "global").isNotEmpty())
     }
 
     @Test

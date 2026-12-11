@@ -19,7 +19,8 @@ import type {
   Profile,
   SavedItem,
 } from '../../core/cinetrack-core.ts';
-import type { Stage3Group } from '../../services/native-android.ts';
+import { isNativeAndroid, type Stage3Group } from '../../services/native-android.ts';
+import { hasLegacyProfileDataForAndroid, loadLegacyActiveProfileId, loadLegacyProfilesForAndroid } from '../profile-storage.ts';
 
 export interface Stage3RecordLike<T> {
   key: string;
@@ -136,7 +137,19 @@ export async function loadRoomProfileHydration(
   readView?: ProfileViewFn,
 ): Promise<RoomProfileHydration> {
   const snapshot = await readProfileSnapshot(read);
-  if (snapshot.status === 'empty' || !readView) return snapshot;
+  if (snapshot.status === 'empty') {
+    // Upgrade compatibility: only when the authoritative Room profile table is
+    // empty, recover the previous APK's WebView profile snapshot read-only.
+    if (isNativeAndroid() && hasLegacyProfileDataForAndroid()) {
+      const profiles = loadLegacyProfilesForAndroid();
+      const activeProfileId = loadLegacyActiveProfileId(profiles);
+      if (profiles.length > 0 && profiles.some((profile) => profile.id === activeProfileId)) {
+        return { status: 'needs-registration', profiles, activeProfileId };
+      }
+    }
+    return snapshot;
+  }
+  if (!readView) return snapshot;
   const views: RoomProfileView[] = [];
   try {
     for (const profile of snapshot.profiles) {

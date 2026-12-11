@@ -18,6 +18,7 @@ import app.cinethos.mobile.data.local.entity.Stage3RecordEntity
 import app.cinethos.mobile.data.local.entity.Stage3IdempotencyEntity
 import app.cinethos.mobile.domain.library.ItemTimestamps
 import kotlinx.coroutines.flow.Flow
+import org.json.JSONObject
 
 @Dao
 interface CinethosDao {
@@ -261,10 +262,20 @@ interface CinethosDao {
         tombstones: List<TombstoneEntity>,
         cinemaKunye: List<CinemaKunyeEntity>,
         metadata: List<DocumentMetadataEntity>,
-        replaceAll: Boolean
+        replaceAll: Boolean,
+        stage3Records: List<Stage3RecordEntity> = emptyList()
     ) {
         require(profiles.isNotEmpty() || replaceAll) { "Backup must contain a profile unless restoring an empty snapshot." }
         if (replaceAll) {
+            val priorProfiles = getAllProfiles()
+            deleteStage3RecordsForScope("profiles", "global")
+            deleteStage3RecordsForScope("activeProfile", "global")
+            priorProfiles.forEach { profile ->
+                deleteStage3RecordsForScope("preferences", profile.profileId)
+                deleteStage3RecordsForScope("favoriteActors", profile.profileId)
+                deleteStage3RecordsForScope("tombstones", profile.profileId)
+                deleteStage3RecordsForScope("savedItems", profile.profileId)
+            }
             deleteAllTombstones()
             deleteAllFavoriteActors()
             deleteAllSavedItems()
@@ -277,6 +288,7 @@ interface CinethosDao {
             if (tombstones.isNotEmpty()) insertTombstones(tombstones)
             if (cinemaKunye.isNotEmpty()) insertCinemaKunye(cinemaKunye)
             if (metadata.isNotEmpty()) insertMetadata(metadata)
+            if (stage3Records.isNotEmpty()) upsertStage3Records(stage3Records)
         } else {
             upsertProfiles(profiles)
             if (items.isNotEmpty()) {
@@ -324,7 +336,24 @@ interface CinethosDao {
             }
             if (cinemaKunye.isNotEmpty()) upsertCinemaKunye(cinemaKunye)
             if (metadata.isNotEmpty()) putMetadata(metadata)
+            if (stage3Records.isNotEmpty()) upsertStage3Records(stage3Records)
         }
+        val expectedIds = profiles.map { it.profileId }.toSet()
+        val actualIds = getAllProfiles().map { it.profileId }.toSet()
+        check(if (replaceAll) actualIds == expectedIds else actualIds.containsAll(expectedIds)) { "BACKUP_PROFILE_READBACK_MISMATCH" }
+        val activeId = getMetadata("activeProfileId")
+        if (expectedIds.isNotEmpty()) {
+            check(!activeId.isNullOrBlank() && getProfile(activeId) != null) { "BACKUP_ACTIVE_PROFILE_READBACK_MISMATCH" }
+        } else {
+            check(activeId.isNullOrBlank()) { "BACKUP_ACTIVE_PROFILE_READBACK_MISMATCH" }
+        }
+        check(stage3Records.all { expected ->
+            getStage3Records(expected.groupName, expected.scopeId).any {
+                it.recordKey == expected.recordKey && it.payloadJson == expected.payloadJson
+            }
+        }) { "BACKUP_STAGE3_READBACK_MISMATCH" }
+        val activeRecord = stage3Records.firstOrNull { it.groupName == "activeProfile" }
+        if (activeRecord != null) check(activeRecord.payloadJson == JSONObject.quote(activeId.orEmpty())) { "BACKUP_ACTIVE_PROFILE_READBACK_MISMATCH" }
     }
 
     /**
@@ -341,13 +370,18 @@ interface CinethosDao {
         actors: List<FavoriteActorEntity>,
         tombstones: List<TombstoneEntity>,
         cinemaKunye: List<CinemaKunyeEntity>,
-        metadata: List<DocumentMetadataEntity>
+        metadata: List<DocumentMetadataEntity>,
+        stage3Records: List<Stage3RecordEntity> = emptyList()
     ) {
         require(profiles.isNotEmpty()) { "Backup must contain at least one profile." }
         for (profile in profiles) {
             deleteSavedItemsForProfile(profile.profileId)
             deleteFavoriteActorsForProfile(profile.profileId)
             deleteTombstonesForProfile(profile.profileId)
+            deleteStage3RecordsForScope("preferences", profile.profileId)
+            deleteStage3RecordsForScope("favoriteActors", profile.profileId)
+            deleteStage3RecordsForScope("tombstones", profile.profileId)
+            deleteStage3RecordsForScope("savedItems", profile.profileId)
             upsertProfile(profile)
         }
         if (items.isNotEmpty()) insertSavedItems(items)
@@ -355,8 +389,25 @@ interface CinethosDao {
         if (tombstones.isNotEmpty()) insertTombstones(tombstones)
         if (cinemaKunye.isNotEmpty()) upsertCinemaKunye(cinemaKunye)
         if (metadata.isNotEmpty()) putMetadata(metadata)
+        if (stage3Records.isNotEmpty()) upsertStage3Records(stage3Records)
+        check(profiles.all { getProfile(it.profileId) != null }) { "BACKUP_PROFILE_READBACK_MISMATCH" }
+        val activeId = getMetadata("activeProfileId")
+        check(!activeId.isNullOrBlank() && getProfile(activeId) != null) { "BACKUP_ACTIVE_PROFILE_READBACK_MISMATCH" }
+        check(stage3Records.all { expected ->
+            getStage3Records(expected.groupName, expected.scopeId).any {
+                it.recordKey == expected.recordKey && it.payloadJson == expected.payloadJson
+            }
+        }) { "BACKUP_STAGE3_READBACK_MISMATCH" }
+        val activeRecord = stage3Records.firstOrNull { it.groupName == "activeProfile" }
+        if (activeRecord != null) check(activeRecord.payloadJson == JSONObject.quote(activeId.orEmpty())) { "BACKUP_ACTIVE_PROFILE_READBACK_MISMATCH" }
     }
 
+
+    @Query("DELETE FROM stage3_records")
+    suspend fun deleteAllStage3Records()
+
+    @Query("DELETE FROM stage3_records WHERE groupName = :groupName AND scopeId = :scopeId")
+    suspend fun deleteStage3RecordsForScope(groupName: String, scopeId: String): Int
 
     @Query("SELECT * FROM stage3_records WHERE groupName = :groupName AND scopeId = :scopeId ORDER BY recordKey")
     suspend fun getStage3Records(groupName: String, scopeId: String): List<Stage3RecordEntity>

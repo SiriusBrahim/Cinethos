@@ -50,8 +50,10 @@ function browserStorage(): Storage | null {
   }
 }
 
+export interface PersistenceWriteResult { ok: boolean; failures: string[] }
+
 export interface AppPersistenceController {
-  persistProfilesBestEffort: (profilesList: Profile[]) => Promise<void>;
+  persistProfilesBestEffort: (profilesList: Profile[]) => Promise<PersistenceWriteResult>;
   /** Bekleyen yazımı hemen uygular. */
   flushPending: () => ApplyStorageResult | null;
 }
@@ -263,7 +265,7 @@ export function useAppPersistence({
     };
   }, [flushPending]);
 
-  const persistProfilesBestEffort = useCallback(async (profilesList: Profile[]) => {
+  const persistProfilesBestEffort = useCallback(async (profilesList: Profile[]): Promise<PersistenceWriteResult> => {
     // Android: Browser Storage yazımları devre dışı; Room facade kullanılır.
     // saveUserListsIdb Android'de çağrılmaz.
     const failures = await persistProfileSnapshots(profilesList, {
@@ -277,6 +279,9 @@ export function useAppPersistence({
     } else {
       onWriteSuccessRef.current?.();
     }
+    // Critical callers can fail closed; legacy autosave callers may ignore
+    // the result without producing unhandled promise rejections.
+    return { ok: failures.length === 0, failures };
   }, []);
 
   return { persistProfilesBestEffort, flushPending };
