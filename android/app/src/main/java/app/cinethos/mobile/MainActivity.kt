@@ -4,6 +4,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -308,41 +314,102 @@ private fun BottomBar(
     onDestinationSelected: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val animatedPosition by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = selectedIndex.toFloat(),
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f),
+        label = "navigationBumpPosition"
+    )
+
     Surface(
-        modifier = modifier
-            .height(68.dp)
-            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(40.dp)),
-        color = Color(0xF2161B27),
+        modifier = modifier.height(76.dp),
+        color = Color.Transparent,
         shape = RoundedCornerShape(40.dp),
-        shadowElevation = 20.dp
+        shadowElevation = 0.dp
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            destinations.forEachIndexed { index, destination ->
-                val selected = selectedIndex == index
-                val iconSize by animateDpAsState(
-                    targetValue = if (selected) 34.dp else 25.dp,
-                    animationSpec = spring(dampingRatio = 0.58f, stiffness = 420f),
-                    label = "navigationIconSize"
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val bumpCenter = with(density) {
+                (maxWidth - 18.dp) * ((animatedPosition + 0.5f) / destinations.size) + 9.dp
+            }
+
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val topInset = 8.dp.toPx()
+                val radius = 40.dp.toPx()
+                val bumpHalfWidth = 34.dp.toPx()
+                val bumpHeight = 9.dp.toPx()
+                val center = with(density) { bumpCenter.toPx() }
+
+                drawRoundRect(
+                    color = Color(0xF2161B27),
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, topInset),
+                    size = androidx.compose.ui.geometry.Size(size.width, size.height - topInset),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius)
                 )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp)
-                        .clip(RoundedCornerShape(30.dp))
-                        .background(if (selected) CinethosColors.Accent.copy(alpha = 0.13f) else Color.Transparent)
-                        .clickable { onDestinationSelected(index) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = destination.icon,
-                        contentDescription = destination.label,
-                        tint = if (selected) CinethosColors.Accent else CinethosColors.TextSecondary,
-                        modifier = Modifier.size(iconSize)
+
+                val bump = Path().apply {
+                    moveTo(center - bumpHalfWidth, topInset)
+                    cubicTo(
+                        center - bumpHalfWidth * 0.48f, topInset,
+                        center - bumpHalfWidth * 0.78f, 0f,
+                        center, 0f
                     )
+                    cubicTo(
+                        center + bumpHalfWidth * 0.78f, 0f,
+                        center + bumpHalfWidth * 0.48f, topInset,
+                        center + bumpHalfWidth, topInset
+                    )
+                    close()
+                }
+                drawPath(bump, Color(0xF2161B27))
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.10f),
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, topInset),
+                    size = androidx.compose.ui.geometry.Size(size.width, size.height - topInset),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
+                    style = Stroke(width = 1.dp.toPx())
+                )
+                drawPath(
+                    bump,
+                    Color.White.copy(alpha = 0.10f),
+                    style = Stroke(width = 1.dp.toPx())
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = 9.dp, end = 9.dp, top = 8.dp, bottom = 2.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                destinations.forEachIndexed { index, destination ->
+                    val selected = selectedIndex == index
+                    val iconSize by animateDpAsState(
+                        targetValue = if (selected) 36.dp else 25.dp,
+                        animationSpec = spring(dampingRatio = 0.58f, stiffness = 420f),
+                        label = "navigationIconSize"
+                    )
+                    val iconLift by animateDpAsState(
+                        targetValue = if (selected) (-7).dp else 0.dp,
+                        animationSpec = spring(dampingRatio = 0.72f, stiffness = 380f),
+                        label = "navigationIconLift"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxSize()
+                            .clickable { onDestinationSelected(index) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = destination.icon,
+                            contentDescription = destination.label,
+                            tint = if (selected) CinethosColors.Accent else CinethosColors.TextSecondary,
+                            modifier = Modifier
+                                .offset(y = iconLift)
+                                .size(iconSize)
+                        )
+                    }
                 }
             }
         }
