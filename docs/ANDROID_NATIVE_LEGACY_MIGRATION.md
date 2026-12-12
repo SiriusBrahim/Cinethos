@@ -74,3 +74,24 @@ Düzeltme: `LegacyMigrationGate` eklendi. Göç başlarken kapı kapanır;
 `CinethosLocalRepository.ensureDefaultProfile()` kapıyı bekler. Göç bitince
 (başarı, atlama veya hata) kapı açılır ve varsayılan profil yalnız veritabanı
 hâlâ boşsa oluşturulur. Emülatör testi artık tam iki profil bekler.
+
+### 9.6 Round 16 CI sonuçları (commit `d3360ac`)
+
+| İş | Sonuç |
+|---|---|
+| Cinethos Android Emulator Tests — Real WebView instrumentation | **success** (run 48901452826) |
+| Cinethos Android Emulator Tests — Legacy upgrade (fixture) | **success** (aynı run) |
+| Cinethos Native Android APK (assemble, lint, Robolectric) | **success** (run 48901452843) |
+| Cinethos CI (web lint/test/e2e) | **success** (run 48901452968) |
+
+Gerçek eski Capacitor APK'sı ile yükseltme ve fiziksel cihaz kontrolleri
+**NOT RUN**'dır. Kullanıcı fiziksel cihazda şunları doğrulamalıdır:
+
+1. Eski Capacitor sürümünü kurup birkaç profil, liste, tercih ve favori
+   oyuncu oluşturun.
+2. Aynı imzayla imzalanmış native APK'yı üstüne kurun (veri silinmeden).
+3. Uygulamayı açın; profil/liste/tercih/favori verilerinin göründüğünü
+   doğrulayın.
+4. Uygulamayı kapatıp yeniden açın; verinin kalıcı olduğunu ve çoğalmadığını
+   doğrulayın.
+5. TalkBack ile göç sonrası ekranları kontrol edin.
