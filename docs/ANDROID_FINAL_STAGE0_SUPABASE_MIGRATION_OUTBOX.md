@@ -1,0 +1,393 @@
+# Android_final — Aşama 0 devamı: Supabase migration, CAS, outbox ve build kapıları
+
+**Tarih:** 12 Aralık 2026  
+**Durum:** Tasarım/inceleme belgesi; SQL çalıştırılmadı, Android kodu veya CI değiştirilmedi.  
+**Kapsam:** Tek yerel profil + hesap başına tek bulut profil; native Kotlin/Compose; Room local-first. Çok profilli yedek/bulut dönüştürme kapsam dışıdır.
+
+## 1. Mevcut dal ile hedef native mimari arasındaki fark
+
+Salt okunur GitHub incelemesinde `Android_final` dalındaki:
+- `android/app/build.gradle` Capacitor Android plugin, `:capacitor-android` ve Cordova plugin bağımlılıklarını kullanıyor.
+- `android/settings.gradle` Capacitor settings ve Cordova modülünü dahil ediyor.
+- `android/variables.gradle` minSdk 23 / compileSdk 35 / targetSdk 35 tanımlıyor.
+- `AndroidManifest.xml` `allowBackup=true` ve Capacitor Activity düzenini taşıyor.
+- `.github/workflows/android.yml` Node kuruyor, web build + `npx cap sync android` çalıştırıyor; native Kotlin/Compose build doğrulaması değildir.
+- Bu iş akışı push için `main, master` dallarını hedefliyor; `Android_final` push'u tetiklemiyor.
+
+Buna karşılık `ANDROID_NATIVE` referans dalında Kotlin/Compose, Room, WorkManager, Java 21 ve TMDB anahtarını APK'ya koymayan native build taslağı bulunuyor. Native referansın gözlenen sürümleri: AGP 8.7.2, Kotlin 2.0.21, Gradle 8.11.1, minSdk 23, compileSdk/targetSdk 35, Compose BOM 2024.12.01, Room 2.6.1, DataStore 1.1.1, WorkManager 2.10.0, Java/JVM 21 ve core library desugaring. Bu yalnızca referans dalın envanteridir; Android_final'e aktarılmış veya derlenmiş sayılmaz.
+
+**Kapı:** Android_final için gerçek native build pipeline ancak native kaynaklar bu dala kullanıcı onayıyla alındıktan sonra yazılmalı. Pipeline yalnız `:app:assembleDebug`, lint, unit/Robolectric, Room migration/backup testleri ve gerekiyorsa emulator smoke test çalıştırmalı; `npm` veya Capacitor sync adımı içermemeli. Workflow push filtresinde Android_final açıkça yer almalı; PR event tüm hedef dalları doğrulamalı.
+
+## 2. Mevcut Supabase şemasından composite primary key'e upgrade
+
+Mevcut `master/supabase/schema.sql` tablosu:
+- `id text primary key` (global, kullanıcılar arası ortak ID çakışmasını engeller),
+- `user_id uuid not null`,
+- `revision integer`,
+- `updated_at`, `deleted_at`, `device_id`, `payload`
+alanlarını içeriyor. `change_seq` yok. Mevcut web istemcisi `on_conflict=id` kullanıyor ve blind upsert yapıyor.
+
+Hedef:
+- `PRIMARY KEY (user_id, id)`,
+- `revision bigint`,
+- server sequence tabanlı `change_seq bigint`,
+- `UNIQUE (user_id, profile_id, kind, record_key)`,
+- `UNIQUE INDEX (user_id) WHERE kind='profile'`,
+- canlı satır/tombstone payload CHECK'i.
+
+### 2.1 Zorunlu preflight — herhangi bir DDL'den önce
+
+Migration aşağıdaki sorguların her birinin sıfır satır döndürmesini şart koşmalı; aksi halde durmalı ve elle veri uzlaştırması yapılmalı. Otomatik profil birleştirme veya kayıt silme yoktur.
+
+```sql
+-- Mantıksal anahtar tekrarları
+select user_id, profile_id, kind, record_key, count(*)
+from public.cloud_records
+group by user_id, profile_id, kind, record_key
+having count(*) > 1;
+
+-- Kullanıcı başına birden fazla profil (hedef invariant ile uyumsuz)
+select user_id, count(*)
+from public.cloud_records
+where kind = 'profile'
+group by user_id
+having count(*) > 1;
+
+-- Tombstone/live payload tutarsızlığı
+select id, user_id
+from public.cloud_records
+where (deleted_at is null and payload is null)
+   or (deleted_at is not null and payload is not null);
+
+-- Eksik/bozuk kimlik ve revision
+select id, user_id
+from public.cloud_records
+where user_id is null or id is null or revision is null or revision < 1;
+```
+
+Eski global PK nedeniyle `(user_id,id)` tekrarları bugün zaten mümkün değildir. Buna rağmen preflight, bozuk/elle değiştirilmiş veri ve mantıksal key çakışmalarını yakalamak için gereklidir. Profil tekrarları bulunursa migration otomatik devam etmemelidir.
+
+### 2.2 Kesintili bakım penceresinde migration sırası
+
+1. Eski web istemcisi yazmalarını durdur; tüm istemci sürümlerinin eski `on_conflict=id` davranışını kullanmadığını doğrula. Eski istemciyle yeni composite PK/CAS şeması karışık çalıştırılmamalıdır.
+2. Supabase point-in-time backup / geri dönüş noktası al ve geri yükleme prosedürünü doğrula.
+3. Preflight sorgularını çalıştır; sonuçları migration kaydına ekle.
+4. `public.cloud_records_change_seq` sequence oluştur; `change_seq` kolonunu `nextval` default'u ile ekle. Mevcut satırların sequence değerlerini üret ve sequence'i maksimum değerin üzerine `setval` ile konumlandır.
+5. `revision` kolonunu `bigint`'e dönüştür.
+6. Mevcut PK constraint adını `pg_constraint` üzerinden doğrula; eski global PK constraint'ini kaldır ve `PRIMARY KEY (user_id,id)` ekle.
+7. Mantıksal unique constraint, partial unique profile index, CHECK constraint ve `(user_id,change_seq)` indeksini ekle.
+8. RLS + FORCE RLS ve SELECT policy'yi yeniden doğrula. İstemciye doğrudan INSERT/UPDATE/DELETE grant verme.
+9. CAS RPC fonksiyonunu, grant/revoke'ları ve testlerini aynı release setinde uygula.
+10. Commit sonrası PostgREST schema cache yenile: `NOTIFY pgrst, 'reload schema';`. API üzerinden composite key metadata'sının yenilendiğini doğrula.
+11. İki farklı Auth kullanıcısı, aynı `id`, CAS yarışları ve sayfalı pull testleri geçmeden trafiği açma.
+
+Sequence için örnek iskelet:
+
+```sql
+create sequence if not exists public.cloud_records_change_seq;
+
+alter table public.cloud_records
+  add column if not exists change_seq bigint;
+
+update public.cloud_records
+set change_seq = nextval('public.cloud_records_change_seq')
+where change_seq is null;
+
+select setval(
+  'public.cloud_records_change_seq',
+  greatest(coalesce((select max(change_seq) from public.cloud_records), 0), 1),
+  true
+);
+
+alter table public.cloud_records
+  alter column change_seq set default nextval('public.cloud_records_change_seq'),
+  alter column change_seq set not null,
+  alter column revision type bigint;
+```
+
+Bu parça tek başına migration değildir; PK/constraint dönüşümü ve bakım kilidiyle tek kontrollü migration transaction'ına alınmalıdır. Büyük tabloda uzun `ACCESS EXCLUSIVE` kilitleri ve index build süresi ölçülmelidir.
+
+### 2.3 Rollback koşulları
+
+- Rollback, yeni şemayla yazma başlamadan önce en güvenlidir: eski PK geri eklenir, yeni kolon/sequence/constraint'ler kaldırılır.
+- Composite PK aktifken farklı kullanıcılar aynı `id` ile kayıt oluşturmuş olabilir. Eski global PK'ye dönmeden önce aşağıdaki kontrol sıfır satır vermelidir:
+
+```sql
+select id, count(distinct user_id)
+from public.cloud_records
+group by id
+having count(distinct user_id) > 1;
+```
+
+- Sonuç varsa global PK'ye rollback yapılamaz; kullanıcı verisini silerek çözüm üretme. Önce yedekten geri dönüş veya kontrollü forward-fix kararı gerekir.
+- CAS ile revision artırıldıktan sonra eski istemcinin blind upsert'ine dönmek veri kaybı riski doğurur. Şema rollback'i, uygulama sürümü rollback'iyle aynı şey değildir.
+- Migration öncesi snapshot ve doğrulanmış restore yoksa üretim migration'ı başlatılmamalıdır.
+
+## 3. CAS RPC — dar yetkili yazma sözleşmesi
+
+İstemci `user_id`, `updated_at`, `change_seq` göndermez. Fonksiyon `auth.uid()` ile kimliği alır; null kimliği reddeder. RPC girdileri: `id, profile_id, kind, record_key, expected_revision, payload, deleted, device_id`.
+
+Kurallar:
+- Yeni kayıt: `expected_revision IS NULL`; revision 1.
+- Güncelleme/silme: yalnız beklenen revision ile atomik UPDATE; revision +1.
+- `updated_at=clock_timestamp()` ve `change_seq=nextval(...)` sunucuda atanır.
+- Item yazımı için aynı `user_id/profile_id` altında canlı profile kaydı bulunmalı.
+- Profile kaydı yalnız bir defa oluşturulabilir; ikinci profile unique constraint ve RPC doğrulamasıyla reddedilir.
+- Tombstone için payload NULL; canlı kayıt için payload NOT NULL.
+- Revision eşleşmezse `conflict` ve mevcut remote row/revision döner. Otomatik LWW yok.
+- Idempotency key veya eşdeğer request fingerprint tasarlanmalı; aynı network retry ikinci bir mantıksal yazma üretmemeli.
+
+**Güvenlik tercihi:** RPC için SECURITY DEFINER gerekebilir; tablo yazma grant'leri istemciden kaldırıldığı için invoker fonksiyon tabloya yazamaz. SECURITY DEFINER fonksiyonunun sahibi migration sırasında açıkça seçilmeli (tercihen yalnız bu fonksiyon için kullanılan, login olmayan, minimum yetkili owner); varsayılan `postgres` sahibi otomatik kabul edilmemeli. FORCE RLS, tablo sahibi davranışını tek başına güvenli kılmaz; superuser/BYPASSRLS rolleri RLS'i aşabilir. Bu nedenle fonksiyon içindeki her SELECT/UPDATE/INSERT'te `user_id = auth.uid()` zorunludur. `search_path = ''`, tüm tablo/sequence/fonksiyon referansları tam nitelikli, dynamic SQL yok, `auth.uid() IS NULL` fail-closed olmalı. `EXECUTE` önce PUBLIC/anon/authenticated'dan revoke edilmeli, sonra yalnız authenticated'a grant edilmeli. Fonksiyon owner'ının RLS/grant davranışı staging'de iki kullanıcı JWT'siyle test edilmeden prod'a alınmamalı.
+
+Aşağıdaki SQL yalnızca imza ve kontrol akışı taslağıdır; doğrudan çalıştırılabilir migration değildir:
+
+```sql
+create or replace function public.apply_cloud_record_cas(
+  p_id text,
+  p_profile_id text,
+  p_kind text,
+  p_record_key text,
+  p_expected_revision bigint,
+  p_payload jsonb,
+  p_deleted boolean,
+  p_device_id text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_row public.cloud_records%rowtype;
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated' using errcode = '28000';
+  end if;
+
+  if p_kind not in ('profile', 'item')
+     or p_id is null or p_profile_id is null
+     or p_record_key is null or p_device_id is null then
+    raise exception 'invalid_record' using errcode = '22023';
+  end if;
+
+  if (p_deleted and p_payload is not null)
+     or (not p_deleted and p_payload is null) then
+    raise exception 'invalid_tombstone_payload' using errcode = '22023';
+  end if;
+
+  if p_kind = 'item' and not exists (
+    select 1 from public.cloud_records p
+    where p.user_id = v_uid
+      and p.profile_id = p_profile_id
+      and p.kind = 'profile'
+      and p.deleted_at is null
+      and p.payload is not null
+  ) then
+    raise exception 'profile_required' using errcode = '23503';
+  end if;
+
+  if p_expected_revision is null then
+    insert into public.cloud_records (
+      user_id, id, profile_id, kind, record_key, revision,
+      updated_at, change_seq, deleted_at, device_id, payload
+    ) values (
+      v_uid, p_id, p_profile_id, p_kind, p_record_key, 1,
+      clock_timestamp(), nextval('public.cloud_records_change_seq'),
+      case when p_deleted then clock_timestamp() else null end,
+      p_device_id, p_payload
+    )
+    on conflict do nothing
+    returning * into v_row;
+
+    if found then
+      return jsonb_build_object('status', 'applied', 'record', to_jsonb(v_row));
+    end if;
+  else
+    update public.cloud_records r
+       set revision = r.revision + 1,
+           updated_at = clock_timestamp(),
+           change_seq = nextval('public.cloud_records_change_seq'),
+           deleted_at = case when p_deleted then clock_timestamp() else null end,
+           device_id = p_device_id,
+           payload = p_payload
+     where r.user_id = v_uid
+       and r.id = p_id
+       and r.profile_id = p_profile_id
+       and r.kind = p_kind
+       and r.record_key = p_record_key
+       and r.revision = p_expected_revision
+    returning * into v_row;
+
+    if found then
+      return jsonb_build_object('status', 'applied', 'record', to_jsonb(v_row));
+    end if;
+  end if;
+
+  select r.* into v_row
+    from public.cloud_records r
+   where r.user_id = v_uid
+     and (r.id = p_id or (
+       r.profile_id = p_profile_id
+       and r.kind = p_kind
+       and r.record_key = p_record_key
+     ))
+   order by r.change_seq desc
+   limit 1;
+
+  return jsonb_build_object(
+    'status', 'conflict',
+    'record', case when v_row.id is null then null else to_jsonb(v_row) end
+  );
+end;
+$$;
+
+-- Owner, schema grants and execute grants are deliberately separate deployment steps.
+revoke all on function public.apply_cloud_record_cas(
+  text, text, text, text, bigint, jsonb, boolean, text
+) from public, anon, authenticated;
+grant execute on function public.apply_cloud_record_cas(
+  text, text, text, text, bigint, jsonb, boolean, text
+) to authenticated;
+```
+
+**Önemli eksikler tamamlanmadan bu taslak kabul edilmez:** profile insert yalnız `record_key='profile'` ve `id/profile_id` tutarlılığını doğrulamalı; profile tombstone/delete engellenmeli; unique logical key çakışmasında doğru mevcut satır dönmeli; eşzamanlı insert yarışları ve aynı request retry idempotency'si çözülmeli; fonksiyon owner/sequence/table grants kesinleştirilmeli. Yukarıdaki iskelet bu nedenle uygulanabilir final SQL değildir.
+
+### 3.1 pgTAP / SQL kabul testleri
+
+Ayrı test DB'de en az şu kontroller olmalı:
+1. anon RPC execute ve tablo SELECT reddedilir.
+2. Auth A kendi profile/item kaydını oluşturur; Auth B aynı `id` ile bağımsız satır oluşturabilir.
+3. A, B'nin kaydını SELECT edemez; B'nin user_id'sini parametre olarak gönderme yolu yoktur.
+4. A'nın item'i başka profile_id altında insert edilemez; profile satırı olmadan item insert reddedilir.
+5. Aynı kullanıcı ikinci profile satırı oluşturamaz.
+6. Aynı expected_revision ile iki paralel yazmada yalnız biri applied, diğeri conflict olur.
+7. Eski revision retry mevcut veriyi ezmez.
+8. Silme/düzenleme yarışı conflict üretir; tombstone payload NULL'dır.
+9. Clock skew sonucu değiştirmez; sıralama revision/change_seq ile yapılır.
+10. Fonksiyon sahibi ve authenticated çağrısı FORCE RLS altında test edilir; çapraz kullanıcı satırına update/delete sıfır etki yapar.
+11. SQLSTATE/JSON response şekli client contract fixture'larıyla eşleşir.
+
+## 4. Room outbox ve sync checkpoint modeli
+
+Bu model Room şema artışı için taslaktır; mevcut native Room v2 üzerinde henüz migration yazılmadı.
+
+### 4.1 Önerilen tablolar
+
+**SyncOutboxEntity**
+- `operationId: UUID PRIMARY KEY`
+- `profileId`
+- `accountSubject: String?` (Supabase `auth.uid()`; token değil)
+- `recordKind`, `recordKey`, `operation` (UPSERT/TOMBSTONE)
+- `baseRevision: Long?`, `payloadJson`
+- `idempotencyKey: UUID UNIQUE`
+- `state`: PENDING / IN_FLIGHT / RETRY_WAIT / CONFLICT / BLOCKED
+- `attemptCount`, `nextAttemptAt`, `leaseUntil`
+- `lastErrorCode`, `createdAt`, `updatedAt`
+
+**SyncCursorEntity**
+- Composite key: `(accountSubject, profileId)`
+- `lastAppliedChangeSeq: Long`
+- `initialSyncHighWater: Long?`
+- `initialSyncInProgress: Boolean`
+- `updatedAt`
+
+**RemoteRevisionEntity** (alternatif: kayıt entity'sinin typed kolonları)
+- `profileId, recordKind, recordKey` composite key
+- `remoteRevision`, `remoteChangeSeq`, `remoteUpdatedAt`, `remoteDeletedAt`
+- yerel payload ve remote revision birbirinden ayrılmalı; cloud metadata kaybolmamalı.
+
+### 4.2 Transaction kuralları
+
+- Kullanıcı değişikliği: Room transaction içinde domain kaydı + outbox operation aynı anda yazılır. Biri başarısızsa ikisi de rollback.
+- Worker kayıtları kısa bir transaction ile IN_FLIGHT lease alır; ağ çağrısı Room transaction dışında yapılır.
+- CAS applied cevabı geldikten sonra Room transaction içinde revision metadata güncellenir ve yalnız aynı operationId/idempotencyKey satırı tamamlanır.
+- Conflict durumunda outbox korunur; UI çözüm bekleyen çakışma gösterir. Conflict verisi kullanıcı kararı olmadan ezilmez.
+- Pull sayfası: remote kayıtları, tombstone'ları ve `lastAppliedChangeSeq` aynı Room transaction içinde uygulanır. Transaction rollback olursa cursor da ilerlemez.
+- İlk pull için sabit high-water mark alınır; sayfalar `change_seq <= highWater` ile tamamlanır. Ardından high-water cursor kaydedilir; arada oluşan yeni sequence'ler sonraki incremental turda alınır.
+- Push ve pull aynı anda aynı logical record üzerinde çalışırsa repository tek kayıt için sıralı kilit/serial queue kullanmalı.
+
+### 4.3 Worker ve retry
+
+- WorkManager unique work: profile/account başına tek sync chain; paralel worker aynı outbox satırını işleyemez.
+- IN_FLIGHT lease süresi dolarsa worker yeniden PENDING yapabilir; CAS/idempotency duplicate network request'i güvenli kılar.
+- Ağ yok / timeout / 429 / 5xx: exponential backoff + jitter; Retry-After varsa öncelikli.
+- 401: bir kez session refresh; başarısızsa AUTH_REQUIRED ve kullanıcı girişi.
+- 403/RLS/schema/validation: otomatik sonsuz retry yok; BLOCKED ve tanı kodu.
+- Conflict: CONFLICT; kullanıcı çözmeden push edilmez.
+- Logout: worker durur; Room/outbox silinmez. Başka hesaba otomatik yeniden bağlanmaz.
+- Hesap A outbox'ı hesap B oturumundayken gönderilemez. AccountSubject eşleşmesi yoksa BLOCKED/WAITING_FOR_ACCOUNT.
+- Token, e-posta, payload veya kişisel veri loglanmaz.
+
+### 4.4 Room migration ve test
+
+Room version 2 → 3 (veya o tarihteki güncel schema) migration'ı non-destructive olmalı; outbox/cursor/revision tabloları eklenmeli. Mevcut SavedItem satırları için remote revision varsayımı otomatik uydurulmamalı; ilk hesap bağlantısında remote eşleştirme/pull/push planı belirlenmeli.
+
+Testler: atomik domain+outbox; duplicate enqueue; process death IN_FLIGHT lease recovery; same account only; account switch; pull page interruption; Room write failure checkpoint rollback; tombstone replay; CAS conflict; retry/backoff; logout local data retention; WorkManager unique chain.
+
+## 5. SDK, token storage ve sürüm uyumluluğu
+
+Resmî Supabase Kotlin quickstart (erişim: 12 Aralık 2026) örnek olarak Kotlin 2.2.21 + supabase-kt BOM 3.5.0 + Ktor 3.0.3 gösteriyor. Supabase Kotlin install belgesi Android min SDK 26 notu veriyor; minSdk daha düşükse core library desugaring gerektiğini belirtiyor. Native referansta desugaring zaten açık ve minSdk 23. Dolayısıyla minSdk 23'ü otomatik yükseltmek gerekmiyor; seçilen SDK sürümüyle API 23/24/25 cihaz/emulator testleri zorunlu.
+
+Aday başlangıç matrisi (kilitlenmiş karar değildir):
+- Kotlin/Kotlin Compose/Serialization plugin: 2.2.21
+- AGP: 8.7.2
+- Gradle wrapper: 8.11.1
+- JDK: 21
+- supabase-kt: 3.5.0 BOM; yalnız auth-kt + postgrest-kt
+- Ktor: 3.0.3 Android engine
+- minSdk 23 + core library desugaring açık
+
+Kotlin resmi uyumluluk tablosunda KGP 2.2.20–2.2.21 için Gradle 8.14'e ve AGP 8.11.1'e kadar destek aralığı listeleniyor; bu aday kombinasyonun AGP/Gradle tarafı bu aralıkta kalıyor. Bununla birlikte kesin sürüm seçimi clean CI build, dependency resolution, minSdk cihaz testleri ve auth persistence PoC geçmeden yapılmayacak.
+
+**Token saklama kararı:**
+- Android Keystore API 23'te mevcut; AES/GCM/NoPadding anahtarı AndroidKeyStore içinde non-exportable üretilip refresh token ciphertext'i + IV DataStore'da tutulabilir.
+- Access token yalnız bellekte tutulmalı; refresh token şifreli saklanmalı.
+- `EncryptedSharedPreferences` ve Security Crypto `MasterKey` API'leri deprecated; yeni tasarımın varsayılanı yapılmamalı.
+- Supabase Auth SDK'nın session storage/custom storage arayüzüne Keystore-backed adapter bağlanabildiği küçük bir PoC ile doğrulanmalı. SDK varsayılanı düz metin kalıcı saklama yapıyorsa doğrudan kullanılmamalı.
+- Keystore anahtarı kayıp/invalidated ise token'ı kurtarmaya çalışma; güvenli biçimde session temizle ve yeniden giriş iste. Room verisini koru.
+- Token depolaması Android Auto Backup dışında tutulmalı; ciphertext'in anahtarsız başka cihaza restore edilmesi geçersiz session üretir.
+
+## 6. CI, signing, applicationId ve upgrade
+
+- Native referans `applicationId=app.cinethos.mobile`; Android_final mevcut Capacitor build dosyasında da aynı applicationId görülüyor. Aynı ID tek başına upgrade uyumluluğunu kanıtlamaz.
+- Android update için applicationId + imza sertifikası + versionCode monoton artışı gerekir. Eski dağıtılan APK'nın signing certificate SHA-256 parmak izi ve versionCode geçmişi doğrulanmadan release/upgrade garantisi verilmemeli.
+- Native referans CI JDK 21 ve Android platform/build-tools 35 kullanıyor; kalıcı test signing key secret'ları opsiyonel. Secret yoksa ephemeral debug key ile üretilen APK'nın önceki kurulum üzerine update edilemeyeceği workflow'da belirtilmiş.
+- Native workflow `ANDROID_NATIVE` dalını tetikliyor ama `Android_final` dalını değil; ayrıca `contents: write` izni gereksinimi yeniden incelenmeli ve mümkünse read-only yapılmalı.
+- Release signing konfigürasyonu, Play App Signing sahipliği, upload key ve key rotation ayrı doğrulanmalı. Keystore veya şifre depoda/loglarda olmamalı.
+- CI en az native assemble, lint, unit/Robolectric, Room migration tests, APK identity/signature, secret scan ve test artifact içermeli. Gerçek cihaz/upgrade testleri CI build'inden ayrı kabul kapısıdır.
+- Kullanıcı önceki kritik gerçek cihaz hatası nedeniyle uninstall/clear data/reinstall, yeni profil veya veri yazma deneyi yapılmaması talimatını verdi; bu A0 denetiminde bu testler yapılmayacaktır.
+
+## 7. A0 durumu ve sonraki kapanış işleri
+
+Tamamlanan bu tur:
+- [x] Android_final ile native hedef arasındaki Capacitor/CI çelişkisi tespit edildi.
+- [x] Eski global PK → composite PK upgrade, preflight, rollback ve PostgREST schema reload planı yazıldı.
+- [x] CAS RPC imza/güvenlik taslağı ve SQL test matrisi hazırlandı; final SQL için açık güvenlik/idempotency maddeleri işaretlendi.
+- [x] Room outbox/cursor/revision state model ve transaction/retry kuralları tasarlandı.
+- [x] Supabase/Ktor/Gradle/JDK aday matrisi ve minSdk/desugaring değerlendirmesi yapıldı.
+- [x] Keystore token storage yönü belirlendi; SDK custom session storage PoC açık.
+- [x] CI/signing/applicationId/upgrade kapıları belgelendi.
+
+Açık:
+- [ ] CAS RPC final SQL, owner rolü, grant ve idempotency tasarımını staging SQL/pgTAP ile doğrulama.
+- [ ] supabase-kt auth session storage adapter PoC ve API 23–25 cihaz doğrulaması.
+- [ ] Native Gradle/CI clean build; A0'da kod taşınmadığı için henüz yapılmadı.
+- [ ] Eski dağıtım imza sertifikası/versionCode geçmişini doğrulama.
+- [ ] Supabase Free plan kota/limit varsayımlarını güncel proje kullanımıyla eşleştirme.
+- [ ] Blueprint, teknik ek ve roadmap kapanış kaydı.
+
+**Bu turda:** yalnızca dokümantasyon hedeflenir. Uygulama kodu, başka dal, PR, release signing veya canlı Supabase değişikliği yoktur.
+
+
+## 8. Doğrulanan resmî teknik kaynaklar
+
+- Supabase Android Kotlin quickstart (Kotlin 2.2.21 / supabase-kt 3.5.0 / Ktor 3.0.3 örneği): https://supabase.com/docs/guides/getting-started/quickstarts/kotlin
+- Supabase Kotlin installation (Android min SDK 26 notu, lower API için desugaring, supabase-kt 3.x ve Ktor 3): https://supabase.com/docs/reference/kotlin/installing
+- supabase-kt 3.x → Ktor 3 geçiş notu: https://github.com/supabase/supabase-kt/blob/master/MIGRATION.md
+- Kotlin Gradle Plugin / Gradle / AGP uyumluluk tablosu: https://kotlinlang.org/docs/gradle-configure-project.html
+- Android Gradle Plugin / Gradle gereksinimleri: https://developer.android.com/build/releases/about-agp
+- Android Keystore `KeyGenParameterSpec` ve AES-GCM örneği (API 23): https://developer.android.com/reference/android/security/keystore/KeyGenParameterSpec
+- EncryptedSharedPreferences deprecated bilgisi: https://developer.android.com/reference/androidx/security/crypto/EncryptedSharedPreferences
+- Supabase RLS: https://supabase.com/docs/guides/database/postgres/row-level-security
+- PostgREST table/view ve upsert referansı: https://docs.postgrest.org/en/stable/references/api/tables_views.html

@@ -1,0 +1,275 @@
+# Cinethos Android_final — Yol Haritası
+
+**Durum:** Planlama  
+**Dal:** `Android_final`  
+**Depo:** `SiriusBrahim/Cinethos`  
+**Başlangıç noktası:** `master`
+
+Bu belge Android_final geliştirmesinin ana yol haritasıdır. Bu dal, mevcut geliştirme dallarını koruyarak bağımsız ve kontrollü bir yeniden inşa çalışması yürütmek için açılmıştır.
+
+> **Önemli:** Bu yol haritasının GitHub'a eklenmesi kodlama veya mimari uygulama başlangıcı anlamına gelmez. Aşama 0 tamamlanıp mimari kararlar onaylanana kadar uygulama kodunda değişiklik yapılmayacaktır.
+
+## Temel yaklaşım
+
+- Mevcut dallar ve açık PR'lar korunur; hiçbir PR kullanıcı onayı olmadan birleştirilmez.
+- Diğer dallardaki dosyalar otomatik olarak kopyalanmaz. Her referans dosyası incelenir ve yeniden kullanım kararı verilir.
+- Eski hatalar ve teknik borçlar yeni projeye taşınmaz.
+- Her aşama için önce kapsam ve kabul kriterleri belirlenir; kullanıcı onayı olmadan sonraki aşamaya geçilmez.
+- Veri bütünlüğü, çevrimdışı çalışma, yedekleme ve geriye dönük uyumluluk tasarımın temel gereksinimleridir.
+- Her anlamlı aşama test edilir ve ayrı, açıklayıcı commit'lerle kaydedilir.
+- Gerçek Android cihaz doğrulaması yayın öncesi zorunludur.
+
+## Aşamalar
+
+### Aşama 0 — Mevcut projeyi inceleme ve mimariyi kesinleştirme
+
+**Durum: DEVAM EDİYOR — salt okunur denetim**
+
+- [x] Güncel dal listesi, HEAD commit'leri ve master karşılaştırması çıkarıldı.
+- [x] Açık/önemli PR'ların yönü, kapsamı, durumu ve kritik doğrulama eksikleri incelendi.
+- [x] master, ANDROID_NATIVE, android-v2, Stage 3 entegrasyon, remediation ve UI/UX dallarının dosya envanteri karşılaştırıldı.
+- [x] Native Android temelinin mevcut yeri ve hibrit/native mimari ayrımı belgelendi.
+- [x] Kullanıcı kararıyla mimari kesinleştirildi: yalnız Kotlin + Jetpack Compose; HTML/React UI, WebView, Capacitor ve hibrit runtime yok.
+- [x] Ana Sayfa, profil, navigasyon, Room, backup ve gerekiyorsa eski uygulamadan tek seferlik veri aktarımıyla ilgili temel ürün/mimari uyuşmazlıkları kaydedildi.
+- [x] Dosyalar doğrudan kullanılabilir, mantığı korunarak uyarlanmalı veya taşınmamalı/yeniden kurulmalı olarak sınıflandırıldı.
+- [ ] TypeScript → Kotlin alan eşlemesi ve tek profil veri sözleşmesi tamamlanacak.
+- [ ] Supabase Auth/profile/library, RLS, senkronizasyon, offline queue ve çakışma sözleşmesi kesinleştirilecek.
+- [ ] Eski çok profilli JSON yedekleri ile tek yerel profil kuralı arasındaki uyumluluk politikası kararlaştırılacak.
+- [ ] Gradle/JDK/SDK, applicationId, signing, CI/APK ve yükseltme stratejisi için dosya bazlı teknik plan tamamlanacak.
+- [ ] Test stratejisi, legacy WebView migration güvenlik kapıları ve fiziksel cihaz kabul ölçütleri yazılı hale getirilecek.
+- [ ] Mimari karar kaydı ve ayrıntılı teknik taslak kullanıcı tarafından onaylanacak.
+
+**Şu ana kadarki doğrulanmış ara bulgular (12 Aralık 2026):**
+- Android_final, master'dan 10 commit ileride; bu fark yalnız iki planlama dokümanıdır. Native Android kodu henüz bu dala alınmamıştır.
+- master Android modülü Capacitor/WebView tabanlıdır. ANDROID_NATIVE, Kotlin/Compose + Room tabanlı en kapsamlı native referanstır ve master'dan 283 commit ileridedir.
+- PR #71 (ANDROID_NATIVE → master) açık ve merge edilmemiştir; N-01/N-02 tamamlanmış olarak tanımlanmış, N-03 sürmektedir. Son kontrolde iki native APK CI işi hâlâ çalışıyordu; emulator fixture işleri başarılı, fiziksel cihaz testi yapılmamıştır.
+- PR #75 (feature/android-v2-stage3-integration → android-v2) açık ve merge edilmemiştir. Room persistence/idempotency için yararlı; ancak React + Capacitor bridge kullanır ve çoklu profil desteği tek yerel profil kararımızla çelişir.
+- PR #74 native dalına merge edilmiştir; yalnızca kullanılmayan üç eski Android şablon dosyasını kaldırır.
+- PR #68 açık ve merge edilebilir durumda değildir; React/CSS UI referansıdır, native kod değildir.
+- PR #65 remediation çalışması 29 Kasım'da master'a merge edilmiştir; web veri bütünlüğü/bulut/yedekleme kararları için referans sağlar, ancak canlı Supabase ve fiziksel cihaz doğrulaması tamamlanmış değildir.
+- Kullanıcının onaylı kararları: tamamen native Kotlin + Jetpack Compose (HTML/React UI, WebView, Capacitor ve hibrit runtime kullanılmaz); tek yerel profil; Supabase Free ile profil+kütüphane bulutu; local-first Room; yalnız tamamlanmış ekranları gösterme; cam kapsül alt bar ve gizlenebilir sidebar. Bu kararlar referans dallardaki eski davranışlardan üstündür.
+
+**Çıkış kriteri:** Dal/PR/dosya referans envanteri, veri alan eşlemesi, tek profil + Supabase mimari kararları, migration/backup politikası, Gradle/CI teknik taslağı, test stratejisi ve risk kaydı yazılı hale gelmiş ve kullanıcı tarafından onaylanmış olmalı.
+
+### Aşama 1 — Android_final temelini oluşturma
+
+Planlanan hedef yerel Android uygulamasıdır. Mimari onayında aksi kararlaştırılmadıkça hedef teknoloji seti:
+
+- Kotlin
+- Jetpack Compose
+- Material 3
+- Navigation Compose
+- Room
+- DataStore
+- WorkManager
+
+İşler:
+- Modüler ve sürdürülebilir proje yapısı.
+- Uygulama başlangıç akışı ve yaşam döngüsü.
+- Tema, gezinme ve temel tasarım sistemi.
+- Hata raporlama ve loglama altyapısı.
+- Birim ve UI testlerinin temel kurulumu.
+- CI ve APK üretim hattı.
+
+**Çıkış kriteri:** Temiz kurulumla derlenen, testleri çalışan ve temel gezinmesi doğrulanmış Android iskeleti.
+
+### Aşama 2 — Veri mimarisi ve yerel kalıcılık
+
+- Film ve dizi veri modelleri.
+- Tek yerel/offline profil oluşturma ve aktif profil yönetimi (cihazda en fazla bir profil).
+- Supabase'i Cinethos'un bulut altyapısı olarak yapılandırma; geliştirme aşamasında Supabase Free planını kullanma.
+- Supabase Auth ile online hesap oluşturma/giriş ve tek yerel profilin online hesaba bağlanması.
+- Profil bilgilerinin Supabase üzerinde saklanması.
+- Kütüphane verilerinin (film/dizi kayıtları, izleme durumları, kişisel puanlar, bölüm ilerlemesi ve özel kullanıcı durumları) Room ile Supabase arasında senkronizasyonu.
+- Room üzerinden kesintisiz offline kullanım; çevrimdışı değişiklikleri kuyruklayıp bağlantı geri geldiğinde senkronize etme.
+- Artımlı senkronizasyon, tekrar çalıştırılabilir işlemler, tombstone/silme ve eşzamanlı değişiklik çatışma kuralları.
+- Supabase RLS, kullanıcı verisi izolasyonu, kota izleme ve hata/limit durumunda local-first fallback.
+- Online bağlantı kesildiğinde veya hesaptan çıkıldığında yerel veriyi koruma.
+- İzleme listeleri ve izleme durumları.
+- Kişisel puanlar ve kullanıcı tercihleri.
+- Favori oyuncular, gizleme ve ilgilenmiyorum sinyalleri.
+- Room repository/DAO ve transaction kuralları.
+- JSON yedekleme ve geri yükleme.
+- Eski yedek biçimleriyle uyumluluk stratejisi.
+- Çevrimdışı kullanım ve veri kurtarma senaryoları.
+
+**Çıkış kriteri:** Profil ve kullanıcı verilerinin yeniden başlatma, profil değiştirme, yedek alma/geri yükleme ve hata senaryolarında bütünlüğünü koruduğunu gösteren testler.
+
+### Aşama 3 — Ekran bazlı dikey dilimler
+
+Bu aşama tek seferde bütün ekranları geliştirmez. Her ekran ayrı bir kapsam, dosya grubu, test paketi ve kullanıcı onayıyla tamamlanır.
+
+**İlk dikey dilim: yalnızca Ana Sayfa**
+- İlk çalışan arayüzde yalnızca Ana Sayfa gösterilir; henüz tamamlanmamış ekranlar ve boş sekmeler bulunmaz.
+- Ana Sayfa'nın UI, ViewModel, UI state, domain/use case ve gerekli repository katmanları tamamlanır.
+- Ana Sayfa'nın ihtiyaç duyduğu Room veri modeli/DAO/migration ve yerel kalıcılık tamamlanır.
+- Ana Sayfa'nın ihtiyaç duyduğu Supabase profil ve kütüphane bulut akışları, offline kuyruk ve yeniden bağlanma senaryoları tamamlanır.
+- Ana Sayfa'nın boş/yükleme/hata/offline durumları ve kullanıcı işlemleri test edilir.
+- Yalnızca Ana Sayfa'nın çalışması için gerekli ortak kabuk ve bileşenler hazırlanır.
+
+**Sonraki dikey dilimler (her biri ayrı ayrı planlanır ve tamamlanır):**
+- Keşfet ve katalog.
+- İçerik Detayı ve kütüphaneye ekleme.
+- Kütüphanem ve izleme durumu/kişisel puan işlemleri.
+- Arama ve filtreleme.
+- Öneri V3 ve Zevkim.
+- Diğer modüller (İlişki Keşfi, Seriler ve Evrenler, İşlem Merkezi, Profil/Ayarlar/Yedekleme).
+
+Bir sonraki ekranın geliştirilmesi, önceki dilimin kabul ölçütleri ve testleri tamamlandıktan ve kullanıcı onayı alındıktan sonra başlar.
+
+**Çıkış kriteri:** İlk dikey dilim olarak Ana Sayfa'nın kendi bağımlılıklarıyla uçtan uca, kalıcı ve offline çalışması; tamamlanmamış ekranlara bağımlı olmaması.
+
+### Aşama 4 — TMDB entegrasyonu
+
+- TMDB API istemcisi ve veri eşleme katmanı.
+- Film ve dizi katalogları.
+- Arama, detay ve sayfalama.
+- Poster/görsel yükleme ve önbellekleme.
+- Ağ hatası, hız sınırı ve eksik veri yönetimi.
+- Çevrimdışı katalog davranışı.
+
+**Çıkış kriteri:** API verilerinin yerel kullanıcı verisiyle karışmadan güvenilir biçimde sunulması ve ağ kesintilerinin uygulamayı bozmadığının test edilmesi.
+
+### Aşama 5 — V3 kişiselleştirilmiş öneri algoritması
+
+- İzleme ve kullanıcı etkileşimlerinden ilgi profili oluşturma.
+- Olumlu ve olumsuz sinyallerin tutarlı işlenmesi.
+- Zamanla değişen sinyal ağırlıkları.
+- Oyuncu etkisi: izlenen yapımlarda tekrar eden oyuncuların daha güçlü sinyal üretmesi.
+- Birlikte görülen oyuncuların başka yapımlardaki ortak etkisi.
+- Yönetmen/yaratıcı etkisinin azaltılmış ağırlığı.
+- Yapım şirketi puan bileşeninin kaldırılması ve ağırlığının diğer bileşenlere dağıtılması.
+- Platform uygunluğu bileşeninin kullanılmaması.
+- Aday havuzu, puanlama, çeşitlilik ve tekrarları önleme.
+- Açıklanabilir skor ve algoritma testleri.
+
+**Çıkış kriteri:** Sabit test veri kümelerinde beklenen sıralamayı üreten, negatif sinyalleri ve çakışan kullanıcı durumlarını doğru ele alan algoritma.
+
+### Aşama 6 — Tasarım, kalite ve yayın hazırlığı
+
+- Premium sinematik arayüzün uygulanması.
+- Farklı ekran boyutları ve erişilebilirlik.
+- Animasyon ve performans iyileştirmeleri.
+- Bellek, pil, ağ ve veritabanı performans testleri.
+- Veri kaybı, bozuk yedek ve yarıda kesilen işlem testleri.
+- Gerçek Android cihazlarda kurulum, yükseltme ve yeniden başlatma testleri.
+- Release imzası, APK/AAB üretimi ve son CI doğrulaması.
+
+**Çıkış kriteri:** Kritik kullanıcı akışları gerçek cihazda doğrulanmış, test ve CI sonuçları başarılı, yayın paketi üretilebilir olmalı.
+
+## Referans kaynakları
+
+Aşağıdaki dallar ve çalışmalar inceleme için aday referanslardır; hiçbirinden otomatik veya toplu dosya aktarımı yapılmayacaktır.
+
+| Kaynak | İncelenecek alan |
+|---|---|
+| `master` | Web ürün davranışı, TypeScript iş kuralları ve mevcut Capacitor Android kabuğu |
+| `ANDROID_NATIVE` | Birincil Kotlin/Compose + Room native referansı; PR #71 açık |
+| `android-v2` | React + Capacitor bridge + Room hibrit entegrasyon referansı |
+| `feature/android-v2-stage3-integration` | Stage 3 Room upsert/delete/idempotency ve profil persistence; PR #75 açık |
+| `cleanup/android-stale-template-files` | PR #74 ile ANDROID_NATIVE'e merge edilen üç dosyalık şablon temizliği |
+| `uiux/premium-cinematic-layout-stage1` | React/CSS tasarım referansı; PR #68 açık ve mergeable değil |
+| `remediation/full-project-remediation` | PR #65 ile master'a merge edilmiş web veri bütünlüğü, bulut ve yedekleme çalışmaları |
+| `Android_final` | Bu planlama dalı; şu ana kadar yalnızca blueprint ve roadmap dokümanları değişti |
+| `dependabot/*`, `freebuff/*` | Ürün mimarisi kaynağı olmayan bağımlılık/tarihsel dallar; yalnız benzersiz güncel içerik bulunursa ayrıca ele alınır |
+
+Önemli açık çalışmalar:
+- [PR #71 — Native Android migration](https://github.com/SiriusBrahim/Cinethos/pull/71)
+- [PR #75 — Stage 3 persistence integration](https://github.com/SiriusBrahim/Cinethos/pull/75)
+
+Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
+
+## Çalışma ve onay protokolü
+
+1. Her aşama öncesinde ajan yalnızca ilgili kapsamı ve mevcut durumu inceler.
+2. Kod değişikliğinden önce yapılacak işler, etkilenecek dosyalar ve riskler raporlanır.
+3. Kullanıcı onayı olmadan kodlama başlatılmaz.
+4. Değişiklikler küçük ve denetlenebilir gruplar halinde yapılır.
+5. İlgili testler, lint, build ve uygun CI kontrolleri çalıştırılır.
+6. Sonuçlar; geçen/başarısız testler, bilinen riskler ve commit bilgisiyle raporlanır.
+7. Kullanıcı onayı olmadan PR merge edilmez veya korunan dallar değiştirilmez.
+
+## Şu anki durum
+
+- [x] `Android_final` dalı oluşturuldu.
+- [x] Bu yol haritası GitHub'a eklendi.
+- [ ] Aşama 0 referans envanteri tamamlanacak.
+- [x] Dosya düzeyinde uygulama haritası ayrı belge olarak oluşturuldu.
+- [x] Supabase'in bulut altyapısı olarak profil + kütüphane senkronizasyonunda kullanılacağı ve geliştirme döneminde Free planla başlanacağı kararlaştırıldı.
+- [ ] Tek profil + Supabase veri/kimlik mimarisi, şema/RLS ve senkronizasyon çatışma kuralları teknik olarak kesinleştirilecek.
+- [ ] Mimari kararlar ve teknik taslak kullanıcı tarafından onaylanacak.
+- [ ] Kodlama için ayrıca onay alınacak.
+
+**Mevcut çalışma durumu: Yalnızca planlama. Henüz uygulama kodu değiştirilmedi.**
+
+
+### Aşama 0 devam notu — 12 Aralık 2026
+
+- [x] Native Gradle/Android yapılandırmasının seçilmiş dosyaları salt okunur incelendi: Gradle wrapper, applicationId, SDK seviyeleri, Java/Kotlin hedefi, Compose, Room, DataStore, WorkManager ve manifest.
+- [x] Room v2 entity/DAO davranışı tek profil gereksinimi açısından incelendi.
+- [x] Native yedek uygulamasının çok profilli kayıtları kabul ettiği doğrulandı.
+- [x] Supabase Kotlin istemcisi ve native Auth/profile/library/sync katmanının mevcut native Gradle dosyalarında bulunmadığı kaydedildi.
+- [x] Bulgular [uygulama blueprint'ine](ANDROID_FINAL_APPLICATION_BLUEPRINT.md) ve [Aşama 0 teknik ekine](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md) işlendi.
+- [ ] TypeScript → Kotlin alan eşlemesi ve tüm yedek fixture'ları tamamlanacak.
+- [ ] Tek profil DB invariant'ı ve eski çok profilli yedek içe aktarma politikası kararlaştırılacak.
+- [ ] Supabase SQL şeması, RLS, Auth, sync/idempotency/conflict/offline queue sözleşmesi tamamlanacak.
+- [ ] Native Gradle/CI/applicationId/signing/upgrade dosya planı ve legacy data güvenlik kapıları tamamlanacak.
+
+**Bu turda kod, Gradle dosyası, PR veya başka dal değiştirilmedi; build/test ve fiziksel cihaz doğrulaması yapılmadı. Aşama 0 hâlâ devam ediyor.**
+
+
+### Aşama 0 devam notu — veri sözleşmesi incelemesi (12 Aralık 2026)
+
+- [x] Web kanonik profil, tercih, kütüphane, favori oyuncu ve belge tipleri incelendi.
+- [x] Native Room entity/codec alanlarıyla karşılaştırmalı eşleme hazırlandı.
+- [x] Dizi bölüm ilerlemesinin sezon haritası, sırasız bölüm işaretleri ve zaman damgaları içerdiği belgelendi.
+- [x] Puan temizleme, alan bazlı zaman damgaları ve tombstone semantiği kaydedildi.
+- [x] v1–v4 yedek uyumluluğu ve çok profilli v4 içe aktarımında profil seçimi gereksinimi belgelendi.
+- [x] TypeScript gerçek fixture'larından üretilecek Android parity test matrisi tanımlandı.
+- [x] Bulgular blueprint'e ve [Aşama 0 teknik ekine](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md) işlendi.
+- [ ] TypeScript fixture'ları Android test kaynaklarına aktarılacak (kod/test aşamasında; Aşama 0'da yalnız plan).
+- [ ] Tek profil DB invariant'ı ve legacy v4 import davranışı onaylanacak.
+- [ ] Supabase şeması, RLS, senkronizasyon ve hesap bağlama sözleşmesi tamamlanacak.
+- [ ] Native Gradle/CI/imza/legacy upgrade planı tamamlanacak.
+
+**Önemli:** `providers` tercih alanı veri uyumluluğu için saklanabilir; platform uygunluğu öneri puanına katılmayacaktır. Aşama 0 devam etmektedir; uygulama kodu veya test kodu değiştirilmedi.
+
+
+### Aşama 0 devam notu — Supabase mevcut sistem denetimi (12 Aralık 2026)
+
+- [x] Mevcut `supabase/schema.sql` ve web Auth/REST/sync/merge/record mapping kaynakları incelendi.
+- [x] RLS sahiplik modeli, service-role anahtarının istemciden dışlanması ve tombstone yaklaşımı doğrulandı.
+- [x] Global primary key ile kullanıcı kapsamlı kayıt kimliği arasındaki çakışma riski belgelendi.
+- [x] Blind upsert nedeniyle revision yarış riski belgelendi.
+- [x] Cihaz saati temelli tombstone sıralamasının riskleri belgelendi.
+- [x] Tam tablo pull, sayfalama ve checkpoint eksikleri kaydedildi.
+- [x] Çok profilli web hesabından tek profilli Android'e geçiş için ilk bağlama/önizleme gereksinimi eklendi.
+- [x] Android Keystore oturum koruması ve hesap silme güvenlik kontrolleri kaydedildi.
+- [x] Bulgular [Blueprint](ANDROID_FINAL_APPLICATION_BLUEPRINT.md) ve [Aşama 0 teknik ekine](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md) işlendi.
+- [ ] Supabase native hedef şeması (composite unique key, revision CAS, pagination/cursor) taslak SQL ve migration planı olarak hazırlanacak.
+- [ ] RLS, kullanıcılar arası aynı profileId çakışması ve eşzamanlı revision yarış testleri tanımlanacak.
+- [ ] Android Auth token güvenli depolama ve tek profil hesap bağlama akışı kesinleştirilecek.
+- [ ] Supabase Free plan kapasite/limit varsayımları ve offline-first hata politikası son mimari karara bağlanacak.
+
+**Bu turda mevcut web Supabase SQL'i değiştirilmedi; canlı Supabase'e bağlanılmadı; Android kodu, migration veya test kodu yazılmadı. Aşama 0 devam ediyor.**
+
+
+### Aşama 0 devam notu — native Supabase hedef tasarımı (12 Aralık 2026)
+
+- [x] Çok profilli bulut/yedek içe aktarma ve profil dönüşümü kapsam dışı olarak netleştirildi.
+- [x] [Native Supabase veri/senkronizasyon taslağı](ANDROID_FINAL_SUPABASE_DATA_SYNC_DESIGN.md) oluşturuldu.
+- [x] Composite user-scoped key, CAS revision yazma, tombstone, cursor/high-water pull, Room checkpoint ve outbox sözleşmesi belgelendi.
+- [x] RLS, cross-account same-ID, concurrent write, pagination interruption ve logout test matrisi eklendi.
+- [x] Supabase Kotlin v4 alpha/minSdk 26 koşulu mevcut minSdk 23 ile karşılaştırıldı; sürüm sabitleme ertelendi.
+- [ ] Mevcut web şemasından composite PK'ye güvenli upgrade/rollback migration planı.
+- [ ] CAS RPC'nin SQL/pgTAP güvenlik testleri.
+- [ ] Room outbox entity/state machine ve checkpoint modeli için native veri katmanı tasarımı.
+- [ ] Keystore session storage ve SDK/Ktor sürüm uyumluluk matrisi.
+- [ ] CI, signing ve applicationId upgrade incelemesi.
+
+**Bu turda yalnızca dokümantasyon güncellendi; Supabase projesi ve Android kodu değiştirilmedi. Aşama 0 açık.**
+
+
+### Aşama 0 devam notu
+
+Ayrıntılı bulgular ve açık kabul maddeleri: [ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md](ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md).
