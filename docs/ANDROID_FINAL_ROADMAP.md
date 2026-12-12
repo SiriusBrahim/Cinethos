@@ -288,3 +288,15 @@ Ayrıntılı bulgular ve açık kabul maddeleri: [ANDROID_FINAL_STAGE0_SUPABASE_
 Referans yolları: ANDROID_NATIVE:android/app/build.gradle; ANDROID_NATIVE:.github/workflows/android.yml; https://github.com/SiriusBrahim/Cinethos/blob/ANDROID_NATIVE/android/app/build.gradle; https://github.com/SiriusBrahim/Cinethos/blob/ANDROID_NATIVE/.github/workflows/android.yml; https://github.com/SiriusBrahim/Cinethos/releases.
 
 Güvenlik sınırı: Bu incelemede cihazdan uygulama kaldırma, veriyi temizleme, yeniden kurulum veya kullanıcı verisi yazan upgrade deneyi yapılmadı. Gerçek cihaz testleri A0 kapanışı için zorunlu varsayılmayacak; güvenli ve kullanıcı onaylı kabul aşamasında ayrıca planlanacak.
+
+### A0 kapanışa hazırlık — kapsam ayrımı
+
+A0'ın amacı mevcut dalları salt okunur incelemek, mimariyi belgelemek ve kullanıcı onayına sunmaktır. Bu nedenle gerçek kod/CI/build, Supabase staging SQL, Auth adapter PoC ve cihaz doğrulamaları A0'ı yapay biçimde uzatan işler olarak tutulmayacak; ilgili uygulama aşamalarının ön koşullu kabul kapılarıdır.
+
+A0 için kalan tek çıkış koşulu: kullanıcının beş planlama/teknik belgeyi inceleyip mimari kararları onaylaması veya düzeltme istemesi. Onay, tek başına kodlama izni değildir; kodlama için ayrıca açık onay alınır.
+
+Sonraki aşamalara ertelenen doğrulamalar:
+- A1: native Kotlin/Compose proje iskeleti kurulduktan sonra clean build, lint ve temel CI.
+- A2: Supabase staging migration/CAS/pgTAP, SessionManager + Keystore PoC, API 23–25 uyumluluğu ve gerçek proje kota ölçümü.
+- Yayın öncesi: gerçek kullanıcı hacmi/egress tahmini ve gerekiyorsa mevcut production imza sertifikası/versionCode geçmişinin doğrulanması.
+- Cihazda uninstall, clear data, reinstall veya veri yazan upgrade deneyi A0 kapsamında yapılmaz.
