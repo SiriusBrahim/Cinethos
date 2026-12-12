@@ -69,15 +69,25 @@ Native referanslarda mevcut ekran haritası Ana Sayfa, Keşfet, Arama, Kütüpha
 
 Daha Fazla ilerleyen aşamalarda İlişki Keşfi, Seriler ve Evrenler, İşlem Merkezi, Profil, Ayarlar ve Yedekleme girişlerini barındırır. Arama, kendi ekranı tamamlanana kadar görünür bir navigasyon hedefi olarak eklenmez; tamamlandığında üst bardan veya kararlaştırılan ortak girişten açılır. İçerik Detayı, ilgili ekran modülüyle birlikte eklenen alt rotadır.
 
-**Instagram'dan esinlenen alt bar tasarım ilkeleri (birebir kopya değil):**
-- Sade, ikon ağırlıklı ve görsel gürültüsü düşük beş hedefli navigasyon.
-- Seçili hedef net bir ikon/renk/dolgu farkıyla ayırt edilir; seçili durum yalnızca renge bağlı kalmaz.
-- Alt bar ekran içeriğinden ayrışan, hafif yüzey/elevation veya ince ayırıcı kullanan dengeli bir yüzey olur.
-- Android gesture/navigation alanı ve edge-to-edge safe area ile çakışmaz; dokunma hedefleri erişilebilir boyutta kalır.
-- Etiket kullanımı, ikon boyutu, aktif animasyon ve yüzeyin opak/translucent olması tasarım sistemi içinde tutarlı belirlenir.
-- İlk teslimatta yalnızca Ana Sayfa hedefi görünür ve seçilidir. Diğer hedefler, ilgili modülün ekranı, veri akışı ve testleri tamamlanınca menüye eklenir. Son durumda beş ana hedefe genişler.
+**Instagram'dan esinlenen alt bar tasarımı — kullanıcının paylaştığı görsel referans alınacak (birebir kopya değil):**
+- Alt navigasyon yatay, kapsül/pill biçimli; yarı saydam cam yüzey (glassmorphism), yumuşak arka plan bulanıklığı, ince açık kenarlık ve kontrollü parlama kullanır.
+- Bar, koyu/açık tema ile uyumlu tasarım token'ları üzerinden uygulanır; görseldeki koyu cam görünümü tek tema için sabitlenmez.
+- Beş ana hedef eşit aralıklı, ikon ağırlıklı ve sade biçimde yerleştirilir: Ana Sayfa, Keşfet, Kütüphanem, Zevkim, Daha Fazla.
+- Seçili hedef ikon/zemin/dolgu veya ölçülü bir vurgu ile belirginleşir; seçili durum yalnızca renge bağlı kalmaz.
+- Görsel referanstaki gibi ikonlar görsel önceliği taşır; etiketler gerekiyorsa erişilebilirlik açıklamalarında korunur ve dar alanda görsel kalabalık yaratmaz.
+- Bar içerikten ayrışır ancak poster/içerik alanını gereksiz kaplamaz; Android edge-to-edge, gesture/navigation inset ve güvenli alanlarla uyumlu olur.
+- Dokunma hedefleri erişilebilir boyutta kalır; animasyonlar kısa ve ölçülü olur, hareket azaltma tercihi dikkate alınır.
+- İlk teslimatta yalnızca tamamlanmış Ana Sayfa hedefi görünür. Diğer hedefler, ilgili modülün ekranı, veri akışı ve testleri tamamlanınca eklenir; boş/işlevsiz sekme gösterilmez.
 
-Geniş ekranda (tablet/katlanabilir, önerilen eşik 840dp) alt navigasyon yerine NavigationRail kullanılabilir. Eşik ve yerleşim gerçek cihaz testleriyle doğrulanır.
+**Minimal ve gizlenebilir yan menü (sidebar):**
+- Sidebar varsayılan olarak kapalı/gizli olur; ana içerik alanını sürekli daraltmaz ve alt navigasyonla görsel rekabete girmez.
+- Kullanıcı belirlenmiş bir menü tetikleyicisiyle açtığında kompakt bir panel olarak görünür; kapatıldığında ana içerik alanı eski düzenine döner.
+- Sidebar, ana alt navigasyonun yerine geçmez. Daha Fazla kapsamındaki ikincil/yardımcı hedefler için tamamlayıcı gezinme yüzeyidir.
+- İlk Ana Sayfa diliminde yalnızca gerçekten tamamlanmış hedefler gösterilir; henüz geliştirilmemiş ekranlar için placeholder bağlantı bulunmaz.
+- Açılma tetikleyicisi, panelin soldan/sağdan gelmesi, genişliği, açılış animasyonu ve nihai menü öğeleri mevcut native navigasyon incelemesinde kararlaştırılır; bu aşamada görsel davranışa ilişkin gereksiz varsayım yapılmaz.
+- Erişilebilir klavye/geri tuşu davranışı, odak yönetimi, dokunma hedefleri ve ekran okuyucu etiketleri test edilir.
+
+Geniş ekranda (tablet/katlanabilir, önerilen eşik 840dp) alt navigasyon yerine NavigationRail veya uyarlanabilir yan navigasyon değerlendirilebilir. Bu geniş ekran navigasyonu, gizlenebilir yardımcı sidebar ile aynı bileşen olmak zorunda değildir; gerçek cihaz testleriyle kararlaştırılır.
 
 ### 2.2 Navigasyon dosyaları
 
@@ -90,6 +100,7 @@ Geniş ekranda (tablet/katlanabilir, önerilen eşik 840dp) alt navigasyon yerin
 | `ui/navigation/NavigationShell.kt` | Alt bar / NavigationRail / üst bar kabuğu | Gerekirse yeni; mevcut CinethosApp içinden ayrıştırılabilir |
 | `ui/navigation/Routes.kt` | Route üretimi ve güvenli parametre encode/decode | Mevcut Routes tanımı varsa genişletilecek |
 | `ui/navigation/NavigationUiState.kt` | Seçili sekme ve kabuk görünüm durumu | Gerekirse yeni |
+| `ui/navigation/SidebarState.kt` | Gizlenebilir yardımcı sidebar'ın açık/kapalı durumu ve erişilebilir etkileşimleri | Gerekirse yeni |
 
 ---
 
