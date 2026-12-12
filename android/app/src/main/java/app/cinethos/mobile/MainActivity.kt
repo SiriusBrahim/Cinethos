@@ -199,7 +199,6 @@ private fun EmptyHomeScreen() {
                     },
                     modifier = Modifier.fillMaxHeight()
                 )
-                }
             }
         }
     ) {
