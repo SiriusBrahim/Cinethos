@@ -38,7 +38,7 @@ Tek tablo yaklaşımı korunabilir: public.cloud_records. Her satır profil terc
 
 Anahtarlar:
 - PRIMARY KEY (user_id, id): aynı deterministik ID farklı hesaplarda çakışmaz.
-- UNIQUE (user_id, profile_id, kind, record_key): aynı mantıksal kayıt farklı ID ile çoğaltılamaz.
+- UNIQUE (user_id, profile_id, kind, record_key): aynı mantıksal kayıt farklı ID ile çoğaltılamaz.\n- UNIQUE INDEX (user_id) WHERE kind='profile': bir Auth hesabı için tek profil kaydı; ürünün tek profil kuralı DB'de de korunur.
 - kind ve revision için CHECK kısıtları.
 - Canlı kayıt: deleted_at IS NULL ve payload IS NOT NULL. Tombstone: deleted_at IS NOT NULL ve payload IS NULL.
 - İndeksler: (user_id, change_seq), (user_id, profile_id).
@@ -96,7 +96,7 @@ Blind POST on_conflict=id / merge-duplicates kullanılmayacak. Upsert beklenen e
 
 RPC girdileri: id, profile_id, kind, record_key, expected_revision, payload veya tombstone, device_id. İstemci user_id, updated_at veya change_seq gönderemez.
 
-- Yeni kayıt: expected_revision null ve revision=1 ile insert. Unique key mevcutsa conflict döndür.
+- Yeni profil kaydı: kullanıcı başına profile satırı yoksa expected_revision null ve revision=1 ile insert; partial unique index ikinci profil satırını engeller. Yeni item kaydı da aynı kullanıcının mevcut profile_id'siyle eşleşmelidir. Unique key mevcutsa conflict döndür.
 - Güncelleme: yalnız user_id=auth.uid(), id ve revision=expected_revision eşleşirse revision +1.
 - Başarılı yazmada updated_at=now() ve change_seq=nextval(...) sunucu tarafından atanır.
 - Sonuç applied veya conflict olmalı; conflict mevcut sunucu kaydını/revision'ını döndürmeli.
@@ -184,7 +184,7 @@ RLS testleri pgTAP/supabase test db ile iki authenticated JWT subject kullanıla
 
 ## 11. Aşama 0 kapanış kriterleri
 
-- [ ] Mevcut şemadan composite PK'ye upgrade/rollback planı.
+- [ ] Mevcut şemadan composite PK'ye upgrade/rollback planı.\n- [ ] Kullanıcı başına tek profile satırı ve item/profile ilişkisinin RPC içinde doğrulanması.
 - [ ] CAS RPC imzası ve SECURITY DEFINER güvenlik modeli test edilmiş.
 - [ ] İki kullanıcı RLS ve same-ID cross-account testleri.
 - [ ] Pull high-water/cursor ve Room checkpoint transaction tasarımı.
