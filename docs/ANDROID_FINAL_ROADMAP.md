@@ -270,21 +270,6 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 **Bu turda yalnızca dokümantasyon güncellendi; Supabase projesi ve Android kodu değiştirilmedi. Aşama 0 açık.**
 
 
-### Aşama 0 devam notu — migration/outbox/build uyumluluğu (12 Aralık 2026)
+### Aşama 0 devam notu
 
-- [x] Mevcut global PK'den composite PK'ye upgrade için veri preflight, bakım sırası, rollback koşulları ve PostgREST schema reload taslağı.
-- [x] CAS RPC imzası, SECURITY DEFINER/RLS riskleri, dar EXECUTE grant ve pgTAP kabul matrisi taslağı.
-- [x] Room outbox, cursor/checkpoint, account partition, WorkManager lease ve retry state machine taslağı.
-- [x] Supabase Kotlin/Ktor/Gradle/JDK aday sürüm matrisi ve minSdk 23/desugaring değerlendirmesi.
-- [x] Keystore token saklama tasarımı ve deprecated EncryptedSharedPreferences uyarısı.
-- [x] Android_final'deki mevcut Capacitor build/CI ile hedef Kotlin/Compose mimarisi arasındaki çelişki belgelendi.
-- [x] CI, imza sertifikası, applicationId ve upgrade doğrulama kapıları belgelendi.
-- [ ] CAS RPC final SQL ve owner/grant/idempotency davranışını staging + pgTAP ile doğrulama.
-- [ ] supabase-kt custom session storage PoC ve API 23–25 doğrulaması.
-- [ ] Native kaynak entegrasyonu sonrası Android_final clean CI build ve testleri.
-- [ ] Önceki dağıtım signing certificate/versionCode geçmişini doğrulama.
-- [ ] Supabase Free plan limitlerini kullanım varsayımlarıyla sonlandırma.
-
-Ayrıntılar: [Aşama 0 migration/outbox teknik eki](ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md).
-
-**Kısıt:** Bu aşamada uygulama kodu, CI dosyası, başka dal, PR veya canlı Supabase değiştirilmedi. Çok profilli yedek/bulut dönüştürme kapsam dışıdır.
+Ayrıntılı bulgular ve açık kabul maddeleri: [ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md](ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md).
