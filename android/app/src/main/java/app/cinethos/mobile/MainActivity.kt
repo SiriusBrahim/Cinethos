@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -185,7 +186,7 @@ private fun EmptyHomeScreen() {
         scrimColor = Color.Black.copy(alpha = 0.68f),
         drawerContent = {
             ModalDrawerSheet(
-                modifier = Modifier.width(300.dp),
+                modifier = Modifier.width(310.dp),
                 drawerContainerColor = CinethosColors.BackgroundElevated,
                 drawerContentColor = CinethosColors.TextPrimary,
                 drawerShape = RoundedCornerShape(topEnd = 26.dp, bottomEnd = 26.dp)
