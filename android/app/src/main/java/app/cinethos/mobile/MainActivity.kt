@@ -27,6 +27,14 @@ import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.rotate
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.Path
@@ -103,15 +111,28 @@ import kotlinx.coroutines.launch
 
 // Cinethos Design System v0.1 — semantic color tokens.
 private object CinethosColors {
-    val Background = Color(0xFF090B10)
-    val BackgroundElevated = Color(0xFF111620)
-    val Surface = Color(0xFF191F2B)
+    val Background = Color(0xFF0C0E14)
+    val BackgroundElevated = Color(0xFF1E1A20)
+    val CardSurface = Color(0xFF161B24)
+    val CardBorder = Color(0xFF262D3A)
+    val Surface = CardSurface
     val SurfaceRaised = Color(0xFF202735)
-    val Accent = Color(0xFFB8A0FF)
+    val Accent = Color(0xFFB19CFF)
     val AccentMuted = Color(0xFF8C7BCE)
-    val TextPrimary = Color(0xFFF4F3F8)
-    val TextSecondary = Color(0xFF9298A8)
+    val TextPrimary = Color(0xFFF3F4F6)
+    val TextSecondary = Color(0xFFD1D5DB)
+    val TextTertiary = Color(0xFF9CA3AF)
     val Divider = Color(0xFF282E3A)
+    val AvatarBg = Color(0xFFE2E4E9)
+    val AvatarSilhouette = Color(0xFF272C35)
+    val IrisBladeLight = Color(0xFF374151)
+    val IrisBladeDark = Color(0xFF1F2937)
+    val IrisCore = Color(0xFF0F172A)
+    val IrisRing = Color(0xFF9CA3AF)
+    val CStripTop = Color(0xFFE0D4FF)
+    val CStripMid = Color(0xFF9D7BFF)
+    val CStripBot = Color(0xFF5E35B1)
+    val CInnerLine = Color(0xFF4C1D95)
 }
 
 private data class NavItem(val label: String, val icon: ImageVector)
@@ -157,6 +178,7 @@ private fun EmptyHomeScreen() {
     var selectedDestination by remember { mutableIntStateOf(0) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    var selectedDrawerItem by remember { mutableStateOf("Zevkim") }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -168,32 +190,14 @@ private fun EmptyHomeScreen() {
                 drawerContentColor = CinethosColors.TextPrimary,
                 drawerShape = RoundedCornerShape(topEnd = 26.dp, bottomEnd = 26.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 18.dp)
-                ) {
-                    CinethosWordmark(compact = true)
-                    Spacer(Modifier.height(30.dp))
-                    DrawerProfileCard()
-                    Spacer(Modifier.height(24.dp))
-                    listOf("Zevkim", "İlişki Keşfi", "Seriler ve Evrenler", "İzleme İstatistikleri", "İşlem Merkezi").forEach { item ->
-                        DrawerTextItem(title = item, onClick = { scope.launch { drawerState.close() } })
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(CinethosColors.Divider))
-                    Spacer(Modifier.height(12.dp))
-                    listOf("Yedekleme", "Ayarlar", "Hakkında").forEach { item ->
-                        DrawerTextItem(title = item, onClick = { scope.launch { drawerState.close() } })
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = "Cinethos · Android",
-                        color = CinethosColors.TextSecondary.copy(alpha = 0.7f),
-                        fontSize = 11.sp,
-                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp)
-                    )
+                CinethosSidebarContent(
+                    selectedItem = selectedDrawerItem,
+                    onItemClick = { item ->
+                        selectedDrawerItem = item
+                        scope.launch { drawerState.close() }
+                    },
+                    modifier = Modifier.fillMaxHeight()
+                )
                 }
             }
         }
@@ -256,17 +260,10 @@ private fun TopBar(onMenuClick: () -> Unit) {
             .height(62.dp)
             .padding(horizontal = 14.dp)
     ) {
-        IconButton(
+        MinimalDrawerButton(
             onClick = onMenuClick,
-            modifier = Modifier.align(Alignment.CenterStart).size(34.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Menu,
-                contentDescription = "Daha fazla menüsünü aç",
-                tint = CinethosColors.TextSecondary,
-                modifier = Modifier.size(19.dp)
-            )
-        }
+            modifier = Modifier.align(Alignment.CenterStart)
+        )
         Row(
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 42.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -289,51 +286,140 @@ private fun TopBar(onMenuClick: () -> Unit) {
 }
 
 
+private val sidebarMainItems = listOf("Zevkim", "Seriler ve evrenler", "Oyuncular", "İzleme istatistikleri")
+private val sidebarBottomItems = listOf("İşlem merkezi", "Yedekleme", "Ayarlar", "Hakkında")
+
 @Composable
-private fun DrawerProfileCard() {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(CinethosColors.Surface)
-            .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(18.dp))
-            .padding(horizontal = 14.dp, vertical = 15.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(CircleShape)
-                .background(CinethosColors.SurfaceRaised),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Filled.AccountCircle,
-                contentDescription = null,
-                tint = CinethosColors.AccentMuted,
-                modifier = Modifier.size(30.dp)
-            )
+private fun CinethosSidebarContent(selectedItem: String, onItemClick: (String) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxHeight().fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
+            CinethosBrandMark()
+            Text("Cinethos", color = CinethosColors.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
         }
-        Column(modifier = Modifier.padding(start = 12.dp)) {
-            Text("Sinema Arşivin", color = CinethosColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Text("Kişisel sinema alanın", color = CinethosColors.TextSecondary, fontSize = 12.sp)
+        Spacer(Modifier.height(24.dp))
+        DrawerProfileCard(
+            userName = "Ahmet Yılmaz",
+            archiveSubtitle = "Sinema Arşivi",
+            levelSummary = "Cinephile · 142 izlenen",
+            isSelected = selectedItem == "Profil",
+            onClick = { onItemClick("Profil") }
+        )
+        Spacer(Modifier.height(24.dp))
+        sidebarMainItems.forEach { item ->
+            MinimalSidebarRow(item, selectedItem == item) { onItemClick(item) }
+            Spacer(Modifier.height(2.dp))
+        }
+        Spacer(Modifier.weight(1f))
+        sidebarBottomItems.forEach { item ->
+            MinimalSidebarRow(item, selectedItem == item) { onItemClick(item) }
+            Spacer(Modifier.height(2.dp))
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun CinethosBrandMark(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 42.dp) {
+    Canvas(modifier.size(size)) {
+        val cx = this.size.width * 0.5f
+        val cy = this.size.height * 0.5f
+        val outer = minOf(this.size.width, this.size.height) * 0.45f
+        val mid = outer * 0.85f
+        val iris = outer * 0.38f
+        val band = outer * 0.35f
+        drawArc(CinethosColors.CInnerLine.copy(alpha = 0.6f), 45f, 270f, false,
+            Offset(cx-mid-1.dp.toPx(),cy-mid-1.dp.toPx()), Size((mid+1.dp.toPx())*2,(mid+1.dp.toPx())*2),
+            style=Stroke(band+2.dp.toPx(), cap=StrokeCap.Round))
+        drawArc(brush=Brush.linearGradient(listOf(CinethosColors.CStripTop,CinethosColors.CStripMid,CinethosColors.CStripBot),
+            Offset(cx-outer,cy-outer),Offset(cx+outer,cy+outer)), startAngle=45f,sweepAngle=270f,useCenter=false,
+            topLeft=Offset(cx-mid,cy-mid),size=Size(mid*2,mid*2),style=Stroke(band,cap=StrokeCap.Round))
+        listOf(60f,85f,110f,240f,265f,290f).forEach { deg ->
+            rotate(deg+90f,Offset(cx,cy)) {
+                val rad=(deg*PI/180.0).toFloat()
+                val px=cx+cos(rad)*mid; val py=cy+sin(rad)*mid
+                val hw=band*0.35f; val hh=band*0.18f
+                drawRoundRect(CinethosColors.Background,Offset(px-hw/2,py-hh/2),Size(hw,hh),CornerRadius(2f,2f))
+            }
+        }
+        drawCircle(Brush.linearGradient(listOf(CinethosColors.IrisBladeLight,CinethosColors.IrisBladeDark),
+            Offset(cx-iris,cy-iris),Offset(cx+iris,cy+iris)),iris*1.15f,Offset(cx,cy))
+        drawCircle(CinethosColors.IrisCore,iris*1.05f,Offset(cx,cy))
+        repeat(7) { i ->
+            val a=i*(2f*PI.toFloat()/7f); val b=(i+1)*(2f*PI.toFloat()/7f); val m=(a+b)/2f
+            val p1=Offset(cx+cos(a)*iris,cy+sin(a)*iris)
+            val p2=Offset(cx+cos(b)*iris,cy+sin(b)*iris)
+            val p3=Offset(cx+cos(m+0.2f)*iris*0.25f,cy+sin(m+0.2f)*iris*0.25f)
+            val path=Path().apply { moveTo(p1.x,p1.y); lineTo(p2.x,p2.y); lineTo(p3.x,p3.y); close() }
+            drawPath(path,Brush.linearGradient(listOf(CinethosColors.IrisBladeLight,CinethosColors.IrisBladeDark),p1,p3))
+            drawPath(path,CinethosColors.IrisRing.copy(alpha=0.4f),style=Stroke(1.dp.toPx()))
+        }
+        drawCircle(Color(0xFF050810),iris*0.2f,Offset(cx,cy))
+    }
+}
+
+@Composable
+private fun ProfileSilhouetteAvatar(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 58.dp) {
+    Box(modifier.size(size).clip(CircleShape).background(CinethosColors.Accent.copy(alpha=0.15f)), contentAlignment=Alignment.Center) {
+        Box(Modifier.size(size-4.dp).clip(CircleShape).background(CinethosColors.AvatarBg).border(2.dp,CinethosColors.Accent,CircleShape), contentAlignment=Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val w=this.size.width; val h=this.size.height; val cx=w*0.5f; val sil=CinethosColors.AvatarSilhouette
+                drawCircle(sil,w*0.16f,Offset(cx,h*0.38f))
+                val body=Path().apply {
+                    moveTo(w*0.18f,h*0.95f); cubicTo(w*0.18f,h*0.65f,w*0.35f,h*0.58f,cx,h*0.58f)
+                    cubicTo(w*0.65f,h*0.58f,w*0.82f,h*0.65f,w*0.82f,h*0.95f); close()
+                }
+                drawPath(body,sil)
+            }
         }
     }
 }
 
 @Composable
-private fun DrawerTextItem(title: String, onClick: () -> Unit) {
-    Text(
-        text = title,
-        color = CinethosColors.TextPrimary,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Medium,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 13.dp)
-    )
+private fun MinimalDrawerButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.size(48.dp).clip(CircleShape).background(CinethosColors.CardSurface.copy(alpha=0.55f))
+        .clickable(onClick=onClick).semantics { contentDescription="Arşiv panelini aç" }, contentAlignment=Alignment.Center) {
+        Canvas(Modifier.size(22.dp)) {
+            val w=size.width; val h=size.height; val stroke=1.6.dp.toPx()
+            listOf(0.30f,0.70f).forEach { y ->
+                drawLine(CinethosColors.TextPrimary,Offset(w*0.16f,h*y),Offset(w*0.84f,h*y),stroke,StrokeCap.Round)
+            }
+            val hole=2.6.dp.toPx()
+            listOf(0.30f,0.50f,0.70f).forEach { x ->
+                drawRoundRect(CinethosColors.Accent,Offset(w*x-hole/2,h*0.5f-hole/2),Size(hole,hole),CornerRadius(0.8.dp.toPx(),0.8.dp.toPx()))
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerProfileCard(userName: String, archiveSubtitle: String, levelSummary: String, isSelected: Boolean, onClick: () -> Unit) {
+    val shape=RoundedCornerShape(16.dp)
+    Row(Modifier.fillMaxWidth().clip(shape)
+        .background(if(isSelected) CinethosColors.Accent.copy(alpha=0.1f) else CinethosColors.CardSurface)
+        .border(1.dp,if(isSelected) CinethosColors.Accent.copy(alpha=0.5f) else CinethosColors.CardBorder,shape)
+        .semantics { role=Role.Tab; selected=isSelected }.clickable(onClick=onClick)
+        .padding(horizontal=16.dp,vertical=16.dp), verticalAlignment=Alignment.CenterVertically) {
+        ProfileSilhouetteAvatar()
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(userName,color=CinethosColors.TextPrimary,fontSize=17.sp,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
+            Spacer(Modifier.height(2.dp))
+            Text(archiveSubtitle,color=CinethosColors.TextSecondary,fontSize=13.sp,fontWeight=FontWeight.Medium,maxLines=1,overflow=TextOverflow.Ellipsis)
+            Spacer(Modifier.height(4.dp))
+            Text(levelSummary,color=CinethosColors.TextTertiary,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun MinimalSidebarRow(title: String, isSelected: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+        .background(if(isSelected) CinethosColors.Accent.copy(alpha=0.12f) else Color.Transparent)
+        .semantics { role=Role.Tab; selected=isSelected }.clickable(onClick=onClick)
+        .padding(horizontal=14.dp,vertical=12.dp), verticalAlignment=Alignment.CenterVertically) {
+        Text(title,color=if(isSelected) CinethosColors.Accent else CinethosColors.TextSecondary,
+            fontSize=15.sp,fontWeight=if(isSelected) FontWeight.SemiBold else FontWeight.Normal)
+    }
 }
 
 @Composable
