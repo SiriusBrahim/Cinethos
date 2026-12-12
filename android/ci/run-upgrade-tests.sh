@@ -61,8 +61,10 @@ adb shell am instrument -w \
 cat "$OUT/import-result.txt" >> "$LOG"
 echo "--- import result (tail) ---"
 tail -n 30 "$OUT/import-result.txt"
+IMPORT_SUMMARY=$(grep -E "OK \(|FAILURES" "$OUT/import-result.txt" | tail -n 1 || true)
+echo "::notice::import verification: $IMPORT_SUMMARY"
 grep -q "FAILURES" "$OUT/import-result.txt" && fail "göç doğrulaması başarısız"
-grep -q "OK (" "$OUT/import-result.txt" || fail "göç doğrulaması 'OK' üretmedi"
+grep -Eq "OK \([1-9][0-9]* tests?\)" "$OUT/import-result.txt" || fail "göç doğrulaması test çalıştırmadı: $IMPORT_SUMMARY"
 
 echo "== second launch and persistence verification =="
 adb shell am force-stop app.cinethos.mobile
@@ -76,5 +78,7 @@ adb shell am instrument -w \
 cat "$OUT/restart-result.txt" >> "$LOG"
 echo "--- restart result (tail) ---"
 tail -n 30 "$OUT/restart-result.txt"
+RESTART_SUMMARY=$(grep -E "OK \(|FAILURES" "$OUT/restart-result.txt" | tail -n 1 || true)
+echo "::notice::restart verification: $RESTART_SUMMARY"
 grep -q "FAILURES" "$OUT/restart-result.txt" && fail "ikinci açılış doğrulaması başarısız"
-grep -q "OK (" "$OUT/restart-result.txt" || fail "ikinci açılış doğrulaması 'OK' üretmedi"
+grep -Eq "OK \([1-9][0-9]* tests?\)" "$OUT/restart-result.txt" || fail "ikinci açılış doğrulaması test çalıştırmadı: $RESTART_SUMMARY"

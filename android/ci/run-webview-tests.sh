@@ -36,5 +36,8 @@ adb shell am instrument -w \
 cat "$RESULT" >> "$LOG"
 echo "--- instrumentation output (tail) ---"
 tail -n 40 "$RESULT"
+SUMMARY=$(grep -E "OK \(|FAILURES" "$RESULT" | tail -n 1 || true)
+echo "::notice::WebView instrumentation: $SUMMARY"
 grep -q "FAILURES" "$RESULT" && fail "WebView instrumentation başarısız (FAILURES)"
-grep -q "OK (" "$RESULT" || fail "WebView instrumentation 'OK' sonucu üretmedi"
+# Sınıf filtresi hiçbir testi eşlemezse 'OK (0 tests)' gelir; bunu geçirme.
+grep -Eq "OK \([1-9][0-9]* tests\)" "$RESULT" || fail "WebView instrumentation beklenen test sayısını çalıştırmadı: $SUMMARY"
