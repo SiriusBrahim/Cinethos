@@ -936,3 +936,19 @@ Native hedefin ana kararları:
 - Supabase Kotlin v4 şu an alpha ve Android min SDK 26 gerektirdiğinden mevcut minSdk 23 için doğrudan sabitlenmedi; kararlı 3.x adayının sürüm matrisi kodlama öncesi doğrulanacak.
 
 Bu taslak henüz uygulanmadı. Canlı Supabase migration'ı veya Android kod değişikliği yapılmadı.
+
+
+### 1.10 Aşama 0 devamı — migration, outbox ve build denetimi (12 Aralık 2026)
+
+Detaylı teknik taslak: [Supabase migration, CAS RPC, Room outbox ve build kapıları](ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md).
+
+- Mevcut `Android_final` Android Gradle/settings/Manifest ve Android workflow dosyalarının hâlâ Capacitor/Cordova tabanlı olduğu doğrulandı. Bu durum Kotlin/Compose hedefiyle çelişiyor; dosyalar bu aşamada değiştirilmedi.
+- Android_final workflow'u Node + web build + Capacitor sync çalıştırıyor ve push filtresinde yalnız main/master var; native Android build doğrulaması değildir.
+- Native referans dalda AGP 8.7.2 / Kotlin 2.0.21 / Gradle 8.11.1 / JDK 21 / minSdk 23 / desugaring bulundu. Kotlin plugin sürüm uyumluluğu nedeniyle kodlama öncesi sürüm hizalaması gerekli.
+- Mevcut global `id` primary key'den `(user_id,id)` composite key'e geçiş için preflight, bakım penceresi, rollback ve PostgREST schema reload sırası belgelendi.
+- CAS RPC için dar yetki, auth.uid, SECURITY DEFINER owner/RLS, grant ve pgTAP test gereksinimleri yazıldı. SQL taslağı final/çalıştırılabilir migration olarak kabul edilmedi.
+- Room outbox, account partition, pull checkpoint, WorkManager lease/retry ve conflict durum makinesi tasarlandı.
+- Supabase/Ktor sürüm adayı ve API 23–25 desugaring; Android Keystore AES-GCM token saklama yönü belgelendi. Auth custom session storage PoC açık.
+- CI, signing certificate, applicationId ve upgrade kanıt kapıları tanımlandı.
+
+Bu bulgular planlama belgesidir. Uygulama kodu, CI workflow, başka dal, PR veya canlı Supabase değiştirilmedi.
