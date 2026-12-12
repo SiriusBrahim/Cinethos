@@ -357,27 +357,26 @@ Kotlin resmi uyumluluk tablosunda KGP 2.2.20–2.2.21 için Gradle 8.14'e ve AGP
 - CI en az native assemble, lint, unit/Robolectric, Room migration tests, APK identity/signature, secret scan ve test artifact içermeli. Gerçek cihaz/upgrade testleri CI build'inden ayrı kabul kapısıdır.
 - Kullanıcı önceki kritik gerçek cihaz hatası nedeniyle uninstall/clear data/reinstall, yeni profil veya veri yazma deneyi yapılmaması talimatını verdi; bu A0 denetiminde bu testler yapılmayacaktır.
 
-## 7. A0 durumu ve sonraki kapanış işleri
+## 7. A0 tasarım çıktısı ve sonraki doğrulama kapıları
 
-Tamamlanan bu tur:
-- [x] Android_final ile native hedef arasındaki Capacitor/CI çelişkisi tespit edildi.
-- [x] Eski global PK → composite PK upgrade, preflight, rollback ve PostgREST schema reload planı yazıldı.
-- [x] CAS RPC imza/güvenlik taslağı ve SQL test matrisi hazırlandı; final SQL için açık güvenlik/idempotency maddeleri işaretlendi.
-- [x] Room outbox/cursor/revision state model ve transaction/retry kuralları tasarlandı.
-- [x] Supabase/Ktor/Gradle/JDK aday matrisi ve minSdk/desugaring değerlendirmesi yapıldı.
-- [x] Keystore token storage yönü belirlendi; SDK custom session storage PoC açık.
+**A0 kapsamında tamamlanan dokümantasyon:**
+- [x] Android_final ile native hedef arasındaki Capacitor/CI çelişkisi ve tamamen native Kotlin/Compose hedefi belgelendi.
+- [x] Eski global PK → composite PK upgrade, preflight, rollback ve PostgREST schema reload için migration taslağı hazırlandı.
+- [x] CAS RPC imza/güvenlik sözleşmesi, riskleri ve SQL test matrisi tanımlandı; final SQL'in staging'de çalıştırılmadığı açıkça kaydedildi.
+- [x] Room outbox/cursor/revision state modeli ve transaction/retry kuralları tasarlandı.
+- [x] Supabase/Ktor/Gradle/JDK aday matrisi ve minSdk/desugaring değerlendirmesi belgelendi.
+- [x] Keystore token storage tasarlandı; SessionManager/Keystore PoC'nin A2 işi olduğu ayrıldı.
 - [x] CI/signing/applicationId/upgrade kapıları belgelendi.
+- [x] Supabase Free genel kota ve offline-first etkisi belgelendi; gerçek proje dashboard ölçümü yapılmadı.
 
-Açık:
-- [ ] CAS RPC final SQL, owner rolü, grant ve idempotency tasarımını staging SQL/pgTAP ile doğrulama.
-- [ ] supabase-kt auth session storage adapter PoC ve API 23–25 cihaz doğrulaması.
-- [ ] Native Gradle/CI clean build; A0'da kod taşınmadığı için henüz yapılmadı.
-- [ ] Eski dağıtım imza sertifikası/versionCode geçmişini doğrulama.
-- [ ] Supabase Free plan kota/limit varsayımlarını güncel proje kullanımıyla eşleştirme.
-- [ ] Blueprint, teknik ek ve roadmap kapanış kaydı.
+**A0 dışına bırakılan uygulama/kanıt işleri:**
+- [ ] **A1:** Kotlin/Compose proje iskeleti ve native Gradle/CI clean build/lint.
+- [ ] **A2:** CAS RPC final SQL, owner/grant/idempotency, staging migration ve pgTAP güvenlik testleri.
+- [ ] **A2:** supabase-kt Auth SessionManager + Keystore PoC ve API 23–25 uyumluluk doğrulaması.
+- [ ] **A2 / yayın öncesi:** Gerçek Supabase dashboard kota ölçümü ve kullanıcı hacmine göre egress tahmini.
+- [ ] **Yayın öncesi, koşullu:** Eski production dağıtımı güncellenecekse imza sertifikası SHA-256 ve versionCode geçmişi; kanıt bulunamazsa ayrı applicationId/temiz kurulum kararı.
 
-**Bu turda:** yalnızca dokümantasyon hedeflenir. Uygulama kodu, başka dal, PR, release signing veya canlı Supabase değişikliği yoktur.
-
+**Bu belgede/committe:** yalnızca Android_final/docs içindeki mevcut dokümanlar düzenlenir. Uygulama kodu, başka dal, PR, release signing veya canlı Supabase değişikliği yapılmaz.
 
 ## 8. Doğrulanan resmî teknik kaynaklar
 
