@@ -941,3 +941,10 @@ Bu taslak henüz uygulanmadı. Canlı Supabase migration'ı veya Android kod de�
 ### 1.10 Aşama 0 devamı — teknik ek
 
 Aşama 0 migration, CAS RPC, Room outbox, SDK/Keystore ve CI bulguları için tek kaynak: [ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md](ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md).
+
+
+## Son kapsam kararı — tek yerel profil ve yedek kapsamı
+
+Kullanıcı kararıyla tek yerel profil hedefi geçerlidir. Çok profilli yedeklerin özel dönüştürme/taşıma akışı önemli değildir ve bu konuya ek çalışma ayrılmayacaktır.
+
+Bu karar tek profilin Room/domain seviyesinde zorunlu olmasını değiştirmez. Eski çok profilli backup/cloud hesapları için yeni seçim, birleştirme veya dönüştürme akışı tasarlanmayacaktır. Referans uygulama dosyaları kendi dallarında kalır; Android_final dalına kopyalanmaz.
