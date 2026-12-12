@@ -78,25 +78,20 @@ bulunuyor.
 5. Silme, hesap ayırma ve online oturumdan çıkış birbirinden ayrı işlemler olmalı; çıkış yerel profil/kütüphaneyi silmemeli.
 6. Singleton satır yaklaşımı, sabit singleton anahtarı veya DB trigger/constraint gibi gerçek veritabanı garantisi seçenekleri karşılaştırılmalı. Sadece `countProfiles()` kontrolüyle uygulama seviyesinde yarışa açık çözüm kabul edilmemeli.
 
-## 4. Kütüphane kayıt sözleşmesi için doğrulanan başlangıç
+## 4. Kütüphane kayıt sözleşmesi — tamamlanan statik eşleme
 
-Native `SavedItemEntity` şu alanları relational olarak tutuyor: `profileId`, `mediaType`, `mediaId`, `title`, `status`, `personalRating`, `updatedAt`, `payloadJson`.
+Native `SavedItemEntity` şu alanları relational olarak tutuyor: `profileId`, `mediaType`, `mediaId`, `title`, `status`, `personalRating`, `updatedAt`, `payloadJson`. Web kanonik `Profile`, `Preferences`, `SavedItem`, `FavoriteActorInfo` ve `DataDocument` alanlarıyla karşılaştırmalı eşleme bu belgenin 10. bölümünde ve Blueprint'te tamamlandı. Sezon/bölüm haritası, izlenen bölüm işaretleri, zaman damgaları, puan temizleme, tombstone ve favori oyuncu kimliği kayıpsız korunması gereken sözleşme alanlarıdır. Gerçek TypeScript fixture parity testleri uygulama/test aşamasında üretilecek; bu statik A0 incelemesinde çalıştırılmış sayılmaz.
 
-Web referansındaki `src/app/profile-storage.ts` profilleri `cinetrack.profiles.v1` anahtarından okuyor; profile-scoped kayıtlar ayrı anahtarlar altında yükleniyor. Kütüphane kayıtları `media_type` ve `id` alanlarıyla normalize ediliyor. Profil nesnesinde ad, oluşturulma zamanı, tercihler, kayıtlar, favori oyuncular ve silinmiş kayıt anahtarları bulunabiliyor.
+## 5. Yedek uyumluluğu — güncel tek profil kararı
 
-Bu, başlangıç alan eşlemesini gösterir; tam ve kayıpsız TypeScript → Kotlin alan sözleşmesi henüz tamamlanmış değildir. Özellikle sezon/bölüm ilerlemesi, özel kullanıcı durumları, tercihlerin alt alanları, zaman damgaları, tombstone/revision ve eski alan adları kaynak tipler ve fixture'larla tek tek eşlenmelidir. JSON payload saklanması tek başına yeterli doğrulama sayılmayacaktır.
+Native codec v1–v4 biçimlerini okuyabilir ve eski v4 yapısı çok profilli olabilir; yeni Android uygulaması yalnızca tek yerel profil tutacaktır.
 
-## 5. Yedek uyumluluğu — açık karar
-
-Native backup codec v1–v4 desteği ve çok profilli v4 veri yapısı içeriyor. Room backup uygulaması birden fazla profili kabul ediyor. Ürün kararımız ise cihazda tek yerel profil.
-
-Bu nedenle:
-- Eski yedek formatları sessizce düşürülmemeli veya otomatik olarak tek profile karıştırılmamalı.
-- Çok profilli yedek için içe aktarma önizlemesi zorunlu olmalı.
-- Aday politika: kullanıcıya yedekteki profillerden birini seçtirip yalnız seçilen profilin verisini içe aktarmak; alternatif olarak birleştirme ancak alan bazlı çakışma ve veri kaybı kuralları kanıtlanırsa değerlendirilir.
-- Kullanıcı kararı alınmadan yedek davranışı kesinleştirilmiş sayılmaz.
-- MERGE / REPLACE_ALL işlemleri atomik olmalı; başarı bildirimi ancak Room readback doğrulamasından sonra verilmeli.
-- Bozuk/eksik zaman damgası, tombstone ve çakışan kayıtlar için fail-safe kurallar belgelenmeli.
+- Tek profilli eski v1–v4 yedeklerin round-trip uyumluluğu korunmalı ve fixture testleriyle doğrulanmalıdır.
+- Yeni export tek profil içermeli; eski okuyucularla uyumluluk kod/test aşamasında kanıtlanmalıdır.
+- Kullanıcı kararıyla çok profilli yedek seçme, birleştirme veya dönüştürme için özel akış tasarlanmayacak ve bu konuya ek çalışma ayrılmayacaktır.
+- Tek profil invariant'ı domain, repository ve atomik Room transaction/DB seviyesinde uygulanmalıdır.
+- MERGE / REPLACE_ALL işlemleri atomik olmalı; başarı bildirimi ancak Room readback doğrulamasından sonra verilmelidir.
+- Bozuk/eksik zaman damgası, tombstone ve çakışan tek profilli kayıtlar fail-safe ele alınmalıdır.
 
 ## 6. Supabase — native uygulama için tasarım gereksinimi
 
