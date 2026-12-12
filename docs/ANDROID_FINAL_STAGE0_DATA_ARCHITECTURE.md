@@ -336,3 +336,16 @@ Hedef tasarım:
 - Supabase Kotlin v4 alpha/minSdk 26 notu nedeniyle mevcut minSdk 23 üzerinde doğrudan sürüm seçimi yapılmadı; kararlı 3.x uyumluluğu ayrıca doğrulanacak.
 
 SQL yalnızca dokümantasyon taslağıdır; canlı veritabanına uygulanmadı.
+
+
+## 13. Aşama 0 devamı — Supabase migration, Room outbox ve CI/build (12 Aralık 2026)
+
+Ayrıntılı yeni ek: [ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md](ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md).
+
+Salt okunur karşılaştırma, hedef `Android_final` dalında Gradle/settings/Manifest ve Android workflow'un hâlâ Capacitor/Cordova içerdiğini gösterdi. Native Kotlin/Compose build pipeline bu dala henüz entegre değil. Android workflow Node/web build/Capacitor sync yapıyor ve Android_final push filtresini kapsamıyor. Bu nedenle native build başarılı/başarısız olarak raporlanamaz; henüz çalıştırılmadı.
+
+Supabase tarafında mevcut global PK'den composite PK'ye kontrollü migration, veri preflight, rollback ön koşulları ve `NOTIFY pgrst, 'reload schema'` adımı tasarlandı. CAS RPC için auth.uid, SECURITY DEFINER owner ve FORCE RLS etkileşimi, dar EXECUTE grant'leri ve iki kullanıcıyla pgTAP testleri belgelendi. SQL henüz final değil ve canlı veritabanında çalıştırılmadı.
+
+Room outbox/cursor/revision tabloları, domain + outbox atomik yazımı, sayfa + checkpoint transaction'ı, account subject partition, WorkManager lease ve retry sınıflandırması tasarlandı. Token saklama için API 23'teki Android Keystore AES-GCM + DataStore ciphertext yaklaşımı tercih adayı; deprecated EncryptedSharedPreferences yeni tasarımın varsayılanı olmayacak.
+
+Sürüm adayı ve test kapıları yeni teknik ekte yer alır. Hiçbir native kaynak, CI, başka dal veya PR değiştirilmedi.
