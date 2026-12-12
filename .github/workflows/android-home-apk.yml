@@ -36,6 +36,28 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
+      - name: Prepare persistent debug signing key
+        env:
+          CINETHOS_KEYSTORE_BASE64: ${{ secrets.CINETHOS_KEYSTORE_BASE64 }}
+          CINETHOS_KEYSTORE_PASSWORD: ${{ secrets.CINETHOS_KEYSTORE_PASSWORD }}
+          CINETHOS_KEY_ALIAS: ${{ secrets.CINETHOS_KEY_ALIAS }}
+          CINETHOS_KEY_PASSWORD: ${{ secrets.CINETHOS_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CINETHOS_KEYSTORE_BASE64" ] || [ -z "$CINETHOS_KEYSTORE_PASSWORD" ] || [ -z "$CINETHOS_KEY_ALIAS" ] || [ -z "$CINETHOS_KEY_PASSWORD" ]; then
+            echo "::error::Persistent signing secrets are missing. Add CINETHOS_KEYSTORE_BASE64, CINETHOS_KEYSTORE_PASSWORD, CINETHOS_KEY_ALIAS and CINETHOS_KEY_PASSWORD in GitHub Actions secrets."
+            exit 1
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/cinethos-debug.keystore"
+          printf '%s' "$CINETHOS_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          {
+            echo "CINETHOS_KEYSTORE_PATH=$KEYSTORE_PATH"
+            echo "CINETHOS_KEYSTORE_PASSWORD=$CINETHOS_KEYSTORE_PASSWORD"
+            echo "CINETHOS_KEY_ALIAS=$CINETHOS_KEY_ALIAS"
+            echo "CINETHOS_KEY_PASSWORD=$CINETHOS_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
       - name: Assemble debug APK
         working-directory: android
         run: gradle assembleDebug --no-daemon
