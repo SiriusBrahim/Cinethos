@@ -216,3 +216,20 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [ ] Native Gradle/CI/applicationId/signing/upgrade dosya planı ve legacy data güvenlik kapıları tamamlanacak.
 
 **Bu turda kod, Gradle dosyası, PR veya başka dal değiştirilmedi; build/test ve fiziksel cihaz doğrulaması yapılmadı. Aşama 0 hâlâ devam ediyor.**
+
+
+### Aşama 0 devam notu — veri sözleşmesi incelemesi (12 Aralık 2026)
+
+- [x] Web kanonik profil, tercih, kütüphane, favori oyuncu ve belge tipleri incelendi.
+- [x] Native Room entity/codec alanlarıyla karşılaştırmalı eşleme hazırlandı.
+- [x] Dizi bölüm ilerlemesinin sezon haritası, sırasız bölüm işaretleri ve zaman damgaları içerdiği belgelendi.
+- [x] Puan temizleme, alan bazlı zaman damgaları ve tombstone semantiği kaydedildi.
+- [x] v1–v4 yedek uyumluluğu ve çok profilli v4 içe aktarımında profil seçimi gereksinimi belgelendi.
+- [x] TypeScript gerçek fixture'larından üretilecek Android parity test matrisi tanımlandı.
+- [x] Bulgular blueprint'e ve [Aşama 0 teknik ekine](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md) işlendi.
+- [ ] TypeScript fixture'ları Android test kaynaklarına aktarılacak (kod/test aşamasında; Aşama 0'da yalnız plan).
+- [ ] Tek profil DB invariant'ı ve legacy v4 import davranışı onaylanacak.
+- [ ] Supabase şeması, RLS, senkronizasyon ve hesap bağlama sözleşmesi tamamlanacak.
+- [ ] Native Gradle/CI/imza/legacy upgrade planı tamamlanacak.
+
+**Önemli:** `providers` tercih alanı veri uyumluluğu için saklanabilir; platform uygunluğu öneri puanına katılmayacaktır. Aşama 0 devam etmektedir; uygulama kodu veya test kodu değiştirilmedi.
