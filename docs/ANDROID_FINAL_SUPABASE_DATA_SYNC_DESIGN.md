@@ -38,7 +38,8 @@ Tek tablo yaklaşımı korunabilir: public.cloud_records. Her satır profil terc
 
 Anahtarlar:
 - PRIMARY KEY (user_id, id): aynı deterministik ID farklı hesaplarda çakışmaz.
-- UNIQUE (user_id, profile_id, kind, record_key): aynı mantıksal kayıt farklı ID ile çoğaltılamaz.\n- UNIQUE INDEX (user_id) WHERE kind='profile': bir Auth hesabı için tek profil kaydı; ürünün tek profil kuralı DB'de de korunur.
+- UNIQUE (user_id, profile_id, kind, record_key): aynı mantıksal kayıt farklı ID ile çoğaltılamaz.
+- UNIQUE INDEX (user_id) WHERE kind='profile': bir Auth hesabı için tek profil kaydı; ürünün tek profil kuralı DB'de de korunur.
 - kind ve revision için CHECK kısıtları.
 - Canlı kayıt: deleted_at IS NULL ve payload IS NOT NULL. Tombstone: deleted_at IS NOT NULL ve payload IS NULL.
 - İndeksler: (user_id, change_seq), (user_id, profile_id).
