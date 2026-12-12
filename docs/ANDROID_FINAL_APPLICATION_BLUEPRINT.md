@@ -52,6 +52,61 @@ Android_final'in hedefi **Kotlin + Jetpack Compose + Material 3 + Room** tabanl�
 
 Native referanslarda mevcut ekran haritası Ana Sayfa, Keşfet, Arama, Kütüphane, Detay, Profil, Ayarlar ve Yedekleme'yi kapsıyor. Web ürün envanterinde bunlara ek olarak Zevkim, İlişki Keşfi, Seriler ve Evrenler, İşlem Merkezi modülleri var. Android_final planı bu modülleri de ürün kapsamına alır.
 
+### 1.4 Aşama 1 ön incelemesi — mevcut Android tabanı ve Ana Sayfa bulguları
+
+**İnceleme kapsamı:** Android_final, ANDROID_NATIVE ve android-v2 dallarının Android uygulama modülü; Ana Sayfa, uygulama kabuğu, navigasyon, profil, Room veri katmanı, repository, Gradle bağımlılıkları ve ilgili mevcut testler. Bu çalışma statik kaynak incelemesidir; bu oturumda Gradle build, test veya gerçek cihaz çalıştırması yapılmamıştır.
+
+**Android_final dalının mevcut durumu**
+- android/app/build.gradle yalnızca Android Application + Capacitor bağımlılıklarını kullanıyor; Compose, Kotlin, Room ve Navigation Compose yapılandırılmış değil.
+- Uygulama giriş noktası MainActivity.java ve BridgeActivity üzerinden çalışıyor.
+- android/settings.gradle Capacitor Android ve Cordova plugin modüllerini dahil ediyor.
+- Android uygulama modülünde Kotlin/Compose Ana Sayfa, Room veritabanı, DAO, repository, ViewModel veya native navigasyon kabuğu bulunmuyor.
+- Sonuç: Android_final mevcut haliyle hedeflenen native Android temelini henüz içermiyor. Aşama 1'in ilk teknik işi, native tabanı hangi doğrulanmış kaynaktan ve hangi kontrollü kapsamla oluşturacağımızı belirlemek olmalı; mevcut Capacitor modülüne native ekran ekliyormuş gibi ilerlenmemeli.
+
+**Native referansların değerlendirmesi**
+- ANDROID_NATIVE, Kotlin + Jetpack Compose + Material 3 + Navigation Compose + Room + DataStore + WorkManager kullanan en kapsamlı native kaynak. Uygulama başlangıcı MainActivity.kt / CinethosApplication.kt; UI kabuğu CinethosApp.kt; Ana Sayfa HomeScreen.kt; dashboard hesapları HomeDashboard.kt; kalıcılık CinethosDatabase.kt, CinethosDao.kt ve CinethosLocalRepository.kt içinde.
+- android-v2 aynı native alanın daha sonraki Stage 3 kalıcılık/idempotency çalışmalarını içeriyor; ancak bridge/Capacitor parçaları da bulunduğundan bu dalın tamamı doğrudan temel alınmamalı.
+- Öneri: ANDROID_NATIVE dosya yapısını birincil native inceleme kaynağı olarak tut; android-v2 ve ilgili kalıcılık çalışmasını yalnızca dosya bazında karşılaştır. Hiçbir dalı topluca kopyalama veya merge etme.
+
+**Ana Sayfa — mevcut native uygulamanın güçlü tarafları**
+- HomeScreen.kt profil adı, kütüphane sayaçları, devam edenler, son eklenenler, son aktiviteler ve izleme listesi raflarını gösteriyor.
+- HomeDashboard.kt sayaçları, ortalama puanı, tahmini izleme süresini ve raf sıralamasını UI'dan bağımsız saf fonksiyonla hesaplıyor.
+- HomeDashboardTest.kt boş kütüphane, sayaçlar, puan ortalaması, süre tahmini ve tarih sıralamasını kapsıyor.
+- HomeActivityUiTest.kt Ana Sayfa aktivite listesinin Compose UI testini içeriyor.
+- Room Flow → CinethosLocalRepository → LocalStore → Compose akışı mevcut; katalog gateway'i de uygulama kabuğuna bağlanmış.
+
+**Ana Sayfa — ürün kararlarımızla çelişen veya eksik noktalar**
+- Ana Sayfa için ayrı HomeViewModel ve HomeUiState bulunmuyor; dashboard doğrudan HomeScreen içinde remember(items) ile hesaplanıyor. Dikey dilimde bu sorumluluk UI'dan ayrıştırılmalı.
+- Mevcut ekran çarkıfelek/rastgele izleme listesi seçimi, Sana Özel öneri rafı, öneriyi kütüphaneye ekleme, profil avatarı/online bağlantı göstergesi ve yaklaşan bölüm/vizyon hatırlatmalarını içermiyor.
+- CinethosApp.kt, profil listesi boşsa ensureDefaultProfile() çağırarak otomatik profil oluşturuyor. Ürün kararımız ise profili olmayan kullanıcının kişisel veri yazma eylemine kadar katalogu inceleyebilmesi ve profilin açık kullanıcı eylemiyle oluşturulması. Bu otomatik oluşturma davranışı korunmamalı.
+- CinethosLocalRepository.createProfile() profil oluşturuyor; DAO/repository akışında cihaz genelinde tek profil sınırını garanti eden atomik bir politika görünmüyor. Aktif profil seçimi ve birden fazla profil destekleyen eski akışlar mevcut. Tek profil kuralı yalnız UI'da değil, Room transaction/constraint ve domain/repository katmanında enforce edilmeli.
+- Ana Sayfa içindeki mevcut profil kartı Profilini değiştir diyor; bu metin ve akış tek profil kararımızla uyumlu değil.
+- Mevcut native navigasyon hedefleri Ana Sayfa, Keşfet, Kütüphane, Profil ve Daha Fazla. Hedefimiz Ana Sayfa, Keşfet, Kütüphanem, Zevkim ve Daha Fazla. Ayrıca mevcut kabuk standart Material 3 NavigationBar kullanıyor; paylaşılan cam kapsül tasarım henüz uygulanmamış.
+- CinethosApp.kt içinde gizlenebilir yardımcı sidebar/drawer altyapısı görünmüyor.
+- İncelenen ANDROID_NATIVE Android modülünde Supabase SDK, Auth repository, remote profile/library repository veya sync worker bulunmuyor. Supabase entegrasyonu yeni ve ayrı bir altyapı işi olarak tasarlanmalı; mevcut native modülün Supabase hazır olduğu varsayılmamalı.
+
+**Aşama 1 için dosya karar matrisi (inceleme sonucu, henüz uygulama kararı değildir)**
+
+| Alan / mevcut kaynak | Sınıflandırma | Önerilen işlem |
+|---|---|---|
+| Android_final MainActivity.java, Capacitor app wiring ve Capacitor Gradle modülleri | KARAR BEKLİYOR | Native temel kurulurken bu modülün korunması/kaldırılması entegrasyon planında açıkça kararlaştırılmalı; native uygulamanın ana giriş noktası olarak kullanılmamalı |
+| ANDROID_NATIVE MainActivity.kt, CinethosApplication.kt | MEVCUT — İYİLEŞTİRİLEREK YENİDEN KULLAN | Uygulama yaşam döngüsü ve dependency wiring incelenerek tek profil ve yeni modül sınırlarına uyarlanmalı |
+| ANDROID_NATIVE CinethosApp.kt | MEVCUT — GENİŞLET / AYRIŞTIR | İlk sürümde yalnız Ana Sayfa; yeni cam alt bar ve sidebar; otomatik profil oluşturma kaldırılmalı; navigation shell sorumlulukları ayrıştırılmalı |
+| ANDROID_NATIVE HomeScreen.kt | MEVCUT — GENİŞLET | Mevcut poster/istatistik/aktivite bileşenleri değerlendirilmeli; ekran UI'sı ViewModel/UI state'e bağlanmalı; eksik Ana Sayfa özellikleri eklenmeli |
+| ANDROID_NATIVE HomeDashboard.kt, ProfileStats.kt | MEVCUT — KORU / GENİŞLET | Saf hesaplama yaklaşımı ve testler korunmalı; Ana Sayfa ihtiyaçlarına göre profil/öneri ayrımı yapılmalı |
+| ANDROID_NATIVE CinethosDatabase.kt, CinethosDao.kt, entity'ler | MEVCUT — İYİLEŞTİRİLEREK YENİDEN KULLAN | Mevcut şema/migration ve profil çokluğu davranışı denetlenmeli; tek profil politikası ve gerekiyorsa yeni tablolar migration ile eklenmeli |
+| ANDROID_NATIVE CinethosLocalRepository.kt, LocalStore | MEVCUT — GENİŞLET | Tek profil invariant'ı, profil yokken salt-okuma katalog akışı ve güvenli kişisel yazma kuralları uygulanmalı |
+| HomeViewModel.kt, HomeUiState.kt, Ana Sayfa use case'leri | YENİ | Dashboard, çarkıfelek, öneri akışı ve profil durumunu composable dışına almak için oluşturulmalı |
+| WatchlistRoulette, öneri feed bileşenleri ve profil avatarı | YENİ | Yalnız Ana Sayfa dikey diliminde gerekli oldukları ölçüde eklenmeli |
+| Supabase Auth/profile/library/sync katmanı | YENİ | Room local-first kalırken ayrı remote sözleşme, RLS, offline queue ve çatışma politikasıyla tasarlanmalı |
+| Glass bottom bar ve gizlenebilir sidebar bileşenleri | YENİ veya mevcut shell'den AYRIŞTIR | Native navigation shell incelemesinden sonra yalnız gereken ortak dosyalar değiştirilerek uygulanmalı |
+
+**İnceleme sonucu / karar kapısı**
+1. Android_final'in mevcut Capacitor Android modülü hedef native uygulama için hazır temel değildir.
+2. ANDROID_NATIVE en uygun kapsamlı native referanstır; ancak profil ve navigasyon davranışları ürün kararlarımızla çeliştiği için doğrudan kopyalanamaz.
+3. İlk kodlama öncesinde native temel taşıma/yeniden kurma stratejisi, uygulama kimliği ve Gradle/CI geçişi ayrı bir dosya-etki planıyla kesinleştirilmeli.
+4. Bu incelemede hiçbir uygulama kaynak dosyası değiştirilmedi; yalnızca blueprint güncellenecektir.
+
 ---
 
 ## 2. Uygulamanın ana navigasyonu
