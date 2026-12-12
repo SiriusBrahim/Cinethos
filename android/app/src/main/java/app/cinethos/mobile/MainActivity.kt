@@ -80,8 +80,6 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.painterResource
-import androidx.compose.foundation.Image
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -202,34 +200,35 @@ private fun EmptyHomeScreen() {
                 )
             }
         }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(CinethosColors.Background)
-                .statusBarsPadding()
-        ) {
-            TopBar(
-                onMenuClick = { scope.launch { drawerState.open() } }
-            )
-
-            // İlk A1 adımında ana içerik özellikle boş bırakılmıştır.
-            Box(
+        content = {
+            Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            )
+                    .fillMaxSize()
+                    .background(CinethosColors.Background)
+                    .statusBarsPadding()
+            ) {
+                TopBar(
+                    onMenuClick = { scope.launch { drawerState.open() } }
+                )
 
-            BottomBar(
-                selectedIndex = selectedDestination,
-                onDestinationSelected = { selectedDestination = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 34.dp)
-            )
+                // İlk A1 adımında ana içerik özellikle boş bırakılmıştır.
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                )
+
+                BottomBar(
+                    selectedIndex = selectedDestination,
+                    onDestinationSelected = { selectedDestination = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 34.dp)
+                )
+            }
         }
-    }
+    )
 }
 
 @Composable
@@ -238,11 +237,7 @@ private fun CinethosWordmark(compact: Boolean = false) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 0.dp)
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.cinethos_mark),
-            contentDescription = null,
-            modifier = Modifier.size(if (compact) 28.dp else 42.dp)
-        )
+        CinethosBrandMark(size = if (compact) 28.dp else 42.dp)
         Text(
             text = "Cinethos",
             color = CinethosColors.TextPrimary,
@@ -270,11 +265,7 @@ private fun TopBar(onMenuClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.cinethos_mark),
-                contentDescription = null,
-                modifier = Modifier.size(30.dp)
-            )
+            CinethosBrandMark(size = 30.dp)
             Text(
                 text = "Cinethos",
                 color = CinethosColors.TextPrimary,
