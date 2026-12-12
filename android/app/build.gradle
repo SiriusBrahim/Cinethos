@@ -16,6 +16,24 @@ android {
         versionName "0.1.0"
     }
 
+    // Use the persistent CI signing key when supplied; local builds retain
+    // Android's standard debug signing when these environment variables are absent.
+    if (System.getenv("CINETHOS_KEYSTORE_PATH")) {
+        signingConfigs {
+            stableDebug {
+                storeFile file(System.getenv("CINETHOS_KEYSTORE_PATH"))
+                storePassword System.getenv("CINETHOS_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("CINETHOS_KEY_ALIAS")
+                keyPassword System.getenv("CINETHOS_KEY_PASSWORD")
+            }
+        }
+        buildTypes {
+            debug {
+                signingConfig signingConfigs.stableDebug
+            }
+        }
+    }
+
     buildFeatures {
         compose true
     }
