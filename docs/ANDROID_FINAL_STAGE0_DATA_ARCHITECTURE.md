@@ -231,3 +231,92 @@ Uygulama kodlaması başlamadan önce aşağıdaki fixture türleri planlanmalı
 - Bozuk JSON, geçersiz tarih, negatif/çok büyük sayılar ve desteklenmeyen gelecek backup sürümü.
 
 Bu fixture'lar gerçek kaynaklardan üretilip Android mapper/codec testlerine girdi olmalıdır; yalnızca elle yazılmış birkaç örnekle parity kanıtlanmış sayılmaz.
+
+
+## 11. Mevcut Supabase şeması ve web senkronizasyonu — güvenlik/veri bütünlüğü denetimi (12 Aralık 2026)
+
+İncelenen web kaynakları (`master`):
+- `supabase/schema.sql`
+- `docs/CLOUD_SETUP.md`
+- `src/cloud/types.ts`
+- `src/cloud/supabase-rest.ts`
+- `src/cloud/record-mapping.ts`
+- `src/cloud/merge.ts`
+- `src/cloud/sync-engine.ts`
+- `src/cloud/sync-runner.ts`
+- `src/cloud/session-store.ts`
+- `src/cloud/sync-schedule.ts`
+
+Bu kaynaklar mevcut web uygulamasının bulut yaklaşımını gösterir; Android için hazır/kanıtlanmış entegrasyon olarak kabul edilmez. Canlı Supabase projesi ve iki hesaplı test ortamı bu incelemede kullanılmadı.
+
+### 11.1 Mevcut tasarımın iyi tarafları
+
+- `cloud_records` tek kayıt yaklaşımı kullanır; profil tercihleri ve kütüphane öğeleri ayrı satırlardır.
+- RLS etkin ve FORCE ROW LEVEL SECURITY açık; SELECT/INSERT/UPDATE/DELETE politikaları `auth.uid() = user_id` sahiplik kontrolü yapar.
+- Anon rolüne doğrudan tablo erişimi kaldırılmıştır.
+- İstemci adaptörü service-role / supabase_admin rolü taşıyan anahtarları reddeder.
+- Kullanıcı kimliği istemci çağrısından değil oturum/JWT subject bilgisinden türetilir; satır yazımında RLS ayrıca sahipliği doğrular.
+- Silme fiziksel DELETE yerine tombstone (`deleted_at`) olarak modellenmiştir.
+- Aynı içerik için deterministik kayıt kimliği ve batch upsert yaklaşımı yinelenen satır oluşmasını azaltır.
+- Senkronizasyon önce sunucuyu okur, plan çıkarır, pull uygular, ardından push yapar; başarısız push başarılı sayılmaz.
+- Eşzamanlı değişiklikler için kullanıcıya açık conflict akışı vardır; genel yaklaşım sessiz “son yazan kazanır” davranışından kaçınır.
+- Oturum/base/pending durumunun yerel saklanması ve çevrimdışı tekrar deneme fikri vardır.
+
+### 11.2 Kritik risk — kayıt kimliği kullanıcı kapsamlı değil
+
+Mevcut SQL'de `id text primary key`; web kayıt eşlemesi ise `id = profileId + kind + key` üretir. `user_id` deterministik ID'nin parçası değildir. Bu nedenle iki farklı Auth kullanıcısı aynı profileId ve kayıt anahtarını kullanırsa global primary key çakışması oluşabilir. RLS başka kullanıcının satırını göstermese de INSERT/UPSERT çakışma veya izin hatasına dönüşebilir; kullanıcılar arası güvenli ve bağımsız kayıt alanı garantilenmez.
+
+**Native hedef için zorunlu tasarım:** `PRIMARY KEY (user_id, id)` veya eşdeğer `UNIQUE(user_id, id)`; PostgREST upsert conflict hedefi `user_id,id` olmalıdır. Eski tekil PK'den geçiş migration'ı ve iki farklı kullanıcıda aynı profileId/item key ile entegrasyon testi hazırlanmalıdır. Bu değişiklik mevcut canlı veritabanına kullanıcı onayı ve yedek/geri dönüş planı olmadan uygulanmayacaktır.
+
+### 11.3 Kritik risk — upsert revision karşılaştırması yapmıyor
+
+Web adaptörü `on_conflict=id` ile `resolution=merge-duplicates` kullanıyor. SQL satırında `revision` alanı olsa da upsert işlemi beklenen eski revision ile koşullu güncelleme yapmıyor. İki cihaz aynı anda aynı base sürümünü okuyup farklı içerikleri yazarsa, client-side conflict kontrolünden sonra oluşan yarışta bir yazma diğerini ezebilir.
+
+**Öneri:** Revision kontrolü sunucu tarafında atomik olmalı. Örneğin transaction içinde beklenen revision ile mevcut revision karşılaştıran RPC/işlev veya eşdeğer koşullu update sözleşmesi kullanılmalı. Beklenmeyen revision durumunda güncelleme yapılmamalı ve güncel kayıt istemciye conflict olarak dönmeli. Yalnızca istemci tarafında pull-then-push sırası bu yarış penceresini kapatmaz.
+
+### 11.4 Kritik risk — silme/zaman damgası cihaz saatine bağlı
+
+Mevcut merge mantığında tombstone ile canlı kayıt arasındaki üstünlük `deletedAt >= candidate.updatedAt` ISO tarih karşılaştırmasıyla belirleniyor. İki cihazın saatleri farklıysa eski bir silme yeni bir düzenleme gibi veya tersi algılanabilir. Bu, sessiz veri kaybına yol açabilir.
+
+**Öneri:** Base'e göre iki tarafta da değişiklik varsa ve bir taraf silme diğer taraf düzenleme ise saat kıyasına dayanarak otomatik silme uygulanmamalı; kullanıcıya silme/düzenleme çakışması gösterilmeli. Sunucu revision/sequence değeri otoritatif olmalı; cihaz zamanı yalnızca denetim/açıklama metadata'sı olarak kullanılmalı. Zaman damgaları UTC saklanmalı fakat conflict sıralamasının tek otoritesi olmamalı.
+
+### 11.5 Kritik risk — tam tablo pull ve sayfalama
+
+Mevcut `pullRecords` çağrısı `select=*` ile tüm kayıtları tek istekte istiyor; sayfalama/cursor görünmüyor. PostgREST yanıt limitleri nedeniyle büyük kütüphanelerde tüm kayıtların geldiği garanti değil. 1000+ satır durumunda sessiz eksik senkronizasyon riski test edilmeli. Ayrıca her turda tüm kayıtları çekmek gereksiz ağ ve kota tüketir.
+
+**Öneri:** İlk senkronizasyonda deterministik sayfalama (stabil `id` sıralaması + Range/cursor) ve tüm sayfalar tamamlanmadan checkpoint ilerletmeme; sonraki turlarda sunucu tarafı `updated_at`/sequence cursor ile artımlı pull. Tombstone'lar da silme saklama politikası süresince cursor kapsamına dahil olmalı. Checkpoint yalnız tüm sayfalar ve yerel Room transaction başarıyla tamamlandıktan sonra atomik ilerlemeli.
+
+### 11.6 Kritik risk — web eşlemesi çoklu profili otomatik oluşturabiliyor
+
+`applyCloudRecordsToProfiles` sunucuda yerelde olmayan profileId görünce yeni profil oluşturuyor. Bu web'in çoklu profil modelinde anlamlı; fakat Android ürün kararı tek yerel profil. Eski web hesabında birden fazla profil varsa native ilk bağlantı/ilk pull aşamasında bunların hepsini otomatik Room'a yazamaz.
+
+**Öneri:** Android hesap bağlama öncesinde bulut profil envanteri çıkarılmalı. Bulutta sıfır profil varsa mevcut yerel profil bağlanmalı; bir profil varsa yerel profil ile kimlik/bağlama ve veri birleştirme önizlemesi yapılmalı; birden fazla profil varsa kullanıcı bir profil seçmeli. Seçilmeyen profil verileri silinmemeli; bulutta korunmalı ve kullanıcıya hangi profilin bu cihaza bağlandığı açıkça gösterilmeli. Yerel tek profil invariant'ı pull transaction'ında da enforce edilmeli.
+
+### 11.7 Oturum ve cihaz depolaması
+
+Web `session-store.ts` access/refresh token'ı localStorage içinde saklıyor. Bu web davranışı Android'e kopyalanmamalı. Android'de refresh token ve oturum materyali Android Keystore tabanlı şifreli depolama ile korunmalı; DataStore tek başına şifreleme garantisi sayılmamalı. Token, e-posta, parola veya hassas payload logcat/crash loglarına yazılmamalı. Logout oturumu siler ama Room profil/kütüphane verisine dokunmaz.
+
+### 11.8 Hesap silme RPC'si için güvenlik gözden geçirmesi
+
+Mevcut `delete_my_account()` SECURITY DEFINER fonksiyonu authenticated kullanıcı çağrısıyla `auth.users` satırını doğrudan siliyor. Fonksiyon `auth.uid()` ile çağıranı sınırlandırıyor ve EXECUTE iznini authenticated role veriyor; ancak bu yüksek etkili işlem için canlı projede bağımsız güvenlik testi, tekrar doğrulama/yeniden kimlik doğrulama, aktif oturumların geçersizleşmesi, ilişkili verilerin cascade davranışı ve başarısızlıkta kısmi durum test edilmelidir. Android istemcisi service-role anahtarı alamaz. Hesap silme ile yalnız bulut bağlantısını kesme ayrı işlemler olmalıdır.
+
+### 11.9 Native Supabase veri sözleşmesi için önerilen hedef
+
+- Kullanıcı kapsamlı benzersiz anahtar: `(user_id, id)`.
+- `profile` kaydı: tek yerel profilin adı, tercihleri, favori oyuncuları ve senkronize edilecek profil metadata'sı.
+- `item` kaydı: tek film/dizi kullanıcı durumu; sezon/bölüm ilerlemesi dahil tam payload.
+- `deleted_at` tombstone: fiziksel silme yerine kalıcı/retention politikası açıkça tanımlanmış silme işareti.
+- Sunucu tarafında revision compare-and-swap; blind upsert tek başına yeterli değil.
+- İlk pull sayfalı; sonraki pull cursor tabanlı; checkpoint Room transaction ile birlikte güvenli ilerler.
+- Tek profil için hesap bağlama/ilk pull önizlemesi; birden çok bulut profilini otomatik yerel profile dönüştürme yok.
+- RLS kullanıcı izolasyon testleri iki Auth hesabıyla; aynı profileId/key çakışma testi; eşzamanlı revision yarışı; cihaz saati sapması; yarım sayfa/yarım batch kesintisi testleri.
+- Android token depolaması Keystore korumalı; web localStorage yaklaşımı taşınmaz.
+- Supabase Free kota/erişim hataları local-first Room işlemlerini engellemez.
+
+### 11.10 Bu denetimin sınırları
+
+- SQL ve TypeScript kaynakları GitHub'dan okundu; canlı Supabase projesinde SQL çalıştırılmadı.
+- RLS politikaları, PK çakışması ve RPC davranışı iki gerçek Auth hesabıyla denenmedi.
+- PostgREST pagination davranışı canlı projede ölçülmedi.
+- Android Supabase entegrasyonu veya migration kodu yazılmadı.
+- Bu bölümdeki öneriler mevcut web şemasını sessizce değiştirme talimatı değildir; native uygulama için hedef sözleşme ve risk kaydıdır.
