@@ -327,16 +327,15 @@ Testler: atomik domain+outbox; duplicate enqueue; process death IN_FLIGHT lease 
 
 ## 5. SDK, token storage ve sürüm uyumluluğu
 
-Resmî Supabase Kotlin quickstart (erişim: 12 Aralık 2026) örnek olarak Kotlin 2.2.21 + supabase-kt BOM 3.5.0 + Ktor 3.0.3 gösteriyor. Supabase Kotlin install belgesi Android min SDK 26 notu veriyor; minSdk daha düşükse core library desugaring gerektiğini belirtiyor. Native referansta desugaring zaten açık ve minSdk 23. Dolayısıyla minSdk 23'ü otomatik yükseltmek gerekmiyor; seçilen SDK sürümüyle API 23/24/25 cihaz/emulator testleri zorunlu.
+Supabase Kotlin quickstart örneği Kotlin 2.2.21 + supabase-kt BOM 3.5.0 + Ktor 3.0.3 gösterse de bu örnek en yeni sürüm anlamına gelmez. 12 Aralık 2026 tarihinde GitHub changelog/release envanterinde 3.9.0 en yeni stable sürüm, 4.0.0 ise prerelease olarak listeleniyor. Kurulum belgesi Android min SDK 26 notu veriyor; daha düşük API için core library desugaring gerektiğini belirtiyor. Native referansta desugaring açık ve minSdk 23. Bu nedenle başlangıç adayı 3.9.0 stable olarak güncellendi; minSdk 23'ü otomatik yükseltme kararı verilmedi. Kesin kombinasyon dependency resolution ve API 23/24/25 testleri geçmeden kilitlenmeyecek.
 
 Aday başlangıç matrisi (kilitlenmiş karar değildir):
-- Kotlin/Kotlin Compose/Serialization plugin: 2.2.21
-- AGP: 8.7.2
-- Gradle wrapper: 8.11.1
+- Kotlin/Kotlin Compose/Serialization plugin: 2.2.21 (aday; mevcut native referans 2.0.21)
+- AGP: 8.7.2 ve Gradle wrapper 8.11.1 (referans değer; 3.9.0 ile birlikte yeniden doğrulanmalı)
 - JDK: 21
-- supabase-kt: 3.5.0 BOM; yalnız auth-kt + postgrest-kt
-- Ktor: 3.0.3 Android engine
-- minSdk 23 + core library desugaring açık
+- supabase-kt: 3.9.0 stable adayı; yalnız auth-kt + postgrest-kt
+- Ktor: 3.x Android engine; 3.0.3 quickstart örneği, kesin sürüm 3.9.0 dependency metadata ile çözülecek
+- minSdk 23 + core library desugaring açık; API 23/24/25 doğrulaması zorunlu
 
 Kotlin resmi uyumluluk tablosunda KGP 2.2.20–2.2.21 için Gradle 8.14'e ve AGP 8.11.1'e kadar destek aralığı listeleniyor; bu aday kombinasyonun AGP/Gradle tarafı bu aralıkta kalıyor. Bununla birlikte kesin sürüm seçimi clean CI build, dependency resolution, minSdk cihaz testleri ve auth persistence PoC geçmeden yapılmayacak.
 
@@ -478,3 +477,28 @@ Resmî Supabase pricing/billing ve platform dokümanları 12 Aralık 2026 tarihi
 - https://supabase.com/docs/guides/platform/database-size
 - https://supabase.com/docs/guides/platform/manage-your-usage/egress
 - https://supabase.com/kb/faqs/platform/exceed-egress-quota
+
+## 11. supabase-kt Auth session storage — API desteği bulundu, PoC hâlâ gerekli
+
+12 Aralık 2026 tarihli resmî supabase-kt dokümantasyon/release incelemesinde:
+- 3.9.0 stable release changelog'da listeleniyor; 4.0.0 prerelease ve farklı Maven group/package geçişi içeriyor. Bu proje için prerelease 4.x seçilmeyecek.
+- Auth modülü özel SessionManager arayüzü sunuyor. Resmî troubleshooting dokümanı arayüzün saveSession, loadSession ve deleteSession metotlarından oluştuğunu; Auth config içinden sessionManager olarak verilebildiğini belirtiyor.
+- Dolayısıyla Keystore-backed custom SessionManager teknik olarak desteklenen entegrasyon yoludur; varsayılan storage'a mecbur değiliz. Ancak doküman desteği, AndroidKeyStore/DataStore adaptörünün güvenli ve doğru çalıştığını kanıtlamaz.
+- Serialization kullanılırsa UserSession serileştirmesinde encodeDefaults=true gerekli; aksi halde default değerli alanlar restore edilen session'da kaybolabilir.
+- Custom manager platform katmanında uygulanmalı; refresh token ciphertext + IV Keystore AES-GCM ile korunmalı, access token yalnız bellekte tutulmalı. Logout/session clear Room ve outbox verisini silmemeli.
+
+PoC kabul ölçütleri:
+1. supabase-kt 3.9.0 stable ile Kotlin/AGP/Gradle/Ktor dependency resolution clean build geçer.
+2. SessionManager save/load/delete akışları process death ve uygulama yeniden başlatma sonrası doğrulanır.
+3. encodeDefaults=true ile UserSession round-trip fixture testi geçer.
+4. API 23, 24, 25 ve 26+ ortamlarında Keystore AES-GCM key generation/encrypt/decrypt davranışı doğrulanır; invalidated/lost key güvenli yeniden girişe döner.
+5. Token veya kişisel veri logcat'e yazılmaz; refresh token plaintext DataStore/SharedPreferences içinde bulunmaz.
+6. Logout yerel Room kütüphanesini ve bekleyen outbox kayıtlarını silmez; başka hesap oturumunda eski accountSubject outbox'ı gönderilmez.
+
+Bu PoC A0'da yalnızca tasarım/kanıt planıdır; bu committe Android kaynak kodu veya dependency dosyası eklenmedi.
+
+Resmî kaynaklar:
+- https://github.com/supabase/supabase-kt/blob/master/TROUBLESHOOTING.md
+- https://github.com/supabase/supabase-kt/blob/master/CHANGELOG.md
+- https://github.com/supabase/supabase-kt/releases
+- https://supabase.com/docs/reference/kotlin/installing
