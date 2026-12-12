@@ -224,7 +224,7 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [x] Native Room entity/codec alanlarıyla karşılaştırmalı eşleme hazırlandı.
 - [x] Dizi bölüm ilerlemesinin sezon haritası, sırasız bölüm işaretleri ve zaman damgaları içerdiği belgelendi.
 - [x] Puan temizleme, alan bazlı zaman damgaları ve tombstone semantiği kaydedildi.
-- [x] v1–v4 yedek uyumluluğu ve çok profilli v4 içe aktarımında profil seçimi gereksinimi belgelendi.
+- [x] v1–v4 yedek uyumluluğu incelendi. **Önceki çok profilli v4 profil seçimi önerisi**, kullanıcının sonraki kapsam kararıyla geçersiz kılındı; çok profilli özel dönüşüm akışı kapsam dışıdır.
 - [x] TypeScript gerçek fixture'larından üretilecek Android parity test matrisi tanımlandı.
 - [x] Bulgular blueprint'e ve [Aşama 0 teknik ekine](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md) işlendi.
 - [x] TypeScript fixture'larının Android test kaynaklarına aktarılacağı belirlendi; gerçek dosya üretimi kod/test aşamasında.
@@ -243,7 +243,7 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [x] Blind upsert nedeniyle revision yarış riski belgelendi.
 - [x] Cihaz saati temelli tombstone sıralamasının riskleri belgelendi.
 - [x] Tam tablo pull, sayfalama ve checkpoint eksikleri kaydedildi.
-- [x] Çok profilli web hesabından tek profilli Android'e geçiş için ilk bağlama/önizleme gereksinimi eklendi.
+- [x] İlk hesap bağlama sözleşmesi tek profile indirildi. Önceki çok profilli hesap seçimi/önizlemesi önerisi geçersizdir; desteklenmeyen çok profilli durum güvenli biçimde reddedilir.
 - [x] Android Keystore oturum koruması ve hesap silme güvenlik kontrolleri kaydedildi.
 - [x] Bulgular [Blueprint](ANDROID_FINAL_APPLICATION_BLUEPRINT.md) ve [Aşama 0 teknik ekine](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md) işlendi.
 - [x] Supabase native hedef şeması, composite key, revision CAS ve pagination/cursor için taslak SQL/migration planı hazırlandı.
