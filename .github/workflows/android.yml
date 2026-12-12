@@ -1,78 +1,299 @@
-name: Android APK
-
-# Aşama 7 — Android hata ayıklama APK'sı üretir ve artifact olarak yükler.
-# İmzalama anahtarı depoda tutulmaz; bu iş akışı yalnızca debug imzasıyla
-# derler. Üretim (release) imzası için keystore CI secret olarak eklenmelidir
-# ve asla loglara yazdırılmamalıdır.
+name: Cinethos Native Android APK
 
 on:
   workflow_dispatch:
   pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+      - '.github/workflows/ci.yml'
+      # Yol haritası/kabul kriteri değiştiren PR da doğrulanır (push ile aynı kapsam).
+      - 'docs/**'
   push:
-    branches: [main, master]
+    branches: [main, master, ANDROID_NATIVE]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+      # P3-2: belge commit'leri de APK işini tetikler; böylece rapor edilen
+      # run numarası her zaman belgeyle aynı commit'e aittir.
+      - 'docs/**'
+
+concurrency:
+  group: native-android-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
 
 jobs:
-  debug-apk:
-    name: Build debug APK
-    runs-on: ubuntu-latest
+  native-debug-apk:
+    name: Build native Kotlin / Compose debug APK
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
         with:
-          node-version-file: '.nvmrc'
-
-      - name: Setup Java 21
-        uses: actions/setup-java@v5
-        with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '21'
 
-      # Runner imajında Android SDK hazır gelir; yalnızca gereken paketler
-      # doğrulanır/eklenir. Üçüncü taraf setup action'ına bağımlılık yok.
       - name: Ensure Android SDK packages
         run: |
           SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$SDK/tools/bin/sdkmanager"; fi
-          echo "Android SDK: $SDK"
-          test -x "$SDKMANAGER" || { echo "sdkmanager bulunamadı"; exit 1; }
+          test -x "$SDKMANAGER" || { echo "sdkmanager not found"; exit 1; }
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0" > /dev/null
 
-      - name: Clean install dependencies
-        run: npm ci
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
 
-      - name: Build web assets and sync Capacitor
+      # Optional stable test signing key. Configure all four CINETHOS_DEBUG_*
+      # repository secrets once; without them the runner's ephemeral debug key is used.
+      - name: Prepare persistent test signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.CINETHOS_DEBUG_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.CINETHOS_DEBUG_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.CINETHOS_DEBUG_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.CINETHOS_DEBUG_KEY_PASSWORD }}
         run: |
-          npm run build
-          npx cap sync android
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            test -n "$STORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" || {
+              echo "::error::All four CINETHOS_DEBUG_* secrets must be configured together."
+              exit 1
+            }
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/cinethos-test.jks"
+            chmod 600 "$RUNNER_TEMP/cinethos-test.jks"
+            echo "CINETHOS_DEBUG_KEYSTORE_FILE=$RUNNER_TEMP/cinethos-test.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Persistent test signing is not configured; this APK will use an ephemeral debug key and cannot reliably update a previous CI install."
+          fi
 
-      - name: Assemble debug APK
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      # P1-1 / A9: the APK carries no TMDB credential, so assemble does not need
+      # the secret. Only the test JVM reads it (live integration step below).
+      - name: Assemble native debug APK
+        working-directory: android
+        env:
+          CINETHOS_DEBUG_STORE_PASSWORD: ${{ secrets.CINETHOS_DEBUG_STORE_PASSWORD }}
+          CINETHOS_DEBUG_KEY_ALIAS: ${{ secrets.CINETHOS_DEBUG_KEY_ALIAS }}
+          CINETHOS_DEBUG_KEY_PASSWORD: ${{ secrets.CINETHOS_DEBUG_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          chmod +x ./gradlew
+          echo "::group::Runner environment"
+          df -h .
+          free -m
+          java -version 2>&1 | head -3
+          echo "::endgroup::"
+          # P0-2: adım her denemede düşüyor ve iş logu 403 dönüyor. Tam çıktı
+          # dosyaya yazılır ve başarısızlıkta artifact olarak yüklenir; böylece
+          # kök neden kanıtla bulunabilir. İkinci deneme Gradle derleme
+          # önbelleğini kapatır (bozuk önbellek kuşkusunu eler).
+          LOG="$RUNNER_TEMP/assemble.log"
+          for attempt in 1 2 3; do
+            echo "Assemble attempt $attempt/3"
+            EXTRA=""
+            if [ "$attempt" = "2" ]; then EXTRA="--no-build-cache"; fi
+            # shellcheck disable=SC2086
+            if ./gradlew :app:assembleDebug --no-daemon --console=plain --stacktrace $EXTRA 2>&1 | tee "$LOG"; then
+              exit 0
+            fi
+            if [ "$attempt" != "3" ]; then
+              delay=$((attempt * 30))
+              echo "::warning::Assemble failed; retrying after ${delay}s."
+              sleep "$delay"
+            fi
+          done
+          echo "::error::Assemble failed in all 3 attempts; see the assemble-diagnostics artifact."
+          exit 1
+
+      # P3-1: tanılama artifact'i her adimda yuklenir; tek bir adimin
+      # hatasiyla kanit kaybolmaz.
+      - name: Upload build diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: assemble-diagnostics-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/assemble.log
+            ${{ runner.temp }}/robolectric-tests.log
+            android/app/build/reports/**
+            android/app/build/test-results/**
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Run Android Lint (debug)
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon --console=plain
+          ./gradlew :app:lintDebug --no-daemon --console=plain
 
-      - name: Verify APK identity and size
+      - name: Verify Room schema export
+        run: |
+          SCHEMA=android/app/schemas/app.cinethos.mobile.data.local.CinethosDatabase/2.json
+          test -s "$SCHEMA"
+          echo "Room schema exported: $SCHEMA"
+
+      - name: Record the commit this APK was built from
+        run: |
+          git rev-parse HEAD | tee android/app/build/outputs/apk/debug/commit-sha.txt
+          echo "APK commit: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo "APK: android/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify APK identity and TMDB configuration
         run: |
           APK=android/app/build/outputs/apk/debug/app-debug.apk
           test -f "$APK"
-          ls -l "$APK"
+          ls -lh "$APK"
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort | tail -1)
-          test -x "$AAPT" || { echo "aapt bulunamadı"; exit 1; }
+          test -x "$AAPT" || { echo "aapt not found"; exit 1; }
           "$AAPT" dump badging "$APK" | head -5
           "$AAPT" dump badging "$APK" | grep -q "package: name='app.cinethos.mobile'"
+          echo "::group::BuildConfig files"
+          find android/app/build/generated -name 'BuildConfig.java' -print || true
+          echo "::endgroup::"
+          BUILD_CONFIG=$(find android/app/build/generated -name 'BuildConfig.java' | head -1)
+          if [ -z "$BUILD_CONFIG" ]; then
+            echo "::error::No generated BuildConfig.java found under android/app/build/generated"
+            exit 1
+          fi
+          # P1-1 / A9: the APK must not carry a TMDB credential. Only the base
+          # URLs and the proxy flag are allowed in BuildConfig.
+          if grep -Eq 'TMDB_API_KEY|TMDB_READ_TOKEN|api_key|Bearer' "$BUILD_CONFIG"; then
+            echo "::error::A TMDB credential field is present in $BUILD_CONFIG"
+            exit 1
+          fi
+          grep -Eq 'TMDB_BASE_URL = "[^"]+"' "$BUILD_CONFIG" \
+            || { echo "::error::TMDB_BASE_URL missing from $BUILD_CONFIG"; exit 1; }
+          echo "APK BuildConfig carries no TMDB credential (base URL + proxy flag only)."
+          # P3-6: kontrol yalnız BuildConfig.java dosyasina bakmaz; derlenmis
+          # APK'nin dex dosyalarinda da kimlik deseni aranir.
+          DEXDIR="$RUNNER_TEMP/dex-scan"
+          rm -rf "$DEXDIR" && mkdir -p "$DEXDIR"
+          unzip -o -q "$APK" 'classes*.dex' -d "$DEXDIR"
+          test -n "$(ls "$DEXDIR"/classes*.dex 2>/dev/null)" \
+            || { echo "::error::No classes*.dex found in $APK"; exit 1; }
+          if [ -n "${TMDB_API_KEY:-}" ] && grep -aqF "$TMDB_API_KEY" "$DEXDIR"/*.dex; then
+            echo "::error::The configured TMDB API key is present in the APK dex files."
+            exit 1
+          fi
+          if [ -n "${TMDB_READ_TOKEN:-}" ] && grep -aqF "$TMDB_READ_TOKEN" "$DEXDIR"/*.dex; then
+            echo "::error::The configured TMDB read token is present in the APK dex files."
+            exit 1
+          fi
+          if grep -aqE 'eyJhbGciOi[A-Za-z0-9_-]{10,}' "$DEXDIR"/*.dex; then
+            echo "::error::A JWT-like credential is present in the APK dex files."
+            exit 1
+          fi
+          echo "APK dex files carry no TMDB credential pattern."
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
 
-      - name: Upload debug APK
+      - name: Run Room, backup and resilience tests with Robolectric
+        working-directory: android
+        run: |
+          # Robolectric framework jars are pinned Gradle dependencies, but Maven
+          # Central can still throttle the first download (HTTP 429). Retry only
+          # that external fetch; assertion failures are never retried or hidden.
+          set -o pipefail
+          LOG="$RUNNER_TEMP/robolectric-tests.log"
+          # A 429 from Maven Central can last longer than a minute, so the delay
+          # grows with each attempt (20s, 40s, 80s, 120s).
+          DELAYS="20 40 80 120"
+          attempt=1
+          for delay in $DELAYS; do
+            echo "Robolectric test attempt $attempt/5"
+            if ./gradlew :app:testDebugUnitTest --no-daemon --console=plain 2>&1 | tee "$LOG"; then
+              exit 0
+            fi
+            if grep -Eq "MavenArtifactFetcher|android-all-instrumented|status code 429|Could not download|Could not resolve all files" "$LOG"; then
+              echo "::warning::Robolectric framework artifact download failed; retrying after ${delay}s."
+              sleep "$delay"
+              attempt=$((attempt + 1))
+            else
+              echo "::error::Android unit tests failed for a reason other than a Robolectric artifact fetch."
+              exit 1
+            fi
+          done
+          echo "Robolectric test attempt 5/5"
+          if ./gradlew :app:testDebugUnitTest --no-daemon --console=plain 2>&1 | tee "$LOG"; then
+            exit 0
+          fi
+          echo "::error::Robolectric framework artifact download failed after 5 attempts."
+          exit 1
+
+      - name: Live TMDB integration test
+        working-directory: android
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          if [ -z "$TMDB_API_KEY" ]; then
+            echo "::warning::TMDB_API_KEY secret is not set; live TMDB verification was skipped."
+            echo "Live TMDB verification: SKIPPED (no secret)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain \
+            --tests 'app.cinethos.mobile.core.network.TmdbLiveIntegrationTest'
+          python3 - <<'PY'
+          import glob, re, sys
+          files = glob.glob('app/build/test-results/testDebugUnitTest/*TmdbLiveIntegrationTest.xml')
+          if not files:
+              sys.exit('live TMDB test produced no result file')
+          xml = open(files[0]).read()
+          tests = int(re.search(r'tests="(\d+)"', xml).group(1))
+          failures = int(re.search(r'failures="(\d+)"', xml).group(1))
+          skipped = int(re.search(r'skipped="(\d+)"', xml).group(1))
+          print(f'live TMDB: tests={tests} failures={failures} skipped={skipped}')
+          if failures or tests == 0 or skipped:
+              sys.exit('live TMDB verification did not run successfully')
+          PY
+
+      # P3-1: lint/test/robolectric adimlarindan sonra da tanilama kalir.
+      - name: Upload test diagnostics on failure
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: cinethos-debug-apk
+          name: android-test-diagnostics-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/robolectric-tests.log
+            android/app/build/reports/**
+            android/app/build/test-results/**
+          if-no-files-found: warn
+          retention-days: 7
+
+      # Publish only after all unit and live integration checks pass.
+      - name: Upload native debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cinethos-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      # A direct .apk download is easier on a phone than extracting the Actions ZIP.
+      # Only trusted pushes to the native development branch publish a prerelease.
+      - name: Publish direct APK download
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/ANDROID_NATIVE') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/ANDROID_NATIVE') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'ANDROID_NATIVE' && github.event.pull_request.head.repo.full_name == github.repository)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-test-${{ github.run_number }}
+          name: "Cinethos Android Test #${{ github.run_number }}"
+          body: |
+            Automated native Android test build.
+            Commit: ${{ github.sha }}
+            This is a prerelease build for device testing, not a production release.
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          prerelease: true
+          make_latest: false
+          generate_release_notes: false
+          fail_on_unmatched_files: true

@@ -1,54 +1,187 @@
-apply plugin: 'com.android.application'
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'org.jetbrains.kotlin.plugin.serialization'
+    id 'org.jetbrains.kotlin.kapt'
+}
+
+kapt {
+    arguments {
+        arg('room.schemaLocation', "$projectDir/schemas")
+    }
+}
+
+// P1-1 / A9 — TMDB kimlik bilgisi APK'ya gömülmez. İstemci yalnız yapılandırılabilir
+// bir taban URL'e konuşur; anahtar sunucudaki proxy/BFF katmanında kalır. Proxy
+// kullanılmıyorsa uygulama "TMDB bağlı değil" durumunu dürüstçe gösterir.
+// Karar: docs/ANDROID_NATIVE_TMDB_CREDENTIAL_ADR.md
+def tmdbBaseUrl = (project.findProperty('TMDB_BASE_URL')
+        ?: System.getenv('TMDB_BASE_URL')
+        ?: 'https://api.themoviedb.org/3/')
+        .toString().replace('"', '')
+def tmdbProxyMode = (project.findProperty('TMDB_PROXY_MODE')
+        ?: System.getenv('TMDB_PROXY_MODE')
+        ?: 'false')
+        .toString().toBoolean()
 
 android {
     namespace "app.cinethos.mobile"
-    compileSdk rootProject.ext.compileSdkVersion
+    compileSdk 35
+
     defaultConfig {
         applicationId "app.cinethos.mobile"
-        minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        minSdk 23
+        targetSdk 35
+        // GitHub Actions run number increases monotonically so each test APK
+        // can update the previously installed build. Local builds remain version 1.
+        versionCode Math.max(1, (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName "1.0.${Math.max(1, (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        aaptOptions {
-             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
-             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
-            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+
+        buildConfigField "String", "TMDB_BASE_URL", "\"${tmdbBaseUrl}\""
+        buildConfigField "boolean", "TMDB_PROXY_MODE", "${tmdbProxyMode}"
+        buildConfigField "String", "TMDB_IMAGE_BASE_URL", "\"https://image.tmdb.org/t/p/\""
+    }
+
+    buildFeatures {
+        compose true
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+        // minSdk 23 cihazlarda java.time (API 26) ve ilgili sınıfları kullanabilmek
+        // için core library desugaring etkinleştirilir. putIfAbsent gibi API 24+
+        // metotlar ayrıca Kotlin tarafında containsKey kontrolüyle değiştirildi.
+        coreLibraryDesugaringEnabled true
+    }
+
+    kotlinOptions {
+        jvmTarget = '21'
+    }
+
+    signingConfigs {
+        if (System.getenv('CINETHOS_DEBUG_KEYSTORE_FILE')) {
+            ciDebug {
+                storeFile file(System.getenv('CINETHOS_DEBUG_KEYSTORE_FILE'))
+                storePassword System.getenv('CINETHOS_DEBUG_STORE_PASSWORD')
+                keyAlias System.getenv('CINETHOS_DEBUG_KEY_ALIAS')
+                keyPassword System.getenv('CINETHOS_DEBUG_KEY_PASSWORD')
+            }
         }
     }
+
     buildTypes {
+        debug {
+            // When the persistent CI keystore is configured, every workflow APK
+            // uses the same certificate and can update an existing installation.
+            if (System.getenv('CINETHOS_DEBUG_KEYSTORE_FILE')) {
+                signingConfig signingConfigs.ciDebug
+            }
+        }
         release {
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+        unitTests.includeAndroidResources = true
+    }
+
+    // P1-5 / P3-7: MigrationTestHelper şema JSON'larını varlık (asset) olarak okur.
+    // Debug varlıklarına eklenir (release APK'ya girmez). Test kaynak setine de
+    // eklenir ki Robolectric birim testleri şemaları sınıf yolu varlıklarından
+    // okuyabilsin (process death / release build senaryosu).
+    sourceSets {
+        debug.assets.srcDirs += "$projectDir/schemas"
+        test.assets.srcDirs += "$projectDir/schemas"
+    }
+
+    // The live TMDB integration test reads its credentials from the test JVM only.
+    // They are forwarded as system properties so the test can run with a GitHub
+    // Actions secret without the value ever reaching BuildConfig or the APK.
+    tasks.withType(Test).configureEach {
+        systemProperty 'tmdb.apiKey', System.getenv('TMDB_API_KEY') ?: ''
+        systemProperty 'tmdb.readToken', System.getenv('TMDB_READ_TOKEN') ?: ''
+        // P2: Robolectric çerçeve jar'ı Gradle ile indirildiği için test JVM'i
+        // çalışma anında Maven Central'a bağlı değildir; CI'daki geçici
+        // indirme hataları bu adımı düşüremez.
+        dependsOn 'prepareRobolectricSdk'
+        systemProperty 'robolectric.offline', 'true'
+        systemProperty 'robolectric.dependency.dir',
+            layout.buildDirectory.dir('robolectric-sdk').get().asFile.absolutePath
+    }
+
+    packaging {
+        resources.excludes += ['META-INF/AL2.0', 'META-INF/LGPL2.1', 'META-INF/LICENSE*', 'META-INF/NOTICE*']
     }
 }
 
-repositories {
-    flatDir{
-        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
-    }
+// P2 — Robolectric'in SDK 35 çerçeve jar'ı sabit sürümle tanımlıdır. Testler
+// offline modda bu dizinden okur; sürüm yükseltilirken ikisi birlikte güncellenir.
+configurations {
+    // Testler yalnız SDK 35 ile koşar; jar tek configuration'da tutulur.
+    robolectricSdk35
+}
+
+// Her `@Config(sdk = [n])` değeri kendi çerçeve jar'ını gerektirir: 35 ve 34.
+final String ROBOELECTRIC_SDK_VERSION = '15-robolectric-12650502-i7'
+
+if (project.hasProperty('robolectricSdkVersionOverride')) {
+    throw new GradleException('robolectricSdkVersionOverride desteklenmiyor; sürümü build.gradle içinde güncelleyin.')
+}
+
+tasks.register('prepareRobolectricSdk', Copy) {
+    description = 'Robolectric android-all jar dosyasını testlerden önce build dizinine kopyalar.'
+    from configurations.robolectricSdk35
+    into layout.buildDirectory.dir('robolectric-sdk')
 }
 
 dependencies {
-    implementation fileTree(include: ['*.jar'], dir: 'libs')
-    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
-    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
-    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
-    implementation project(':capacitor-android')
-    testImplementation "junit:junit:$junitVersion"
-    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
-    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
-    implementation project(':capacitor-cordova-android-plugins')
-}
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.3'
+    robolectricSdk35 "org.robolectric:android-all-instrumented:${ROBOELECTRIC_SDK_VERSION}"
 
-apply from: 'capacitor.build.gradle'
+    implementation platform('androidx.compose:compose-bom:2024.12.01')
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.navigation:navigation-compose:2.8.5'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7'
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+    implementation 'io.coil-kt:coil-compose:2.7.0'
 
-try {
-    def servicesJSON = file('google-services.json')
-    if (servicesJSON.text) {
-        apply plugin: 'com.google.gms.google-services'
-    }
-} catch(Exception e) {
-    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+    implementation 'androidx.room:room-runtime:2.6.1'
+    implementation 'androidx.room:room-ktx:2.6.1'
+    kapt 'androidx.room:room-compiler:2.6.1'
+    implementation 'androidx.datastore:datastore-preferences:1.1.1'
+    implementation 'androidx.work:work-runtime-ktx:2.10.0'
+
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'io.coil-kt:coil-compose:2.7.0'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    testImplementation platform('androidx.compose:compose-bom:2024.12.01')
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
+    testImplementation 'androidx.compose.ui:ui-test-manifest'
+    testImplementation 'androidx.test.ext:junit:1.2.1'
+    testImplementation 'androidx.test:core-ktx:1.6.1'
+    testImplementation 'androidx.room:room-testing:2.6.1'
+    androidTestImplementation platform('androidx.compose:compose-bom:2024.12.01')
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.room:room-testing:2.6.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
+    androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
+    debugImplementation 'androidx.compose.ui:ui-tooling'
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
 }

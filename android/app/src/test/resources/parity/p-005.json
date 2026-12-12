@@ -1,0 +1,238 @@
+{
+  "fixtureId": "P-005",
+  "title": "Yinelenen kayıt tespiti: aynı başlık/farklı yıl, seri parçaları, film-dizi ayrımı",
+  "htmlRef": "051a746068169f27ffad69e705b6c6e2ab81c59e",
+  "generatedBy": "scripts/generate-parity-fixtures.ts",
+  "sourceFiles": [
+    "src/core/duplicate-detector.ts",
+    "src/core/encoding.ts"
+  ],
+  "sourceFunctions": [
+    "normalizeWorkTitle",
+    "extractSeriesPartInfo",
+    "areDistinctSeriesParts",
+    "detectDuplicateSavedItems"
+  ],
+  "notes": "Başlık normalizasyonu, seri parçası ayrımı ve çift kayıt adayları gerçek HTML fonksiyonlarıyla üretilir; birleştirme kullanıcı onayına bağlıdır.",
+  "input": {
+    "titles": [
+      "The Godfather",
+      "The Godfather Part II",
+      "The Godfather Part III",
+      "Dune",
+      "Dune: Part Two",
+      "Blade Runner",
+      "Blade Runner 2049"
+    ],
+    "distinctPairs": [
+      [
+        "The Godfather",
+        "The Godfather Part II"
+      ],
+      [
+        "The Godfather Part II",
+        "The Godfather Part III"
+      ],
+      [
+        "Dune",
+        "Dune: Part Two"
+      ],
+      [
+        "Blade Runner",
+        "Blade Runner 2049"
+      ],
+      [
+        "Blade Runner",
+        "Blade Runner 2049"
+      ]
+    ],
+    "items": [
+      {
+        "mediaKey": "movie:238",
+        "title": "The Godfather",
+        "genre_ids": [
+          18,
+          80
+        ]
+      },
+      {
+        "mediaKey": "movie:240",
+        "title": "The Godfather Part II",
+        "genre_ids": [
+          18,
+          80
+        ]
+      },
+      {
+        "mediaKey": "movie:242",
+        "title": "The Godfather Part III",
+        "genre_ids": []
+      },
+      {
+        "mediaKey": "movie:438631",
+        "title": "Dune",
+        "genre_ids": [
+          878,
+          12
+        ]
+      },
+      {
+        "mediaKey": "movie:693134",
+        "title": "Dune: Part Two",
+        "genre_ids": [
+          878,
+          12
+        ]
+      },
+      {
+        "mediaKey": "movie:78",
+        "title": "Blade Runner",
+        "genre_ids": [
+          878,
+          53
+        ]
+      },
+      {
+        "mediaKey": "movie:335984",
+        "title": "Blade Runner 2049",
+        "genre_ids": [
+          878,
+          53
+        ]
+      },
+      {
+        "mediaKey": "tv:95396",
+        "title": "Blade Runner",
+        "genre_ids": []
+      }
+    ]
+  },
+  "expected": {
+    "normalizedTitles": [
+      {
+        "title": "The Godfather",
+        "normalized": "godfather"
+      },
+      {
+        "title": "The Godfather Part II",
+        "normalized": "godfather part ii"
+      },
+      {
+        "title": "The Godfather Part III",
+        "normalized": "godfather part iii"
+      },
+      {
+        "title": "Dune",
+        "normalized": "dune"
+      },
+      {
+        "title": "Dune: Part Two",
+        "normalized": "dune part two"
+      },
+      {
+        "title": "Blade Runner",
+        "normalized": "blade runner"
+      },
+      {
+        "title": "Blade Runner 2049",
+        "normalized": "blade runner 2049"
+      }
+    ],
+    "partInfo": [
+      {
+        "title": "The Godfather",
+        "info": {
+          "partNumber": null,
+          "baseTitle": "The Godfather",
+          "subtitle": null
+        }
+      },
+      {
+        "title": "The Godfather Part II",
+        "info": {
+          "partNumber": 2,
+          "baseTitle": "The Godfather",
+          "subtitle": null
+        }
+      },
+      {
+        "title": "The Godfather Part III",
+        "info": {
+          "partNumber": 3,
+          "baseTitle": "The Godfather",
+          "subtitle": null
+        }
+      },
+      {
+        "title": "Dune",
+        "info": {
+          "partNumber": null,
+          "baseTitle": "Dune",
+          "subtitle": null
+        }
+      },
+      {
+        "title": "Dune: Part Two",
+        "info": {
+          "partNumber": 2,
+          "baseTitle": "Dune:",
+          "subtitle": null
+        }
+      },
+      {
+        "title": "Blade Runner",
+        "info": {
+          "partNumber": null,
+          "baseTitle": "Blade Runner",
+          "subtitle": null
+        }
+      },
+      {
+        "title": "Blade Runner 2049",
+        "info": {
+          "partNumber": null,
+          "baseTitle": "Blade Runner 2049",
+          "subtitle": null
+        }
+      }
+    ],
+    "distinctPairs": [
+      {
+        "a": "The Godfather",
+        "b": "The Godfather Part II",
+        "distinct": true
+      },
+      {
+        "a": "The Godfather Part II",
+        "b": "The Godfather Part III",
+        "distinct": true
+      },
+      {
+        "a": "Dune",
+        "b": "Dune: Part Two",
+        "distinct": true
+      },
+      {
+        "a": "Blade Runner",
+        "b": "Blade Runner 2049",
+        "distinct": false
+      },
+      {
+        "a": "Blade Runner",
+        "b": "Blade Runner 2",
+        "distinct": true
+      }
+    ],
+    "duplicateCandidates": [
+      {
+        "pairId": "movie:78__335984",
+        "primary": "Blade Runner",
+        "secondary": "Blade Runner 2049",
+        "mediaType": "movie",
+        "titleSimilarity": 0.83,
+        "combinedScore": 90,
+        "reason": "Başlık benzerliği %83 · özellik vektörü %100"
+      }
+    ]
+  }
+}

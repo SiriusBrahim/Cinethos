@@ -1,0 +1,63 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// Round 16 — kontrollü eski sürüm fixture'ı.
+//
+// Bu modül gerçek eski Capacitor APK'sı DEĞİLDİR. Yalnız paket yükseltme
+// davranışını test etmek için aynı `applicationId` ve aynı `https://localhost`
+// origin'ini kullanan minimal bir WebView kabuğudur. Gerçek APK bulunamadığı
+// için "gerçek uygulama yükseltmesi" sayılmaz.
+android {
+    namespace "app.cinethos.legacyfixture"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "app.cinethos.mobile"
+        minSdk 23
+        targetSdk 35
+        // Native APK versionCode değeri CI run numarasıyla artar; fixture sabit 1.
+        versionCode 1
+        versionName "1.0-legacy-fixture"
+    }
+
+    buildFeatures {
+        buildConfig false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+
+    kotlinOptions {
+        jvmTarget = '21'
+    }
+
+    signingConfigs {
+        // Native uygulama ile aynı sertifika zinciri kullanılmalı; aksi halde
+        // paket güncellemesi kurulamaz. CI anahtarı yoksa iki modül de aynı
+        // varsayılan debug keystore'u kullanır.
+        if (System.getenv('CINETHOS_DEBUG_KEYSTORE_FILE')) {
+            ciDebug {
+                storeFile file(System.getenv('CINETHOS_DEBUG_KEYSTORE_FILE'))
+                storePassword System.getenv('CINETHOS_DEBUG_STORE_PASSWORD')
+                keyAlias System.getenv('CINETHOS_DEBUG_KEY_ALIAS')
+                keyPassword System.getenv('CINETHOS_DEBUG_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            if (System.getenv('CINETHOS_DEBUG_KEYSTORE_FILE')) {
+                signingConfig signingConfigs.ciDebug
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.13.1'
+}

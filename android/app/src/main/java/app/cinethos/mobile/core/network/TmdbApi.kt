@@ -1,0 +1,168 @@
+package app.cinethos.mobile.core.network
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
+
+/**
+ * Minimal TMDB v3 client: one GET helper plus the four reads the native catalog
+ * needs. No API key, token or full URL is ever logged.
+ */
+class TmdbApi(
+    private val config: TmdbConfig,
+    private val client: OkHttpClient = defaultClient(),
+    private val json: Json = defaultJson()
+) {
+    @Volatile
+    private var blockedUntilMs: Long = 0
+    @Volatile
+    private var lastRetryAfterSeconds: Int? = null
+
+    private val baseUrl = config.baseUrl.trimEnd('/')
+
+    suspend fun searchMulti(query: String, page: Int = 1, language: String = "tr-TR"): TmdbPageDto =
+        json.decodeFromString(
+            TmdbPageDto.serializer(),
+            get(
+                "search/multi",
+                mapOf(
+                    "query" to query,
+                    "page" to page.toString(),
+                    "language" to language,
+                    "include_adult" to "false"
+                )
+            )
+        )
+
+    /**
+     * `discover/{movie|tv}`. [extra] ek ölçütleri (ör. gems) taşır ve aynı
+     * anahtarı ezmesine izin verilir; böylece çağıran `vote_count.gte`
+     * varsayılanını değiştirebilir.
+     */
+    suspend fun discover(
+        mediaType: String,
+        page: Int = 1,
+        language: String = "tr-TR",
+        sortBy: String = "popularity.desc",
+        extra: Map<String, String> = emptyMap()
+    ): TmdbPageDto {
+        require(mediaType == "movie" || mediaType == "tv") { "Unsupported media type: $mediaType" }
+        val params = linkedMapOf(
+            "page" to page.toString(),
+            "language" to language,
+            "sort_by" to sortBy,
+            "include_adult" to "false",
+            "vote_count.gte" to "50"
+        )
+        params.putAll(extra)
+        return json.decodeFromString(
+            TmdbPageDto.serializer(),
+            get("discover/$mediaType", params)
+        )
+    }
+
+    suspend fun details(mediaType: String, id: Long, language: String = "tr-TR"): TmdbDetailsDto {
+        require(mediaType == "movie" || mediaType == "tv") { "Unsupported media type: $mediaType" }
+        return json.decodeFromString(
+            TmdbDetailsDto.serializer(),
+            get(
+                "$mediaType/$id",
+                mapOf(
+                    "language" to language,
+                    "append_to_response" to "credits,similar,recommendations"
+                )
+            )
+        )
+    }
+
+    /** Raw JSON body; throws [CatalogException] with a typed, safe error. */
+    suspend fun get(path: String, query: Map<String, String> = emptyMap()): String =
+        withContext(Dispatchers.IO) {
+            if (!config.isConfigured) throw CatalogException(CatalogError.NotConfigured)
+            val now = System.currentTimeMillis()
+            if (now < blockedUntilMs) {
+                throw CatalogException(CatalogError.RateLimited(lastRetryAfterSeconds))
+            }
+
+            // P1-8 / A1: proxy modunda istek sunucuya `path` parametresiyle
+            // iletilir; kimlik sunucuda eklenir. İstemci `api_key` veya
+            // `Authorization` göndermez. Proxy olmayan modda anahtar boşsa
+            // `api_key=` gibi boş bir parametre de gönderilmez (P3-5).
+            val url = if (config.keylessProxy) {
+                "$baseUrl/${PROXY_PATH}".toHttpUrlOrNull()
+                    ?.newBuilder()
+                    ?.addQueryParameter("path", "/" + path.trimStart('/'))
+            } else {
+                "$baseUrl/${path.trimStart('/')}".toHttpUrlOrNull()?.newBuilder()
+            }
+                ?.apply { query.forEach { (key, value) -> addQueryParameter(key, value) } }
+                ?.apply {
+                    if (!config.keylessProxy && config.readToken.isBlank() && config.apiKey.isNotBlank()) {
+                        addQueryParameter("api_key", config.apiKey)
+                    }
+                }
+                ?.build()
+                ?: throw CatalogException(CatalogError.Parse)
+
+            val request = Request.Builder()
+                .url(url)
+                .apply { if (config.readToken.isNotBlank()) header("Authorization", "Bearer ${config.readToken}") }
+                .header("Accept", "application/json")
+                .get()
+                .build()
+
+            val response = try {
+                client.newCall(request).execute()
+            } catch (error: UnknownHostException) {
+                throw CatalogException(CatalogError.Network(offline = true), error)
+            } catch (error: SocketTimeoutException) {
+                throw CatalogException(CatalogError.Network(offline = true), error)
+            } catch (error: IOException) {
+                throw CatalogException(CatalogError.Network(offline = false), error)
+            }
+
+            response.use { result ->
+                val body = result.body?.string().orEmpty()
+                if (result.isSuccessful) return@withContext body
+                when (result.code) {
+                    401, 403 -> throw CatalogException(CatalogError.Unauthorized)
+                    404 -> throw CatalogException(CatalogError.NotFound)
+                    429 -> {
+                        val retryAfter = result.header("Retry-After")?.toIntOrNull()
+                        lastRetryAfterSeconds = retryAfter
+                        blockedUntilMs = System.currentTimeMillis() +
+                            (retryAfter ?: DEFAULT_COOLDOWN_SECONDS).toLong() * 1_000
+                        throw CatalogException(CatalogError.RateLimited(retryAfter))
+                    }
+                    else -> throw CatalogException(CatalogError.Server(result.code))
+                }
+            }
+        }
+
+    companion object {
+        private const val DEFAULT_COOLDOWN_SECONDS = 10
+
+        /** Sunucudaki proxy ucunun istemci sözleşmesi: `/api/tmdb?path=...`. */
+        const val PROXY_PATH = "api/tmdb"
+
+        fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .callTimeout(30, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build()
+
+        fun defaultJson(): Json = Json {
+            ignoreUnknownKeys = true
+            explicitNulls = false
+            coerceInputValues = true
+        }
+    }
+}

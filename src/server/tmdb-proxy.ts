@@ -661,10 +661,14 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
     string,
     { at: number; body: string; contentType: string; ttl: number; source: 'live' | 'demo' }
   >();
-  const inFlightRequests = new Map<
-    string,
-    Promise<{ status: number; body: string; contentType: string; ok: boolean }>
-  >();
+  interface TmdbProxyFetchResult {
+    status: number;
+    body: string;
+    contentType: string;
+    ok: boolean;
+    retryAfter: string | null;
+  }
+  const inFlightRequests = new Map<string, Promise<TmdbProxyFetchResult>>();
 
   const handleStatus = (_req: Request, res: Response): void => {
     res.setHeader('Cache-Control', 'no-store');
@@ -799,6 +803,9 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
           }
 
           const contentType = upstream.headers?.get?.('Content-Type') || 'application/json; charset=utf-8';
+          // A1: hız sınırı bilgisi istemciye aynen geçer; Android istemcisi
+          // bu başlıktan bekleme süresini öğrenir.
+          const retryAfter = upstream.headers?.get?.('Retry-After') ?? null;
           if (upstream.ok) {
             tmdbCache.delete(cacheKey);
             tmdbCache.set(cacheKey, { at: Date.now(), body, contentType, ttl, source: 'live' });
@@ -808,7 +815,7 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
               tmdbCache.delete(oldestKey);
             }
           }
-          return { status: upstream.status, body, contentType, ok: upstream.ok };
+          return { status: upstream.status, body, contentType, ok: upstream.ok, retryAfter };
         })().finally(() => {
           inFlightRequests.delete(cacheKey);
         });
@@ -818,6 +825,7 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
       const result = await fetchPromise;
       res.status(result.status);
       res.setHeader('Content-Type', result.contentType);
+      if (result.retryAfter) res.setHeader('Retry-After', result.retryAfter);
       res.setHeader('Cache-Control', result.ok ? 'public, max-age=180' : 'no-store');
       res.setHeader('X-CineTrack-Source', result.ok ? 'live' : 'error');
       res.setHeader('X-CineTrack-Cache', 'miss');

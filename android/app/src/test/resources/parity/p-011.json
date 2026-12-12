@@ -1,0 +1,544 @@
+{
+  "fixtureId": "P-011",
+  "title": "Zevk profili metrikleri: puanlama olaylarından türetilen metrik değerleri",
+  "htmlRef": "051a746068169f27ffad69e705b6c6e2ab81c59e",
+  "generatedBy": "scripts/generate-parity-fixtures.ts",
+  "sourceFiles": [
+    "src/core/taste/profile-aggregator.ts",
+    "src/core/taste/feature-extractor.ts",
+    "src/core/taste/taxonomy.ts"
+  ],
+  "sourceFunctions": [
+    "extractContentTasteItem",
+    "computeSingleMediaProfile"
+  ],
+  "notes": "Sabit anonim olaylar ve içerik indeksiyle film profili üretilir; ilk 12 metrik değeri/kanıt sayısı kaydedilir.",
+  "input": {
+    "asOf": "2026-12-05T09:00:00.000Z",
+    "events": [
+      {
+        "eventId": "evt-1",
+        "contentId": "movie:27205",
+        "eventType": "rating_changed",
+        "recordedAt": "2026-01-01T10:00:00.000Z"
+      },
+      {
+        "eventId": "evt-2",
+        "contentId": "movie:603",
+        "eventType": "rating_changed",
+        "recordedAt": "2026-02-01T10:00:00.000Z"
+      },
+      {
+        "eventId": "evt-3",
+        "contentId": "movie:157336",
+        "eventType": "status_changed",
+        "recordedAt": "2026-02-01T10:00:00.000Z"
+      }
+    ],
+    "contentIndexKeys": [
+      "movie:27205",
+      "movie:603",
+      "movie:157336"
+    ]
+  },
+  "expected": {
+    "mediaType": "movie",
+    "asOf": "2026-12-05T09:00:00.000Z",
+    "metricCount": 35,
+    "metrics": [
+      {
+        "metricId": "character.antihero",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "character.solitary",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "concept.freedom",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "concept.identity",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "concept.love",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "concept.mortality",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "concept.power",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "concept.technology",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "genre.animation",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "genre.comedy",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "genre.crime",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "genre.documentary",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "genre.drama",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "genre.fantasy",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "genre.horror",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "genre.romance",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "genre.scifi",
+        "affinity": 38,
+        "longTermAffinity": 31,
+        "recentAffinity": 16,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 1.6625,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [
+            "movie:27205",
+            "movie:603"
+          ],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "genre.thriller",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "mood.cozy",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "mood.dark",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "mood.hopeful",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "mood.melancholic",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "mood.tense",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "mood.unsettling",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "narrative.non_linear",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "narrative.open_ending",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "narrative.twist",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "origin.asian_cinema",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "origin.european",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "origin.turkish",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "setting.dystopia",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "setting.historical",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "setting.space",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "style.stylized",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      },
+      {
+        "metricId": "style.surreal",
+        "affinity": 0,
+        "longTermAffinity": 0,
+        "recentAffinity": 0,
+        "status": "unknown",
+        "evidence": {
+          "posMass": 0,
+          "negMass": 0,
+          "uncertainMass": 0,
+          "topPositiveContentIds": [],
+          "topNegativeContentIds": []
+        }
+      }
+    ]
+  }
+}

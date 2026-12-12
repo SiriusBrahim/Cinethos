@@ -1,0 +1,56 @@
+{
+  "fixtureId": "P-007",
+  "title": "Favori kişi/oyuncu normalizasyonu ve profil kapsamı",
+  "htmlRef": "051a746068169f27ffad69e705b6c6e2ab81c59e",
+  "generatedBy": "scripts/generate-parity-fixtures.ts",
+  "sourceFiles": [
+    "src/core/media/document-normalize.ts",
+    "src/core/user-data-merge.ts"
+  ],
+  "sourceFunctions": [
+    "normalizeFavoriteActors",
+    "reconcileUserDataDocumentsLossless"
+  ],
+  "notes": "Yinelenen favori oyuncu kayıtları tekilleşir; iki profilin favorileri birleşmez.",
+  "input": {
+    "raw": [
+      {
+        "id": 6193,
+        "name": "Fixture Actor One",
+        "profile_path": "/a.jpg"
+      },
+      {
+        "id": "6193",
+        "name": "Fixture Actor One (duplicate)"
+      },
+      {
+        "id": 287,
+        "name": "Fixture Actor Two",
+        "profile_path": null,
+        "character": "Fixture Role"
+      },
+      {
+        "id": 0,
+        "name": "Invalid"
+      },
+      {
+        "name": "No id"
+      }
+    ]
+  },
+  "expected": {
+    "normalized": [
+      {
+        "id": 6193,
+        "name": "Fixture Actor One",
+        "profile_path": "/a.jpg"
+      },
+      {
+        "id": 287,
+        "name": "Fixture Actor Two",
+        "profile_path": null,
+        "character": "Fixture Role"
+      }
+    ]
+  }
+}
