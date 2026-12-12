@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,7 +49,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -119,40 +125,19 @@ private fun EmptyHomeScreen() {
         scrimColor = Color.Black.copy(alpha = 0.68f),
         drawerContent = {
             ModalDrawerSheet(
+                modifier = Modifier.width(264.dp),
                 drawerContainerColor = CinethosColors.BackgroundElevated,
                 drawerContentColor = CinethosColors.TextPrimary,
-                drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
+                drawerShape = RoundedCornerShape(topEnd = 22.dp, bottomEnd = 22.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(horizontal = 22.dp, vertical = 24.dp)
+                        .padding(horizontal = 16.dp, vertical = 18.dp)
                 ) {
-                    Text(
-                        text = "CINETHOS",
-                        color = CinethosColors.Accent,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.2.sp
-                    )
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        text = "SİNEMA DÜNYAN",
-                        color = CinethosColors.TextSecondary,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium,
-                        letterSpacing = 1.8.sp
-                    )
-                    Spacer(Modifier.height(30.dp))
-                    Text(
-                        text = "MENÜ",
-                        color = CinethosColors.TextSecondary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 1.4.sp,
-                        modifier = Modifier.padding(start = 12.dp, bottom = 10.dp)
-                    )
+                    CinethosWordmark(compact = true)
+                    Spacer(Modifier.height(24.dp))
                     DrawerHomeItem(
                         selected = true,
                         onClick = {
@@ -187,10 +172,34 @@ private fun EmptyHomeScreen() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 20.dp)
             )
         }
     }
+}
+
+@Composable
+private fun CinethosWordmark(compact: Boolean = false) {
+    Text(
+        text = buildAnnotatedString {
+            withStyle(
+                SpanStyle(
+                    color = CinethosColors.TextPrimary,
+                    fontFamily = FontFamily.Serif,
+                    fontStyle = FontStyle.Italic,
+                    fontWeight = FontWeight.Bold
+                )
+            ) { append("cine") }
+            withStyle(
+                SpanStyle(
+                    color = CinethosColors.Accent,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            ) { append("THOS") }
+        },
+        fontSize = if (compact) 23.sp else 25.sp,
+        letterSpacing = if (compact) 0.2.sp else 0.5.sp
+    )
 }
 
 @Composable
@@ -198,42 +207,23 @@ private fun TopBar(onMenuClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 22.dp, end = 18.dp, top = 10.dp, bottom = 10.dp),
+            .height(60.dp)
+            .padding(start = 12.dp, end = 20.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "CINETHOS",
-                color = CinethosColors.TextPrimary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.1.sp
-            )
-            Text(
-                text = "YOUR CINEMA SPACE",
-                color = CinethosColors.TextSecondary,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 1.55.sp
-            )
-        }
-        Surface(
-            shape = CircleShape,
-            color = CinethosColors.Surface,
-            border = androidx.compose.foundation.BorderStroke(1.dp, CinethosColors.Divider)
+        IconButton(
+            onClick = onMenuClick,
+            modifier = Modifier.size(42.dp)
         ) {
-            IconButton(
-                onClick = onMenuClick,
-                modifier = Modifier.size(44.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Menu,
-                    contentDescription = "Yan menüyü aç",
-                    tint = CinethosColors.TextPrimary,
-                    modifier = Modifier.size(21.dp)
-                )
-            }
+            Icon(
+                imageVector = Icons.Filled.Menu,
+                contentDescription = "Yan menüyü aç",
+                tint = CinethosColors.TextPrimary,
+                modifier = Modifier.size(22.dp)
+            )
         }
+        Spacer(Modifier.width(8.dp))
+        CinethosWordmark()
     }
 }
 
@@ -294,38 +284,22 @@ private fun BottomBar(
                 val selected = selectedIndex == index
                 Box(
                     modifier = Modifier
-                        .weight(if (selected) 1.6f else 1f)
-                        .height(48.dp)
-                        .clip(RoundedCornerShape(24.dp))
+                        .weight(1f)
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(18.dp))
                         .background(
                             if (selected) CinethosColors.Accent.copy(alpha = 0.16f)
                             else Color.Transparent
                         )
-                        .clickable { onDestinationSelected(index) }
-                        .padding(horizontal = if (selected) 5.dp else 0.dp),
+                        .clickable { onDestinationSelected(index) },
                     contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = destination.icon,
-                            contentDescription = destination.label,
-                            tint = if (selected) CinethosColors.Accent else CinethosColors.TextSecondary,
-                            modifier = Modifier.size(21.dp)
-                        )
-                        if (selected) {
-                            Text(
-                                text = destination.label,
-                                color = CinethosColors.Accent,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                modifier = Modifier.padding(start = 5.dp)
-                            )
-                        }
-                    }
+                    Icon(
+                        imageVector = destination.icon,
+                        contentDescription = destination.label,
+                        tint = if (selected) CinethosColors.Accent else CinethosColors.TextSecondary,
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
             }
         }
