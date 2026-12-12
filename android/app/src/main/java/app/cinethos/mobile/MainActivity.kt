@@ -30,6 +30,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -319,41 +320,230 @@ private fun CinethosSidebarContent(selectedItem: String, onItemClick: (String) -
 }
 
 @Composable
-private fun CinethosBrandMark(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 42.dp) {
-    Canvas(modifier.size(size)) {
-        val cx = this.size.width * 0.5f
-        val cy = this.size.height * 0.5f
-        val outer = minOf(this.size.width, this.size.height) * 0.45f
-        val mid = outer * 0.85f
-        val iris = outer * 0.38f
-        val band = outer * 0.35f
-        drawArc(CinethosColors.CInnerLine.copy(alpha = 0.6f), 45f, 270f, false,
-            Offset(cx-mid-1.dp.toPx(),cy-mid-1.dp.toPx()), Size((mid+1.dp.toPx())*2,(mid+1.dp.toPx())*2),
-            style=Stroke(band+2.dp.toPx(), cap=StrokeCap.Round))
-        drawArc(brush=Brush.linearGradient(listOf(CinethosColors.CStripTop,CinethosColors.CStripMid,CinethosColors.CStripBot),
-            Offset(cx-outer,cy-outer),Offset(cx+outer,cy+outer)), startAngle=45f,sweepAngle=270f,useCenter=false,
-            topLeft=Offset(cx-mid,cy-mid),size=Size(mid*2,mid*2),style=Stroke(band,cap=StrokeCap.Round))
-        listOf(60f,85f,110f,240f,265f,290f).forEach { deg ->
-            rotate(deg+90f,Offset(cx,cy)) {
-                val rad=(deg*PI/180.0).toFloat()
-                val px=cx+cos(rad)*mid; val py=cy+sin(rad)*mid
-                val hw=band*0.35f; val hh=band*0.18f
-                drawRoundRect(CinethosColors.Background,Offset(px-hw/2,py-hh/2),Size(hw,hh),CornerRadius(2f,2f))
+private fun CinethosBrandMark(
+    modifier: Modifier = Modifier,
+    size: androidx.compose.ui.unit.Dp = 42.dp
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val cx = w * 0.52f
+        val cy = h * 0.50f
+
+        val outerR = minOf(w, h) * 0.45f
+        val innerR = outerR * 0.55f
+        val midR = (outerR + innerR) / 2f
+        val bandW = outerR - innerR
+
+        val startDeg = 38f
+        val sweepDeg = 284f
+        val endDeg = startDeg + sweepDeg
+
+        // C film strip
+        drawArc(
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color(0xFFD2C4FF),
+                    Color(0xFF8C72E5),
+                    Color(0xFF4A378C),
+                    Color(0xFF8C72E5)
+                ),
+                start = Offset(cx - outerR, cy - outerR),
+                end = Offset(cx + outerR * 0.6f, cy + outerR)
+            ),
+            startAngle = startDeg,
+            sweepAngle = sweepDeg,
+            useCenter = false,
+            topLeft = Offset(cx - midR, cy - midR),
+            size = Size(midR * 2f, midR * 2f),
+            style = Stroke(width = bandW, cap = StrokeCap.Butt)
+        )
+
+        // Film frame dividers
+        listOf(78f, 130f, 180f, 230f, 282f).forEach { deg ->
+            val rad = (deg * PI / 180.0).toFloat()
+            drawLine(
+                color = Color(0xFF281E4D).copy(alpha = 0.7f),
+                start = Offset(cx + cos(rad) * innerR, cy + sin(rad) * innerR),
+                end = Offset(cx + cos(rad) * outerR, cy + sin(rad) * outerR),
+                strokeWidth = 1.4.dp.toPx()
+            )
+        }
+
+        // Double-row perforations
+        val outerTrackR = innerR + bandW * 0.80f
+        val innerTrackR = innerR + bandW * 0.20f
+        val holeW = bandW * 0.22f
+        val holeH = bandW * 0.10f
+        val cornerR = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
+
+        var angle = startDeg + 9f
+        while (angle <= endDeg - 9f) {
+            val rad = (angle * PI / 180.0).toFloat()
+            val ox = cx + cos(rad) * outerTrackR
+            val oy = cy + sin(rad) * outerTrackR
+            rotate(degrees = angle + 90f, pivot = Offset(ox, oy)) {
+                drawRoundRect(
+                    color = Color(0xFF0A0C12),
+                    topLeft = Offset(ox - holeW / 2f, oy - holeH / 2f),
+                    size = Size(holeW, holeH),
+                    cornerRadius = cornerR
+                )
             }
+            val ix = cx + cos(rad) * innerTrackR
+            val iy = cy + sin(rad) * innerTrackR
+            rotate(degrees = angle + 90f, pivot = Offset(ix, iy)) {
+                drawRoundRect(
+                    color = Color(0xFF0A0C12),
+                    topLeft = Offset(ix - holeW / 2f, iy - holeH / 2f),
+                    size = Size(holeW, holeH),
+                    cornerRadius = cornerR
+                )
+            }
+            angle += 14f
         }
-        drawCircle(Brush.linearGradient(listOf(CinethosColors.IrisBladeLight,CinethosColors.IrisBladeDark),
-            Offset(cx-iris,cy-iris),Offset(cx+iris,cy+iris)),iris*1.15f,Offset(cx,cy))
-        drawCircle(CinethosColors.IrisCore,iris*1.05f,Offset(cx,cy))
-        repeat(7) { i ->
-            val a=i*(2f*PI.toFloat()/7f); val b=(i+1)*(2f*PI.toFloat()/7f); val m=(a+b)/2f
-            val p1=Offset(cx+cos(a)*iris,cy+sin(a)*iris)
-            val p2=Offset(cx+cos(b)*iris,cy+sin(b)*iris)
-            val p3=Offset(cx+cos(m+0.2f)*iris*0.25f,cy+sin(m+0.2f)*iris*0.25f)
-            val path=Path().apply { moveTo(p1.x,p1.y); lineTo(p2.x,p2.y); lineTo(p3.x,p3.y); close() }
-            drawPath(path,Brush.linearGradient(listOf(CinethosColors.IrisBladeLight,CinethosColors.IrisBladeDark),p1,p3))
-            drawPath(path,CinethosColors.IrisRing.copy(alpha=0.4f),style=Stroke(1.dp.toPx()))
+
+        // Lens housing
+        val lensOuterR = innerR * 0.92f
+        val lensStepR = lensOuterR * 0.84f
+
+        drawCircle(
+            color = Color.Black.copy(alpha = 0.5f),
+            radius = lensOuterR + 1.2.dp.toPx(),
+            center = Offset(cx + 1.dp.toPx(), cy + 1.4.dp.toPx())
+        )
+        drawCircle(
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color(0xFF6B7280),
+                    Color(0xFF2B2F3D),
+                    Color(0xFF1A1D28)
+                ),
+                start = Offset(cx - lensOuterR, cy - lensOuterR),
+                end = Offset(cx + lensOuterR, cy + lensOuterR)
+            ),
+            radius = lensOuterR,
+            center = Offset(cx, cy)
+        )
+        drawCircle(
+            color = Color(0xFF9CA3AF).copy(alpha = 0.8f),
+            radius = lensOuterR,
+            center = Offset(cx, cy),
+            style = Stroke(width = 1.4.dp.toPx())
+        )
+        drawCircle(
+            color = Color(0xFF1A1D28),
+            radius = lensStepR,
+            center = Offset(cx, cy)
+        )
+        drawCircle(
+            color = Color(0xFFC5B6F2).copy(alpha = 0.4f),
+            radius = lensStepR,
+            center = Offset(cx, cy),
+            style = Stroke(width = 1.dp.toPx())
+        )
+
+        // Seven overlapping aperture blades
+        val bladeCount = 7
+        val bladeOuterR = lensStepR * 0.86f
+        val apertureR = lensStepR * 0.34f
+        val step = (2.0 * PI / bladeCount).toFloat()
+        val twist = step * 0.46f
+
+        val lensRect = Rect(
+            cx - bladeOuterR,
+            cy - bladeOuterR,
+            cx + bladeOuterR,
+            cy + bladeOuterR
+        )
+
+        fun innerCorner(k: Int): Offset {
+            val a = k * step + twist
+            return Offset(cx + cos(a) * apertureR, cy + sin(a) * apertureR)
         }
-        drawCircle(Color(0xFF050810),iris*0.2f,Offset(cx,cy))
+
+        drawCircle(
+            color = Color(0xFF070A12),
+            radius = bladeOuterR,
+            center = Offset(cx, cy)
+        )
+
+        for (i in 0 until bladeCount) {
+            val oStart = i * step
+            val pOuterStart = Offset(
+                cx + cos(oStart) * bladeOuterR,
+                cy + sin(oStart) * bladeOuterR
+            )
+            val c2 = innerCorner(i + 1)
+            val c1 = innerCorner(i)
+
+            val bladePath = Path().apply {
+                moveTo(pOuterStart.x, pOuterStart.y)
+                arcTo(
+                    rect = lensRect,
+                    startAngleDegrees = (oStart * 180.0 / PI).toFloat(),
+                    sweepAngleDegrees = (step * 180.0 / PI).toFloat(),
+                    useCenter = false
+                )
+                lineTo(c2.x, c2.y)
+                lineTo(c1.x, c1.y)
+                close()
+            }
+
+            drawPath(
+                path = bladePath,
+                brush = Brush.linearGradient(
+                    colors = if (i % 2 == 0) {
+                        listOf(Color(0xFF6B7280), Color(0xFF252A38))
+                    } else {
+                        listOf(Color(0xFF252A38), Color(0xFF070A12))
+                    },
+                    start = pOuterStart,
+                    end = c1
+                )
+            )
+            drawPath(
+                path = bladePath,
+                color = Color(0xFF9CA3AF).copy(alpha = 0.5f),
+                style = Stroke(width = 0.9.dp.toPx())
+            )
+        }
+
+        // Central heptagonal aperture
+        val holePath = Path()
+        for (i in 0 until bladeCount) {
+            val a = i * step + twist
+            val px = cx + cos(a) * apertureR
+            val py = cy + sin(a) * apertureR
+            if (i == 0) holePath.moveTo(px, py) else holePath.lineTo(px, py)
+        }
+        holePath.close()
+        drawPath(path = holePath, color = Color(0xFF070A12))
+        drawPath(
+            path = holePath,
+            color = Color(0xFFC5B6F2).copy(alpha = 0.7f),
+            style = Stroke(width = 1.dp.toPx())
+        )
+
+        // Glass reflections
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFFE9E2FF).copy(alpha = 0.30f),
+                    Color(0xFF8C72E5).copy(alpha = 0.10f),
+                    Color.Transparent
+                ),
+                center = Offset(cx - lensOuterR * 0.30f, cy - lensOuterR * 0.30f),
+                radius = lensOuterR * 0.80f
+            ),
+            radius = lensOuterR * 0.78f,
+            center = Offset(cx, cy)
+        )
+        drawCircle(
+            color = Color(0xFFE9E2FF).copy(alpha = 0.6f),
+            radius = lensOuterR * 0.07f,
+            center = Offset(cx - apertureR * 0.5f, cy - apertureR * 0.5f)
+        )
     }
 }
 
