@@ -435,3 +435,46 @@ Bu bölüm yalnız ANDROID_NATIVE referans dosyalarının salt okunur incelenmes
 - https://github.com/SiriusBrahim/Cinethos/releases
 
 **Bu incelemede değiştirilenler:** yalnızca Android_final/docs içindeki bu teknik belge ve yol haritası. Native referans dal, mevcut uygulama kodu, workflow, release, PR ve Supabase projesi değiştirilmedi.
+
+## 10. Supabase Free plan — güncel kota ve offline-first etkisi (12 Aralık 2026)
+
+Resmî Supabase pricing/billing ve platform dokümanları 12 Aralık 2026 tarihinde kontrol edildi. Bu bölüm genel plan limitlerini kaydeder; kullanıcının gerçek projesinin dashboard kullanım ölçümlerini içermez.
+
+### 10.1 Güncel Free plan sınırları
+
+- Ücret: $0/ay.
+- En fazla 2 Free proje; 1 hafta hareketsizlikten sonra proje otomatik pause edilebilir.
+- Auth: 50.000 aylık aktif kullanıcı (MAU).
+- Database size kotası: proje başına 500 MB.
+- Fiziksel Free disk: sabit 2 GB, autoscale yok. Disk kullanımının %95 seviyesinde veritabanı read-only moda alınır; disk tamamen dolarsa Postgres durabilir.
+- Egress: 5 GB uncached + 5 GB cached egress/ay. Cached egress ayrı kota; genel plan tablosundaki 5 GB database/uncached egress ifadesiyle karıştırılmamalı.
+- Storage: 1 GB.
+- Edge Functions: 500.000 invocation/ay.
+- Realtime: 2 milyon mesaj/ay ve 200 peak bağlantı.
+- Otomatik database backup ve Point-in-Time Recovery Free plan içinde yer almıyor.
+
+**Önemli ayrım:** 500 MB database size kotası ile 2 GB fiziksel disk aynı ölçüm değildir. Supabase dokümanı 500 MB database quota'nın tek başına %95 disk read-only tetikleyicisi olmadığını; disk kullanımının ayrı değerlendirildiğini belirtiyor. WAL da fiziksel disk tüketimine eklenir.
+
+### 10.2 Cinethos mimarisine etkisi
+
+1. Room tek gerçek kullanıcı veri kaynağı olmaya devam eder. Supabase kota, pause, auth, ağ veya servis hatası yerel okuma/yazmayı engellemez.
+2. Cloud sync yalnız Room outbox üzerinden yapılır. 402, 429, 5xx, timeout, paused project ve kota/şema hataları yerel işlemi geri almaz; uygun retry/blocked durumu ve kullanıcıya anlaşılır senkronizasyon durumu gösterilir.
+3. Pull sorguları yalnız gereken kolonları ve sayfaları almalı; tam tablo select ve gereksiz payload transferi egress tüketimini artırır.
+4. Katalog görselleri Supabase Storage'a kopyalanmamalı; TMDB/CDN kaynakları ve yerel cache kullanılmalı. Kullanıcı yedeği/kişisel medya yükleme gibi Storage gereksinimleri ayrı kota hesabına tabi olmalı.
+5. Tombstone, outbox ve revision metadata büyümesi ölçülmeli. Tombstone retention/compaction politikası veri kurtarma ve cihazların uzun süre offline kalma senaryoları netleşmeden otomatik silme yapmamalı.
+6. Free plan otomatik backup/PITR sağlamadığından Supabase yedeği tek kurtarma yöntemi sayılamaz. Kullanıcının yerel JSON export ve uygulama içi yedek akışı korunmalı; migration öncesi manuel backup/restore doğrulaması ayrıca gerekir.
+7. 1 hafta hareketsizlik pause davranışı, uzun süre açılmayan geliştirme/test projesinde ilk sync gecikmesi oluşturabilir. Uygulama proje erişilemezliğini veri kaybı olarak göstermemeli; offline kullanım sürmeli.
+8. Bu limitler Free planı geliştirme ve erken test için uygun kılar; üretim erişilebilirliği, otomatik yedek ve operasyon garantisi sağlamaz. Trafik ve gerçek dashboard kullanımı ölçülmeden uzun vadeli üretim kararı verilmemeli.
+
+### 10.3 A0 için kalan doğrulama
+
+- [ ] Gerçek Supabase projesinin dashboard'undan database size, egress/cached egress, Storage, MAU ve pause durumunu doğrula; bu denetimde proje hesabına erişilmedi.
+- [ ] Beklenen kullanıcı/kütüphane hacmiyle profile/item JSON boyutu, ilk sync ve incremental sync egress tahmini çıkar.
+- [ ] Free planı aşan kullanımda yükseltme veya bekleme kararı kullanıcıya bırakılmalı; hiçbir otomatik ücretli plana geçiş yapılmamalı.
+
+**Resmî kaynaklar:**
+- https://supabase.com/pricing
+- https://supabase.com/docs/guides/platform/billing-on-supabase
+- https://supabase.com/docs/guides/platform/database-size
+- https://supabase.com/docs/guides/platform/manage-your-usage/egress
+- https://supabase.com/kb/faqs/platform/exceed-egress-quota
