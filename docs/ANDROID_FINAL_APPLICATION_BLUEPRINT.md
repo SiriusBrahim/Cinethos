@@ -840,3 +840,33 @@ Kodlamaya geçmeden önce aşağıdaki kararlar netleştirilmeli:
 - Bir modülün dosyaları kendi sorumluluklarıyla tamamlanır. Başka modüllere ait dosyalar, o modülün geliştirme sırası gelmeden önceden oluşturulmaz.
 - Ortak dosyalar yalnızca yeni modülün entegrasyonu için gerçekten gerektiğinde ve mümkün olan en küçük kapsamda değiştirilir; değişiklik etkisi ve regresyon testleri raporlanır.
 - Alt navigasyona yalnızca tamamlanmış ve kullanılabilir ekran hedefleri eklenir.
+
+
+---
+
+## 1.6 Aşama 0 devamı — native veri modeli ve build yapılandırması (12 Aralık 2026)
+
+Bu bölüm, salt okunur kaynak incelemesinde doğrulanan yeni bulguları kaydeder. Ayrıntılı dosya/alan analizi: [Aşama 0 Teknik Ek: Native Veri Modeli ve Build İncelemesi](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md).
+
+### Doğrulanan native teknik bulgular
+
+- `ANDROID_NATIVE/android/app/build.gradle`: namespace/applicationId `app.cinethos.mobile`, compileSdk 35, minSdk 23, targetSdk 35, Java/JVM target 21; Compose, Navigation Compose, Room 2.6.1, DataStore 1.1.1 ve WorkManager 2.10.0 kullanılıyor.
+- Gradle wrapper 8.11.1. `:app` yanında `:legacy-fixture` modülü bulunuyor; fixture modülünün release/upgrade test sınırı ayrıca doğrulanmalı.
+- Manifest INTERNET izni içeriyor ve Android Auto Backup kapalı. Kullanıcı verisi için JSON backup akışı ayrı doğrulanmalı.
+- Native Gradle bağımlılıklarında Supabase istemcisi veya native Auth/profile/library/sync katmanı görünmüyor. Supabase entegrasyonu yeni Kotlin altyapısı olarak tasarlanmalı.
+- TMDB gizli anahtarını APK'ya gömmeme kararı korunmalı; native proxy/yapılandırılmamış katalog davranışı güvenlik referansı olarak alınmalı.
+- Room veritabanı sürüm 2; Profile, SavedItem, FavoriteActor, Tombstone, CinemaKunye, DocumentMetadata ve CatalogCache entity'leri mevcut. Destructive migration yapılandırılmamış.
+- `SavedItemEntity` bileşik anahtarı `profileId + mediaType + mediaId`; film ve dizi kimlikleri ayrışıyor. Profil FK'si mevcut.
+- `ProfileEntity` tek profil garantisi sağlamıyor: profileId primary key olsa da birden fazla farklı profil satırı mümkün. DAO çoklu profil insert/upsert/list/count ve toplu silme API'leri sunuyor.
+- Backup uygulaması en az bir profil şartı koyuyor ancak çok profilli yedeği kabul ediyor. Bu davranış tek profil ürün kuralına göre yeniden tasarlanmalı.
+- Web TypeScript profil deposu profil tanımları, tercihler, film/dizi kayıtları, favori oyuncular ve silme işaretleri taşıyor. Tam TypeScript → Kotlin alan eşlemesi henüz tamamlanmadı.
+
+### Mimari sonuç / yeni zorunluluklar
+
+1. Tek profil kuralı yalnız UI'da değil, domain + repository + atomik Room transaction/DB invariant seviyesinde uygulanmalı; paralel profil oluşturma yarışı test edilmeli.
+2. Profil yokken katalog salt okunur kullanılabilmeli; kişisel yazma işlemi açık profil oluşturma akışına yönlenmeli.
+3. Çok profilli eski yedekler otomatik birleştirilmemeli veya sessizce düşürülmemeli. İçe aktarma önizlemesi ve kullanıcı kararı gereklidir.
+4. Room local-first kaynak; Supabase profil/kütüphane bulut kopyasıdır. RLS, offline queue, idempotency, tombstone, conflict ve hesap değiştirme politikaları ayrıca tasarlanmalıdır.
+5. Android_final için native Gradle/CI temeli belirlenirken applicationId, imza, mevcut kurulumdan yükseltme ve legacy data aktarımı birlikte doğrulanmalıdır.
+
+**Durum:** Aşama 0 devam ediyor. Bu incelemede uygulama kodu, Gradle yapılandırması veya korunan dallar değiştirilmedi; build/test/cihaz doğrulaması çalıştırılmadı.
