@@ -226,8 +226,23 @@ private fun TopBar(onMenuClick: () -> Unit) {
                 modifier = Modifier.size(19.dp)
             )
         }
-        Box(modifier = Modifier.align(Alignment.Center)) {
-            CinethosWordmark()
+        Column(
+            modifier = Modifier.align(Alignment.Center),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.cinethos_mark),
+                contentDescription = null,
+                modifier = Modifier.size(43.dp)
+            )
+            Text(
+                text = "Cinethos",
+                color = CinethosColors.TextPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.6).sp
+            )
         }
     }
 }
