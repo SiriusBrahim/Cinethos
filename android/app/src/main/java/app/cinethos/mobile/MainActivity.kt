@@ -3,6 +3,8 @@ package app.cinethos.mobile
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -137,14 +139,18 @@ private fun EmptyHomeScreen() {
                         .padding(horizontal = 16.dp, vertical = 18.dp)
                 ) {
                     CinethosWordmark(compact = true)
-                    Spacer(Modifier.height(24.dp))
-                    DrawerHomeItem(
-                        selected = true,
-                        onClick = {
-                            selectedDestination = 0
-                            scope.launch { drawerState.close() }
-                        }
+                    Spacer(Modifier.height(28.dp))
+                    Text(
+                        text = "Daha Fazla",
+                        color = CinethosColors.TextSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.2.sp,
+                        modifier = Modifier.padding(start = 10.dp, bottom = 12.dp)
                     )
+                    listOf("İlişki Keşfi", "Seriler ve Evrenler", "İşlem Merkezi", "Profil", "Ayarlar", "Yedekleme").forEach { item ->
+                        DrawerTextItem(title = item, onClick = { scope.launch { drawerState.close() } })
+                    }
                 }
             }
         }
@@ -204,59 +210,42 @@ private fun CinethosWordmark(compact: Boolean = false) {
 
 @Composable
 private fun TopBar(onMenuClick: () -> Unit) {
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(60.dp)
-            .padding(start = 12.dp, end = 20.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 12.dp)
     ) {
         IconButton(
             onClick = onMenuClick,
-            modifier = Modifier.size(42.dp)
+            modifier = Modifier.align(Alignment.CenterStart).size(34.dp)
         ) {
             Icon(
                 imageVector = Icons.Filled.Menu,
-                contentDescription = "Yan menüyü aç",
-                tint = CinethosColors.TextPrimary,
-                modifier = Modifier.size(22.dp)
+                contentDescription = "Daha fazla menüsünü aç",
+                tint = CinethosColors.TextSecondary,
+                modifier = Modifier.size(19.dp)
             )
         }
-        Spacer(Modifier.width(8.dp))
-        CinethosWordmark()
+        Box(modifier = Modifier.align(Alignment.Center)) {
+            CinethosWordmark()
+        }
     }
 }
 
 @Composable
-private fun DrawerHomeItem(
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Row(
+private fun DrawerTextItem(title: String, onClick: () -> Unit) {
+    Text(
+        text = title,
+        color = CinethosColors.TextPrimary,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.Medium,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(
-                if (selected) CinethosColors.Accent.copy(alpha = 0.13f)
-                else Color.Transparent
-            )
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = Icons.Filled.Home,
-            contentDescription = null,
-            tint = if (selected) CinethosColors.Accent else CinethosColors.TextSecondary
-        )
-        Text(
-            text = "Ana Sayfa",
-            color = if (selected) CinethosColors.TextPrimary else CinethosColors.TextSecondary,
-            fontSize = 14.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            modifier = Modifier.padding(start = 13.dp)
-        )
-    }
+            .padding(horizontal = 10.dp, vertical = 13.dp)
+    )
 }
 
 @Composable
@@ -266,31 +255,31 @@ private fun BottomBar(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier.border(
-            width = 1.dp,
-            color = CinethosColors.Divider,
-            shape = RoundedCornerShape(30.dp)
-        ),
-        color = CinethosColors.Surface,
-        shape = RoundedCornerShape(30.dp),
-        shadowElevation = 12.dp
+        modifier = modifier
+            .height(72.dp)
+            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(40.dp)),
+        color = CinethosColors.Surface.copy(alpha = 0.94f),
+        shape = RoundedCornerShape(40.dp),
+        shadowElevation = 18.dp
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
             destinations.forEachIndexed { index, destination ->
                 val selected = selectedIndex == index
+                val iconSize by animateDpAsState(
+                    targetValue = if (selected) 30.dp else 24.dp,
+                    animationSpec = spring(dampingRatio = 0.58f, stiffness = 420f),
+                    label = "navigationIconSize"
+                )
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(46.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(
-                            if (selected) CinethosColors.Accent.copy(alpha = 0.16f)
-                            else Color.Transparent
-                        )
+                        .height(54.dp)
+                        .clip(RoundedCornerShape(30.dp))
+                        .background(if (selected) CinethosColors.Accent.copy(alpha = 0.17f) else Color.Transparent)
                         .clickable { onDestinationSelected(index) },
                     contentAlignment = Alignment.Center
                 ) {
@@ -298,7 +287,7 @@ private fun BottomBar(
                         imageVector = destination.icon,
                         contentDescription = destination.label,
                         tint = if (selected) CinethosColors.Accent else CinethosColors.TextSecondary,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(iconSize)
                     )
                 }
             }
