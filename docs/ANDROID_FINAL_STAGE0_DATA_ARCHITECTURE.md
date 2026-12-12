@@ -320,3 +320,19 @@ Mevcut `delete_my_account()` SECURITY DEFINER fonksiyonu authenticated kullanıc
 - PostgREST pagination davranışı canlı projede ölçülmedi.
 - Android Supabase entegrasyonu veya migration kodu yazılmadı.
 - Bu bölümdeki öneriler mevcut web şemasını sessizce değiştirme talimatı değildir; native uygulama için hedef sözleşme ve risk kaydıdır.
+
+
+## 12. Native Supabase hedef tasarımı ve kapsam kararı
+
+[Native Supabase veri/senkronizasyon sözleşmesi](ANDROID_FINAL_SUPABASE_DATA_SYNC_DESIGN.md) oluşturuldu. Tek profil hedefi doğrultusunda çok profilli bulut/yedek içe aktarma ve eski çok profilli bulut hesaplarını dönüştürme bu çalışmanın kapsamından çıkarıldı.
+
+Hedef tasarım:
+- `(user_id, id)` composite primary key ve mantıksal kayıt için kullanıcı kapsamlı unique constraint.
+- CAS RPC ile revision kontrolü; blind upsert yok.
+- Tombstone; cihaz timestamp'i conflict sıralaması için otorite değil.
+- change_seq high-water mark ile sayfalı pull; Room sayfa transaction'ı ile checkpoint atomik.
+- Room outbox ve WorkManager retry; yalnız sunucudan onaylanan push tamamlandı işaretlenir.
+- Auth token Keystore korumalı depoda.
+- Supabase Kotlin v4 alpha/minSdk 26 notu nedeniyle mevcut minSdk 23 üzerinde doğrudan sürüm seçimi yapılmadı; kararlı 3.x uyumluluğu ayrıca doğrulanacak.
+
+SQL yalnızca dokümantasyon taslağıdır; canlı veritabanına uygulanmadı.
