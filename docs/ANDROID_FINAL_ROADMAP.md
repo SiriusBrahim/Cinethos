@@ -193,7 +193,7 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 
 - [x] `Android_final` dalı oluşturuldu.
 - [x] Bu yol haritası GitHub'a eklendi.
-- [x] Aşama 0 referans envanteri tamamlandı; yalnızca kullanıcı onayı ve kalan kanıt kapıları açık.
+- [x] Aşama 0 referans envanteri ve dokümantasyon tamamlandı; yalnızca kullanıcı mimari incelemesi/onayı veya düzeltme talebi bekleniyor. Staging, PoC, build ve gerçek ortam kanıtları A1/A2/yayın öncesi kapılarına ayrıldı.
 - [x] Dosya düzeyinde uygulama haritası ayrı belge olarak oluşturuldu.
 - [x] Supabase'in bulut altyapısı olarak profil + kütüphane senkronizasyonunda kullanılacağı ve geliştirme döneminde Free planla başlanacağı kararlaştırıldı.
 - [x] Tek profil + Supabase veri/kimlik mimarisi, şema/RLS ve senkronizasyon çatışma kuralları teknik taslak olarak belgelendi; kullanıcı onayı ve staging doğrulaması açık.
