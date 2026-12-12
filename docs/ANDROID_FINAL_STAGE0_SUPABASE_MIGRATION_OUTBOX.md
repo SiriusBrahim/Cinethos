@@ -391,3 +391,47 @@ Açık:
 - EncryptedSharedPreferences deprecated bilgisi: https://developer.android.com/reference/androidx/security/crypto/EncryptedSharedPreferences
 - Supabase RLS: https://supabase.com/docs/guides/database/postgres/row-level-security
 - PostgREST table/view ve upsert referansı: https://docs.postgrest.org/en/stable/references/api/tables_views.html
+
+
+## 9. A0 devamı — CI, release imzası ve upgrade kanıtı (12 Aralık 2026)
+
+Bu bölüm yalnız ANDROID_NATIVE referans dosyalarının salt okunur incelenmesine ve GitHub Releases envanterine dayanır. Hiçbir dosya Android_final dalına kopyalanmadı.
+
+### 9.1 Referans build kimliği
+
+- Kaynak: ANDROID_NATIVE/android/app/build.gradle.
+- namespace ve applicationId: app.cinethos.mobile.
+- minSdk 23, targetSdk 35, compileSdk 35; Java source/target ve Kotlin JVM target 21.
+- versionCode, GITHUB_RUN_NUMBER değerinden üretiliyor; yerel build'de varsayılan 1. versionName aynı run numarasını 1.0.x biçiminde kullanıyor.
+- Bu değerler native referans dalın mevcut yapılandırmasıdır; Android_final için kabul edilmiş final sürüm matrisi değildir.
+
+### 9.2 CI workflow davranışı
+
+- Kaynak: ANDROID_NATIVE/.github/workflows/android.yml.
+- Push branch filtresi main, master ve ANDROID_NATIVE; Android_final dahil değil.
+- Pull request tetikleyicisi android/**, workflow ve docs/** değişikliklerini kapsıyor.
+- Workflow JDK 21 ve Android SDK 35 kurup native :app:assembleDebug, lint ve Robolectric testlerini çalıştırıyor; TMDB kimlik bilgisinin APK'ya girmediğini kontrol ediyor.
+- Workflow permissions alanında contents: write var; son aşamada softprops/action-gh-release@v2 ile test prerelease APK yayımlıyor. Bu nedenle yazma izni release yayınlama adımına bağlı. Yeni workflow tasarımında bu izin mümkünse yalnız publish job/step kapsamına daraltılmalı; build/test job'ları read-only kalmalı.
+- Kalıcı test debug keystore dört CINETHOS_DEBUG_* secret'ı birlikte sağlanırsa kullanılıyor. Sağlanmazsa ephemeral debug key ile APK üretiliyor; bu APK mevcut kurulumu güncelleme garantisi vermez.
+
+### 9.3 Release envanteri ve imza sonucu
+
+- GitHub Releases API incelemesinde 65 release kaydı bulundu; 65'inin tamamı prerelease android-test-* etiketiyle ve master target'ıyla yayımlanmış. İncelenen listede stable/production release yok.
+- Örnek en yeni kayıtlar android-test-516, android-test-515 ve android-test-514; her biri app-debug.apk içeriyor.
+- Bu bulgu test APK'larının production imzasını veya Play App Signing sertifikasını kanıtlamaz. Public repository içeriğinden production keystore, SHA-256 signing certificate fingerprint veya gerçek kullanıcı sürümlerinin versionCode geçmişi doğrulanamadı.
+- applicationId eşleşmesi tek başına Android update/upgrade uyumluluğu değildir. Upgrade için aynı imza sertifikası/uyumlu signing lineage ve daha yüksek versionCode gerekir.
+
+### 9.4 A0 kararı ve kalan kapı
+
+1. Native build/CI dosyaları referans olarak bağlantı/yol düzeyinde tutulur; Android_final'e kopyalanmaz.
+2. Android_final native uygulama kodu için onaylandığında workflow, Capacitor adımları olmadan Kotlin/Compose build/test gereksinimleriyle yeniden tasarlanır. Push branch filtresi Android_final'i kapsar; PR doğrulaması hedef branch bağımsız çalışır.
+3. contents: write yalnız prerelease/release yayımlayan ayrı job'a verilir; build ve test işleri read-only kalır.
+4. Eski production imza sertifikası ve dağıtım versionCode geçmişi güvenilir kaynaktan elde edilmeden eski uygulama üzerine update garantisi verilmez. Kanıt bulunamazsa ayrı applicationId veya temiz kurulum stratejisi kullanıcı onayıyla seçilir.
+5. Kullanıcının cihazında uninstall, clear data, reinstall veya veri yazan upgrade deneyi yapılmaz. Cihaz testleri A0'ı kapatmak için zorunlu değildir; ileride güvenli kabul planında ayrıca ele alınır.
+
+**Referans bağlantıları:**
+- https://github.com/SiriusBrahim/Cinethos/blob/ANDROID_NATIVE/android/app/build.gradle
+- https://github.com/SiriusBrahim/Cinethos/blob/ANDROID_NATIVE/.github/workflows/android.yml
+- https://github.com/SiriusBrahim/Cinethos/releases
+
+**Bu incelemede değiştirilenler:** yalnızca Android_final/docs içindeki bu teknik belge ve yol haritası. Native referans dal, mevcut uygulama kodu, workflow, release, PR ve Supabase projesi değiştirilmedi.
