@@ -252,3 +252,19 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [ ] Supabase Free plan kapasite/limit varsayımları ve offline-first hata politikası son mimari karara bağlanacak.
 
 **Bu turda mevcut web Supabase SQL'i değiştirilmedi; canlı Supabase'e bağlanılmadı; Android kodu, migration veya test kodu yazılmadı. Aşama 0 devam ediyor.**
+
+
+### Aşama 0 devam notu — native Supabase hedef tasarımı (12 Aralık 2026)
+
+- [x] Çok profilli bulut/yedek içe aktarma ve profil dönüşümü kapsam dışı olarak netleştirildi.
+- [x] [Native Supabase veri/senkronizasyon taslağı](ANDROID_FINAL_SUPABASE_DATA_SYNC_DESIGN.md) oluşturuldu.
+- [x] Composite user-scoped key, CAS revision yazma, tombstone, cursor/high-water pull, Room checkpoint ve outbox sözleşmesi belgelendi.
+- [x] RLS, cross-account same-ID, concurrent write, pagination interruption ve logout test matrisi eklendi.
+- [x] Supabase Kotlin v4 alpha/minSdk 26 koşulu mevcut minSdk 23 ile karşılaştırıldı; sürüm sabitleme ertelendi.
+- [ ] Mevcut web şemasından composite PK'ye güvenli upgrade/rollback migration planı.
+- [ ] CAS RPC'nin SQL/pgTAP güvenlik testleri.
+- [ ] Room outbox entity/state machine ve checkpoint modeli için native veri katmanı tasarımı.
+- [ ] Keystore session storage ve SDK/Ktor sürüm uyumluluk matrisi.
+- [ ] CI, signing ve applicationId upgrade incelemesi.
+
+**Bu turda yalnızca dokümantasyon güncellendi; Supabase projesi ve Android kodu değiştirilmedi. Aşama 0 açık.**
