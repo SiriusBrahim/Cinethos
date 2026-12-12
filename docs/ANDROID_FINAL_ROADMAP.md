@@ -201,3 +201,18 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [ ] Kodlama için ayrıca onay alınacak.
 
 **Mevcut çalışma durumu: Yalnızca planlama. Henüz uygulama kodu değiştirilmedi.**
+
+
+### Aşama 0 devam notu — 12 Aralık 2026
+
+- [x] Native Gradle/Android yapılandırmasının seçilmiş dosyaları salt okunur incelendi: Gradle wrapper, applicationId, SDK seviyeleri, Java/Kotlin hedefi, Compose, Room, DataStore, WorkManager ve manifest.
+- [x] Room v2 entity/DAO davranışı tek profil gereksinimi açısından incelendi.
+- [x] Native yedek uygulamasının çok profilli kayıtları kabul ettiği doğrulandı.
+- [x] Supabase Kotlin istemcisi ve native Auth/profile/library/sync katmanının mevcut native Gradle dosyalarında bulunmadığı kaydedildi.
+- [x] Bulgular [uygulama blueprint'ine](ANDROID_FINAL_APPLICATION_BLUEPRINT.md) ve [Aşama 0 teknik ekine](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md) işlendi.
+- [ ] TypeScript → Kotlin alan eşlemesi ve tüm yedek fixture'ları tamamlanacak.
+- [ ] Tek profil DB invariant'ı ve eski çok profilli yedek içe aktarma politikası kararlaştırılacak.
+- [ ] Supabase SQL şeması, RLS, Auth, sync/idempotency/conflict/offline queue sözleşmesi tamamlanacak.
+- [ ] Native Gradle/CI/applicationId/signing/upgrade dosya planı ve legacy data güvenlik kapıları tamamlanacak.
+
+**Bu turda kod, Gradle dosyası, PR veya başka dal değiştirilmedi; build/test ve fiziksel cihaz doğrulaması yapılmadı. Aşama 0 hâlâ devam ediyor.**
