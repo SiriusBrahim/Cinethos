@@ -203,3 +203,14 @@ RLS testleri pgTAP/supabase test db ile iki authenticated JWT subject kullanıla
 - Android Kotlin quickstart: https://supabase.com/docs/guides/getting-started/quickstarts/kotlin
 - PostgREST upsert conflict target: https://docs.postgrest.org/en/stable/references/api/tables_views.html
 - Mevcut web kaynakları: master/supabase/schema.sql, src/cloud/supabase-rest.ts, src/cloud/sync-engine.ts, src/cloud/record-mapping.ts, src/cloud/merge.ts.
+
+
+## 13. Migration, RPC ve Room outbox ayrıntıları
+
+Mevcut web şemasından composite key'e geçiş preflight/rollback planı, CAS RPC güvenlik taslağı, pgTAP matrisi, Room outbox/cursor entity önerileri, retry state machine, token storage ve Android_final build/CI çelişkisi ayrı teknik ekte detaylandırılmıştır:
+
+[ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md](ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md).
+
+Güncel SDK quickstart örneği Kotlin 2.2.21 + supabase-kt 3.5.0 + Ktor 3.0.3 gösterir. Aday kombinasyon kodlama öncesi clean build ve minSdk 23–25 testleriyle doğrulanmalıdır. Supabase Kotlin install sayfası Android minSdk 26 notu ve düşük API için core library desugaring gereksinimi belirtir. Native referansta desugaring açıktır; yine de SDK Auth session storage uyarlaması henüz kanıtlanmamıştır.
+
+Mevcut `Android_final` build dosyaları hâlâ Capacitor tabanlıdır; bu teknik tasarımın uygulanmış olduğu anlamına gelmez.
