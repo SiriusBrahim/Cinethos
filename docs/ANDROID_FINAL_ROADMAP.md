@@ -249,7 +249,7 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [ ] Supabase native hedef şeması (composite unique key, revision CAS, pagination/cursor) taslak SQL ve migration planı olarak hazırlanacak.
 - [ ] RLS, kullanıcılar arası aynı profileId çakışması ve eşzamanlı revision yarış testleri tanımlanacak.
 - [ ] Android Auth token güvenli depolama ve tek profil hesap bağlama akışı kesinleştirilecek.
-- [ ] Supabase Free plan kapasite/limit varsayımları ve offline-first hata politikası son mimari karara bağlanacak.
+- [x] Supabase Free plan genel kotaları ve offline-first hata politikası belgelendi; gerçek proje kullanım ölçümleri ve hacim tahmini hâlâ doğrulanacak.
 
 **Bu turda mevcut web Supabase SQL'i değiştirilmedi; canlı Supabase'e bağlanılmadı; Android kodu, migration veya test kodu yazılmadı. Aşama 0 devam ediyor.**
 
