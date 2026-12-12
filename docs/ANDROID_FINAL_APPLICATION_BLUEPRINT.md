@@ -86,6 +86,7 @@ Native referanslarda mevcut ekran haritası Ana Sayfa, Keşfet, Arama, Kütüpha
 
 **Koruma kuralı:** Açık PR #71, #75 ve #68 bu denetim sırasında değiştirilmedi; hiçbir PR merge/close/rebase/cherry-pick işlemine tabi tutulmadı.
 
+**Bağlayıcı native mimari kararı:** Kullanıcı, uygulamanın tamamen Android native olacağını açıkça onayladı: Kotlin + Jetpack Compose. HTML/React UI, WebView, Capacitor veya hibrit ekran katmanı kullanılmayacak. Bu karar aşağıdaki dal değerlendirmelerinde ve sonraki tüm teknik tercihlerde üstündür.
 #### 1.4.3 Ürün ve mimari bulguları
 
 1. **Web ürün referansı:** `master` ürün davranışları, React/TypeScript iş kuralları, katalog, kütüphane, profil, yedekleme ve öneri mantığı için referans olarak kalmalı. Web UI/DOM/CSS doğrudan Compose'a taşınmamalı.
@@ -112,14 +113,15 @@ Native referanslarda mevcut ekran haritası Ana Sayfa, Keşfet, Arama, Kütüpha
 | `remediation/full-project-remediation` ve tarihsel audit belgeleri | Dokümantasyon/kanıt referansı | Bulgular tarih ve commit tabanıyla birlikte kullanılmalı; 21 Kasım Aşama 0 web denetimi güncel Android denetimi yerine geçmez. |
 | Android_final'daki mevcut Capacitor modülü | Yeniden kurulum/taşıma kararı bekliyor | Native temel kurulurken mevcut Gradle wrapper, app identity, manifest, ikon/splash ve CI entegrasyonlarının hangilerinin korunacağı ayrı dosya planında kararlaştırılmalı. |
 
-#### 1.4.5 Mimari karar kaydı — onay bekleyen maddeler
+#### 1.4.5 Mimari karar kaydı
 
-- **ADR-01 Native başlangıç:** `ANDROID_NATIVE` birincil referans alınsın; dosya bazında yeniden uygulama/taşıma yapılsın; PR #71 merge edilmiş varsayılmasın.
-- **ADR-02 Tek yerel profil:** Android cihazında tek yerel profil kuralı; çoklu profil UI/aktif profil seçimi taşınmasın. Eski çok profilli yedeklerin içe aktarım davranışı veri kaybı yaratmayacak şekilde ayrıca tanımlansın.
-- **ADR-03 Cloud:** Supabase Free, profil + kütüphane bulut kaynağı; Room local-first kaynak. Web TypeScript kodu sözleşme referansı; Kotlin adaptörü ayrıca yazılacak.
-- **ADR-04 UI shell:** İlk dikey dilimde yalnız Ana Sayfa; beş hedefli cam kapsül alt bar ve minimal gizlenebilir yardımcı sidebar tasarımı kullanıcı görseline göre uygulanacak.
-- **ADR-05 Legacy migration:** Eski WebView/browser verisi salt-okunur envanter ve doğrulanmış snapshot olmadan silinmeyecek veya üzerine yazılmayacak.
-- **ADR-06 Build/identity:** `app.cinethos.mobile`, min/target SDK, Gradle/JDK, signing, CI ve APK yükseltme stratejisi native başlangıç öncesi doğrulanacak.
+- **ADR-01 — Tamamen native Android (KULLANICI TARAFINDAN ONAYLANDI):** Cinethos Android uygulaması Kotlin + Jetpack Compose ile geliştirilecek. Hibrit mimari, HTML tabanlı uygulama arayüzü, WebView ve Capacitor kullanılmayacak. Android_final için native Android proje yapısı esas alınacak. `master` dalındaki React/TypeScript uygulaması yalnızca ürün davranışı, iş kuralları ve veri sözleşmeleri için okunabilir referanstır; runtime'a veya Android UI katmanına taşınmayacaktır.
+- **ADR-02 — Native kaynak dalı:** `ANDROID_NATIVE` birincil native kod referansıdır; dosyalar tek tek incelenip Android_final'e kontrollü biçimde uyarlanacaktır. PR #71 merge edilmiş kabul edilmeyecek; toplu merge/kopyalama yapılmayacaktır.
+- **ADR-03 — Tek yerel profil:** Android cihazında en fazla bir yerel profil bulunur; çoklu profil UI/aktif profil seçimi taşınmaz. Eski çok profilli yedeklerin içe aktarım davranışı veri kaybı yaratmayacak şekilde ayrıca tanımlanır.
+- **ADR-04 — Cloud:** Supabase Free, profil + kütüphane bulut altyapısıdır; Room local-first yerel veri kaynağıdır. Web TypeScript kodu sözleşme/davranış referansıdır; Android için native Kotlin adaptörü yazılacaktır.
+- **ADR-05 — UI shell:** İlk dikey dilimde yalnız Ana Sayfa sunulur; beş hedefli cam kapsül alt bar ve minimal gizlenebilir yardımcı sidebar Compose ile native olarak uygulanır.
+- **ADR-06 — Legacy data:** Eski uygulamadan veri taşıma gerekirse yalnızca açıkça tanımlanmış, doğrulanmış ve güvenli bir içe aktarma süreci tasarlanır. WebView/Capacitor uygulama mimarisinin veya runtime bağımlılığının parçası olmayacaktır.
+- **ADR-07 — Build/identity:** `app.cinethos.mobile`, min/target SDK, Gradle/JDK, signing, CI ve APK yükseltme stratejisi native proje temelinde doğrulanacaktır.
 
 **Aşama 0 ara sonucu:** Dal/PR/commit envanteri ve temel mimari ayrımı doğrulandı. Ancak veri alan eşlemesi, Supabase RLS/sync sözleşmesi, tek profil + eski çok profilli yedek politikası, Gradle/CI kimlik kararı ve kullanıcı onayı henüz tamamlanmadı. Aşama 0 bu kararlar yazılı ve kullanıcı tarafından onaylı hale gelmeden tamamlanmış sayılmayacaktır.
 
