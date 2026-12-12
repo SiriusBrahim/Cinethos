@@ -34,7 +34,7 @@ Bu belge Android_final geliştirmesinin ana yol haritasıdır. Bu dal, mevcut ge
 - [x] Dosyalar doğrudan kullanılabilir, mantığı korunarak uyarlanmalı veya taşınmamalı/yeniden kurulmalı olarak sınıflandırıldı.
 - [ ] TypeScript → Kotlin alan eşlemesi ve tek profil veri sözleşmesi tamamlanacak.
 - [ ] Supabase Auth/profile/library, RLS, senkronizasyon, offline queue ve çakışma sözleşmesi kesinleştirilecek.
-- [ ] Eski çok profilli JSON yedekleri ile tek yerel profil kuralı arasındaki uyumluluk politikası kararlaştırılacak.
+- [x] Eski çok profilli JSON yedeklerinin özel dönüşüm/taşıma akışı kapsam dışı bırakıldı (kullanıcı kararı). Tek profil invariant'ı yeni veri modelinde korunacak; çok profilli yedek dönüşümü için ek çalışma yapılmayacak.
 - [ ] Gradle/JDK/SDK, applicationId, signing, CI/APK ve yükseltme stratejisi için dosya bazlı teknik plan tamamlanacak.
 - [ ] Test stratejisi, legacy WebView migration güvenlik kapıları ve fiziksel cihaz kabul ölçütleri yazılı hale getirilecek.
 - [ ] Mimari karar kaydı ve ayrıntılı teknik taslak kullanıcı tarafından onaylanacak.
@@ -170,7 +170,7 @@ Aşağıdaki dallar ve çalışmalar inceleme için aday referanslardır; hiçbi
 | `cleanup/android-stale-template-files` | PR #74 ile ANDROID_NATIVE'e merge edilen üç dosyalık şablon temizliği |
 | `uiux/premium-cinematic-layout-stage1` | React/CSS tasarım referansı; PR #68 açık ve mergeable değil |
 | `remediation/full-project-remediation` | PR #65 ile master'a merge edilmiş web veri bütünlüğü, bulut ve yedekleme çalışmaları |
-| `Android_final` | Bu planlama dalı; şu ana kadar yalnızca blueprint ve roadmap dokümanları değişti |
+| `Android_final` | Yalnızca beş planlama/teknik belge tutulur; referans uygulama dosyaları buraya kopyalanmaz |
 | `dependabot/*`, `freebuff/*` | Ürün mimarisi kaynağı olmayan bağımlılık/tarihsel dallar; yalnız benzersiz güncel içerik bulunursa ayrıca ele alınır |
 
 Önemli açık çalışmalar:
@@ -211,7 +211,7 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [x] Supabase Kotlin istemcisi ve native Auth/profile/library/sync katmanının mevcut native Gradle dosyalarında bulunmadığı kaydedildi.
 - [x] Bulgular [uygulama blueprint'ine](ANDROID_FINAL_APPLICATION_BLUEPRINT.md) ve [Aşama 0 teknik ekine](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md) işlendi.
 - [ ] TypeScript → Kotlin alan eşlemesi ve tüm yedek fixture'ları tamamlanacak.
-- [ ] Tek profil DB invariant'ı ve eski çok profilli yedek içe aktarma politikası kararlaştırılacak.
+- [ ] Tek profil DB invariant'ı native Room/domain katmanında kesinleştirilecek. Eski çok profilli yedek içe aktarma politikası ayrıca genişletilmeyecek; bu konu kapsam dışı.
 - [ ] Supabase SQL şeması, RLS, Auth, sync/idempotency/conflict/offline queue sözleşmesi tamamlanacak.
 - [ ] Native Gradle/CI/applicationId/signing/upgrade dosya planı ve legacy data güvenlik kapıları tamamlanacak.
 
@@ -228,9 +228,9 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [x] TypeScript gerçek fixture'larından üretilecek Android parity test matrisi tanımlandı.
 - [x] Bulgular blueprint'e ve [Aşama 0 teknik ekine](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md) işlendi.
 - [ ] TypeScript fixture'ları Android test kaynaklarına aktarılacak (kod/test aşamasında; Aşama 0'da yalnız plan).
-- [ ] Tek profil DB invariant'ı ve legacy v4 import davranışı onaylanacak.
+- [ ] Tek profil DB invariant'ı native Room/domain katmanında kesinleştirilecek. Legacy çok profilli v4 import dönüşümü kapsam dışı.
 - [ ] Supabase şeması, RLS, senkronizasyon ve hesap bağlama sözleşmesi tamamlanacak.
-- [ ] Native Gradle/CI/imza/legacy upgrade planı tamamlanacak.
+- [x] Native Gradle/CI/imza/upgrade planı belgelendi; release imza sertifikası ve gerçek upgrade kanıtı açık kaldı.
 
 **Önemli:** `providers` tercih alanı veri uyumluluğu için saklanabilir; platform uygunluğu öneri puanına katılmayacaktır. Aşama 0 devam etmektedir; uygulama kodu veya test kodu değiştirilmedi.
 
@@ -273,3 +273,18 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 ### Aşama 0 devam notu
 
 Ayrıntılı bulgular ve açık kabul maddeleri: [ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md](ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md).
+
+
+### Aşama 0 devam notu — referans dosya ve release/upgrade denetimi (12 Aralık 2026)
+
+- [x] ANDROID_NATIVE dalındaki android/app/build.gradle ve .github/workflows/android.yml salt okunur incelendi; dosyalar Android_final dalına kopyalanmadı.
+- [x] Native referans applicationId=app.cinethos.mobile, minSdk=23, targetSdk=35, Java/Kotlin JVM 21 ve versionCode=GITHUB_RUN_NUMBER (yerel varsayılan 1) bulguları kaydedildi.
+- [x] Native CI workflow'unun push dalları main, master, ANDROID_NATIVE; Android_final tetikleyici listesinde değil. Workflow contents: write izniyle yalnız güvenilir native branch push'larında test prerelease APK yayımlıyor.
+- [x] GitHub Releases API'de bulunan 65 kaydın tamamı prerelease android-test-* ve master hedefli; bu envanterde production/stable release bulunmadı. Bu nedenle production imza sertifikası veya uygulama yükseltme uyumluluğu kanıtlanmış değil.
+- [x] CI workflow'unda kalıcı test debug keystore secret'ları opsiyonel; secret yoksa ephemeral debug key kullanılıyor. Test APK imzası production signing anahtarı olarak kabul edilemez.
+- [ ] Eski release imza sertifikası SHA-256 ve versionCode geçmişi güvenilir biçimde elde edilirse ayrıca doğrulanacak; yoksa upgrade yerine temiz kurulum/ayrı applicationId kararı kullanıcı onayına sunulacak.
+- [ ] Android_final native kod tabanına dönüştürülürken CI dosyası kopyalanmayacak; Kotlin/Compose hedefi için en az yetkili, doğru branch filtreli workflow yeniden tasarlanacak.
+
+Referans yolları: ANDROID_NATIVE:android/app/build.gradle; ANDROID_NATIVE:.github/workflows/android.yml; https://github.com/SiriusBrahim/Cinethos/blob/ANDROID_NATIVE/android/app/build.gradle; https://github.com/SiriusBrahim/Cinethos/blob/ANDROID_NATIVE/.github/workflows/android.yml; https://github.com/SiriusBrahim/Cinethos/releases.
+
+Güvenlik sınırı: Bu incelemede cihazdan uygulama kaldırma, veriyi temizleme, yeniden kurulum veya kullanıcı verisi yazan upgrade deneyi yapılmadı. Gerçek cihaz testleri A0 kapanışı için zorunlu varsayılmayacak; güvenli ve kullanıcı onaylı kabul aşamasında ayrıca planlanacak.
