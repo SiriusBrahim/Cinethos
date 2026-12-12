@@ -23,17 +23,32 @@ Bu belge Android_final geliştirmesinin ana yol haritasıdır. Bu dal, mevcut ge
 
 ### Aşama 0 — Mevcut projeyi inceleme ve mimariyi kesinleştirme
 
-- Mevcut dalları, açık PR'ları ve önemli commit'leri inceleme.
-- Referans alınabilecek dosya ve modüllerin envanterini çıkarma.
-- Çalışan özellikleri, bilinen hataları ve teknik riskleri belgeleme.
-- Dosyaları üç sınıfa ayırma:
-  1. Doğrudan kullanılabilir.
-  2. Mantığı korunarak iyileştirilip yeniden uygulanmalı.
-  3. Yeni projeye taşınmamalı.
-- Android uygulamasının hedef mimarisini ve başlangıç referans dalını kesinleştirme.
-- Veri modeli, modül sınırları, test stratejisi ve aşama kabul kriterlerini yazılı hale getirme.
+**Durum: DEVAM EDİYOR — salt okunur denetim**
 
-**Çıkış kriteri:** Referans envanteri, mimari karar kaydı ve ayrıntılı teknik taslak kullanıcı tarafından onaylanmış olmalı.
+- [x] Güncel dal listesi, HEAD commit'leri ve master karşılaştırması çıkarıldı.
+- [x] Açık/önemli PR'ların yönü, kapsamı, durumu ve kritik doğrulama eksikleri incelendi.
+- [x] master, ANDROID_NATIVE, android-v2, Stage 3 entegrasyon, remediation ve UI/UX dallarının dosya envanteri karşılaştırıldı.
+- [x] Native Android temelinin mevcut yeri ve hibrit/native mimari ayrımı belgelendi.
+- [x] Ana Sayfa, profil, navigasyon, Room, backup ve eski WebView verisiyle ilgili temel ürün/mimari uyuşmazlıkları kaydedildi.
+- [x] Dosyalar doğrudan kullanılabilir, mantığı korunarak uyarlanmalı veya taşınmamalı/yeniden kurulmalı olarak sınıflandırıldı.
+- [ ] TypeScript → Kotlin alan eşlemesi ve tek profil veri sözleşmesi tamamlanacak.
+- [ ] Supabase Auth/profile/library, RLS, senkronizasyon, offline queue ve çakışma sözleşmesi kesinleştirilecek.
+- [ ] Eski çok profilli JSON yedekleri ile tek yerel profil kuralı arasındaki uyumluluk politikası kararlaştırılacak.
+- [ ] Gradle/JDK/SDK, applicationId, signing, CI/APK ve yükseltme stratejisi için dosya bazlı teknik plan tamamlanacak.
+- [ ] Test stratejisi, legacy WebView migration güvenlik kapıları ve fiziksel cihaz kabul ölçütleri yazılı hale getirilecek.
+- [ ] Mimari karar kaydı ve ayrıntılı teknik taslak kullanıcı tarafından onaylanacak.
+
+**Şu ana kadarki doğrulanmış ara bulgular (12 Aralık 2026):**
+- Android_final, master'dan 10 commit ileride; bu fark yalnız iki planlama dokümanıdır. Native Android kodu henüz bu dala alınmamıştır.
+- master Android modülü Capacitor/WebView tabanlıdır. ANDROID_NATIVE, Kotlin/Compose + Room tabanlı en kapsamlı native referanstır ve master'dan 283 commit ileridedir.
+- PR #71 (ANDROID_NATIVE → master) açık ve merge edilmemiştir; N-01/N-02 tamamlanmış olarak tanımlanmış, N-03 sürmektedir. Son kontrolde iki native APK CI işi hâlâ çalışıyordu; emulator fixture işleri başarılı, fiziksel cihaz testi yapılmamıştır.
+- PR #75 (feature/android-v2-stage3-integration → android-v2) açık ve merge edilmemiştir. Room persistence/idempotency için yararlı; ancak React + Capacitor bridge kullanır ve çoklu profil desteği tek yerel profil kararımızla çelişir.
+- PR #74 native dalına merge edilmiştir; yalnızca kullanılmayan üç eski Android şablon dosyasını kaldırır.
+- PR #68 açık ve merge edilebilir durumda değildir; React/CSS UI referansıdır, native kod değildir.
+- PR #65 remediation çalışması 29 Kasım'da master'a merge edilmiştir; web veri bütünlüğü/bulut/yedekleme kararları için referans sağlar, ancak canlı Supabase ve fiziksel cihaz doğrulaması tamamlanmış değildir.
+- Kullanıcının onaylı kararları (tek yerel profil, Supabase Free ile profil+kütüphane bulutu, local-first Room, yalnız tamamlanmış ekranları gösterme, cam kapsül alt bar ve gizlenebilir sidebar) referans dallardaki eski davranışlardan üstündür.
+
+**Çıkış kriteri:** Dal/PR/dosya referans envanteri, veri alan eşlemesi, tek profil + Supabase mimari kararları, migration/backup politikası, Gradle/CI teknik taslağı, test stratejisi ve risk kaydı yazılı hale gelmiş ve kullanıcı tarafından onaylanmış olmalı.
 
 ### Aşama 1 — Android_final temelini oluşturma
 
@@ -147,12 +162,15 @@ Aşağıdaki dallar ve çalışmalar inceleme için aday referanslardır; hiçbi
 
 | Kaynak | İncelenecek alan |
 |---|---|
-| `master` | Mevcut uygulama, iş kuralları ve genel proje yapısı |
-| `ANDROID_NATIVE` | Yerel Android/Compose altyapısı |
-| `android-v2` | Android entegrasyonu ve önceki geliştirme deneyimi |
-| `feature/android-v2-stage3-integration` | Room, profil ve kalıcılık entegrasyonu |
-| `uiux/premium-cinematic-layout-stage1` | Görsel tasarım ve kullanıcı deneyimi |
-| `remediation/full-project-remediation` | Teknik borç, güvenlik ve veri bütünlüğü bulguları |
+| `master` | Web ürün davranışı, TypeScript iş kuralları ve mevcut Capacitor Android kabuğu |
+| `ANDROID_NATIVE` | Birincil Kotlin/Compose + Room native referansı; PR #71 açık |
+| `android-v2` | React + Capacitor bridge + Room hibrit entegrasyon referansı |
+| `feature/android-v2-stage3-integration` | Stage 3 Room upsert/delete/idempotency ve profil persistence; PR #75 açık |
+| `cleanup/android-stale-template-files` | PR #74 ile ANDROID_NATIVE'e merge edilen üç dosyalık şablon temizliği |
+| `uiux/premium-cinematic-layout-stage1` | React/CSS tasarım referansı; PR #68 açık ve mergeable değil |
+| `remediation/full-project-remediation` | PR #65 ile master'a merge edilmiş web veri bütünlüğü, bulut ve yedekleme çalışmaları |
+| `Android_final` | Bu planlama dalı; şu ana kadar yalnızca blueprint ve roadmap dokümanları değişti |
+| `dependabot/*`, `freebuff/*` | Ürün mimarisi kaynağı olmayan bağımlılık/tarihsel dallar; yalnız benzersiz güncel içerik bulunursa ayrıca ele alınır |
 
 Önemli açık çalışmalar:
 - [PR #71 — Native Android migration](https://github.com/SiriusBrahim/Cinethos/pull/71)
