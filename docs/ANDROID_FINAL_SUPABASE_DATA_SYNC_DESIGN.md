@@ -184,16 +184,24 @@ Aşama 0 kararı:
 
 RLS testleri pgTAP/supabase test db ile iki authenticated JWT subject kullanılarak yapılmalı. Başarılı yazma RETURNING ile satır değişimini doğrulamalı; reddedilen UPDATE'in sıfır satır döndürmesi de assert edilmeli.
 
-## 11. Aşama 0 kapanış kriterleri
+## 11. A0 tasarım çıktısı ve A2 doğrulama kapıları
 
-- [ ] Mevcut şemadan composite PK'ye upgrade/rollback planı.\n- [ ] Kullanıcı başına tek profile satırı ve item/profile ilişkisinin RPC içinde doğrulanması.
-- [ ] CAS RPC imzası ve SECURITY DEFINER güvenlik modeli test edilmiş.
-- [ ] İki kullanıcı RLS ve same-ID cross-account testleri.
-- [ ] Pull high-water/cursor ve Room checkpoint transaction tasarımı.
-- [ ] Room outbox state machine ve retry sınıflandırması.
-- [ ] Keystore token storage ve minSdk 23 uyumluluk kararı.
-- [ ] Gradle/Kotlin/Supabase-kt/Ktor sürüm matrisi.
-- [ ] CI/build/signing/upgrade incelemesi.
+**A0'da dokümante edilen tasarım çıktıları:**
+- [x] Mevcut global PK'den composite PK'ye geçiş için upgrade/rollback yaklaşımı tanımlandı; migration çalıştırılmadı.
+- [x] Kullanıcı başına tek profil ve item/profile ilişkisinin RPC içinde doğrulanması gereksinimi tanımlandı.
+- [x] CAS RPC imzası, SECURITY DEFINER güvenlik sınırları ve idempotency gereksinimleri belgelendi; test edilmedi.
+- [x] İki kullanıcı RLS ve same-ID cross-account test matrisi tanımlandı; pgTAP çalıştırılmadı.
+- [x] Pull high-water/cursor ve Room checkpoint transaction tasarımı belgelendi.
+- [x] Room outbox state machine ve retry sınıflandırması tasarlandı.
+- [x] Keystore token storage yönü ve minSdk 23 uyumluluk PoC gereksinimleri belgelendi.
+- [x] Gradle/Kotlin/Supabase-kt/Ktor sürüm matrisi için aday/uyumluluk kapıları kaydedildi; dependency PoC çalıştırılmadı.
+- [x] CI/build/signing/upgrade incelemesi dokümante edildi.
+
+**A2'de gerçek ortamda doğrulanacaklar:**
+- [ ] Migration SQL, owner/grant ve rollback staging veritabanında uygulanıp doğrulanacak.
+- [ ] CAS RPC ve RLS/iki kullanıcı/concurrent revision testleri pgTAP ile çalıştırılacak.
+- [ ] supabase-kt SessionManager + Keystore PoC, process-death restore ve API 23–25 uyumluluğu test edilecek.
+- [ ] Gerçek Gradle dependency resolution ve clean build, native proje iskeleti oluşturulduktan sonra yapılacak.
 
 ## 12. Kaynaklar
 
