@@ -212,7 +212,7 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [x] Bulgular [uygulama blueprint'ine](ANDROID_FINAL_APPLICATION_BLUEPRINT.md) ve [Aşama 0 teknik ekine](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md) işlendi.
 - [ ] TypeScript → Kotlin alan eşlemesi ve tüm yedek fixture'ları tamamlanacak.
 - [ ] Tek profil DB invariant'ı native Room/domain katmanında kesinleştirilecek. Eski çok profilli yedek içe aktarma politikası ayrıca genişletilmeyecek; bu konu kapsam dışı.
-- [ ] Supabase SQL şeması, RLS, Auth, sync/idempotency/conflict/offline queue sözleşmesi tamamlanacak.
+- [x] Supabase hedef şema/RLS/CAS/pull cursor/outbox sözleşmesi taslak olarak belgelendi; CAS final SQL ve staging pgTAP doğrulaması açık.
 - [ ] Native Gradle/CI/applicationId/signing/upgrade dosya planı ve legacy data güvenlik kapıları tamamlanacak.
 
 **Bu turda kod, Gradle dosyası, PR veya başka dal değiştirilmedi; build/test ve fiziksel cihaz doğrulaması yapılmadı. Aşama 0 hâlâ devam ediyor.**
