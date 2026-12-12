@@ -72,6 +72,8 @@ create table public.cloud_records (
   )
 );
 
+create unique index cloud_records_one_profile_per_user_idx
+  on public.cloud_records (user_id) where kind = 'profile';
 create index cloud_records_user_seq_idx
   on public.cloud_records (user_id, change_seq);
 create index cloud_records_user_profile_idx
