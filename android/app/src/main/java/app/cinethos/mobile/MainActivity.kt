@@ -129,10 +129,10 @@ private fun EmptyHomeScreen() {
         scrimColor = Color.Black.copy(alpha = 0.68f),
         drawerContent = {
             ModalDrawerSheet(
-                modifier = Modifier.width(264.dp),
+                modifier = Modifier.width(300.dp),
                 drawerContainerColor = CinethosColors.BackgroundElevated,
                 drawerContentColor = CinethosColors.TextPrimary,
-                drawerShape = RoundedCornerShape(topEnd = 22.dp, bottomEnd = 22.dp)
+                drawerShape = RoundedCornerShape(topEnd = 26.dp, bottomEnd = 26.dp)
             ) {
                 Column(
                     modifier = Modifier
@@ -141,18 +141,25 @@ private fun EmptyHomeScreen() {
                         .padding(horizontal = 16.dp, vertical = 18.dp)
                 ) {
                     CinethosWordmark(compact = true)
-                    Spacer(Modifier.height(28.dp))
-                    Text(
-                        text = "Daha Fazla",
-                        color = CinethosColors.TextSecondary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 1.2.sp,
-                        modifier = Modifier.padding(start = 10.dp, bottom = 12.dp)
-                    )
-                    listOf("İlişki Keşfi", "Seriler ve Evrenler", "İşlem Merkezi", "Profil", "Ayarlar", "Yedekleme").forEach { item ->
+                    Spacer(Modifier.height(30.dp))
+                    DrawerProfileCard()
+                    Spacer(Modifier.height(24.dp))
+                    listOf("Zevkim", "İlişki Keşfi", "Seriler ve Evrenler", "İzleme İstatistikleri", "İşlem Merkezi").forEach { item ->
                         DrawerTextItem(title = item, onClick = { scope.launch { drawerState.close() } })
                     }
+                    Spacer(Modifier.weight(1f))
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(CinethosColors.Divider))
+                    Spacer(Modifier.height(12.dp))
+                    listOf("Yedekleme", "Ayarlar", "Hakkında").forEach { item ->
+                        DrawerTextItem(title = item, onClick = { scope.launch { drawerState.close() } })
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "Cinethos · Android",
+                        color = CinethosColors.TextSecondary.copy(alpha = 0.7f),
+                        fontSize = 11.sp,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp)
+                    )
                 }
             }
         }
@@ -212,8 +219,8 @@ private fun TopBar(onMenuClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(88.dp)
-            .padding(horizontal = 12.dp)
+            .height(62.dp)
+            .padding(horizontal = 14.dp)
     ) {
         IconButton(
             onClick = onMenuClick,
@@ -226,23 +233,56 @@ private fun TopBar(onMenuClick: () -> Unit) {
                 modifier = Modifier.size(19.dp)
             )
         }
-        Column(
-            modifier = Modifier.align(Alignment.Center),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+        Row(
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 42.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Image(
                 painter = painterResource(id = R.drawable.cinethos_mark),
                 contentDescription = null,
-                modifier = Modifier.size(43.dp)
+                modifier = Modifier.size(30.dp)
             )
             Text(
                 text = "Cinethos",
                 color = CinethosColors.TextPrimary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.6).sp
+                fontSize = 19.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.55).sp
             )
+        }
+    }
+}
+
+
+@Composable
+private fun DrawerProfileCard() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(CinethosColors.Surface)
+            .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(18.dp))
+            .padding(horizontal = 14.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(CinethosColors.SurfaceRaised),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.AccountCircle,
+                contentDescription = null,
+                tint = CinethosColors.AccentMuted,
+                modifier = Modifier.size(30.dp)
+            )
+        }
+        Column(modifier = Modifier.padding(start = 12.dp)) {
+            Text("Sinema Arşivin", color = CinethosColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text("Kişisel sinema alanın", color = CinethosColors.TextSecondary, fontSize = 12.sp)
         }
     }
 }
@@ -270,11 +310,11 @@ private fun BottomBar(
 ) {
     Surface(
         modifier = modifier
-            .height(72.dp)
-            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(40.dp)),
-        color = CinethosColors.Surface.copy(alpha = 0.94f),
+            .height(68.dp)
+            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(40.dp)),
+        color = Color(0xF2161B27),
         shape = RoundedCornerShape(40.dp),
-        shadowElevation = 18.dp
+        shadowElevation = 20.dp
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
@@ -284,16 +324,16 @@ private fun BottomBar(
             destinations.forEachIndexed { index, destination ->
                 val selected = selectedIndex == index
                 val iconSize by animateDpAsState(
-                    targetValue = if (selected) 30.dp else 24.dp,
+                    targetValue = if (selected) 34.dp else 25.dp,
                     animationSpec = spring(dampingRatio = 0.58f, stiffness = 420f),
                     label = "navigationIconSize"
                 )
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(54.dp)
+                        .height(56.dp)
                         .clip(RoundedCornerShape(30.dp))
-                        .background(if (selected) CinethosColors.Accent.copy(alpha = 0.17f) else Color.Transparent)
+                        .background(if (selected) CinethosColors.Accent.copy(alpha = 0.13f) else Color.Transparent)
                         .clickable { onDestinationSelected(index) },
                     contentAlignment = Alignment.Center
                 ) {
