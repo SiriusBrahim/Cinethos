@@ -294,7 +294,7 @@ private fun BottomBar(
                 val selected = selectedIndex == index
                 Box(
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(if (selected) 1.6f else 1f)
                         .height(48.dp)
                         .clip(RoundedCornerShape(24.dp))
                         .background(
