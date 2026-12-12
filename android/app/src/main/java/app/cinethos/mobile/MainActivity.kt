@@ -333,10 +333,10 @@ private fun BottomBar(
             }
 
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val topInset = 8.dp.toPx()
+                val topInset = 26.dp.toPx()
                 val radius = 40.dp.toPx()
-                val bumpHalfWidth = 34.dp.toPx()
-                val bumpHeight = 9.dp.toPx()
+                val bumpHalfWidth = 38.dp.toPx()
+                val bumpHeight = 24.dp.toPx()
                 val center = with(density) { bumpCenter.toPx() }
 
                 drawRoundRect(
@@ -350,11 +350,11 @@ private fun BottomBar(
                     moveTo(center - bumpHalfWidth, topInset)
                     cubicTo(
                         center - bumpHalfWidth * 0.48f, topInset,
-                        center - bumpHalfWidth * 0.78f, 0f,
+                        center - bumpHalfWidth * 0.78f, topInset - bumpHeight,
                         center, 0f
                     )
                     cubicTo(
-                        center + bumpHalfWidth * 0.78f, 0f,
+                        center + bumpHalfWidth * 0.78f, topInset - bumpHeight,
                         center + bumpHalfWidth * 0.48f, topInset,
                         center + bumpHalfWidth, topInset
                     )
@@ -390,7 +390,7 @@ private fun BottomBar(
                         label = "navigationIconSize"
                     )
                     val iconLift by animateDpAsState(
-                        targetValue = if (selected) (-7).dp else 0.dp,
+                        targetValue = if (selected) (-25).dp else 0.dp,
                         animationSpec = spring(dampingRatio = 0.72f, stiffness = 380f),
                         label = "navigationIconLift"
                     )
