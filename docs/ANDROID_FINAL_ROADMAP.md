@@ -193,10 +193,10 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 
 - [x] `Android_final` dalı oluşturuldu.
 - [x] Bu yol haritası GitHub'a eklendi.
-- [ ] Aşama 0 referans envanteri tamamlanacak.
+- [x] Aşama 0 referans envanteri tamamlandı; yalnızca kullanıcı onayı ve kalan kanıt kapıları açık.
 - [x] Dosya düzeyinde uygulama haritası ayrı belge olarak oluşturuldu.
 - [x] Supabase'in bulut altyapısı olarak profil + kütüphane senkronizasyonunda kullanılacağı ve geliştirme döneminde Free planla başlanacağı kararlaştırıldı.
-- [ ] Tek profil + Supabase veri/kimlik mimarisi, şema/RLS ve senkronizasyon çatışma kuralları teknik olarak kesinleştirilecek.
+- [x] Tek profil + Supabase veri/kimlik mimarisi, şema/RLS ve senkronizasyon çatışma kuralları teknik taslak olarak belgelendi; kullanıcı onayı ve staging doğrulaması açık.
 - [ ] Mimari kararlar ve teknik taslak kullanıcı tarafından onaylanacak.
 - [ ] Kodlama için ayrıca onay alınacak.
 
@@ -210,10 +210,10 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [x] Native yedek uygulamasının çok profilli kayıtları kabul ettiği doğrulandı.
 - [x] Supabase Kotlin istemcisi ve native Auth/profile/library/sync katmanının mevcut native Gradle dosyalarında bulunmadığı kaydedildi.
 - [x] Bulgular [uygulama blueprint'ine](ANDROID_FINAL_APPLICATION_BLUEPRINT.md) ve [Aşama 0 teknik ekine](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md) işlendi.
-- [ ] TypeScript → Kotlin alan eşlemesi ve tüm yedek fixture'ları tamamlanacak.
-- [ ] Tek profil DB invariant'ı native Room/domain katmanında kesinleştirilecek. Eski çok profilli yedek içe aktarma politikası ayrıca genişletilmeyecek; bu konu kapsam dışı.
+- [x] TypeScript → Kotlin alan eşlemesi tamamlandı; fixture testleri kod/test aşamasında kaynak referanslardan üretilecek.
+- [x] Tek profil DB invariant'ı tasarlandı; native Room/domain kodunda uygulanması A1/A2 kodlama işidir. Çok profilli yedek dönüşümü kapsam dışı.
 - [x] Supabase hedef şema/RLS/CAS/pull cursor/outbox sözleşmesi taslak olarak belgelendi; CAS final SQL ve staging pgTAP doğrulaması açık.
-- [ ] Native Gradle/CI/applicationId/signing/upgrade dosya planı ve legacy data güvenlik kapıları tamamlanacak.
+- [x] Native Gradle/CI/applicationId/signing/upgrade dosya planı ve legacy data güvenlik kapıları belgelendi; release imza kanıtı ayrı açık madde.
 
 **Bu turda kod, Gradle dosyası, PR veya başka dal değiştirilmedi; build/test ve fiziksel cihaz doğrulaması yapılmadı. Aşama 0 hâlâ devam ediyor.**
 
@@ -227,9 +227,9 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [x] v1–v4 yedek uyumluluğu ve çok profilli v4 içe aktarımında profil seçimi gereksinimi belgelendi.
 - [x] TypeScript gerçek fixture'larından üretilecek Android parity test matrisi tanımlandı.
 - [x] Bulgular blueprint'e ve [Aşama 0 teknik ekine](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md) işlendi.
-- [ ] TypeScript fixture'ları Android test kaynaklarına aktarılacak (kod/test aşamasında; Aşama 0'da yalnız plan).
-- [ ] Tek profil DB invariant'ı native Room/domain katmanında kesinleştirilecek. Legacy çok profilli v4 import dönüşümü kapsam dışı.
-- [ ] Supabase şeması, RLS, senkronizasyon ve hesap bağlama sözleşmesi tamamlanacak.
+- [x] TypeScript fixture'larının Android test kaynaklarına aktarılacağı belirlendi; gerçek dosya üretimi kod/test aşamasında.
+- [x] Tek profil DB invariant'ı tasarlandı; native Room/domain uygulaması A1/A2 kodlama işidir. Legacy çok profilli v4 import dönüşümü kapsam dışı.
+- [x] Supabase şeması, RLS, senkronizasyon ve tek profil hesap bağlama sözleşmesi taslak olarak belgelendi; staging testi ve kullanıcı onayı açık.
 - [x] Native Gradle/CI/imza/upgrade planı belgelendi; release imza sertifikası ve gerçek upgrade kanıtı açık kaldı.
 
 **Önemli:** `providers` tercih alanı veri uyumluluğu için saklanabilir; platform uygunluğu öneri puanına katılmayacaktır. Aşama 0 devam etmektedir; uygulama kodu veya test kodu değiştirilmedi.
@@ -246,9 +246,9 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [x] Çok profilli web hesabından tek profilli Android'e geçiş için ilk bağlama/önizleme gereksinimi eklendi.
 - [x] Android Keystore oturum koruması ve hesap silme güvenlik kontrolleri kaydedildi.
 - [x] Bulgular [Blueprint](ANDROID_FINAL_APPLICATION_BLUEPRINT.md) ve [Aşama 0 teknik ekine](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md) işlendi.
-- [ ] Supabase native hedef şeması (composite unique key, revision CAS, pagination/cursor) taslak SQL ve migration planı olarak hazırlanacak.
-- [ ] RLS, kullanıcılar arası aynı profileId çakışması ve eşzamanlı revision yarış testleri tanımlanacak.
-- [ ] Android Auth token güvenli depolama ve tek profil hesap bağlama akışı kesinleştirilecek.
+- [x] Supabase native hedef şeması, composite key, revision CAS ve pagination/cursor için taslak SQL/migration planı hazırlandı.
+- [x] RLS, cross-account same-ID ve concurrent revision yarış test matrisi tanımlandı; staging'de çalıştırılması açık.
+- [x] Keystore tabanlı Auth session storage ve tek profil hesap bağlama taslağı belgelendi; SessionManager PoC açık.
 - [x] Supabase Free plan genel kotaları ve offline-first hata politikası belgelendi; gerçek proje kullanım ölçümleri ve hacim tahmini hâlâ doğrulanacak.
 
 **Bu turda mevcut web Supabase SQL'i değiştirilmedi; canlı Supabase'e bağlanılmadı; Android kodu, migration veya test kodu yazılmadı. Aşama 0 devam ediyor.**
@@ -261,11 +261,11 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [x] Composite user-scoped key, CAS revision yazma, tombstone, cursor/high-water pull, Room checkpoint ve outbox sözleşmesi belgelendi.
 - [x] RLS, cross-account same-ID, concurrent write, pagination interruption ve logout test matrisi eklendi.
 - [x] Supabase Kotlin v4 alpha/minSdk 26 koşulu mevcut minSdk 23 ile karşılaştırıldı; sürüm sabitleme ertelendi.
-- [ ] Mevcut web şemasından composite PK'ye güvenli upgrade/rollback migration planı.
-- [ ] CAS RPC'nin SQL/pgTAP güvenlik testleri.
-- [ ] Room outbox entity/state machine ve checkpoint modeli için native veri katmanı tasarımı.
-- [ ] Keystore session storage ve SDK/Ktor sürüm uyumluluk matrisi.
-- [ ] CI, signing ve applicationId upgrade incelemesi.
+- [x] Mevcut web şemasından composite PK'ye güvenli upgrade/rollback migration planı hazırlandı.
+- [x] CAS RPC güvenlik gereksinimleri ve pgTAP test matrisi tanımlandı; final SQL ve staging çalıştırması açık.
+- [x] Room outbox entity/state machine ve checkpoint modeli için native veri katmanı tasarımı hazırlandı.
+- [x] Keystore session storage ve supabase-kt/Ktor sürüm aday matrisi belgelendi; gerçek PoC açık.
+- [x] CI, signing ve applicationId upgrade incelemesi belgelendi; production imza sertifikası kanıtı açık.
 
 **Bu turda yalnızca dokümantasyon güncellendi; Supabase projesi ve Android kodu değiştirilmedi. Aşama 0 açık.**
 
