@@ -870,3 +870,27 @@ Bu bölüm, salt okunur kaynak incelemesinde doğrulanan yeni bulguları kaydede
 5. Android_final için native Gradle/CI temeli belirlenirken applicationId, imza, mevcut kurulumdan yükseltme ve legacy data aktarımı birlikte doğrulanmalıdır.
 
 **Durum:** Aşama 0 devam ediyor. Bu incelemede uygulama kodu, Gradle yapılandırması veya korunan dallar değiştirilmedi; build/test/cihaz doğrulaması çalıştırılmadı.
+
+
+## 1.7 Aşama 0 devamı — TypeScript → Kotlin/Room veri sözleşmesi
+
+Ayrıntılı alan eşleme ve fixture planı: [Aşama 0 Teknik Ek, Bölüm 10](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md).
+
+### Doğrulanan yeni bulgular
+- Web kanonik veri tipleri `src/core/media/types.ts` içinde: `Profile`, `Preferences`, `SavedItem`, `FavoriteActorInfo`, `DataDocument`.
+- Profil: id, name, createdAt, preferences, items, favoriteActors, deleted_keys ve demo işareti taşır.
+- Tercihler: disliked, hidden, providers, mood, reminders, notified. `providers` kullanıcı tercihi olarak saklanabilir; ancak ürün kararımız gereği platform uygunluğu öneri algoritması puanına katılmayacak.
+- SavedItem yalnızca film/dizi kimliği ve durumdan ibaret değil: 1–10 kişisel puan ve puan temizleme işareti, durum/puan/izleme zaman damgaları, sezon bazlı bölüm ilerlemesi, sırasız izlenen bölüm işaretleri, bölüm ilerleme zamanları, cast/crew ve katalog metadatası içeriyor.
+- Native `SavedItemEntity` bu alanların bir kısmını kolonlarda, kalanını `payloadJson` içinde tutuyor. Bu round-trip koruması sağlar; typed Kotlin mapper ve gerçek yedek fixture testlerinin yerini tutmaz.
+- Favorite actor kimliği actorId; ad tek başına kimlik değildir. Tombstone yapısı profileId + mediaKey + deletedAt olarak eşleşiyor.
+- Web v4 yedeği çok profilli tam belge ve aktif profil kopyası taşır. Native codec v1–v3 tek profil ve v4 çok profil okuyabilir; yeni ürün ise yalnızca bir yerel profil tutacak.
+
+### Mimari gereksinimler
+1. Kotlin typed Preferences/SavedItem domain modelleri ve tek normalizasyon/mapper sınırı hazırlanmalı.
+2. Dizi ilerlemesi sezon haritası, izlenen bölüm işaretleri ve zaman damgalarıyla korunmalı; yalnız toplam bölüm sayısına indirgenmemeli.
+3. Bilinçli puan silme ile hiç puan verilmemiş olma ayrıştırılmalı.
+4. Çok profilli v4 yedek içe aktarımında kullanıcı profil seçmeli; seçilen profile ait item, actor, preference ve tombstone verileri birlikte taşınmalı.
+5. Yeni export tek profil içerse de v4 sözleşmesini koruyabilir; eski okuyucularla uyumluluğu fixture testleriyle doğrulanmalı.
+6. Eski alan backfill ve medya anahtarı normalizasyonu gerçek TypeScript fixture'larıyla parity testine alınmalı.
+
+**Durum:** Aşama 0 sürüyor; bu çalışma yalnızca dokümantasyon güncellemesidir.
