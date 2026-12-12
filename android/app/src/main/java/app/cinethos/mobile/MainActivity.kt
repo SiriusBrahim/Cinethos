@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,6 +39,8 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -186,26 +189,23 @@ private fun EmptyHomeScreen() {
 
 @Composable
 private fun CinethosWordmark(compact: Boolean = false) {
-    Text(
-        text = buildAnnotatedString {
-            withStyle(
-                SpanStyle(
-                    color = CinethosColors.TextPrimary,
-                    fontFamily = FontFamily.Serif,
-                    fontStyle = FontStyle.Italic,
-                    fontWeight = FontWeight.Bold
-                )
-            ) { append("cine") }
-            withStyle(
-                SpanStyle(
-                    color = CinethosColors.Accent,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            ) { append("THOS") }
-        },
-        fontSize = if (compact) 23.sp else 25.sp,
-        letterSpacing = if (compact) 0.2.sp else 0.5.sp
-    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 0.dp)
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.cinethos_mark),
+            contentDescription = null,
+            modifier = Modifier.size(if (compact) 28.dp else 42.dp)
+        )
+        Text(
+            text = "Cinethos",
+            color = CinethosColors.TextPrimary,
+            fontSize = if (compact) 21.sp else 20.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.8).sp
+        )
+    }
 }
 
 @Composable
@@ -213,7 +213,7 @@ private fun TopBar(onMenuClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(60.dp)
+            .height(88.dp)
             .padding(horizontal = 12.dp)
     ) {
         IconButton(
