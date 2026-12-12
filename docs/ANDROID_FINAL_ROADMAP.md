@@ -29,7 +29,8 @@ Bu belge Android_final geliştirmesinin ana yol haritasıdır. Bu dal, mevcut ge
 - [x] Açık/önemli PR'ların yönü, kapsamı, durumu ve kritik doğrulama eksikleri incelendi.
 - [x] master, ANDROID_NATIVE, android-v2, Stage 3 entegrasyon, remediation ve UI/UX dallarının dosya envanteri karşılaştırıldı.
 - [x] Native Android temelinin mevcut yeri ve hibrit/native mimari ayrımı belgelendi.
-- [x] Ana Sayfa, profil, navigasyon, Room, backup ve eski WebView verisiyle ilgili temel ürün/mimari uyuşmazlıkları kaydedildi.
+- [x] Kullanıcı kararıyla mimari kesinleştirildi: yalnız Kotlin + Jetpack Compose; HTML/React UI, WebView, Capacitor ve hibrit runtime yok.
+- [x] Ana Sayfa, profil, navigasyon, Room, backup ve gerekiyorsa eski uygulamadan tek seferlik veri aktarımıyla ilgili temel ürün/mimari uyuşmazlıkları kaydedildi.
 - [x] Dosyalar doğrudan kullanılabilir, mantığı korunarak uyarlanmalı veya taşınmamalı/yeniden kurulmalı olarak sınıflandırıldı.
 - [ ] TypeScript → Kotlin alan eşlemesi ve tek profil veri sözleşmesi tamamlanacak.
 - [ ] Supabase Auth/profile/library, RLS, senkronizasyon, offline queue ve çakışma sözleşmesi kesinleştirilecek.
@@ -46,7 +47,7 @@ Bu belge Android_final geliştirmesinin ana yol haritasıdır. Bu dal, mevcut ge
 - PR #74 native dalına merge edilmiştir; yalnızca kullanılmayan üç eski Android şablon dosyasını kaldırır.
 - PR #68 açık ve merge edilebilir durumda değildir; React/CSS UI referansıdır, native kod değildir.
 - PR #65 remediation çalışması 29 Kasım'da master'a merge edilmiştir; web veri bütünlüğü/bulut/yedekleme kararları için referans sağlar, ancak canlı Supabase ve fiziksel cihaz doğrulaması tamamlanmış değildir.
-- Kullanıcının onaylı kararları (tek yerel profil, Supabase Free ile profil+kütüphane bulutu, local-first Room, yalnız tamamlanmış ekranları gösterme, cam kapsül alt bar ve gizlenebilir sidebar) referans dallardaki eski davranışlardan üstündür.
+- Kullanıcının onaylı kararları: tamamen native Kotlin + Jetpack Compose (HTML/React UI, WebView, Capacitor ve hibrit runtime kullanılmaz); tek yerel profil; Supabase Free ile profil+kütüphane bulutu; local-first Room; yalnız tamamlanmış ekranları gösterme; cam kapsül alt bar ve gizlenebilir sidebar. Bu kararlar referans dallardaki eski davranışlardan üstündür.
 
 **Çıkış kriteri:** Dal/PR/dosya referans envanteri, veri alan eşlemesi, tek profil + Supabase mimari kararları, migration/backup politikası, Gradle/CI teknik taslağı, test stratejisi ve risk kaydı yazılı hale gelmiş ve kullanıcı tarafından onaylanmış olmalı.
 
