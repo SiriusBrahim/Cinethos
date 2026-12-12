@@ -1,6 +1,27 @@
 package app.cinethos.mobile
 
 import android.os.Bundle
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateDpAsState
@@ -30,6 +51,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Explore
@@ -84,17 +110,14 @@ private object CinethosColors {
     val Divider = Color(0xFF282E3A)
 }
 
-private data class HomeDestination(
-    val label: String,
-    val icon: ImageVector
-)
+private data class NavItem(val label: String, val icon: ImageVector)
 
-private val destinations = listOf(
-    HomeDestination("Ana Sayfa", Icons.Filled.Home),
-    HomeDestination("Keşfet", Icons.Filled.Explore),
-    HomeDestination("Ara", Icons.Filled.Search),
-    HomeDestination("Kütüphane", Icons.Filled.BookmarkBorder),
-    HomeDestination("Profil", Icons.Filled.AccountCircle)
+private val navItems = listOf(
+    NavItem("Anasayfa", Icons.Outlined.Home),
+    NavItem("Keşfet", Icons.Outlined.Explore),
+    NavItem("Ara", Icons.Outlined.Search),
+    NavItem("Kütüphane", Icons.Outlined.BookmarkBorder),
+    NavItem("Profil", Icons.Outlined.AccountCircle)
 )
 
 class MainActivity : ComponentActivity() {
@@ -313,147 +336,203 @@ private fun DrawerTextItem(title: String, onClick: () -> Unit) {
 private fun BottomBar(
     selectedIndex: Int,
     onDestinationSelected: (Int) -> Unit,
+    isVisible: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val animatedPosition by animateFloatAsState(
+    val outerShape = CircleShape
+    val innerShape = CircleShape
+    val density = LocalDensity.current
+
+    val barHeight = 48.dp
+    val activeLiftPx = with(density) { (-4).dp.toPx() }
+
+    val animatedIndex by animateFloatAsState(
         targetValue = selectedIndex.toFloat(),
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f),
-        label = "navigationCapsulePosition"
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = 380f),
+        label = "activePillPosition"
     )
+    val visibilityProgress by animateFloatAsState(
+        targetValue = if (isVisible) 1f else 0f,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        label = "barVisibility"
+    )
+    val slideOffsetYPx = with(density) { (1f - visibilityProgress) * 44.dp.toPx() }
 
-    BoxWithConstraints(modifier = modifier.height(94.dp)) {
-        val density = LocalDensity.current
-        val barWidthPx = with(density) { maxWidth.toPx() }
-        val centerX = barWidthPx * ((animatedPosition + 0.5f) / destinations.size)
-
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val width = size.width
-            val height = size.height
-            val top = 12.dp.toPx()
-            val bottom = height - 12.dp.toPx()
-            val corner = (bottom - top) / 2f
-            val centerY = height / 2f
-
-            // Aktif sekme çevresinde kapsülün kendi dış çizgisine birleşen dairesel çıkıntı
-            val bulgeRadius = 46.dp.toPx()
-            val dy = (centerY - top).coerceAtLeast(0f)
-            val halfChord = kotlin.math
-                .sqrt((bulgeRadius * bulgeRadius - dy * dy).coerceAtLeast(0f))
-                .coerceAtMost(corner * 1.15f)
-
-            val cx = centerX.coerceIn(corner + halfChord, width - corner - halfChord)
-            val leftJoin = cx - halfChord
-            val rightJoin = cx + halfChord
-            val control = halfChord * 0.58f
-            val bulgePeakTop = (centerY - bulgeRadius).coerceAtLeast(1.dp.toPx())
-            val bulgePeakBottom = (centerY + bulgeRadius).coerceAtMost(height - 1.dp.toPx())
-
-            val unifiedCapsulePath = Path().apply {
-                moveTo(corner, top)
-                lineTo(leftJoin, top)
-
-                // Üst birleşik kavisli çıkıntı
-                cubicTo(
-                    leftJoin + control * 0.3f, top,
-                    cx - control, bulgePeakTop,
-                    cx, bulgePeakTop
-                )
-                cubicTo(
-                    cx + control, bulgePeakTop,
-                    rightJoin - control * 0.3f, top,
-                    rightJoin, top
-                )
-
-                lineTo(width - corner, top)
-                cubicTo(
-                    width - corner * 0.45f, top,
-                    width, top + corner * 0.45f,
-                    width, centerY
-                )
-                cubicTo(
-                    width, bottom - corner * 0.45f,
-                    width - corner * 0.45f, bottom,
-                    width - corner, bottom
-                )
-
-                lineTo(rightJoin, bottom)
-
-                // Alt birleşik kavisli çıkıntı
-                cubicTo(
-                    rightJoin - control * 0.3f, bottom,
-                    cx + control, bulgePeakBottom,
-                    cx, bulgePeakBottom
-                )
-                cubicTo(
-                    cx - control, bulgePeakBottom,
-                    leftJoin + control * 0.3f, bottom,
-                    leftJoin, bottom
-                )
-
-                lineTo(corner, bottom)
-                cubicTo(
-                    corner * 0.45f, bottom,
-                    0f, bottom - corner * 0.45f,
-                    0f, centerY
-                )
-                cubicTo(
-                    0f, top + corner * 0.45f,
-                    corner * 0.45f, top,
-                    corner, top
-                )
-                close()
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(barHeight)
+            .graphicsLayer {
+                translationY = slideOffsetYPx
+                alpha = visibilityProgress
             }
+            .shadow(elevation = 8.dp, shape = outerShape)
+            .background(
+                brush = Brush.verticalGradient(
+                    listOf(
+                        Color(0xFF1C2332).copy(alpha = 0.68f),
+                        Color(0xFF121722).copy(alpha = 0.56f)
+                    )
+                ),
+                shape = outerShape
+            )
+            .border(1.dp, Color(0xFF3A4358), outerShape)
+    ) {
+        val totalWidthPx = with(density) { maxWidth.toPx() }
+        val edgeInsetPx = with(density) { 5.dp.toPx() }
+        val usableWidthPx = (totalWidthPx - 2f * edgeInsetPx).coerceAtLeast(1f)
+        val tabWidthPx = usableWidthPx / navItems.size
+        val minPillWidthPx = with(density) { 28.dp.toPx() }
+        val pillInsetPx = with(density) { 6.dp.toPx() }
 
-            drawPath(
-                path = unifiedCapsulePath,
-                color = CinethosColors.BackgroundElevated.copy(alpha = 0.94f)
-            )
-            drawPath(
-                path = unifiedCapsulePath,
-                color = CinethosColors.Divider,
-                style = Stroke(width = 1.dp.toPx())
-            )
-        }
+        val pillWidthPx = (tabWidthPx - pillInsetPx).coerceAtLeast(minPillWidthPx)
+        val centerOffsetPx = (tabWidthPx - pillWidthPx) / 2f
+        val pillOffsetPx = edgeInsetPx + tabWidthPx * animatedIndex + centerOffsetPx
+
+        val edgeInset = with(density) { edgeInsetPx.toDp() }
+        val tabWidth = with(density) { tabWidthPx.toDp() }
+        val pillWidth = with(density) { pillWidthPx.toDp() }
+        val pillOffsetX = with(density) { pillOffsetPx.toDp() }
+
+        Box(
+            modifier = Modifier
+                .padding(vertical = 4.dp)
+                .offset(x = pillOffsetX)
+                .width(pillWidth)
+                .fillMaxHeight()
+                .shadow(
+                    elevation = 6.dp,
+                    shape = innerShape,
+                    ambientColor = Color(0xFFB8A0FF),
+                    spotColor = Color(0xFFB8A0FF)
+                )
+                .clip(innerShape)
+                .background(
+                    brush = Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.0f to Color(0xFFB8A0FF).copy(alpha = 0.36f),
+                            0.60f to Color(0xFF8C7BCE).copy(alpha = 0.16f),
+                            1.0f to Color.Transparent
+                        )
+                    )
+                )
+                .border(1.dp, Color(0xFFD2C2FF).copy(alpha = 0.28f), innerShape)
+        )
 
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 10.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .padding(horizontal = edgeInset),
+            horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            destinations.forEachIndexed { index, destination ->
-                val selected = selectedIndex == index
-                val iconSize by animateDpAsState(
-                    targetValue = if (selected) 68.dp else 48.dp,
-                    animationSpec = spring(dampingRatio = 0.62f, stiffness = 400f),
-                    label = "navigationIconSize"
+            navItems.forEachIndexed { index, item ->
+                val isSelected = selectedIndex == index
+                val currentSelected by rememberUpdatedState(selectedIndex)
+                val bounceScale = remember { Animatable(1f) }
+
+                LaunchedEffect(index) {
+                    snapshotFlow { currentSelected == index }
+                        .distinctUntilChanged()
+                        .drop(1)
+                        .filter { it }
+                        .collect {
+                            bounceScale.snapTo(0.92f)
+                            bounceScale.animateTo(
+                                1.12f,
+                                spring(dampingRatio = 0.58f, stiffness = 540f)
+                            )
+                            bounceScale.animateTo(
+                                1f,
+                                spring(dampingRatio = 0.72f, stiffness = 420f)
+                            )
+                        }
+                }
+
+                val iconTint by animateColorAsState(
+                    if (isSelected) Color(0xFFE6DEFF) else Color(0xFF9298A8),
+                    tween(140, easing = FastOutSlowInEasing),
+                    label = "navIconTint"
+                )
+                val selectionScale by animateFloatAsState(
+                    if (isSelected) 1.04f else 0.86f,
+                    tween(180, easing = FastOutSlowInEasing),
+                    label = "navIconScale"
+                )
+                val iconLiftProgress by animateFloatAsState(
+                    if (isSelected) 1f else 0f,
+                    spring(dampingRatio = 0.9f, stiffness = 380f),
+                    label = "navIconLift"
+                )
+                val itemAlpha by animateFloatAsState(
+                    if (isSelected) 1f else 0.88f,
+                    tween(140, easing = FastOutSlowInEasing),
+                    label = "navItemAlpha"
+                )
+                val labelAlpha by animateFloatAsState(
+                    if (isSelected) 1f else 0f,
+                    spring(dampingRatio = 0.9f, stiffness = 380f),
+                    label = "navLabelAlpha"
+                )
+                val labelScale by animateFloatAsState(
+                    if (isSelected) 1f else 0.86f,
+                    spring(dampingRatio = 0.9f, stiffness = 380f),
+                    label = "navLabelScale"
                 )
 
-                Column(
+                Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(24.dp))
-                        .clickable { onDestinationSelected(index) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                        .width(tabWidth)
+                        .widthIn(min = 48.dp)
+                        .height(barHeight)
+                        .alpha(itemAlpha)
+                        .semantics {
+                            selected = isSelected
+                            role = Role.Tab
+                        }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { onDestinationSelected(index) }
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
+                    val combinedScale = selectionScale * bounceScale.value
                     Icon(
-                        imageVector = destination.icon,
-                        contentDescription = destination.label,
-                        tint = if (selected) CinethosColors.Accent else CinethosColors.TextSecondary,
-                        modifier = Modifier.size(iconSize)
+                        imageVector = item.icon,
+                        contentDescription = item.label,
+                        tint = iconTint,
+                        modifier = Modifier
+                            .size(24.dp)
+                            .graphicsLayer {
+                                translationY = activeLiftPx * iconLiftProgress
+                                scaleX = combinedScale
+                                scaleY = combinedScale
+                            }
                     )
-                    if (selected) {
-                        Text(
-                            text = destination.label,
-                            color = CinethosColors.Accent,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1
-                        )
-                    }
+
+                    Text(
+                        text = item.label,
+                        color = Color(0xFFE6DEFF),
+                        fontSize = 9.5.sp,
+                        lineHeight = 10.sp,
+                        letterSpacing = (-0.2).sp,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 4.dp)
+                            .widthIn(max = tabWidth - 8.dp)
+                            .graphicsLayer {
+                                translationY = activeLiftPx * 0.45f * iconLiftProgress
+                                alpha = labelAlpha
+                                scaleX = labelScale
+                                scaleY = labelScale
+                            }
+                    )
                 }
             }
         }
