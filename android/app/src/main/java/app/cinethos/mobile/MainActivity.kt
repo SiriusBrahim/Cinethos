@@ -314,71 +314,110 @@ private fun BottomBar(
     onDestinationSelected: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val animatedPosition by androidx.compose.animation.core.animateFloatAsState(
+    val animatedPosition by animateFloatAsState(
         targetValue = selectedIndex.toFloat(),
         animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f),
-        label = "navigationBumpPosition"
+        label = "navigationCapsulePosition"
     )
 
-    BoxWithConstraints(modifier = modifier.height(88.dp)) {
-        val density = androidx.compose.ui.platform.LocalDensity.current
-        val centerX = with(density) {
-            maxWidth.toPx() * ((animatedPosition + 0.5f) / destinations.size)
-        }
+    BoxWithConstraints(modifier = modifier.height(94.dp)) {
+        val density = LocalDensity.current
+        val barWidthPx = with(density) { maxWidth.toPx() }
+        val centerX = barWidthPx * ((animatedPosition + 0.5f) / destinations.size)
 
         Canvas(modifier = Modifier.fillMaxSize()) {
             val width = size.width
             val height = size.height
-            val top = 9.dp.toPx()
-            val bottom = height - top
+            val top = 12.dp.toPx()
+            val bottom = height - 12.dp.toPx()
             val corner = (bottom - top) / 2f
-            val radius = 43.dp.toPx()
             val centerY = height / 2f
-            val halfChord = kotlin.math.sqrt((radius * radius - (centerY - top) * (centerY - top)).coerceAtLeast(0f))
-            val cx = centerX
+
+            // Aktif sekme çevresinde kapsülün kendi dış çizgisine birleşen dairesel çıkıntı
+            val bulgeRadius = 46.dp.toPx()
+            val dy = (centerY - top).coerceAtLeast(0f)
+            val halfChord = kotlin.math
+                .sqrt((bulgeRadius * bulgeRadius - dy * dy).coerceAtLeast(0f))
+                .coerceAtMost(corner * 1.15f)
+
+            val cx = centerX.coerceIn(corner + halfChord, width - corner - halfChord)
             val leftJoin = cx - halfChord
             val rightJoin = cx + halfChord
-            val control = halfChord * 0.55f
-            val path = Path().apply {
+            val control = halfChord * 0.58f
+            val bulgePeakTop = (centerY - bulgeRadius).coerceAtLeast(1.dp.toPx())
+            val bulgePeakBottom = (centerY + bulgeRadius).coerceAtMost(height - 1.dp.toPx())
+
+            val unifiedCapsulePath = Path().apply {
                 moveTo(corner, top)
                 lineTo(leftJoin, top)
+
+                // Üst birleşik kavisli çıkıntı
                 cubicTo(
-                    leftJoin + control * 0.25f, top - 1.dp.toPx(),
-                    cx - control, centerY - radius,
-                    cx, centerY - radius
+                    leftJoin + control * 0.3f, top,
+                    cx - control, bulgePeakTop,
+                    cx, bulgePeakTop
                 )
                 cubicTo(
-                    cx + control, centerY - radius,
-                    rightJoin - control * 0.25f, top - 1.dp.toPx(),
+                    cx + control, bulgePeakTop,
+                    rightJoin - control * 0.3f, top,
                     rightJoin, top
                 )
+
                 lineTo(width - corner, top)
-                cubicTo(width - corner * 0.45f, top, width, top + corner * 0.45f, width, centerY)
-                cubicTo(width, bottom - corner * 0.45f, width - corner * 0.45f, bottom, width - corner, bottom)
-                lineTo(rightJoin, bottom)
                 cubicTo(
-                    rightJoin - control * 0.25f, bottom + 1.dp.toPx(),
-                    cx + control, centerY + radius,
-                    cx, centerY + radius
+                    width - corner * 0.45f, top,
+                    width, top + corner * 0.45f,
+                    width, centerY
                 )
                 cubicTo(
-                    cx - control, centerY + radius,
-                    leftJoin + control * 0.25f, bottom + 1.dp.toPx(),
+                    width, bottom - corner * 0.45f,
+                    width - corner * 0.45f, bottom,
+                    width - corner, bottom
+                )
+
+                lineTo(rightJoin, bottom)
+
+                // Alt birleşik kavisli çıkıntı
+                cubicTo(
+                    rightJoin - control * 0.3f, bottom,
+                    cx + control, bulgePeakBottom,
+                    cx, bulgePeakBottom
+                )
+                cubicTo(
+                    cx - control, bulgePeakBottom,
+                    leftJoin + control * 0.3f, bottom,
                     leftJoin, bottom
                 )
+
                 lineTo(corner, bottom)
-                cubicTo(corner * 0.45f, bottom, 0f, bottom - corner * 0.45f, 0f, centerY)
-                cubicTo(0f, top + corner * 0.45f, corner * 0.45f, top, corner, top)
+                cubicTo(
+                    corner * 0.45f, bottom,
+                    0f, bottom - corner * 0.45f,
+                    0f, centerY
+                )
+                cubicTo(
+                    0f, top + corner * 0.45f,
+                    corner * 0.45f, top,
+                    corner, top
+                )
                 close()
             }
-            drawPath(path, Color(0xF2161B27))
-            drawPath(path, Color.White.copy(alpha = 0.10f), style = Stroke(width = 1.dp.toPx()))
+
+            drawPath(
+                path = unifiedCapsulePath,
+                color = CinethosColors.BackgroundElevated.copy(alpha = 0.94f)
+            )
+            drawPath(
+                path = unifiedCapsulePath,
+                color = CinethosColors.Divider,
+                style = Stroke(width = 1.dp.toPx())
+            )
         }
 
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 3.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -386,15 +425,18 @@ private fun BottomBar(
                 val selected = selectedIndex == index
                 val iconSize by animateDpAsState(
                     targetValue = if (selected) 68.dp else 48.dp,
-                    animationSpec = spring(dampingRatio = 0.58f, stiffness = 420f),
+                    animationSpec = spring(dampingRatio = 0.62f, stiffness = 400f),
                     label = "navigationIconSize"
                 )
-                Box(
+
+                Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxSize()
+                        .clip(RoundedCornerShape(24.dp))
                         .clickable { onDestinationSelected(index) },
-                    contentAlignment = Alignment.Center
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
                     Icon(
                         imageVector = destination.icon,
@@ -402,6 +444,15 @@ private fun BottomBar(
                         tint = if (selected) CinethosColors.Accent else CinethosColors.TextSecondary,
                         modifier = Modifier.size(iconSize)
                     )
+                    if (selected) {
+                        Text(
+                            text = destination.label,
+                            color = CinethosColors.Accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
