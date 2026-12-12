@@ -378,3 +378,16 @@ Açık:
 - [ ] Blueprint, teknik ek ve roadmap kapanış kaydı.
 
 **Bu turda:** yalnızca dokümantasyon hedeflenir. Uygulama kodu, başka dal, PR, release signing veya canlı Supabase değişikliği yoktur.
+
+
+## 8. Doğrulanan resmî teknik kaynaklar
+
+- Supabase Android Kotlin quickstart (Kotlin 2.2.21 / supabase-kt 3.5.0 / Ktor 3.0.3 örneği): https://supabase.com/docs/guides/getting-started/quickstarts/kotlin
+- Supabase Kotlin installation (Android min SDK 26 notu, lower API için desugaring, supabase-kt 3.x ve Ktor 3): https://supabase.com/docs/reference/kotlin/installing
+- supabase-kt 3.x → Ktor 3 geçiş notu: https://github.com/supabase/supabase-kt/blob/master/MIGRATION.md
+- Kotlin Gradle Plugin / Gradle / AGP uyumluluk tablosu: https://kotlinlang.org/docs/gradle-configure-project.html
+- Android Gradle Plugin / Gradle gereksinimleri: https://developer.android.com/build/releases/about-agp
+- Android Keystore `KeyGenParameterSpec` ve AES-GCM örneği (API 23): https://developer.android.com/reference/android/security/keystore/KeyGenParameterSpec
+- EncryptedSharedPreferences deprecated bilgisi: https://developer.android.com/reference/androidx/security/crypto/EncryptedSharedPreferences
+- Supabase RLS: https://supabase.com/docs/guides/database/postgres/row-level-security
+- PostgREST table/view ve upsert referansı: https://docs.postgrest.org/en/stable/references/api/tables_views.html
