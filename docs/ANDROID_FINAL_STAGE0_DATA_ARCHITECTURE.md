@@ -206,16 +206,14 @@ Native `SavedItemEntity` yalnızca `profileId, mediaType, mediaId, title, status
 7. Web normalizer eski alanları geri dolduruyor (ör. `current_season / episodes_watched` → `season_progress`). Kotlin mapper bu legacy backfill davranışını fixture testleriyle eşlemeli.
 8. Favorite actor kimliği `actorId` üzerinden tekilleştirilmeli; oyuncu adı tek başına kimlik kabul edilmemeli.
 
-### 10.4 Tek profilli ürün için v4 yedek uyumluluğu
+### 10.4 Tek profil kararı ve yedek kapsamı
 
-- Web v4 yedeği `profiles[]`, `activeProfileId`, her profilin `items/preferences/favoriteActors/deleted_keys` alanları ve geriye dönük aktif profil üst seviye kopyasını taşır.
-- Native codec v4'ü ve v1–v3 tek profilli yedekleri okur; v4 için 1–20 profil sınırı vardır.
-- Yeni uygulama tek yerel profil tutacağından export v4 biçimini koruyup `profiles` dizisine yalnızca tek profili yazabilir. Bu, eski okuyucuların v4 sözleşmesiyle uyumluluğu ayrıca test edilmelidir.
-- v1–v3 yedeğinde tek profil vardır: o profil yeni cihazın tek profili olarak içe aktarılabilir; mevcut profil varsa MERGE/REPLACE önizlemesi gerekir.
-- v4 çok profilli yedekte kullanıcı profil seçmeden içe aktarma yapılmamalı. Seçilen profilin ilişkili item, actor, tombstone ve preferences kayıtları birlikte aktarılmalı; diğer profiller atlandığı açıkça raporlanmalı.
-- Profil kimliği farklıysa, içerik başka hesaba bağlanmış gibi varsayılmamalı. Supabase hesabı ve yerel profil bağı ayrıca doğrulanmalı.
-- Codec'in mevcut `MAX_PROFILES=20` kuralı eski yedek okuma sınırı olarak kalabilir; yeni uygulamanın yerel profil sayısı kuralı değildir.
+Bu bölümdeki eski çok profilli v4 içe aktarma seçenekleri önceki değerlendirme notudur; kullanıcı kararıyla çok profilli yedek dönüşümü/taşıması kapsam dışına çıkarılmıştır.
 
+- Yeni uygulamanın yerel veri modeli tek profil invariant'ı uygular.
+- Çok profilli v4 yedeği seçme, profilleri birleştirme, eski çok profilli bulut hesabını dönüştürme veya bu senaryoya özel UI/iş akışı tasarlanmayacak.
+- Legacy backup codec'in mevcut okuma davranışı kaynak dalda kalır; bu kapsam için Android_final'e codec veya fixture dosyası taşınmaz.
+- Tek profilli v1-v4 yedek uyumluluğu ve normal veri alanlarının kayıpsız round-trip gereksinimi geçerliliğini korur.
 ### 10.5 Test fixture matrisi — Aşama 0 çıktısı
 
 Uygulama kodlaması başlamadan önce aşağıdaki fixture türleri planlanmalıdır:
