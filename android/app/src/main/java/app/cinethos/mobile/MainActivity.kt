@@ -6,17 +6,14 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -214,9 +211,9 @@ private fun CinethosHome() {
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SummaryTile("FİLM", "0")
-                    SummaryTile("DİZİ", "0")
-                    SummaryTile("İZLENDİ", "0")
+                    SummaryTile("FİLM", "0", Modifier.weight(1f))
+                    SummaryTile("DİZİ", "0", Modifier.weight(1f))
+                    SummaryTile("İZLENDİ", "0", Modifier.weight(1f))
                 }
 
                 Spacer(Modifier.height(24.dp))
@@ -323,12 +320,9 @@ private fun HomeHeroCard() {
 }
 
 @Composable
-private fun RowScopeSummaryPlaceholder() = Unit
-
-@Composable
-private fun SummaryTile(label: String, value: String) {
+private fun SummaryTile(label: String, value: String, modifier: Modifier = Modifier) {
     Surface(
-        modifier = Modifier.weight(1f),
+        modifier = modifier,
         color = Panel,
         shape = RoundedCornerShape(18.dp),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.06f))
@@ -395,7 +389,6 @@ private fun HomeBottomBar(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(Accent.copy(alpha = 0.18f))
-                    .clickable { }
                     .padding(horizontal = 20.dp, vertical = 9.dp),
                 contentAlignment = Alignment.Center
             ) {
