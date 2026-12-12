@@ -32,11 +32,11 @@ Bu belge Android_final geliştirmesinin ana yol haritasıdır. Bu dal, mevcut ge
 - [x] Kullanıcı kararıyla mimari kesinleştirildi: yalnız Kotlin + Jetpack Compose; HTML/React UI, WebView, Capacitor ve hibrit runtime yok.
 - [x] Ana Sayfa, profil, navigasyon, Room, backup ve gerekiyorsa eski uygulamadan tek seferlik veri aktarımıyla ilgili temel ürün/mimari uyuşmazlıkları kaydedildi.
 - [x] Dosyalar doğrudan kullanılabilir, mantığı korunarak uyarlanmalı veya taşınmamalı/yeniden kurulmalı olarak sınıflandırıldı.
-- [ ] TypeScript → Kotlin alan eşlemesi ve tek profil veri sözleşmesi tamamlanacak.
-- [ ] Supabase Auth/profile/library, RLS, senkronizasyon, offline queue ve çakışma sözleşmesi kesinleştirilecek.
+- [x] TypeScript → Kotlin alan eşlemesi ve tek profil veri sözleşmesi taslağı tamamlandı; kod aşamasında mapper/fixture parity testleri uygulanacak.
+- [x] Supabase Auth/profile/library, RLS, CAS, cursor, outbox ve conflict sözleşmesi taslak olarak belgelendi; final SQL/staging doğrulaması açık.
 - [x] Eski çok profilli JSON yedeklerinin özel dönüşüm/taşıma akışı kapsam dışı bırakıldı (kullanıcı kararı). Tek profil invariant'ı yeni veri modelinde korunacak; çok profilli yedek dönüşümü için ek çalışma yapılmayacak.
-- [ ] Gradle/JDK/SDK, applicationId, signing, CI/APK ve yükseltme stratejisi için dosya bazlı teknik plan tamamlanacak.
-- [ ] Test stratejisi, legacy WebView migration güvenlik kapıları ve fiziksel cihaz kabul ölçütleri yazılı hale getirilecek.
+- [x] Gradle/JDK/SDK, applicationId, signing, CI/APK ve yükseltme stratejisi için dosya bazlı teknik plan tamamlandı; eski production imza/upgrade kanıtı açık.
+- [x] Test stratejisi ve legacy data güvenlik kapıları yazılı hale getirildi; fiziksel cihaz testleri A0 zorunlu çıkış kriteri değil, güvenli kabul aşamasında ayrıca planlanacak.
 - [ ] Mimari karar kaydı ve ayrıntılı teknik taslak kullanıcı tarafından onaylanacak.
 
 **Şu ana kadarki doğrulanmış ara bulgular (12 Aralık 2026):**
