@@ -894,3 +894,27 @@ Ayrıntılı alan eşleme ve fixture planı: [Aşama 0 Teknik Ek, Bölüm 10](AN
 6. Eski alan backfill ve medya anahtarı normalizasyonu gerçek TypeScript fixture'larıyla parity testine alınmalı.
 
 **Durum:** Aşama 0 sürüyor; bu çalışma yalnızca dokümantasyon güncellemesidir.
+
+
+## 1.8 Aşama 0 devamı — mevcut Supabase/web senkronizasyon denetimi
+
+Ayrıntılı bulgu ve risk kaydı: [Aşama 0 Teknik Ek, Bölüm 11](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md).
+
+Depoda `master/supabase/schema.sql` ve web tarafında `src/cloud/*` altında mevcut Supabase tasarımı bulundu. Bu kod Android'e taşınmayacak; native veri sözleşmesi için referans olarak denetlendi.
+
+### Olumlu bulunanlar
+- RLS ve FORCE ROW LEVEL SECURITY ile `auth.uid() = user_id` sahiplik politikaları.
+- İstemcide service-role anahtarını reddetme ve kullanıcı kimliğini oturumdan türetme.
+- Tombstone ile silme, deterministik kayıt kimliği ve idempotent yazma hedefi.
+- Çakışmayı kullanıcıya gösterme, offline retry ve Room benzeri local-first yaklaşıma uygun veri akışı.
+
+### Native hedefe taşınmadan önce çözülmesi gereken riskler
+1. Mevcut tabloda `id` global primary key, fakat kayıt kimliği user_id içermiyor. Native hedefte `(user_id, id)` benzersizliği ve aynı conflict target ile upsert gerekir.
+2. Web upsert'i beklenen revision'ı atomik karşılaştırmıyor; pull ile push arasındaki eşzamanlı yazma yarışında veri ezilebilir. Sunucu tarafı compare-and-swap/revision kontrolü gerekir.
+3. Tombstone üstünlüğü cihaz saatleriyle kıyaslanıyor; saat sapması veri kaybı yaratabilir. Silme/düzenleme çift taraflı değişiminde kullanıcı kararı ve sunucu revision'ı esas alınmalı.
+4. Pull tüm kayıtları tek istekte alıyor; sayfalama/cursor ve checkpoint atomikliği yok. Büyük kütüphaneler için sayfalı ilk indirme ve cursor tabanlı artımlı pull gerekir.
+5. Web senkronizasyon eşlemesi bulutta gördüğü her profileId için profil oluşturabiliyor. Android tek profil kuralı nedeniyle ilk bağlama sırasında bulut profil envanteri ve profil seçimi/önizlemesi gerekir.
+6. Web localStorage token saklama yaklaşımı Android'e taşınmayacak; Android Keystore korumalı oturum depolaması kullanılmalı.
+7. Hesap silme RPC'si yüksek etkili işlem olarak canlı güvenlik, yeniden kimlik doğrulama ve oturum geçersizleştirme testlerinden geçmeli.
+
+**Durum:** Bu bulgular tasarım gereksinimidir; canlı Supabase migration'ı uygulanmadı ve native kod yazılmadı.
