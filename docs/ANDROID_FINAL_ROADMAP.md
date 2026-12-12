@@ -233,3 +233,22 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [ ] Native Gradle/CI/imza/legacy upgrade planı tamamlanacak.
 
 **Önemli:** `providers` tercih alanı veri uyumluluğu için saklanabilir; platform uygunluğu öneri puanına katılmayacaktır. Aşama 0 devam etmektedir; uygulama kodu veya test kodu değiştirilmedi.
+
+
+### Aşama 0 devam notu — Supabase mevcut sistem denetimi (12 Aralık 2026)
+
+- [x] Mevcut `supabase/schema.sql` ve web Auth/REST/sync/merge/record mapping kaynakları incelendi.
+- [x] RLS sahiplik modeli, service-role anahtarının istemciden dışlanması ve tombstone yaklaşımı doğrulandı.
+- [x] Global primary key ile kullanıcı kapsamlı kayıt kimliği arasındaki çakışma riski belgelendi.
+- [x] Blind upsert nedeniyle revision yarış riski belgelendi.
+- [x] Cihaz saati temelli tombstone sıralamasının riskleri belgelendi.
+- [x] Tam tablo pull, sayfalama ve checkpoint eksikleri kaydedildi.
+- [x] Çok profilli web hesabından tek profilli Android'e geçiş için ilk bağlama/önizleme gereksinimi eklendi.
+- [x] Android Keystore oturum koruması ve hesap silme güvenlik kontrolleri kaydedildi.
+- [x] Bulgular [Blueprint](ANDROID_FINAL_APPLICATION_BLUEPRINT.md) ve [Aşama 0 teknik ekine](ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md) işlendi.
+- [ ] Supabase native hedef şeması (composite unique key, revision CAS, pagination/cursor) taslak SQL ve migration planı olarak hazırlanacak.
+- [ ] RLS, kullanıcılar arası aynı profileId çakışması ve eşzamanlı revision yarış testleri tanımlanacak.
+- [ ] Android Auth token güvenli depolama ve tek profil hesap bağlama akışı kesinleştirilecek.
+- [ ] Supabase Free plan kapasite/limit varsayımları ve offline-first hata politikası son mimari karara bağlanacak.
+
+**Bu turda mevcut web Supabase SQL'i değiştirilmedi; canlı Supabase'e bağlanılmadı; Android kodu, migration veya test kodu yazılmadı. Aşama 0 devam ediyor.**
