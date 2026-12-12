@@ -147,3 +147,87 @@ Native kaynak incelemesinde Supabase Kotlin entegrasyonu bulunmadığı için a�
 6. Mimari kararların kullanıcı tarafından onaylanması.
 
 **Aşama 0 tamamlanmış değildir.** Bu ek, yalnızca yeni doğrulanmış bulguları ve açık işleri kayda geçirir. Aşama 1'e ve uygulama kodlamasına geçiş için ayrıca kullanıcı onayı gerekir.
+
+
+## 10. TypeScript → Kotlin/Room alan eşlemesi (kaynak incelemesi, 12 Aralık 2026)
+
+İncelenen web kaynakları: `master/src/core/media/types.ts`, `master/src/core/media/document-normalize.ts`, `master/src/app/profile-storage.ts`, `master/src/app/profile-backup.ts`. Native kaynaklar: `ANDROID_NATIVE` altındaki ilgili Room entity'leri, `CinethosDao.kt` ve `CinethosBackupCodec.kt`.
+
+### 10.1 Profil ve tercih alanları
+
+| Web sözleşmesi | Native karşılığı | Durum / not |
+|---|---|---|
+| `Profile.id` | `ProfileEntity.profileId` | Eşleşiyor; çoklu satıra izin verilmesi tek profil kararına aykırı |
+| `Profile.name` | `ProfileEntity.name` | Eşleşiyor; web normalizer 40 karaktere sınırlar |
+| `Profile.createdAt` | `ProfileEntity.createdAt` | Eşleşiyor |
+| `Profile.isDemo` | `ProfileEntity.isDemo` | Eşleşiyor |
+| `Profile.preferences` | `ProfileEntity.preferencesJson` | JSON olarak korunuyor; typed domain model ve normalizasyon testleri gerekli |
+| `Preferences.disliked` | preferences JSON / tombstone değil | Medya anahtar listesi; canonical `movie:id` / `tv:id`, maksimum 500 |
+| `Preferences.hidden` | preferences JSON | Ayrı gizleme listesi; disliked ile aynı alan sayılmamalı |
+| `Preferences.providers` | preferences JSON | Kullanıcı tercihi olarak saklanabilir; kullanıcının kararı gereği öneri algoritması skoruna/platform uygunluğu sinyali olarak girmemeli |
+| `Preferences.mood` | preferences JSON | Ruh hâli tercih alanı |
+| `Preferences.reminders` | preferences JSON | Hatırlatma tercihi |
+| `Preferences.notified` | preferences JSON | Bildirim/hatırlatma işaretleri |
+| `Profile.favoriteActors[]` | `FavoriteActorEntity` + payload | Anahtar `profileId + actorId`; web normalizer en fazla 100 oyuncu tutar |
+| `Profile.deleted_keys` | `TombstoneEntity` | `profileId + mediaKey + deletedAt`; aynı profil için canlı kayıt ve tombstone birlikte bulunmamalı |
+| `DataDocument.activeProfileId` | `DocumentMetadataEntity(activeProfileId)` | Tek profil modelinde aktif profil seçimi gereksizleşir; eski yedek parse için geriye dönük okunmalı |
+| `DataDocument.revision / updatedAt` | `DocumentMetadataEntity` | Yerel belge/senkronizasyon revizyonu olarak korunmalı; profil alanlarıyla karıştırılmamalı |
+
+### 10.2 SavedItem alanları
+
+Native `SavedItemEntity` yalnızca `profileId, mediaType, mediaId, title, status, personalRating, updatedAt` alanlarını relational tutuyor. Diğer alanlar `payloadJson` içinde round-trip korunuyor. Bu, yedek uyumluluğu için yararlı ancak Home/Library/Recommendation sorguları için bütün alanların yalnız JSON içinde kalması uygun değildir.
+
+| Web SavedItem alanı | Native saklama / değerlendirme |
+|---|---|
+| `id + media_type` | `mediaId + mediaType`; composite PK ile doğru ayrıştırılmış |
+| `title` | Relational `title` |
+| `status` | Relational `status`; yalnız `watching / watchlist / completed` kabul edilir |
+| `personal_rating` | Relational nullable Double; web 1–10 aralığı ve boş değer/temizlendi semantiğini destekler |
+| `personal_rating_cleared` | JSON payload; boş puan ile bilinçli puan silmeyi ayırmak için korunmalı |
+| `status_changed_at, rating_changed_at, ratedAt, watchedAt, completedAt` | JSON payload; senkronizasyon alan bazlı çakışma çözümü için ayrı ayrı korunmalı |
+| `addedAt, firstAddedAt, updatedAt` | updatedAt ayrıca kolon; diğerleri payload; tarih semantiği test edilmeli |
+| `season_progress, season_episode_counts, watched_episodes, progress_updated_at` | JSON payload; dizi bölüm ilerlemesi için kritik, kayıp olmamalı |
+| `current_season, episodes_watched, next_episode` | JSON payload; bazıları türetilmiş/legacy alanlar, normalizer ile tutarlı tutulmalı |
+| `next_episode_to_air` | JSON payload; tarih ve bölüm numarası doğrulaması gerekli |
+| `vote_average, vote_count, popularity, release_date, first_air_date, last_air_date` | JSON payload; katalog cache ile kullanıcı kütüphanesi sorumluluğu ayrıştırılmalı |
+| `poster_url, poster_path, backdrop_path, overview, genre_ids, genres, runtime, episode_run_time, number_of_seasons, number_of_episodes` | JSON payload; UI/cache gereksinimine göre katalog cache ile tekrar eden alanlar azaltılabilir |
+| `cast, crew` | JSON payload; web normalizer cast'i 12, crew'ü 10 kayıtla sınırlar; V3 oyuncu etkisi için cast kimlikleri kayıpsız kalmalı |
+| `custom, isDemo` | JSON payload |
+| öneri açıklama alanları `tasteFit, tasteReason, tasteTags, tasteConfidence, tasteComputedAt` | Tipte tanımlı ancak normalizer'ın standart SavedItem çıktısında kalıcı alan olarak tutulmuyor; geçici/kalıcı öneri metadatası ayrı kararlaştırılmalı |
+
+### 10.3 Eşleme sonucu ve önerilen native model
+
+1. `payloadJson` mevcut yedek round-trip koruması için korunmalı; ancak Home ve Library'nin ihtiyaç duyduğu `status`, `personalRating`, zaman damgaları ve bölüm ilerlemesi için typed domain mapper zorunlu.
+2. `SavedItemEntity` için relational alan genişletmesi hemen yapılmamalı. Önce sorgu/indeks ihtiyacı ölçülmeli; alan eklenirse Room migration ve eski payload ile çift kaynak tutarlılık testi yazılmalı.
+3. `Preferences` için JSON'a serbest erişim yerine Kotlin typed data class + tek normalizer oluşturulmalı. Bilinmeyen JSON alanları yedek round-trip için korunabilir.
+4. `providers` kullanıcı tercihi olarak tutulabilir; ancak Cinethos öneri skoruna platform uygunluğu sinyali olarak dahil edilmeyecek.
+5. `deleted_keys` → tombstone dönüşümünde medya anahtarları kanonikleştirilmeli; canlı kayıtla çakışan silme girdisi otomatik uygulanmamalı.
+6. Dizi bölüm ilerlemesi sadece `episodes_watched` toplamına indirgenemez. Sezon bazlı harita, sırasız izlenen bölüm işaretleri ve bölüm ilerleme zaman damgaları korunmalı.
+7. Web normalizer eski alanları geri dolduruyor (ör. `current_season / episodes_watched` → `season_progress`). Kotlin mapper bu legacy backfill davranışını fixture testleriyle eşlemeli.
+8. Favorite actor kimliği `actorId` üzerinden tekilleştirilmeli; oyuncu adı tek başına kimlik kabul edilmemeli.
+
+### 10.4 Tek profilli ürün için v4 yedek uyumluluğu
+
+- Web v4 yedeği `profiles[]`, `activeProfileId`, her profilin `items/preferences/favoriteActors/deleted_keys` alanları ve geriye dönük aktif profil üst seviye kopyasını taşır.
+- Native codec v4'ü ve v1–v3 tek profilli yedekleri okur; v4 için 1–20 profil sınırı vardır.
+- Yeni uygulama tek yerel profil tutacağından export v4 biçimini koruyup `profiles` dizisine yalnızca tek profili yazabilir. Bu, eski okuyucuların v4 sözleşmesiyle uyumluluğu ayrıca test edilmelidir.
+- v1–v3 yedeğinde tek profil vardır: o profil yeni cihazın tek profili olarak içe aktarılabilir; mevcut profil varsa MERGE/REPLACE önizlemesi gerekir.
+- v4 çok profilli yedekte kullanıcı profil seçmeden içe aktarma yapılmamalı. Seçilen profilin ilişkili item, actor, tombstone ve preferences kayıtları birlikte aktarılmalı; diğer profiller atlandığı açıkça raporlanmalı.
+- Profil kimliği farklıysa, içerik başka hesaba bağlanmış gibi varsayılmamalı. Supabase hesabı ve yerel profil bağı ayrıca doğrulanmalı.
+- Codec'in mevcut `MAX_PROFILES=20` kuralı eski yedek okuma sınırı olarak kalabilir; yeni uygulamanın yerel profil sayısı kuralı değildir.
+
+### 10.5 Test fixture matrisi — Aşama 0 çıktısı
+
+Uygulama kodlaması başlamadan önce aşağıdaki fixture türleri planlanmalıdır:
+- v1, v2, v3 tek profilli backup: temel film/dizi, rating, preferences ve bölüm ilerlemesi.
+- v4 tek profilli backup: tombstone ve revision dahil.
+- v4 çok profilli backup: aynı film ID'si movie/tv ayrımı, iki farklı profilin farklı durumları.
+- Aynı profile aynı medya anahtarı için canlı kayıt + tombstone: fail-safe beklenen sonuç.
+- Eski alanlar: `releaseDate`, `poster`, `rating`, `current_season`, `episodes_watched`.
+- Sezon bazlı izleme ve sırasız bölüm işaretleri.
+- Puanın bilinçli temizlenmesi ve puan değişikliği zaman damgası.
+- 100+ favori oyuncu, yinelenen actorId ve geçersiz actor kaydı.
+- 500+ disliked/hidden anahtar ve eski tireli medya anahtarlarının kanonikleştirilmesi.
+- Bozuk JSON, geçersiz tarih, negatif/çok büyük sayılar ve desteklenmeyen gelecek backup sürümü.
+
+Bu fixture'lar gerçek kaynaklardan üretilip Android mapper/codec testlerine girdi olmalıdır; yalnızca elle yazılmış birkaç örnekle parity kanıtlanmış sayılmaz.
