@@ -52,7 +52,78 @@ Android_final'in hedefi **Kotlin + Jetpack Compose + Material 3 + Room** tabanl�
 
 Native referanslarda mevcut ekran haritası Ana Sayfa, Keşfet, Arama, Kütüphane, Detay, Profil, Ayarlar ve Yedekleme'yi kapsıyor. Web ürün envanterinde bunlara ek olarak Zevkim, İlişki Keşfi, Seriler ve Evrenler, İşlem Merkezi modülleri var. Android_final planı bu modülleri de ürün kapsamına alır.
 
-### 1.4 Aşama 1 ön incelemesi — mevcut Android tabanı ve Ana Sayfa bulguları
+### 1.4 Aşama 0 — depo, dallar, PR'lar ve mimari referans denetimi
+
+**Denetim anı:** 12 Aralık 2026. **Yöntem:** GitHub dal/PR/commit/compare/tree verileri ve seçilmiş kaynak/dokümanların salt okunur incelenmesi. Bu çalışma kodu derleme veya cihazda çalıştırma değildir; aşağıdaki CI sonuçları ilgili PR commit'lerinin GitHub kayıtlarından alınmıştır.
+
+#### 1.4.1 Depo ve dal durumu
+
+- Depo varsayılan dalı `master`; `Android_final`, `master` tabanından açılmıştır. `Android_final` HEAD'i `0e909ee1b510793411944cd8f9e68135cbdb18dd`; `master` HEAD'i `051a746068169f27ffad69e705b6c6e2ab81c59e`.
+- Güncel GitHub dal listesinde 12 dal bulunuyor: `master`, `Android_final`, `ANDROID_NATIVE`, `android-v2`, `feature/android-v2-stage3-integration`, `cleanup/android-stale-template-files`, `remediation/full-project-remediation`, `uiux/premium-cinematic-layout-stage1`, üç Dependabot dalı ve `freebuff/2eccd0b06034781d6b0d3554`.
+- `Android_final`, `master`'dan 10 commit ileride ve karşılaştırmada yalnızca iki dokümantasyon dosyası değişmiş görünüyor: `ANDROID_FINAL_APPLICATION_BLUEPRINT.md` ve `ANDROID_FINAL_ROADMAP.md`. Android kaynak kodu bu dala henüz taşınmamış.
+- `master` Android ağacında 53 dosya ve iki örnek test dosyası var; Android uygulama modülü Capacitor/WebView kabuğu. Bu, Android_final için hedeflenen Kotlin/Compose native uygulama değildir.
+
+| Dal | `master` ile ilişki / envanter | Aşama 0 değerlendirmesi |
+|---|---|---|
+| `ANDROID_NATIVE` | `master`'dan 283 commit ileride; karşılaştırmada 253 değişen dosya. Android ağacında 228 dosya, 90 test/instrumentation kaynak dosyası. | En kapsamlı bağımsız Kotlin/Compose native referansı; birincil teknik referans adayı, ancak ürün kararlarıyla uyarlanmalı. |
+| `android-v2` | `master`'dan 207 commit ileride; 251 değişen dosya. Android ağacında 169 dosya, 53 test kaynak dosyası. | React + Capacitor bridge + Room hibrit yaklaşımı; native UI temelinin doğrudan kaynağı değil, veri/bridge deneyimi için karşılaştırmalı referans. |
+| `feature/android-v2-stage3-integration` | `android-v2`'den 11 commit ileride; 29 değişen dosya. Android ağacında 172 dosya, 55 test kaynak dosyası. | Room tabanlı Stage 3 kayıt/upsert/silme/idempotency ve profil kalıcılığı için incelenmeli; çoklu profil ve hibrit bridge yaklaşımı ürün kararlarımızla çelişiyor. |
+| `cleanup/android-stale-template-files` | `ANDROID_NATIVE`'e göre 3 commitlik, yalnızca üç eski şablon dosyasını silen fark. | PR #74 ile `ANDROID_NATIVE`'e merge edilmiş; eski XML/WebView layout ve örnek testler temizlenmiş. |
+| `remediation/full-project-remediation` | `master` ile diverged; güncel karşılaştırmada iki doküman değişikliği. | PR #65 ile ana teknik iyileştirmelerin büyük bölümü zaten `master`'a girmiş; ek dal içeriği yeni native temel sayılmaz. |
+| `uiux/premium-cinematic-layout-stage1` | Remediation dalından 15 commit ileri, 119 commit geride; altı React/CSS dosyası değişiyor, Android kaynak ağacı yok. | Mobil dock ve masaüstü sidebar UX fikirleri incelenebilir; native Compose kodu değildir ve doğrudan aktarılmamalı. |
+| `freebuff/2eccd0b06034781d6b0d3554` | Güncel dal listesinde mevcut; önceki dal konsolidasyon raporunda incelenen çok sayıdaki eski `freebuff`/ajan dalı tarihsel olarak sınıflandırılmış. | Sadece benzersiz, halen kullanılmayan dosya/commit varsa incelenmeli; eski mimari topluca taşınmamalı. |
+| `dependabot/*` | Üç bağımlılık güncelleme dalı. | Ürün mimarisi referansı değil; ilgili PR/bağımlılık bakımı kapsamında ele alınmalı. |
+
+#### 1.4.2 Açık ve kapanmış önemli PR'lar
+
+| PR | Durum / yön | Bulgular ve karar |
+|---|---|---|
+| [#71 Native Android migration](https://github.com/SiriusBrahim/Cinethos/pull/71) | Açık, `ANDROID_NATIVE` → `master`; 283 commit, 253 dosya. | N-01 native temel ve N-02 Room/JSON yedek altyapısı PR açıklamasında tamamlandı; N-03 yerel kullanım dikey dilimi sürüyor. Son HEAD `1906c187bc780f9d23b1b35ecb170b02e00e3ed9`. 12 Aralık kontrolünde Playwright, genel CI, salt okunur bakım analizi ve emulator fixture/WebView instrumentation işleri başarılı; iki native APK build işi hâlâ çalışıyordu. Gerçek fiziksel cihaz doğrulaması yapılmamış. Merge edilmedi. |
+| [#75 Stage 3 persistence integration](https://github.com/SiriusBrahim/Cinethos/pull/75) | Açık, `feature/android-v2-stage3-integration` → `android-v2`; 11 commit, 29 dosya. | Room Stage 3 kayıtları, transaction, idempotency, kayıt bazlı silme ve profil kapsamı için değerli kanıt/test içeriyor. React uygulaması Capacitor köprüsüyle Room'a bağlanıyor; UI native değildir. PR çoklu profil oluşturma/seçmeyi açıyor ve bu, cihazda tek yerel profil kararımızla çelişiyor. CI status başarılı görünse de fiziksel cihaz doğrulaması yok; açıklamada bir tam Node test koşusunda 1 ilgisiz hata ve iptal edilen testler de raporlanmış. Merge edilmedi. |
+| [#74 Capacitor template cleanup](https://github.com/SiriusBrahim/Cinethos/pull/74) | Kapanmış ve merge edilmiş, `cleanup/android-stale-template-files` → `ANDROID_NATIVE`. | Üç kullanılmayan XML/örnek test dosyasını kaldırmış. Native referansın mevcut HEAD'inde bu temizlik bulunuyor. |
+| [#68 Premium cinematic UI](https://github.com/SiriusBrahim/Cinethos/pull/68) | Açık, `uiux/premium-cinematic-layout-stage1` → `remediation/full-project-remediation`; mergeable değil. | Altı React/CSS dosyasında masaüstü sidebar, mobil dock ve sinematik yüzeyler var. Android Compose uygulaması değildir; kullanıcı tarafından verilen cam kapsül alt bar görseli daha güncel ve bağlayıcı tasarım referansıdır. Merge edilmedi. |
+| [#65 Project remediation](https://github.com/SiriusBrahim/Cinethos/pull/65) | Kapanmış ve `master`'a merge edilmiş (29 Kasım 2026). | Web uygulamasındaki veri bütünlüğü, bulut hesabı/senkronizasyon, yedekleme ve kalite iyileştirmeleri için mevcut ana referans. Canlı Supabase/RLS ve gerçek cihaz doğrulamaları PR raporunda eksik olarak belirtilmiş. |
+
+**Koruma kuralı:** Açık PR #71, #75 ve #68 bu denetim sırasında değiştirilmedi; hiçbir PR merge/close/rebase/cherry-pick işlemine tabi tutulmadı.
+
+#### 1.4.3 Ürün ve mimari bulguları
+
+1. **Web ürün referansı:** `master` ürün davranışları, React/TypeScript iş kuralları, katalog, kütüphane, profil, yedekleme ve öneri mantığı için referans olarak kalmalı. Web UI/DOM/CSS doğrudan Compose'a taşınmamalı.
+2. **Native uygulama referansı:** `ANDROID_NATIVE` Kotlin + Compose + Material 3 + Navigation Compose + Room + DataStore + WorkManager, TMDB istemcisi, backup codec/repository, domain recommendation v3 ve test altyapısını içeren en bütünlüklü native kaynaktır. PR #71 hâlâ açık olduğundan bu kodu `master`'da merge edilmiş gibi kabul etmemeliyiz.
+3. **Hibrit veri referansı:** `android-v2` ve Stage 3 PR, Capacitor bridge üzerinden Room kalıcılığı, kayıt bazlı upsert/delete, idempotency ve Browser Storage → Room geçişi için önemli teknik kanıt taşır. Ancak React UI + Capacitor bridge hedef mimarimiz değildir.
+4. **Tek profil kararı:** Native referansın mevcut akışlarında çoklu profil/aktif profil seçimi bulunur. Cinethos Android_final gereksinimi cihazda en fazla bir yerel/offline profildir. Bu nedenle profil tablosu/akışları doğrudan kopyalanamaz; tek profil kuralı domain, repository ve Room transaction/constraint seviyelerinde yeniden tasarlanmalıdır.
+5. **Supabase kararı:** Native migration planı Supabase'i isteğe bağlı adaptör olarak tarif ediyor; `ANDROID_NATIVE` Android modülünde Supabase Auth/profile/library/sync adaptörü görünmüyor. Bizim onaylı ürün kararımız Supabase Free ile profil oluşturma/saklama ve kütüphane senkronizasyonudur. Web TypeScript Supabase kodu davranış/sözleşme referansıdır; Kotlin'e doğrudan taşınamaz. RLS, hesap bağlama, offline queue, çatışma, tombstone, çıkışta yerel veriyi koruma ve kota fallback'i ayrıca tasarlanmalıdır.
+6. **Yerel veri göçü:** Native dalda eski WebView depolarını salt-okunur keşfetme, snapshot alma, atomik kurtarma dosyası ve Room import gate'i için ciddi korumalar ve emulator fixture testleri var. Beş korunan IndexedDB deposunun veri sınıflandırması ve gerçek kullanıcının eski APK/WebView verisinin fiziksel cihazda doğrulanması hâlâ kritik kapı. Kaynak WebView depoları doğrulanmadan silinmemeli/değiştirilmemeli.
+7. **Yedekleme ve merge:** Web referansında v4 çok profilli yedek, tombstone, revision ve kayıpsız alan bazlı merge kararları belgelenmiş. Android_final tek profil kararıyla uyum için dışa aktarma/geri yükleme biçimi ve eski çok profilli yedeklerin nasıl ele alınacağı ayrıca kararlaştırılmalı; eski biçimler sessizce düşürülmemeli.
+8. **Ana Sayfa:** Native HomeScreen temel dashboard, istatistik, devam edenler, son eklenenler/aktiviteler ve izleme listesi raflarını içeriyor. HomeViewModel/HomeUiState ayrımı ve çarkıfelek, Sana Özel öneri, profil-online durumu, hatırlatmalar gibi kullanıcı tarafından belirlenen Ana Sayfa kapsamı ayrıca tamamlanmalı.
+9. **Navigasyon:** Native kabukta mevcut NavigationBar ve More hub yaklaşımı bulunuyor; paylaşılan cam kapsül alt bar tasarımı ve minimal gizlenebilir sidebar henüz mevcut değil. Sidebar ana beş hedefin yerine geçmemeli; ikincil hedeflerin gizlenebilir tamamlayıcısı olmalı.
+10. **Test kanıtı:** Native PR'da çok sayıda JVM/Robolectric/Compose ve emulator fixture testi mevcut. CI'da emulator fixture/WebView instrumentation başarılı olsa da gerçek fiziksel cihaz, gerçek eski kurulumdan yükseltme ve TalkBack/erişilebilirlik doğrulaması tamamlanmış kabul edilemez. Bu oturumda yeni build/test çalıştırılmadı.
+
+#### 1.4.4 Aşama 0 dosya ve modül sınıflandırması
+
+| Kaynak | Sınıf | Yeniden kullanım kararı |
+|---|---|---|
+| `master/src/core`, `src/modules`, `src/app`, `src/cloud`, `src/server` | Mantığı korunarak yeniden uygulanmalı | Ürün kuralları, veri sözleşmeleri, öneri ve bulut davranışı için kaynak; React/Node bağımlılıkları Android'e taşınmamalı. |
+| `ANDROID_NATIVE/android/app/src/main/...` | İyileştirilerek yeniden kullanılmalı | Native başlangıç, Compose bileşenleri, Room, TMDB, domain ve backup dosyaları dosya bazında incelenmeli; tek profil ve yeni UX kararları uygulanmalı. |
+| `ANDROID_NATIVE/android/app/src/test` ve `src/androidTest` | Doğrudan kullanılabilir test fikstürü / uyarlanmalı | Saf domain ve Room testleri korunabilir; ürün kararlarıyla çelişen multi-profile beklentileri güncellenmeli. |
+| `android-v2` / Stage 3 bridge dosyaları | Seçici teknik referans | Idempotency, kayıt bazlı persistence, bridge hata sözleşmeleri ve Browser Storage envanteri incelenmeli; hibrit mimari taşınmamalı. |
+| `uiux/premium-cinematic-layout-stage1` React/CSS | Yalnız tasarım referansı | Yerleşim ve etkileşim fikirleri; Compose kodu veya mevcut navigasyon sözleşmesi olarak kullanılmamalı. |
+| `cleanup/android-stale-template-files` | Zaten native dalda uygulanmış | Ayrı aktarım gerekmiyor. |
+| `remediation/full-project-remediation` ve tarihsel audit belgeleri | Dokümantasyon/kanıt referansı | Bulgular tarih ve commit tabanıyla birlikte kullanılmalı; 21 Kasım Aşama 0 web denetimi güncel Android denetimi yerine geçmez. |
+| Android_final'daki mevcut Capacitor modülü | Yeniden kurulum/taşıma kararı bekliyor | Native temel kurulurken mevcut Gradle wrapper, app identity, manifest, ikon/splash ve CI entegrasyonlarının hangilerinin korunacağı ayrı dosya planında kararlaştırılmalı. |
+
+#### 1.4.5 Mimari karar kaydı — onay bekleyen maddeler
+
+- **ADR-01 Native başlangıç:** `ANDROID_NATIVE` birincil referans alınsın; dosya bazında yeniden uygulama/taşıma yapılsın; PR #71 merge edilmiş varsayılmasın.
+- **ADR-02 Tek yerel profil:** Android cihazında tek yerel profil kuralı; çoklu profil UI/aktif profil seçimi taşınmasın. Eski çok profilli yedeklerin içe aktarım davranışı veri kaybı yaratmayacak şekilde ayrıca tanımlansın.
+- **ADR-03 Cloud:** Supabase Free, profil + kütüphane bulut kaynağı; Room local-first kaynak. Web TypeScript kodu sözleşme referansı; Kotlin adaptörü ayrıca yazılacak.
+- **ADR-04 UI shell:** İlk dikey dilimde yalnız Ana Sayfa; beş hedefli cam kapsül alt bar ve minimal gizlenebilir yardımcı sidebar tasarımı kullanıcı görseline göre uygulanacak.
+- **ADR-05 Legacy migration:** Eski WebView/browser verisi salt-okunur envanter ve doğrulanmış snapshot olmadan silinmeyecek veya üzerine yazılmayacak.
+- **ADR-06 Build/identity:** `app.cinethos.mobile`, min/target SDK, Gradle/JDK, signing, CI ve APK yükseltme stratejisi native başlangıç öncesi doğrulanacak.
+
+**Aşama 0 ara sonucu:** Dal/PR/commit envanteri ve temel mimari ayrımı doğrulandı. Ancak veri alan eşlemesi, Supabase RLS/sync sözleşmesi, tek profil + eski çok profilli yedek politikası, Gradle/CI kimlik kararı ve kullanıcı onayı henüz tamamlanmadı. Aşama 0 bu kararlar yazılı ve kullanıcı tarafından onaylı hale gelmeden tamamlanmış sayılmayacaktır.
+
+### 1.5 Aşama 1 ön incelemesi — mevcut Android tabanı ve Ana Sayfa bulguları
 
 **İnceleme kapsamı:** Android_final, ANDROID_NATIVE ve android-v2 dallarının Android uygulama modülü; Ana Sayfa, uygulama kabuğu, navigasyon, profil, Room veri katmanı, repository, Gradle bağımlılıkları ve ilgili mevcut testler. Bu çalışma statik kaynak incelemesidir; bu oturumda Gradle build, test veya gerçek cihaz çalıştırması yapılmamıştır.
 
