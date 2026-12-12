@@ -918,3 +918,21 @@ Depoda `master/supabase/schema.sql` ve web tarafında `src/cloud/*` altında mev
 7. Hesap silme RPC'si yüksek etkili işlem olarak canlı güvenlik, yeniden kimlik doğrulama ve oturum geçersizleştirme testlerinden geçmeli.
 
 **Durum:** Bu bulgular tasarım gereksinimidir; canlı Supabase migration'ı uygulanmadı ve native kod yazılmadı.
+
+
+## 1.9 Aşama 0 devamı — native Supabase hedef sözleşmesi
+
+Native Supabase hedef veri/senkronizasyon taslağı hazırlandı: [ANDROID_FINAL_SUPABASE_DATA_SYNC_DESIGN.md](ANDROID_FINAL_SUPABASE_DATA_SYNC_DESIGN.md).
+
+Kesinleştirilen ürün kapsamı: Android tek yerel profil ve hesap başına tek profil kaydı. Çok profilli bulut/yedek içe aktarma, profil seçimi ve dönüştürme Aşama 0 kapsamı dışındadır; bu başlık için ayrı akış tasarlanmayacaktır.
+
+Native hedefin ana kararları:
+- `cloud_records` kullanıcı kapsamlı `PRIMARY KEY (user_id, id)` ve `UNIQUE(user_id, profile_id, kind, record_key)`.
+- Blind upsert yerine sunucu tarafı revision compare-and-swap RPC.
+- Tombstone ve conflict çözümünde cihaz saatine göre otomatik karar yok.
+- Sayfalı ilk pull, server sequence high-water mark ve Room transaction ile atomik checkpoint.
+- Room outbox + WorkManager retry; logout Room verisini silmez.
+- Keystore korumalı refresh token.
+- Supabase Kotlin v4 şu an alpha ve Android min SDK 26 gerektirdiğinden mevcut minSdk 23 için doğrudan sabitlenmedi; kararlı 3.x adayının sürüm matrisi kodlama öncesi doğrulanacak.
+
+Bu taslak henüz uygulanmadı. Canlı Supabase migration'ı veya Android kod değişikliği yapılmadı.
