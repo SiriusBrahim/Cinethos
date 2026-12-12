@@ -283,7 +283,7 @@ Mevcut `pullRecords` çağrısı `select=*` ile tüm kayıtları tek istekte ist
 
 `applyCloudRecordsToProfiles` sunucuda yerelde olmayan profileId görünce yeni profil oluşturuyor. Bu web'in çoklu profil modelinde anlamlı; fakat Android ürün kararı tek yerel profil. Eski web hesabında birden fazla profil varsa native ilk bağlantı/ilk pull aşamasında bunların hepsini otomatik Room'a yazamaz.
 
-**Öneri:** Android hesap bağlama öncesinde bulut profil envanteri çıkarılmalı. Bulutta sıfır profil varsa mevcut yerel profil bağlanmalı; bir profil varsa yerel profil ile kimlik/bağlama ve veri birleştirme önizlemesi yapılmalı; birden fazla profil varsa kullanıcı bir profil seçmeli. Seçilmeyen profil verileri silinmemeli; bulutta korunmalı ve kullanıcıya hangi profilin bu cihaza bağlandığı açıkça gösterilmeli. Yerel tek profil invariant'ı pull transaction'ında da enforce edilmeli.
+**Güncel karar:** Android hesap bağlama ve pull akışı yalnızca hesap başına tek profil sözleşmesini kabul etmelidir. Bulutta profil yoksa yerel tek profil bağlanabilir; bir profil varsa aynı profile güvenli bağlama/çatışma kuralları uygulanır. Birden fazla profil kaydı bulunursa Android bunları seçmeye, birleştirmeye veya dönüştürmeye çalışmaz; bağlantı/sync güvenli biçimde durdurulur ve desteklenmeyen hesap durumu kullanıcıya açıklanır. Bu, çok profilli hesap migration projesi değildir. Yerel tek profil invariant'ı pull transaction'ında da enforce edilmelidir.
 
 ### 11.7 Oturum ve cihaz depolaması
 
