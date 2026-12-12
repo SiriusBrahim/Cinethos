@@ -341,3 +341,14 @@ SQL yalnızca dokümantasyon taslağıdır; canlı veritabanına uygulanmadı.
 ## 13. Aşama 0 teknik eki
 
 Migration, CAS RPC, Room outbox, token saklama ve CI/build incelemesinin ayrıntıları: [ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md](ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md).
+
+
+## 14. Kullanıcı kapsam kararı — çok profilli yedekler
+
+Kullanıcı kararı: Çok profilli yedeklerin özel içe aktarma/dönüştürme akışı önemli değil; bu konu üzerinde ayrıca çalışılmayacak.
+
+- Yeni Android uygulamasında cihaz başına tek yerel profil invariant'ı korunur.
+- Çok profilli eski bulut hesabı dönüştürme, profil seçme arayüzü ve çok profilli yedek özel migration akışı A0/A1 kapsamına alınmaz.
+- Bu kapsam daraltması, tek profil DB/domain invariant'ı gereksinimini kaldırmaz.
+- Var olan backup codec'in legacy dosyaları okuma davranışı kaynak dalda olduğu gibi kalır; bu aşamada özel dönüşüm kodu yazılmaz.
+- Referans dosyalar diğer dallarda kalır; Android_final'e dosya kopyalanmaz. Bu belgede yalnız kaynak dal/yol referansları tutulur.
