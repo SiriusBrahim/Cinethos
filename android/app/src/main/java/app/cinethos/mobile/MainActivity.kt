@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +33,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -48,14 +48,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.launch
 
-private val Background = Color(0xFF0A0D13)
-private val SurfaceColor = Color(0xFF171D28)
-private val Accent = Color(0xFFB8A0FF)
-private val Muted = Color(0xFF8994A5)
+// Cinethos Design System v0.1 — semantic color tokens.
+private object CinethosColors {
+    val Background = Color(0xFF090B10)
+    val BackgroundElevated = Color(0xFF111620)
+    val Surface = Color(0xFF191F2B)
+    val SurfaceRaised = Color(0xFF202735)
+    val Accent = Color(0xFFB8A0FF)
+    val AccentMuted = Color(0xFF8C7BCE)
+    val TextPrimary = Color(0xFFF4F3F8)
+    val TextSecondary = Color(0xFF9298A8)
+    val Divider = Color(0xFF282E3A)
+}
 
 private data class HomeDestination(
     val label: String,
@@ -74,21 +84,22 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = android.graphics.Color.rgb(10, 13, 19)
-        window.navigationBarColor = android.graphics.Color.rgb(10, 13, 19)
+        window.statusBarColor = android.graphics.Color.rgb(9, 11, 16)
+        window.navigationBarColor = android.graphics.Color.rgb(9, 11, 16)
         WindowCompat.getInsetsController(window, window.decorView)
             .isAppearanceLightStatusBars = false
 
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
-                    primary = Accent,
-                    background = Background,
-                    surface = SurfaceColor,
-                    onPrimary = Background,
-                    onBackground = Color.White,
-                    onSurface = Color.White,
-                    onSurfaceVariant = Muted
+                    primary = CinethosColors.Accent,
+                    secondary = CinethosColors.AccentMuted,
+                    background = CinethosColors.Background,
+                    surface = CinethosColors.Surface,
+                    onPrimary = CinethosColors.Background,
+                    onBackground = CinethosColors.TextPrimary,
+                    onSurface = CinethosColors.TextPrimary,
+                    onSurfaceVariant = CinethosColors.TextSecondary
                 )
             ) {
                 EmptyHomeScreen()
@@ -105,30 +116,45 @@ private fun EmptyHomeScreen() {
 
     ModalNavigationDrawer(
         drawerState = drawerState,
+        scrimColor = Color.Black.copy(alpha = 0.68f),
         drawerContent = {
             ModalDrawerSheet(
-                drawerContainerColor = SurfaceColor,
-                drawerContentColor = Color.White,
-                drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
+                drawerContainerColor = CinethosColors.BackgroundElevated,
+                drawerContentColor = CinethosColors.TextPrimary,
+                drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(20.dp)
+                        .padding(horizontal = 22.dp, vertical = 24.dp)
                 ) {
                     Text(
                         text = "CINETHOS",
-                        color = Accent,
-                        style = MaterialTheme.typography.titleMedium
+                        color = CinethosColors.Accent,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 2.2.sp
                     )
-                    Spacer(Modifier.height(24.dp))
-                    NavigationDrawerItem(
-                        label = { Text("Ana Sayfa") },
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        text = "SİNEMA DÜNYAN",
+                        color = CinethosColors.TextSecondary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 1.8.sp
+                    )
+                    Spacer(Modifier.height(30.dp))
+                    Text(
+                        text = "MENÜ",
+                        color = CinethosColors.TextSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.4.sp,
+                        modifier = Modifier.padding(start = 12.dp, bottom = 10.dp)
+                    )
+                    DrawerHomeItem(
                         selected = true,
-                        icon = {
-                            Icon(Icons.Filled.Home, contentDescription = null)
-                        },
                         onClick = {
                             selectedDestination = 0
                             scope.launch { drawerState.close() }
@@ -141,14 +167,14 @@ private fun EmptyHomeScreen() {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Background)
+                .background(CinethosColors.Background)
                 .statusBarsPadding()
         ) {
             TopBar(
                 onMenuClick = { scope.launch { drawerState.open() } }
             )
 
-            // A1 ilk adımında ana sayfa bilerek boş bırakıldı.
+            // İlk A1 adımında ana içerik özellikle boş bırakılmıştır.
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -161,7 +187,7 @@ private fun EmptyHomeScreen() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)
             )
         }
     }
@@ -172,22 +198,74 @@ private fun TopBar(onMenuClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 22.dp, end = 18.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = "CINETHOS",
-            modifier = Modifier.weight(1f),
-            color = Accent,
-            style = MaterialTheme.typography.titleMedium
-        )
-        IconButton(onClick = onMenuClick) {
-            Icon(
-                imageVector = Icons.Filled.Menu,
-                contentDescription = "Yan menüyü aç",
-                tint = Color.White
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "CINETHOS",
+                color = CinethosColors.TextPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 2.1.sp
+            )
+            Text(
+                text = "YOUR CINEMA SPACE",
+                color = CinethosColors.TextSecondary,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 1.55.sp
             )
         }
+        Surface(
+            shape = CircleShape,
+            color = CinethosColors.Surface,
+            border = androidx.compose.foundation.BorderStroke(1.dp, CinethosColors.Divider)
+        ) {
+            IconButton(
+                onClick = onMenuClick,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Menu,
+                    contentDescription = "Yan menüyü aç",
+                    tint = CinethosColors.TextPrimary,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerHomeItem(
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                if (selected) CinethosColors.Accent.copy(alpha = 0.13f)
+                else Color.Transparent
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Home,
+            contentDescription = null,
+            tint = if (selected) CinethosColors.Accent else CinethosColors.TextSecondary
+        )
+        Text(
+            text = "Ana Sayfa",
+            color = if (selected) CinethosColors.TextPrimary else CinethosColors.TextSecondary,
+            fontSize = 14.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            modifier = Modifier.padding(start = 13.dp)
+        )
     }
 }
 
@@ -198,13 +276,17 @@ private fun BottomBar(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier,
-        color = SurfaceColor,
-        shape = RoundedCornerShape(28.dp),
-        tonalElevation = 3.dp
+        modifier = modifier.border(
+            width = 1.dp,
+            color = CinethosColors.Divider,
+            shape = RoundedCornerShape(30.dp)
+        ),
+        color = CinethosColors.Surface,
+        shape = RoundedCornerShape(30.dp),
+        shadowElevation = 12.dp
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -213,21 +295,37 @@ private fun BottomBar(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .size(48.dp)
-                        .clip(CircleShape)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(24.dp))
                         .background(
-                            if (selected) Accent.copy(alpha = 0.18f)
+                            if (selected) CinethosColors.Accent.copy(alpha = 0.16f)
                             else Color.Transparent
                         )
-                        .clickable { onDestinationSelected(index) },
+                        .clickable { onDestinationSelected(index) }
+                        .padding(horizontal = if (selected) 5.dp else 0.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = destination.icon,
-                        contentDescription = destination.label,
-                        tint = if (selected) Accent else Muted,
-                        modifier = Modifier.size(23.dp)
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = destination.icon,
+                            contentDescription = destination.label,
+                            tint = if (selected) CinethosColors.Accent else CinethosColors.TextSecondary,
+                            modifier = Modifier.size(21.dp)
+                        )
+                        if (selected) {
+                            Text(
+                                text = destination.label,
+                                color = CinethosColors.Accent,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                modifier = Modifier.padding(start = 5.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
