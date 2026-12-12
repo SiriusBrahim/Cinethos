@@ -483,7 +483,7 @@ private fun CinethosBrandMark(
                     rect = lensRect,
                     startAngleDegrees = (oStart * 180.0 / PI).toFloat(),
                     sweepAngleDegrees = (step * 180.0 / PI).toFloat(),
-                    useCenter = false
+                    forceMoveTo = false
                 )
                 lineTo(c2.x, c2.y)
                 lineTo(c1.x, c1.y)
