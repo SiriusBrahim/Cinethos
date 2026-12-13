@@ -62,6 +62,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
@@ -140,7 +141,7 @@ private data class NavItem(val label: String, val icon: ImageVector)
 private val navItems = listOf(
     NavItem("Anasayfa", Icons.Outlined.Home),
     NavItem("Keşfet", Icons.Outlined.Explore),
-    NavItem("Ara", Icons.Outlined.Search),
+    NavItem("Zevkim", Icons.Outlined.AutoAwesome),
     NavItem("Kütüphane", Icons.Outlined.BookmarkBorder),
     NavItem("Profil", Icons.Outlined.AccountCircle)
 )
@@ -284,7 +285,7 @@ private fun TopBar(onMenuClick: () -> Unit) {
 }
 
 
-private val sidebarMainItems = listOf("Zevkim", "Seriler ve evrenler", "Oyuncular", "İzleme istatistikleri")
+private val sidebarMainItems = listOf("Seriler ve evrenler", "Oyuncular", "İzleme istatistikleri")
 private val sidebarBottomItems = listOf("İşlem merkezi", "Yedekleme", "Ayarlar", "Hakkında")
 
 @Composable
