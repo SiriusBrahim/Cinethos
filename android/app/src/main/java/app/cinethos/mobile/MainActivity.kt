@@ -272,6 +272,14 @@ private fun TopBar(onMenuClick: () -> Unit) {
                 letterSpacing = (-0.55).sp
             )
         }
+        IconButton(onClick = onSearchClick, modifier = Modifier.align(Alignment.CenterEnd)) {
+            Icon(
+                imageVector = Icons.Outlined.Search,
+                contentDescription = "Ara",
+                tint = CinethosColors.TextPrimary,
+                modifier = Modifier.size(23.dp)
+            )
+        }
     }
 }
 
