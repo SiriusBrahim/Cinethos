@@ -211,11 +211,9 @@ private fun EmptyHomeScreen() {
                     onMenuClick = { scope.launch { drawerState.open() } }
                 )
 
-                // İlk A1 adımında ana içerik özellikle boş bırakılmıştır.
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
+                CinethosHomeScreen(
+                    onSearchClick = { selectedDestination = 2 },
+                    modifier = Modifier.weight(1f)
                 )
 
                 BottomBar(
