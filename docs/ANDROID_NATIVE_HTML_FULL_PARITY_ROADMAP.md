@@ -1114,8 +1114,24 @@ Bu bölüm, Ajan 2'nin `ANDROID_NATIVE@2430885` üzerinde hazırladığı “HTM
 - [ ] TMDB kullanım politikası, kota, rate limit, abuse koruması ve proxy kimlik doğrulamasını belirle.
 - [ ] Yerel geliştirici akışında kişisel anahtar kullanımını açıkça ayır; hiçbir anahtar log, crash raporu veya artifact metadata'sına yazılmasın.
 - [ ] CI'daki BuildConfig anahtar varlığı kontrolünü kaldır; bunun yerine APK içinde anahtar bulunmadığını doğrulayan güvenlik kontrolü ekle.
-- [ ] .github/workflows/android.yml içinde secret yokluğunda akışın erken adımda hata verip daha sonraki canlı test adımının SKIPPED dalına hiç ulaşmaması çelişkisini gider. Derleme ve secret gerektirmeyen testler secret yokken de çalışabilmeli; yalnızca gerçek canlı TMDB testi SKIPPED olarak raporlanmalı.
-- [ ] Proxy geçişi sonrasında CI, istemci secret'ı beklememeli; canlı entegrasyon testinin PASSED / FAILED / SKIPPED sonucu ve atlama nedeni GITHUB_STEP_SUMMARY içinde açıkça gösterilmeli.
+- [x] .github/workflows/android.yml içinde secret yokluğunda akışın erken adımda hata verip daha sonraki canlı test adımının SKIPPED dalına hiç ulaşmaması çelişkisini gider. Derleme ve secret gerektirmeyen testler secret yokken de çalışabilmeli; yalnızca gerçek canlı TMDB testi SKIPPED olarak raporlanmalı. → **TAMAM (2026-12-13):** derleme ve genel testler anahtar istemiyor; canlı sınıf `-PtmdbLiveExclude=true` ile genel işten çıkarıldı. Anahtar yerine proxy adresi (`TMDB_PROXY_BASE_URL`) kullanılıyor.
+- [x] Proxy geçişi sonrasında CI, istemci secret'ı beklememeli; canlı entegrasyon testinin PASSED / FAILED / SKIPPED sonucu ve atlama nedeni GITHUB_STEP_SUMMARY içinde açıkça gösterilmeli. → **TAMAM (2026-12-13):** `.github/workflows/android.yml` canlı adımı ve ayrı `.github/workflows/tmdb-live.yml` işi proxy durum ucunu denetler; adres yoksa `SKIPPED / NOT CONFIGURED`, doğrulanırsa `PASSED (source=live)` yazar.
+- [x] Canlı test proxy üzerinden koşsun; demo ve bayat veri canlı sayılmasın. → **TAMAM (kod):** `TmdbLiveIntegrationTest` proxy modunda `/api/tmdb?path=...` sözleşmesini kullanır; `TmdbApi` `X-CineTrack-Source` başlığında `demo`/`stale-cache` görürse canlı saymaz (`TmdbProxyModeTest` 2 yeni çevrimdışı test).
+
+**P1-8 / A1 durum ayrımı (2026-12-13):**
+
+| Aşama | Durum |
+| --- | --- |
+| Proxy kodu hazır ve testli | TAMAMLANDI |
+| Proxy dağıtımı (HTTPS barındırma) | YAPILMADI — adres/alan adı yok |
+| Gerçek TMDB bağlantısı doğrulandı (`source=live`) | YAPILMADI — `TMDB_API_KEY` yok |
+| Android istemcisi proxy'ye bağlandı | KOD HAZIR — çevrimdışı sözleşme testleri yeşil |
+| Emülatörde canlı veri | NOT RUN |
+| Fiziksel cihazda canlı veri | NOT RUN |
+
+**Eski APK yükseltme:** NOT RUN — eski Capacitor APK mevcut değil.
+
+**Yayın engeli:** `TMDB_PROXY_BASE_URL` ve sunucu `TMDB_API_KEY` sağlanmadan canlı katalog yoktur. Demo 200, sahte anahtar 401 veya atlanan test canlı kanıt sayılmaz.
 
 **Kabul:** Dağıtılan APK'dan TMDB secret çıkarılamaz; katalog/arama/öneri özellikleri proxy üzerinden çalışır; rate limit ve hata davranışları test edilir. CI, secret yokluğunda tüm işi yanıltıcı biçimde fail etmez veya çalıştırılmamış canlı testi geçmiş gibi göstermez. Bu geçiş yapılana kadar mevcut APK yalnızca sınırlı, güvenilir test dağıtımı olarak kabul edilir.
 

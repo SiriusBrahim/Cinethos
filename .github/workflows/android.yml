@@ -213,7 +213,9 @@ jobs:
           attempt=1
           for delay in $DELAYS; do
             echo "Robolectric test attempt $attempt/5"
-            if ./gradlew :app:testDebugUnitTest --no-daemon --console=plain 2>&1 | tee "$LOG"; then
+            # P1-8: canlı proxy testi ayrı işte koşar. Burada dışlanır ki
+            # 'atlandı' satırı genel test işinde başarı gibi görünmesin.
+            if ./gradlew :app:testDebugUnitTest --no-daemon --console=plain -PtmdbLiveExclude=true 2>&1 | tee "$LOG"; then
               exit 0
             fi
             if grep -Eq "MavenArtifactFetcher|android-all-instrumented|status code 429|Could not download|Could not resolve all files" "$LOG"; then
@@ -226,24 +228,39 @@ jobs:
             fi
           done
           echo "Robolectric test attempt 5/5"
-          if ./gradlew :app:testDebugUnitTest --no-daemon --console=plain 2>&1 | tee "$LOG"; then
+          if ./gradlew :app:testDebugUnitTest --no-daemon --console=plain -PtmdbLiveExclude=true 2>&1 | tee "$LOG"; then
             exit 0
           fi
           echo "::error::Robolectric framework artifact download failed after 5 attempts."
           exit 1
 
-      - name: Live TMDB integration test
+      # P1-8: canlı doğrulama yalnız proxy üzerinden ve ayrı iş olarak koşar.
+      # Proxy adresi yoksa iş açıkça SKIPPED / NOT CONFIGURED yazar; HTTP 200
+      # veya atlanan test canlı bağlantı kanıtı sayılmaz.
+      - name: Live TMDB integration test (proxy)
         working-directory: android
         env:
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TMDB_PROXY_BASE_URL: ${{ vars.TMDB_PROXY_BASE_URL || secrets.TMDB_PROXY_BASE_URL }}
         run: |
-          if [ -z "$TMDB_API_KEY" ]; then
-            echo "::warning::TMDB_API_KEY secret is not set; live TMDB verification was skipped."
-            echo "Live TMDB verification: SKIPPED (no secret)" >> "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          if [ -z "$TMDB_PROXY_BASE_URL" ]; then
+            echo "::notice::Live TMDB verification: SKIPPED / NOT CONFIGURED (TMDB_PROXY_BASE_URL is not set)."
+            {
+              echo "### Live TMDB verification"
+              echo "**SKIPPED / NOT CONFIGURED** — TMDB_PROXY_BASE_URL yok. Hiçbir canlı kontrol koşmadı; bu bir başarı değildir."
+            } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          STATUS=$(curl -fsS "${TMDB_PROXY_BASE_URL%/}/api/tmdb-status") \
+            || { echo "::error::Proxy durum ucu okunamadı: $TMDB_PROXY_BASE_URL/api/tmdb-status"; exit 1; }
+          echo "proxy status: $STATUS"
+          echo "$STATUS" | grep -q '"configured":true' \
+            || { echo "::error::Proxy canlı değil: configured=false (sunucuda TMDB_API_KEY yok)."; exit 1; }
+          echo "$STATUS" | grep -q '"source":"live"' \
+            || { echo "::error::Proxy kaynağı live değil; canlı test koşulmaz."; exit 1; }
+          # Canlı testte atlama yok: adres var ama test atlanırsa iş düşer.
           ./gradlew :app:testDebugUnitTest --no-daemon --console=plain \
-            --tests 'app.cinethos.mobile.core.network.TmdbLiveIntegrationTest'
+            -PtmdbLiveOnly=true -PtmdbLiveRequire=true
           python3 - <<'PY'
           import glob, re, sys
           files = glob.glob('app/build/test-results/testDebugUnitTest/*TmdbLiveIntegrationTest.xml')
@@ -256,6 +273,8 @@ jobs:
           print(f'live TMDB: tests={tests} failures={failures} skipped={skipped}')
           if failures or tests == 0 or skipped:
               sys.exit('live TMDB verification did not run successfully')
+          with open(__import__('os').environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write('### Live TMDB verification\n**PASSED (source=live)** — %d test, 0 failure, 0 skipped.\n' % tests)
           PY
 
       # P3-1: lint/test/robolectric adimlarindan sonra da tanilama kalir.

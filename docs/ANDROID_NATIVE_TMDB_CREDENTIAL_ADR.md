@@ -112,3 +112,54 @@ Proxy bu depoda **zaten var**; bu turda istemci ona bağlandı ve 429 başlığ�
 - `node --test tests/tmdb-proxy-retry-after.test.mjs` → 3/3.
 - Kalan engel: barındırma adresi + gerçek anahtar. Docker bu ortamda kurulu
   değil, imaj derlenmedi. Cihazda APK → proxy zinciri NOT RUN.
+
+## Ek — 2026-12-13: canlı test proxy'ye taşındı, demo verisi canlı sayılmıyor
+
+Bu turda üç gerçek sorun bulundu ve düzeltildi.
+
+### Bulgular
+
+1. `TmdbLiveIntegrationTest` doğrudan `https://api.themoviedb.org/3/` adresine
+   gidiyordu ve anahtarı test JVM'ine alıyordu. Proxy sözleşmesi hiç sınanmıyordu;
+   yani "canlı test yeşil" sonucu proxy hakkında kanıt değildi.
+2. Anahtar yoksa sınıf `assumeTrue` ile sessizce atlanıyordu. Genel test işi
+   yeşil kalıyordu; atlanan test başarı gibi görünüyordu.
+3. Proxy anahtarsız çalışırken `/api/tmdb` **200** ve demo verisi dönüyordu.
+   İstemci `X-CineTrack-Source` başlığını okumadığı için demo filmler canlı
+   katalog gibi görünebiliyordu. Aynı sorun `stale-cache` (bayat önbellek)
+   yanıtı için de vardı.
+
+### Düzeltmeler
+
+- `TmdbApi.get`: `X-CineTrack-Source` başlığını okur. `demo` → `NotConfigured`,
+  `stale-cache` → `Network`, `error` → `Server`. Demo ve bayat veri canlı
+  sayılmaz; repository kendi önbelleğine düşer veya açık hata gösterir.
+- `TmdbLiveIntegrationTest`: proxy modunda ve `/api/tmdb?path=...` sözleşmesiyle
+  koşar. Durum ucu `configured=true` ve `source=live` olmalıdır. Poster, arama,
+  detay ve sayfalama proxy üzerinden doğrulanır. İstemci anahtar göndermez.
+- `-PtmdbLiveRequire=true`: proxy adresi yoksa test atlanmaz, başarısız olur.
+  `-PtmdbLiveOnly=true` / `-PtmdbLiveExclude=true`: canlı sınıf ayrı işte koşar,
+  genel işte görünmez.
+- `.github/workflows/android.yml`: canlı adım proxy durum ucunu önce `curl` ile
+  doğrular; adres yoksa `SKIPPED / NOT CONFIGURED` yazar. Genel test işi canlı
+  sınıfı dışlar.
+- `.github/workflows/tmdb-live.yml`: ayrı canlı iş; `scripts/check-tmdb-proxy.mjs`
+  ile sözleşmeyi ve negatif testleri denetler. Adres yoksa açıkça atlandı der.
+- `scripts/check-tmdb-proxy.mjs`: 4 canlı uç + durum ucu + 3 negatif test +
+  kimlik sızıntısı taraması. Exit 0 canlı, 1 başarısız, 2 atlandı.
+
+### Durum ayrımı (2026-12-13)
+
+| Aşama | Durum | Kanıt |
+| --- | --- | --- |
+| Proxy kodu hazır | TAMAMLANDI | `tests/tmdb-proxy-retry-after.test.mjs`, `docs/ANDROID_NATIVE_PROXY_DEPLOY.md` |
+| Proxy dağıtımı tamamlandı | YAPILMADI | Barındırma adresi ve alan adı yok |
+| Gerçek TMDB bağlantısı doğrulandı | YAPILMADI | `TMDB_API_KEY` yok; `source=live` görülmedi |
+| Android istemcisi proxy'ye bağlandı | KOD HAZIR | `TmdbProxyModeTest` (çevrimdışı), `TmdbApi` sözleşmesi |
+| Emülatörde canlı veri gösterildi | NOT RUN | Canlı proxy adresi yok |
+| Fiziksel cihazda canlı veri gösterildi | NOT RUN | Canlı proxy adresi yok |
+
+### Kanıt sınırı
+
+Demo modunda alınan HTTP 200, sahte anahtarla alınan 401 veya atlanan canlı test
+canlı bağlantı kanıtı değildir. Bu turda canlı bağlantı **doğrulanmadı**.

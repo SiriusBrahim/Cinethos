@@ -119,6 +119,39 @@ class TmdbProxyModeTest {
         assertEquals("/discover/movie", url.queryParameter("path"))
     }
 
+    @Test
+    fun demoProxyResponseIsNeverTreatedAsLive() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("X-CineTrack-Source", "demo")
+                .setBody("""{"page":1,"results":[],"_source":"demo"}""")
+        )
+
+        val error = runCatching { TmdbApi(proxyConfig()).discover("movie") }
+            .exceptionOrNull() as CatalogException
+        assertEquals(
+            "Demo verisi canlı katalog sayılmamalı.",
+            CatalogError.NotConfigured,
+            error.error
+        )
+    }
+
+    @Test
+    fun staleCacheProxyResponseIsNotTreatedAsLive() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("X-CineTrack-Source", "stale-cache")
+                .setBody(pageBody)
+        )
+
+        val error = runCatching { TmdbApi(proxyConfig()).discover("movie") }
+            .exceptionOrNull() as CatalogException
+        assertTrue(
+            "Bayat önbellek canlı veri gibi gösterilmemeli.",
+            error.error is CatalogError.Network
+        )
+    }
+
     private fun proxyConfig() = TmdbConfig(
         apiKey = "",
         readToken = "",

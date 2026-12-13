@@ -105,8 +105,24 @@ android {
     // They are forwarded as system properties so the test can run with a GitHub
     // Actions secret without the value ever reaching BuildConfig or the APK.
     tasks.withType(Test).configureEach {
+        // P1-8: canlı test artık proxy üzerinden koşar. Kimlik istemciye hiç
+        // girmez; yalnız proxy taban adresi test JVM'ine verilir.
         systemProperty 'tmdb.apiKey', System.getenv('TMDB_API_KEY') ?: ''
         systemProperty 'tmdb.readToken', System.getenv('TMDB_READ_TOKEN') ?: ''
+        systemProperty 'tmdb.proxyBaseUrl', System.getenv('TMDB_PROXY_BASE_URL') ?: ''
+        systemProperty 'tmdb.liveRequire',
+            (project.findProperty('tmdbLiveRequire') ?: 'false').toString()
+        // Canlı proxy testi ayrı bir CI işidir. Genel test koşusu bu sınıfı
+        // dışlar; böylece 'atlandı' satırı genel işte başarı gibi görünmez.
+        if (project.hasProperty('tmdbLiveOnly')) {
+            filter {
+                includeTestsMatching 'app.cinethos.mobile.core.network.TmdbLiveIntegrationTest'
+            }
+        } else if (project.hasProperty('tmdbLiveExclude')) {
+            filter {
+                excludeTestsMatching 'app.cinethos.mobile.core.network.TmdbLiveIntegrationTest'
+            }
+        }
         // P2: Robolectric çerçeve jar'ı Gradle ile indirildiği için test JVM'i
         // çalışma anında Maven Central'a bağlı değildir; CI'daki geçici
         // indirme hataları bu adımı düşüremez.

@@ -3,20 +3,40 @@
 Bu belge, `src/server/tmdb-proxy.ts` proxy'sini yayına alma adımlarını ve
 istemci APK'sının bu proxy'ye nasıl bağlandığını anlatır.
 
-Durum: **istemci ve sunucu kodu hazır ve testli; yayına alma yapılmadı.**
-Eksik olan iki şey bir barındırma adresi ve geçerli bir `TMDB_API_KEY`.
+Durum (2026-12-13): **proxy kodu hazır ve testli; dağıtım yapılmadı.**
+Eksik olan iki şey bir HTTPS barındırma adresi ve geçerli bir `TMDB_API_KEY`.
 Bu ikisi sağlanınca aşağıdaki adımlar tek seferde yeterlidir.
 
 ## 1. Sözleşme
 
 - Uç: `GET /api/tmdb?path=<tmdb yolu>&<sorgu parametreleri>`
+- Durum ucu: `GET /api/tmdb-status` (tire ile; `/api/tmdb/status` değil).
 - İstemci anahtar göndermez. `api_key` sunucuda eklenir.
 - Kimlik yalnız sunucu ortam değişkeni `TMDB_API_KEY` ile verilir.
 - Yalnız `ALLOWED_TMDB_PATH` yolları ve `ALLOWED_TMDB_QUERY_KEYS`
-  parametreleri geçer; diğerleri 400 döner.
+  parametreleri geçer; diğerleri 400 döner. İstemciden `api_key` gelirse 400.
 - Durum kodu ve gövde aynen döner; 429 için `Retry-After` başlığı korunur.
-- Anahtar yoksa uç "demo" modunda yanıt verir (`_source: "demo"`).
-  Bu mod canlı katalog yerine geçmez.
+- Her yanıt `X-CineTrack-Source` başlığı taşır.
+
+### Canlı ve demo ayrımı
+
+| Başlık (`X-CineTrack-Source`) | Anlamı | Canlı katalog sayılır mı? |
+| --- | --- | --- |
+| `live` | TMDB'den gelen gerçek yanıt | Evet |
+| `demo` | Anahtar yok, gömülü demo verisi | **Hayır** |
+| `stale-cache` | TMDB'ye ulaşılamadı, sunucu bayat önbelleği döndü | **Hayır** |
+| `error` | İstek reddedildi veya TMDB hata verdi | **Hayır** |
+
+`/api/tmdb-status` yanıtı `{"configured": bool, "source": "live"|"demo"}` döner.
+`configured=false` ise anahtar yoktur. **Dikkat:** durum ucundaki `source` yalnız
+modu bildirir; geçersiz bir anahtar da `source=live` görünür. Anahtarın gerçekten
+çalıştığını yalnız `/api/tmdb` isteğinin `X-CineTrack-Source: live` dönmesi
+kanıtlar. Demo yanıtının gövdesi ayrıca `"_source": "demo"` alanı taşır; canlı
+yanıtta bu alan **bulunmaz**.
+
+Android istemcisi bu başlığı okur: `demo` yanıtı "TMDB bağlı değil" durumuna,
+`stale-cache` yanıtı ise önbellek/ağ hatası durumuna çevrilir. Demo verisi
+canlı veri olarak gösterilmez.
 
 ## 2. Sunucuyu çalıştırma
 
@@ -41,12 +61,14 @@ docker run -d --name cinethos-proxy \
 ```
 
 `/app/data` kalıcı disk olmalıdır; sunucu bunu veri dizini olarak kullanır.
+Platform ters proxy kullanıyorsa `CINETRACK_TRUST_PROXY=true` verin; hız sınırı
+gerçek istemci IP'sini bu bayrakla görür.
 
 ## 3. HTTPS arkasına koyma
 
-Android istemcisi düz HTTP kabul etmez. Proxy'yi bir ters proxy
-(Caddy, nginx, platformun kendi TLS sonlandırıcısı) arkasına koyun.
-Örnek Caddy:
+Android istemcisi `targetSdk 35` ile derlenir; platform cleartext HTTP'yi
+reddeder ve uygulamada `usesCleartextTraffic` açık değildir. Bu yüzden proxy
+HTTPS ile sunulmalıdır. Örnek Caddy:
 
 ```
 katalog.example.com {
@@ -57,24 +79,34 @@ katalog.example.com {
 TLS bitince adres `https://katalog.example.com` olur. Bu adres istemciye
 `TMDB_BASE_URL` olarak verilir.
 
-## 4. Duman testi
+## 4. Sözleşme duman testi (tek komut)
 
 ```bash
-# 1. Yapılandırma
-curl -s https://katalog.example.com/api/tmdb/status
+node scripts/check-tmdb-proxy.mjs https://katalog.example.com
+```
+
+Betik sırayla şunları doğrular ve her satırı `PASS`/`FAIL` yazar:
+
+1. `/api/tmdb-status` → 200, `configured=true`, `source=live`.
+2. `/discover/movie`, `/discover/tv`, `/search/multi&query=matrix`, `/movie/550`
+   → 200, `X-CineTrack-Source: live`, boş olmayan beklenen JSON.
+3. Negatif testler: geçersiz path → 400, istemci `api_key` → 400, bilinmeyen
+   parametre → 400.
+4. Yanıtlarda `api_key` alanı, `Authorization` başlığı veya TMDB `status_code: 7`
+   (geçersiz anahtar) yok.
+
+Çıkış kodları: `0` canlı bağlantı doğrulandı, `1` başarısız, `2` atlandı
+(`TMDB_PROXY_BASE_URL` yok). **Yalnız 0 sonucu canlı bağlantı kanıtıdır.**
+HTTP 200 tek başına yetmez; `source=live` zorunludur.
+
+Elle:
+
+```bash
+curl -s https://katalog.example.com/api/tmdb-status
 # beklenen: {"configured":true,"source":"live",...}
 
-# 2. Canlı katalog
-curl -s 'https://katalog.example.com/api/tmdb?path=/discover/movie&with_genres=28' | head -c 200
-# beklenen: HTTP 200, TMDB gövdesi
-
-# 3. İzin listesi
-curl -s -o /dev/null -w '%{http_code}\n' 'https://katalog.example.com/api/tmdb?path=/account'
-# beklenen: 400
-
-# 4. İstemci anahtarı reddi
-curl -s -o /dev/null -w '%{http_code}\n' 'https://katalog.example.com/api/tmdb?path=/discover/movie&api_key=x'
-# beklenen: 400
+curl -si 'https://katalog.example.com/api/tmdb?path=/discover/movie&with_genres=28' | head -20
+# beklenen: 200, X-CineTrack-Source: live, TMDB gövdesi
 ```
 
 ## 5. APK'yı proxy'ye bağlama
@@ -89,24 +121,49 @@ cd android
 Anahtar APK'ya girmez. `TMDB_BASE_URL` verilmezse uzak katalog kapalıdır ve
 Keşfet ekranı "TMDB kataloğu henüz bağlı değil" durumunu gösterir.
 
-## 6. Bu ortamda doğrulananlar
+## 6. Canlı istemci testi (ayrı CI işi)
 
-- `npm ci` + `npm run build` başarılı.
-- Üretim modunda sunucu ayağa kalktı (`NODE_ENV=production`, `PORT=3099`).
-- `/api/tmdb/status` yanıtı anahtar durumunu doğru bildirdi.
-- Anahtarsız `/api/tmdb` isteği demo modunda 200 ve `_source: "demo"` döndü.
-- Sahte anahtarla `/api/tmdb` isteği TMDB'ye ulaştı; TMDB 401 döndü. Bu,
-  kimliğin istemciden değil sunucudan eklendiğini gösterir.
-- İzin listesi ve istemci `api_key` reddi 400 döndü.
-- `node --test tests/tmdb-proxy-retry-after.test.mjs` 3/3 geçti
-  (429 ve `Retry-After` geçişi).
+```bash
+cd android
+TMDB_PROXY_BASE_URL=https://katalog.example.com ./gradlew :app:testDebugUnitTest \
+  -PtmdbLiveOnly=true -PtmdbLiveRequire=true
+```
 
-## 7. Doğrulanamayanlar (yayın engeli)
+- Test proxy üzerinden koşar: durum ucu, popüler film/dizi, arama, detay,
+  sayfalama ve poster URL'leri.
+- İstemci `api_key` veya `Authorization` göndermez.
+- `-PtmdbLiveRequire=true` atlamayı yasaklar: adres yoksa test **başarısız** olur.
+- Genel test koşusu `-PtmdbLiveExclude=true` ile bu sınıfı dışlar; böylece
+  "atlandı" satırı genel işte başarı gibi görünmez.
+- CI: `.github/workflows/android.yml` içindeki "Live TMDB integration test
+  (proxy)" adımı ve ayrı `.github/workflows/tmdb-live.yml` işi. Proxy adresi
+  yoksa ikisi de açıkça `SKIPPED / NOT CONFIGURED` yazar.
 
-- Gerçek `TMDB_API_KEY` yok: canlı 200 ve gerçek gövde görülmedi.
+Gerekli GitHub ayarları (değerleri commit'e veya rapora yazmayın):
+
+- Repo **variable** ya da **secret**: `TMDB_PROXY_BASE_URL` = proxy kök adresi.
+- Sunucu tarafında (GitHub değil, barındırma platformu) **`TMDB_API_KEY`.
+
+## 7. Bu ortamda doğrulananlar (2026-12-13)
+
+- Node proxy testleri: `node --test tests/tmdb-proxy-retry-after.test.mjs`.
+- Sunucu üretim modunda ayağa kalktı; `/api/tmdb-status` anahtar durumunu
+  doğru bildirdi.
+- Anahtarsız `/api/tmdb` isteği demo modunda 200 ve `_source: "demo"` döndü;
+  `node scripts/check-tmdb-proxy.mjs` bu sunucuyu **canlı saymadı** (exit 1).
+- Sahte anahtarla (`configured=true`, `source=live`): `/api/tmdb` isteği TMDB'den
+  **401** ve `status_code: 7` aldı, başlık `X-CineTrack-Source: error` oldu.
+  Betik yine **canlı saymadı** (exit 1). Yani durum ucunun `source=live`
+  demesi tek başına kanıt değildir.
+- İzin listesi, istemci `api_key` reddi ve bilinmeyen parametre 400 döndü.
+- Android: `TmdbProxyModeTest` demo/bayat kaynak eşlemesini çevrimdışı doğrular.
+
+## 8. Doğrulanamayanlar (yayın engeli)
+
+- Gerçek `TMDB_API_KEY` yok: `source=live` ve gerçek TMDB gövdesi görülmedi.
 - Barındırma adresi yok: HTTPS üzerinden uçtan uca istek yapılmadı.
 - `docker build`: bu ortamda Docker kurulu değil, imaj derlenmedi.
-- Cihazda APK → proxy → TMDB zinciri **NOT RUN** (emülatör yok).
+- Emülatörde ve fiziksel cihazda APK → proxy → TMDB zinciri **NOT RUN**.
 
 Yayın kapısı: yukarıdaki dört madde tamamlanmadan P1-8 "TAMAMLANDI"
 sayılmaz. Kod tarafı kapalıdır; kalan iş dağıtım ve gerçek anahtardır.

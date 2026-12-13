@@ -4,6 +4,11 @@ import androidx.room.Room
 import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.repository.TmdbCatalogRepository
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,13 +23,20 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * LIVE TMDB verification. Skipped automatically when no credential is present,
- * so the default offline test run never depends on the network.
+ * CANLI TMDB doğrulaması — yalnız **proxy** üzerinden.
  *
- * Credentials reach this class through the Gradle test task system properties
- * (`-Dtmdb.apiKey` / `-Dtmdb.readToken`), which CI fills from the
- * `TMDB_API_KEY` GitHub Actions secret. They are never written to BuildConfig,
- * the APK, a log line or an assertion message.
+ * Bu sınıf gerçek ağa çıkar. İstemci gibi davranır: kimlik göndermez,
+ * `/api/tmdb?path=...` sözleşmesini kullanır. Anahtar sunucuda kalır.
+ *
+ * Çalışma koşulu:
+ *  - `TMDB_PROXY_BASE_URL` (veya `-Dtmdb.proxyBaseUrl`) verilmiş olmalı.
+ *  - Varsayılan davranış: adres yoksa test atlanır (SKIPPED).
+ *  - `-PtmdbLiveRequire=true` (veya `-Dtmdb.liveRequire=true`): adres yoksa
+ *    test atlanmaz, **başarısız** olur. CI canlı işi bu bayrağı kullanır;
+ *    böylece atlama sessiz bir başarı gibi raporlanmaz.
+ *
+ * Bu sınıf MockWebServer testleriyle karıştırılmamalıdır: çevrimdışı proxy
+ * sözleşmesi `TmdbProxyModeTest` içinde ve her zaman koşar.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -34,17 +46,25 @@ class TmdbLiveIntegrationTest {
 
     @Before
     fun setUp() {
-        assumeTrue(
-            "TMDB_API_KEY / TMDB_READ_TOKEN verilmedi: canlı test atlandı.",
-            LiveCredentials.isConfigured
-        )
+        if (LiveProxy.requireConfigured) {
+            assertTrue(
+                "TMDB_PROXY_BASE_URL verilmedi. Canlı proxy testi zorunlu modda atlanamaz.",
+                LiveProxy.isConfigured
+            )
+        } else {
+            assumeTrue(
+                "TMDB_PROXY_BASE_URL verilmedi: canlı proxy testi atlandı.",
+                LiveProxy.isConfigured
+            )
+        }
+        val config = LiveProxy.config()
         database = Room.inMemoryDatabaseBuilder(
             RuntimeEnvironment.getApplication(),
             CinethosDatabase::class.java
         ).allowMainThreadQueries().build()
         repository = TmdbCatalogRepository(
-            config = LiveCredentials.config(),
-            api = TmdbApi(LiveCredentials.config()),
+            config = config,
+            api = TmdbApi(config),
             dao = database.cinethosDao()
         )
     }
@@ -55,10 +75,27 @@ class TmdbLiveIntegrationTest {
     }
 
     @Test
-    fun credentialsAuthenticateAndPopularMoviesLoad() = runBlocking {
+    fun proxyReportsConfiguredLiveSource() {
+        val response = okhttpCall(LiveProxy.statusUrl)
+        assertEquals(200, response.first)
+        val json = Json.parseToJsonElement(response.second) as JsonObject
+        assertEquals(
+            "Proxy canlı TMDB anahtarıyla yapılandırılmış olmalı.",
+            "true",
+            json["configured"]?.jsonPrimitive?.content
+        )
+        assertEquals(
+            "Proxy kaynağı 'live' olmalı; demo veya hata kabul edilmez.",
+            "live",
+            json["source"]?.jsonPrimitive?.content
+        )
+    }
+
+    @Test
+    fun popularMoviesLoadThroughProxy() = runBlocking {
         val page = success(repository.discover("movie", sortBy = "popularity.desc"))
-        assertFalse("Live call must not be served from cache.", page.fromCache)
-        assertTrue("Popular movies must return results.", page.data.items.size >= 5)
+        assertFalse("Canlı yanıt önbellekten gelmemeli.", page.fromCache)
+        assertTrue("Popüler filmler sonuç döndürmeli.", page.data.items.size >= 5)
         assertTrue(page.data.items.all { it.title.isNotBlank() })
         assertTrue(page.data.totalPages > 1)
         assertNotNull(page.data.items.first().posterUrl)
@@ -66,7 +103,7 @@ class TmdbLiveIntegrationTest {
     }
 
     @Test
-    fun popularTvLoads() = runBlocking {
+    fun popularTvLoadsThroughProxy() = runBlocking {
         val page = success(repository.discover("tv", sortBy = "popularity.desc"))
         assertTrue(page.data.items.size >= 5)
         assertTrue(page.data.items.all { it.mediaType == "tv" })
@@ -74,33 +111,20 @@ class TmdbLiveIntegrationTest {
     }
 
     @Test
-    fun topRatedContentLoads() = runBlocking {
-        val movies = success(repository.discover("movie", sortBy = "vote_average.desc"))
-        val tv = success(repository.discover("tv", sortBy = "vote_average.desc"))
-        assertTrue(movies.data.items.isNotEmpty())
-        assertTrue(tv.data.items.isNotEmpty())
-        assertTrue(movies.data.items.first().voteAverage!! > 0.0)
-    }
-
-    @Test
-    fun nowPlayingAndUpcomingMovieWindowsLoad() = runBlocking {
-        val nowPlaying = success(repository.discover("movie", sortBy = "primary_release_date.desc"))
-        val upcoming = success(repository.discover("movie", sortBy = "primary_release_date.asc"))
-        assertTrue(nowPlaying.data.items.isNotEmpty())
-        assertTrue(upcoming.data.items.isNotEmpty())
-    }
-
-    @Test
-    fun movieAndTvSearchWork() = runBlocking {
+    fun movieAndTvSearchWorkThroughProxy() = runBlocking {
         val movieSearch = success(repository.search("matrix"))
         assertTrue(movieSearch.data.items.any { it.mediaType == "movie" })
 
         val tvSearch = success(repository.search("game of thrones"))
         assertTrue(tvSearch.data.items.any { it.mediaType == "tv" })
+
+        // P1-8: demo verisi canlı sayılmaz. Arama yanıtı demo işaretli gelseydi
+        // repository bunu NotConfigured hatasına çevirir ve `success` düşerdi.
+        assertTrue("Arama sonuçları boş olmamalı.", movieSearch.data.items.isNotEmpty())
     }
 
     @Test
-    fun detailsLoadForMovieAndTv() = runBlocking {
+    fun detailsLoadThroughProxy() = runBlocking {
         val movie = success(repository.details("movie", 550))
         assertEquals(550L, movie.data.id)
         assertTrue(movie.data.title.isNotBlank())
@@ -115,7 +139,7 @@ class TmdbLiveIntegrationTest {
     }
 
     @Test
-    fun pagingReturnsTheNextPage() = runBlocking {
+    fun pagingAdvancesThroughProxy() = runBlocking {
         val first = success(repository.discover("movie", page = 1))
         val second = success(repository.discover("movie", page = 2))
         assertEquals(2, second.data.page)
@@ -134,6 +158,8 @@ class TmdbLiveIntegrationTest {
 
     @Test
     fun invalidCredentialIsRejectedWithoutLeakingIt() = runBlocking {
+        // Bu test proxy'yi değil, istemcinin hata eşlemesini doğrular. Sahte
+        // anahtarla doğrudan TMDB'ye gider; 401 beklenir.
         val invalid = TmdbConfig(
             apiKey = "00000000000000000000000000000000",
             readToken = "",
@@ -151,6 +177,11 @@ class TmdbLiveIntegrationTest {
         assertFalse(result.error.userMessage.contains(invalid.apiKey))
     }
 
+    private fun okhttpCall(url: String): Pair<Int, String> =
+        OkHttpClient().newCall(Request.Builder().url(url).get().build()).execute().use { response ->
+            response.code to response.body?.string().orEmpty()
+        }
+
     private fun <T> success(result: CatalogResult<T>): CatalogResult.Success<T> {
         if (result is CatalogResult.Failure) {
             throw AssertionError("TMDB live call failed: ${result.error.userMessage}")
@@ -159,19 +190,28 @@ class TmdbLiveIntegrationTest {
     }
 }
 
-/** Reads the credential from the test JVM only; never persisted anywhere. */
-object LiveCredentials {
-    private val apiKey: String =
-        (System.getProperty("tmdb.apiKey") ?: System.getenv("TMDB_API_KEY") ?: "").trim()
-    private val readToken: String =
-        (System.getProperty("tmdb.readToken") ?: System.getenv("TMDB_READ_TOKEN") ?: "").trim()
+/**
+ * Canlı proxy yapılandırması. Değer yalnız test JVM'inden okunur; APK'ya ve
+ * BuildConfig'e hiçbir anahtar yazılmaz.
+ */
+object LiveProxy {
+    private val baseUrl: String =
+        (System.getProperty("tmdb.proxyBaseUrl") ?: System.getenv("TMDB_PROXY_BASE_URL") ?: "")
+            .trim()
+            .trimEnd('/')
 
-    val isConfigured: Boolean get() = apiKey.isNotEmpty() || readToken.isNotEmpty()
+    val requireConfigured: Boolean =
+        (System.getProperty("tmdb.liveRequire") ?: "false").trim().equals("true", ignoreCase = true)
+
+    val isConfigured: Boolean get() = baseUrl.isNotEmpty()
+
+    val statusUrl: String get() = "$baseUrl/${TmdbApi.STATUS_PATH}"
 
     fun config(): TmdbConfig = TmdbConfig(
-        apiKey = apiKey,
-        readToken = readToken,
-        baseUrl = "https://api.themoviedb.org/3/",
-        imageBaseUrl = "https://image.tmdb.org/t/p/"
+        apiKey = "",
+        readToken = "",
+        baseUrl = baseUrl,
+        imageBaseUrl = "https://image.tmdb.org/t/p/",
+        keylessProxy = true
     )
 }

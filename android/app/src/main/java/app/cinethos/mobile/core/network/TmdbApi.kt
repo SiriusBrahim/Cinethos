@@ -130,7 +130,18 @@ class TmdbApi(
 
             response.use { result ->
                 val body = result.body?.string().orEmpty()
-                if (result.isSuccessful) return@withContext body
+                if (result.isSuccessful) {
+                    // P1-8 / A1: proxy modunda sunucu verinin kaynağını
+                    // `X-CineTrack-Source` başlığıyla bildirir. Demo verisi ve
+                    // bayat önbellek canlı katalog sayılmaz; istemci bunları
+                    // canlı veri gibi göstermez.
+                    when (result.header(SOURCE_HEADER)?.lowercase()) {
+                        SOURCE_DEMO -> throw CatalogException(CatalogError.NotConfigured)
+                        SOURCE_STALE -> throw CatalogException(CatalogError.Network(offline = false))
+                        SOURCE_ERROR -> throw CatalogException(CatalogError.Server(result.code))
+                    }
+                    return@withContext body
+                }
                 when (result.code) {
                     401, 403 -> throw CatalogException(CatalogError.Unauthorized)
                     404 -> throw CatalogException(CatalogError.NotFound)
@@ -151,6 +162,15 @@ class TmdbApi(
 
         /** Sunucudaki proxy ucunun istemci sözleşmesi: `/api/tmdb?path=...`. */
         const val PROXY_PATH = "api/tmdb"
+
+        /** Proxy yanıtının kaynağını bildiren başlık (`live`, `demo`, ...). */
+        const val SOURCE_HEADER = "X-CineTrack-Source"
+        private const val SOURCE_DEMO = "demo"
+        private const val SOURCE_STALE = "stale-cache"
+        private const val SOURCE_ERROR = "error"
+
+        /** Canlı proxy'nin durum ucu; istemci testleri ve CI bunu kullanır. */
+        const val STATUS_PATH = "api/tmdb-status"
 
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
