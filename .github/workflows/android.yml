@@ -277,6 +277,47 @@ jobs:
               summary.write('### Live TMDB verification\n**PASSED (source=live)** — %d test, 0 failure, 0 skipped.\n' % tests)
           PY
 
+      # TEMPORARY: direct TMDB debug APK only on trusted non-PR runs.
+      # The API key is embedded in this APK and must be treated as public.
+      - name: Build temporary direct-TMDB debug APK
+        if: github.event_name != 'pull_request'
+        working-directory: android
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          if [ -z "$TMDB_API_KEY" ]; then
+            echo "::warning::TMDB_API_KEY secret is missing; retaining the keyless APK."
+            echo "**Direct TMDB APK: NOT BUILT** — TMDB_API_KEY secret is missing." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          ./gradlew :app:assembleDebug --no-daemon --console=plain -PtmdbEmbedApiKey=true
+          echo "::warning::This temporary debug APK embeds TMDB_API_KEY. Treat it as public."
+          echo "**Direct TMDB APK: BUILT (TEMPORARY)** — API key is embedded; do not use for production." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify temporary direct-TMDB APK
+        if: github.event_name != 'pull_request'
+        working-directory: android
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          if [ -z "$TMDB_API_KEY" ]; then
+            echo "No TMDB_API_KEY secret; direct APK verification skipped."
+            exit 0
+          fi
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          BUILD_CONFIG=$(find app/build/generated -name 'BuildConfig.java' | head -1)
+          test -n "$BUILD_CONFIG"
+          grep -q 'TMDB_DIRECT_API_KEY' "$BUILD_CONFIG"
+          DEXDIR="$RUNNER_TEMP/direct-tmdb-dex"
+          rm -rf "$DEXDIR" && mkdir -p "$DEXDIR"
+          unzip -o -q "$APK" 'classes*.dex' -d "$DEXDIR"
+          grep -aqF "$TMDB_API_KEY" "$DEXDIR"/*.dex || {
+            echo "::error::The temporary direct APK does not contain the configured key."
+            exit 1
+          }
+          echo "Temporary direct APK contains the configured key (value not printed)."
+
       # P3-1: lint/test/robolectric adimlarindan sonra da tanilama kalir.
       - name: Upload test diagnostics on failure
         if: failure()
@@ -294,7 +335,7 @@ jobs:
       - name: Upload native debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: Cinethos-Android-APK
+          name: Cinethos-Android-APK-Temporary-Direct-TMDB
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -306,11 +347,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-test-${{ github.run_number }}
-          name: "Cinethos Android Test #${{ github.run_number }}"
+          name: "Cinethos Android Temporary Direct-TMDB Test #${{ github.run_number }}"
           body: |
-            Automated native Android test build.
+            Temporary native Android debug build for device testing.
             Commit: ${{ github.sha }}
-            This is a prerelease build for device testing, not a production release.
+            WARNING: when TMDB_API_KEY is configured, this APK embeds that key and must not be treated as a secure production build.
           files: android/app/build/outputs/apk/debug/app-debug.apk
           prerelease: true
           make_latest: false
