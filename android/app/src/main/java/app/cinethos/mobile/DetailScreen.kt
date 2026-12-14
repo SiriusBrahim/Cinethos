@@ -1266,6 +1266,7 @@ fun CinethosDetailScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(368.dp)
+                    .background(Brush.verticalGradient(listOf(detail.posterTop, detail.posterBottom, DetailColors.Background)))
             ) {
                 if (!detail.backdropUrl.isNullOrBlank()) {
                     AsyncImage(
