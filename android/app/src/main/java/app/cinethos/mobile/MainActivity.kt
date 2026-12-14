@@ -111,7 +111,7 @@ import androidx.core.view.WindowCompat
 import kotlinx.coroutines.launch
 
 // Cinethos Design System v0.1 — semantic color tokens.
-private object CinethosColors {
+internal object CinethosColors {
     val Background = Color(0xFF0C0E14)
     val BackgroundElevated = Color(0xFF1E1A20)
     val CardSurface = Color(0xFF161B24)
