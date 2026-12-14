@@ -32,10 +32,9 @@ data class TmdbConfig(
 
     companion object {
         fun fromBuildConfig(): TmdbConfig = TmdbConfig(
-            apiKey = "",
+            apiKey = BuildConfigFields.tmdbDirectApiKey(),
             readToken = "",
-            baseUrl = BuildConfigFields.tmdbBaseUrl(),
-            imageBaseUrl = BuildConfigFields.tmdbImageBaseUrl(),
+            baseUrl = BuildConfigFields.tmdbBaseUrl(),            imageBaseUrl = BuildConfigFields.tmdbImageBaseUrl(),
             keylessProxy = BuildConfigFields.tmdbProxyMode()
         )
     }
@@ -47,6 +46,7 @@ data class TmdbConfig(
  */
 object BuildConfigFields {
     fun tmdbBaseUrl(): String = app.cinethos.mobile.BuildConfig.TMDB_BASE_URL
+    fun tmdbDirectApiKey(): String = app.cinethos.mobile.BuildConfig.TMDB_DIRECT_API_KEY
     fun tmdbImageBaseUrl(): String = app.cinethos.mobile.BuildConfig.TMDB_IMAGE_BASE_URL
     fun tmdbProxyMode(): Boolean = app.cinethos.mobile.BuildConfig.TMDB_PROXY_MODE
 }
