@@ -49,7 +49,7 @@ android {
 
         buildConfigField "String", "TMDB_BASE_URL", "\"${tmdbBaseUrl}\""
         buildConfigField "boolean", "TMDB_PROXY_MODE", "${tmdbProxyMode}"
-        buildConfigField "String", "TMDB_DIRECT_API_KEY", "\"${escapedTmdbDirectApiKey}\""
+        buildConfigField "String", "TMDB_DIRECT_API_KEY", "\"\""
         buildConfigField "String", "TMDB_IMAGE_BASE_URL", "\"https://image.tmdb.org/t/p/\""
     }
 
@@ -84,6 +84,10 @@ android {
 
     buildTypes {
         debug {
+            // Temporary direct TMDB credentials are compiled into debug only.
+            if (tmdbEmbedApiKey) {
+                buildConfigField "String", "TMDB_DIRECT_API_KEY", "\"${escapedTmdbDirectApiKey}\""
+            }
             // When the persistent CI keystore is configured, every workflow APK
             // uses the same certificate and can update an existing installation.
             if (System.getenv('CINETHOS_DEBUG_KEYSTORE_FILE')) {
@@ -93,6 +97,13 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    // Do not allow the temporary public key to enter a release variant.
+    gradle.taskGraph.whenReady { graph ->
+        if (tmdbEmbedApiKey && graph.allTasks.any { it.name.toLowerCase().contains('release') }) {
+            throw new GradleException('TMDB API key embedding is debug-only; remove tmdbEmbedApiKey for release builds.')
         }
     }
 
