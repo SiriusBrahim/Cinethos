@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { type RequestHandler } from 'express';
 import { createTmdbProxyService } from '../src/server/tmdb-proxy.ts';
 
 // Dedicated Vercel Node Function. Android remains disconnected until explicitly configured.
@@ -13,7 +13,7 @@ const rateLimitWindowMs = Number.isSafeInteger(configuredWindow) && configuredWi
 // Vercel provides x-forwarded-for. This in-memory limiter is per warm function
 // instance; use Vercel Firewall for a deployment-wide limit if traffic grows.
 const requestTimes = new Map<string, number[]>();
-const rateLimit: express.RequestHandler = (req, res, next) => {
+const rateLimit: RequestHandler = (req, res, next) => {
   const forwardedFor = req.headers['x-forwarded-for'];
   const clientIp = (typeof forwardedFor === 'string' ? forwardedFor.split(',')[0].trim() : '') ||
     req.socket.remoteAddress ||
