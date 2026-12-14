@@ -46,16 +46,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-private data class HomeMovie(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color,val status:DetailWatchState=DetailWatchState.NONE,val matchPercent:Int?=null,val isSampleMatchPercent:Boolean=true)
+private data class HomeMovie(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color,val status:DetailWatchState=DetailWatchState.NONE,val matchPercent:Int?=null,val isSampleMatchPercent:Boolean=true,val posterUrl:String?=null)
 private data class HomeContinue(val title:String,val badge:String,val progress:String,val top:Color,val bottom:Color,val fresh:Boolean=false)
-private data class HomePoster(val title:String,val top:Color,val bottom:Color,val matchPercent:Int?=null,val isSampleMatchPercent:Boolean=true)
+private data class HomePoster(val title:String,val top:Color,val bottom:Color,val matchPercent:Int?=null,val isSampleMatchPercent:Boolean=true,val posterUrl:String?=null)
 private data class HomeUniverse(val title:String,val subtitle:String,val top:Color,val bottom:Color)
-private data class HomeRecent(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color,val matchPercent:Int?=null,val isSampleMatchPercent:Boolean=true)
-private data class HomeFeatured(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color)
+private data class HomeRecent(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color,val matchPercent:Int?=null,val isSampleMatchPercent:Boolean=true,val posterUrl:String?=null)
+private data class HomeFeatured(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color,val backdropUrl:String?=null)
 private data class HomeAiSuggestion(
     val title: String,
     val genre: String,
@@ -177,6 +179,21 @@ private fun HomeHero(item:HomeFeatured,onDetails:()->Unit,onSave:()->Unit) {
                 )
             )
         }
+        if (!item.backdropUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = item.backdropUrl,
+                contentDescription = item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        listOf(Color.Black.copy(alpha = 0.04f), Color.Black.copy(alpha = 0.38f), CinethosColors.Background)
+                    )
+                )
+            )
+        }
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal=16.dp,vertical=14.dp)) {
             Text("ÖNE ÇIKAN YAPIM",color=CinethosColors.Accent,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.1.sp)
             Spacer(Modifier.height(4.dp))
@@ -230,6 +247,7 @@ private fun HomeMovieCard(
             title = movie.title,
             meta = movie.meta,
             tmdbRating = movie.rating,
+            posterUrl = movie.posterUrl,
             posterTop = movie.top,
             posterBottom = movie.bottom,
             tasteMatchPercent = movie.matchPercent,
@@ -265,6 +283,7 @@ private fun HomeRankCard(
                 title = movie.title,
                 meta = "Trend #$rank",
                 tmdbRating = "",
+                posterUrl = movie.posterUrl,
                 posterTop = movie.top,
                 posterBottom = movie.bottom,
                 tasteMatchPercent = movie.matchPercent,
@@ -305,6 +324,7 @@ private fun HomeRecentCard(
             title = item.title,
             meta = item.meta,
             tmdbRating = item.rating,
+            posterUrl = item.posterUrl,
             posterTop = item.top,
             posterBottom = item.bottom,
             tasteMatchPercent = item.matchPercent,
