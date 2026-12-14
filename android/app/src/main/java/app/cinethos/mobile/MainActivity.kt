@@ -200,7 +200,7 @@ private fun EmptyHomeScreen() {
                     modifier = Modifier.fillMaxHeight()
                 )
             }
-        }
+        },
         content = {
             Column(
                 modifier = Modifier
@@ -209,7 +209,8 @@ private fun EmptyHomeScreen() {
                     .statusBarsPadding()
             ) {
                 TopBar(
-                    onMenuClick = { scope.launch { drawerState.open() } }
+                    onMenuClick = { scope.launch { drawerState.open() } },
+                    onSearchClick = { selectedDestination = 2 }
                 )
 
                 CinethosHomeScreen(
@@ -248,7 +249,7 @@ private fun CinethosWordmark(compact: Boolean = false) {
 }
 
 @Composable
-private fun TopBar(onMenuClick: () -> Unit) {
+private fun TopBar(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
