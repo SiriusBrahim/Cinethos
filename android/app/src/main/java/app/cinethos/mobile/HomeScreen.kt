@@ -3,6 +3,10 @@ package app.cinethos.mobile
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -338,6 +342,85 @@ private fun HomeRecentCard(
 
 
 @Composable
+private fun HomeAmbientWaveDotBackdrop(
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val transition = rememberInfiniteTransition(label = "homeAmbientWaveDot")
+    val wavePhase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2.0 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 6500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "homeWavePhase"
+    )
+    val glowShift by transition.animateFloat(
+        initialValue = 0.28f,
+        targetValue = 0.72f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 4800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "homeGlowShift"
+    )
+
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    accentColor.copy(alpha = 0.20f),
+                    Color(0xFF1C2332).copy(alpha = 0.14f),
+                    Color.Transparent
+                ),
+                center = Offset(w * glowShift, h * 0.32f),
+                radius = maxOf(w, h) * 0.75f
+            )
+        )
+        val wavePath = Path().apply {
+            moveTo(0f, h * 0.55f)
+            val step = (w / 24f).coerceAtLeast(12f)
+            var x = 0f
+            while (x <= w + step) {
+                val normX = (x / w.coerceAtLeast(1f)) * 2f * PI.toFloat()
+                val y = h * 0.52f + sin(normX + wavePhase) * (h * 0.12f)
+                lineTo(x, y)
+                x += step
+            }
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        drawPath(
+            path = wavePath,
+            brush = Brush.verticalGradient(
+                colors = listOf(accentColor.copy(alpha = 0.16f), Color.Transparent)
+            )
+        )
+        val spacing = 14f
+        val dotRadius = 1.35f
+        var py = spacing
+        while (py < h - spacing * 0.5f) {
+            var px = spacing
+            while (px < w - spacing * 0.5f) {
+                val waveFactor = (sin((px / w.coerceAtLeast(1f)) * 4f + wavePhase) + 1f) * 0.5f
+                val alpha = (0.06f + waveFactor * 0.14f).coerceIn(0.05f, 0.22f)
+                drawCircle(
+                    color = accentColor.copy(alpha = alpha),
+                    radius = dotRadius,
+                    center = Offset(px, py)
+                )
+                px += spacing
+            }
+            py += spacing
+        }
+    }
+}
+
+@Composable
 private fun HomeLuckyDraw(onLuckyResultClick: (String) -> Unit) {
     // Öneri verileri ileride canlı profil ve katalog verileriyle değiştirilebilir.
     val conversations = listOf(
@@ -462,11 +545,22 @@ private fun HomeLuckyDraw(onLuckyResultClick: (String) -> Unit) {
         .replace("{title}", selectedRecommendation.title)
         .replace("{reason}", selectedRecommendation.reason)
 
-    Column(
+    Box(
         Modifier.fillMaxWidth().padding(horizontal=16.dp).clip(RoundedCornerShape(18.dp))
-            .background(Brush.verticalGradient(listOf(CinethosColors.SurfaceRaised,CinethosColors.CardSurface)))
-            .border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(18.dp)).padding(16.dp)
     ) {
+        HomeAmbientWaveDotBackdrop(
+            accentColor = CinethosColors.Accent,
+            modifier = Modifier.matchParentSize()
+        )
+        Column(
+            Modifier.fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(
+                    CinethosColors.SurfaceRaised.copy(alpha = 0.78f),
+                    CinethosColors.CardSurface.copy(alpha = 0.78f)
+                )))
+                .border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(18.dp))
+                .padding(16.dp)
+        ) {
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             Box(
                 Modifier.size(34.dp).clip(CircleShape).background(CinethosColors.Accent.copy(alpha=.14f))
@@ -520,6 +614,7 @@ private fun HomeLuckyDraw(onLuckyResultClick: (String) -> Unit) {
                     Text("Yeniden öner",color=CinethosColors.Background,fontSize=12.sp,fontWeight=FontWeight.Bold)
                 }
             }
+        }
         }
     }
 }
