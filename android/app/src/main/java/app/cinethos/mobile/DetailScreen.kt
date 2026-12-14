@@ -260,9 +260,7 @@ object CinethosSharedMediaStateBridge : SharedMediaStateBridge {
         _watchStates.value[title] ?: fallback
 
     override fun onWatchStateChanged(title: String, state: DetailWatchState) {
-        _watchStates.update { current ->
-            if (state == DetailWatchState.NONE) current - title else current + (title to state)
-        }
+        _watchStates.update { current -> current + (title to state) }
     }
 }
 
@@ -1294,7 +1292,6 @@ fun CinethosDetailScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .statusBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
