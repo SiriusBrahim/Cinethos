@@ -56,7 +56,13 @@ private data class HomePoster(val title:String,val top:Color,val bottom:Color)
 private data class HomeUniverse(val title:String,val subtitle:String,val top:Color,val bottom:Color)
 private data class HomeRecent(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color)
 private data class HomeFeatured(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color)
-private data class HomeAiSuggestion(val title:String,val reason:String,val template:String)
+private data class HomeAiSuggestion(
+    val title: String,
+    val genre: String,
+    val reason: String,
+    val template: String,
+    val contentType: String = "movie"
+)
 
 private val homeGenres = listOf("Tümü","Aksiyon","Bilim Kurgu","Dram","Gerilim","Komedi","Korku","Belgesel")
 private val homeFeatured = listOf(
@@ -276,29 +282,129 @@ private fun HomeRecentCard(item:HomeRecent) {
 
 
 @Composable
-private fun HomeLuckyDraw() {
-    // Şablonlar, ileride canlı profil ve öneri verileriyle doldurulabilecek şekilde ayrıştırıldı.
+private fun HomeLuckyDraw(onLuckyResultClick: (String) -> Unit) {
+    // Öneri verileri ileride canlı profil ve katalog verileriyle değiştirilebilir.
     val conversations = listOf(
-        HomeAiSuggestion("Mad Max: Fury Road","yüksek tempo, güçlü aksiyon ve dur durak bilmeyen bir yol hikâyesi","Bugün biraz daha yüksek tempolu bir seçim arıyorsan %1$s iyi bir alternatif olabilir. %2$s."),
-        HomeAiSuggestion("Arrival","bilim kurgu, gizem ve insan odaklı duygusal bir anlatı","Bilim kurgunun daha düşünsel tarafına geçmek istersen %1$s öne çıkıyor. %2$s."),
-        HomeAiSuggestion("Prisoners","karanlık atmosfer, yüksek gerilim ve ahlaki ikilemler","Daha yoğun ve karanlık bir hikâye için %1$s tercih edilebilir. %2$s."),
-        HomeAiSuggestion("Whiplash","hırs, baskı ve karakterler arası güçlü çatışma","Bu kez bilim kurgudan uzaklaşıp karakter odaklı bir dram deneyebilirsin. %1$s bu açıdan güçlü bir seçim. %2$s."),
-        HomeAiSuggestion("The Prestige","gizem, zekice kurgu ve şaşırtıcı gelişmeler","Katman katman açılan, ayrıntılarını takip etmek isteyeceğin bir hikâye arıyorsan %1$s tam bu çizgide. %2$s."),
-        HomeAiSuggestion("Parasite","gerilim, kara mizah ve sınıfsal çatışma","Türler arasında ustaca dolaşan bir hikâye için %1$s iyi bir seçenek. %2$s."),
-        HomeAiSuggestion("Oppenheimer","biyografi, tarihsel dram ve zihinsel çatışma","Gerçek olaylardan beslenen, kapsamlı ve düşündürücü bir anlatı istersen %1$s listene girebilir. %2$s."),
-        HomeAiSuggestion("Incendies","aile dramı, sırlar ve sarsıcı bir anlatı","Duygusal açıdan yoğun, etkisi izleme sonrasında da süren bir hikâye arıyorsan %1$s öne çıkıyor. %2$s."),
-        HomeAiSuggestion("Anatomy of a Fall","mahkeme gerilimi, belirsizlik ve çok katmanlı karakterler","Gerçeğin farklı açılardan sorgulandığı bir gizem istersen %1$s iyi bir tercih olabilir. %2$s."),
-        HomeAiSuggestion("Interstellar","epik bilim kurgu, zaman ve insan ilişkileri","Büyük ölçekli bir bilim kurguya ve duygusal bir yolculuğa çıkmak istersen %1$s seni bekliyor. %2$s."),
-        HomeAiSuggestion("Ex Machina","psikolojik bilim kurgu, yapay zekâ ve güven teması","Gerçeklik algısını sorgulatan, az karakterle yoğun gerilim kuran bir yapım arıyorsan %1$s dikkat çekiyor. %2$s."),
-        HomeAiSuggestion("Nightcrawler","yüksek tempolu gerilim, hırs ve medyanın karanlık yüzü","Temposu yüksek, rahatsız edici ölçüde gerçekçi bir gerilim için %1$s iyi bir seçenek. %2$s."),
-        HomeAiSuggestion("Severance","gizem, kurumsal distopya ve hafıza üzerine bir dizi","Bir filme sığmayacak, bölüm bölüm derinleşen bir gizem arıyorsan %1$s dizisine başlayabilirsin. %2$s."),
-        HomeAiSuggestion("Dark","zaman paradoksları, aile sırları ve karanlık atmosfer","Zaman, nedensellik ve birbirine bağlanan sırlar etrafında örülen bir dizi istersen %1$s güçlü bir tercih. %2$s."),
-        HomeAiSuggestion("Se7en","neo-noir, suç ve karanlık dedektiflik atmosferi","Yağmurlu, karanlık ve gerilimi giderek yükselen bir suç hikâyesi için %1$s öne çıkıyor. %2$s."),
-        HomeAiSuggestion("There Will Be Blood","karakter draması, hırs ve yalnızlık","Büyük aksiyonlardan çok karakterlerin iç çatışmasına odaklanmak istersen %1$s etkileyici bir seçim. %2$s."),
-        HomeAiSuggestion("Knives Out","akıcı gizem, zekice ipuçları ve kara mizah","Çok ağırlaşmadan merak duygusunu canlı tutan, keyifli bir gizem arıyorsan %1$s iyi gider. %2$s."),
-        HomeAiSuggestion("Shutter Island","psikolojik gerilim, atmosfer ve ters köşe","İzlerken ipuçlarını birleştirmek ve son ana kadar tahmin yürütmek istersen %1$s listene eklenebilir. %2$s.")
+        HomeAiSuggestion(
+            title = "Mad Max: Fury Road",
+            genre = "Aksiyon",
+            reason = "yüksek temposu, güçlü görsel anlatımı ve dur durak bilmeyen yol hikâyesiyle öne çıkıyor",
+            template = "Bugün {genre} tarafında daha yüksek tempolu bir seçim arıyorsan {title} iyi bir alternatif olabilir. {reason}."
+        ),
+        HomeAiSuggestion(
+            title = "Arrival",
+            genre = "Bilim kurgu",
+            reason = "gizemli atmosferini insan ilişkileri ve duygusal bir anlatıyla birleştiriyor",
+            template = "{genre} türünün daha düşünsel tarafına geçmek istersen {title} öne çıkıyor. {reason}."
+        ),
+        HomeAiSuggestion(
+            title = "Prisoners",
+            genre = "Gerilim",
+            reason = "karanlık atmosferi, ahlaki ikilemleri ve giderek yükselen tansiyonuyla etkileyici bir hikâye sunuyor",
+            template = "Daha yoğun bir {genre} arıyorsan {title} tercih edilebilir. {reason}."
+        ),
+        HomeAiSuggestion(
+            title = "Whiplash",
+            genre = "Dram",
+            reason = "hırs, baskı ve karakterler arasındaki sert çatışmayı merkezine alıyor",
+            template = "Bu kez farklı bir türe geçip {genre} deneyebilirsin. {title}, {reason}."
+        ),
+        HomeAiSuggestion(
+            title = "The Prestige",
+            genre = "Gizem",
+            reason = "katman katman açılan kurgusu ve şaşırtıcı gelişmeleriyle merak duygusunu canlı tutuyor",
+            template = "Zekice örülmüş bir {genre} arıyorsan {title} tam bu çizgide. {reason}."
+        ),
+        HomeAiSuggestion(
+            title = "Parasite",
+            genre = "Gerilim / Kara mizah",
+            reason = "toplumsal çatışmayı gerilim ve kara mizahla ustaca bir araya getiriyor",
+            template = "Türler arasında dolaşan güçlü bir hikâye için {title} iyi bir seçenek. {genre} dokusuyla {reason}."
+        ),
+        HomeAiSuggestion(
+            title = "Oppenheimer",
+            genre = "Biyografik dram",
+            reason = "tarihsel olayları kişisel çatışmalar ve zor kararlarla iç içe anlatıyor",
+            template = "Gerçek olaylardan beslenen bir {genre} istersen {title} listene girebilir. {reason}."
+        ),
+        HomeAiSuggestion(
+            title = "Incendies",
+            genre = "Dram",
+            reason = "aile sırlarını ve geçmişin izlerini sarsıcı bir anlatımla işliyor",
+            template = "Duygusal açıdan yoğun bir {genre} arıyorsan {title} öne çıkıyor. {reason}."
+        ),
+        HomeAiSuggestion(
+            title = "Anatomy of a Fall",
+            genre = "Mahkeme gerilimi",
+            reason = "gerçeği farklı açılardan sorgulatan çok katmanlı bir hikâye kuruyor",
+            template = "Belirsizliklerle dolu bir {genre} ilgini çekerse {title} iyi bir tercih olabilir. {reason}."
+        ),
+        HomeAiSuggestion(
+            title = "Interstellar",
+            genre = "Epik bilim kurgu",
+            reason = "zaman, keşif ve insan ilişkilerini büyük ölçekli bir yolculukta buluşturuyor",
+            template = "Büyük ölçekli bir {genre} ve duygusal bir yolculuk istersen {title} seni bekliyor. {reason}."
+        ),
+        HomeAiSuggestion(
+            title = "Ex Machina",
+            genre = "Psikolojik bilim kurgu",
+            reason = "yapay zekâ ve güven temasını az karakterle yoğun bir zihinsel gerilime dönüştürüyor",
+            template = "Gerçeklik algısını sorgulatan bir {genre} arıyorsan {title} dikkat çekiyor. {reason}."
+        ),
+        HomeAiSuggestion(
+            title = "Nightcrawler",
+            genre = "Suç gerilimi",
+            reason = "hırsın ve medyanın karanlık yüzünü soğukkanlı bir anlatımla gösteriyor",
+            template = "Temposu yüksek, karanlık bir {genre} için {title} iyi bir seçenek olabilir. {reason}."
+        ),
+        HomeAiSuggestion(
+            title = "Severance",
+            genre = "Bilim kurgu dizisi",
+            reason = "kurumsal distopya ve hafıza fikrini bölüm bölüm derinleşen bir gizemle işliyor",
+            template = "Bir filme sığmayacak, zamanla derinleşen bir {genre} istersen {title} dizisine başlayabilirsin. {reason}.",
+            contentType = "tv"
+        ),
+        HomeAiSuggestion(
+            title = "Dark",
+            genre = "Gizem dizisi",
+            reason = "zaman paradokslarını, aile sırlarını ve karanlık atmosferi sıkı bir kurguda birleştiriyor",
+            template = "Zaman ve nedensellik etrafında örülen bir {genre} arıyorsan {title} güçlü bir tercih. {reason}.",
+            contentType = "tv"
+        ),
+        HomeAiSuggestion(
+            title = "Se7en",
+            genre = "Neo-noir suç gerilimi",
+            reason = "yağmurlu atmosferi ve giderek sertleşen soruşturmasıyla akılda kalıyor",
+            template = "Karanlık atmosferli bir {genre} için {title} geceye yakışabilir. {reason}."
+        ),
+        HomeAiSuggestion(
+            title = "There Will Be Blood",
+            genre = "Karakter draması",
+            reason = "hırsı, yalnızlığı ve güç arzusunu etkileyici karakter çatışmalarıyla ele alıyor",
+            template = "Büyük aksiyonlardan çok karakterlere odaklanan bir {genre} istersen {title} etkileyici bir seçim. {reason}."
+        ),
+        HomeAiSuggestion(
+            title = "Knives Out",
+            genre = "Gizem / Kara mizah",
+            reason = "zekice ipuçlarını akıcı bir anlatım ve ince mizahla bir araya getiriyor",
+            template = "Çok ağırlaşmadan merak duygusunu canlı tutan bir {genre} arıyorsan {title} iyi gider. {reason}."
+        ),
+        HomeAiSuggestion(
+            title = "Shutter Island",
+            genre = "Psikolojik gerilim",
+            reason = "atmosferi ve algıyla oynayan kurgusuyla izleyiciyi sürekli ipucu aramaya yöneltiyor",
+            template = "Son ana kadar tahmin yürütmek isteyeceğin bir {genre} için {title} listene eklenebilir. {reason}."
+        )
     )
-    var conversationIndex by remember { mutableIntStateOf(0) }
+
+    var conversationIndex by remember {
+        mutableIntStateOf(conversations.indices.random())
+    }
+    val selectedRecommendation = conversations[conversationIndex]
+    val conversation = selectedRecommendation.template
+        .replace("{genre}", selectedRecommendation.genre)
+        .replace("{title}", selectedRecommendation.title)
+        .replace("{reason}", selectedRecommendation.reason)
 
     Column(
         Modifier.fillMaxWidth().padding(horizontal=16.dp).clip(RoundedCornerShape(18.dp))
@@ -329,14 +435,13 @@ private fun HomeLuckyDraw() {
                 Text("Senin için düşündüm…",color=CinethosColors.TextSecondary,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
                 Spacer(Modifier.height(7.dp))
                 Crossfade(
-                    targetState=conversations[conversationIndex].let {
-                        it.template.format(it.title,it.reason)
-                    },
+                    targetState=conversation,
                     animationSpec=tween(400),
                     label="conversationFade"
-                ) { conversation ->
+                ) { animatedConversation ->
                     Text(
-                        conversation,
+                        animatedConversation,
+                        Modifier.clickable { onLuckyResultClick(selectedRecommendation.title) },
                         color=CinethosColors.TextPrimary,fontSize=14.sp,lineHeight=21.sp
                     )
                 }
@@ -349,7 +454,7 @@ private fun HomeLuckyDraw() {
             Box(
                 Modifier.clip(RoundedCornerShape(10.dp)).background(CinethosColors.Accent)
                     .clickable {
-                        conversationIndex=(conversations.indices.filter { it != conversationIndex }).random()
+                        conversationIndex = (conversations.indices.filter { it != conversationIndex }).random()
                     }
                     .padding(horizontal=14.dp,vertical=9.dp),
                 contentAlignment=Alignment.Center
@@ -362,7 +467,6 @@ private fun HomeLuckyDraw() {
         }
     }
 }
-
 @Composable
 fun CinethosHomeScreen(
     onSearchClick:()->Unit={},
@@ -430,7 +534,7 @@ fun CinethosHomeScreen(
                 Spacer(Modifier.height(24.dp)); HomeSectionTitle("Yeni Eklenenler","Tümünü Gör",onSeeAllRecentlyAddedClick); Spacer(Modifier.height(10.dp))
                 LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) { items(homeRecent){HomeRecentCard(it)} }
             }
-            item { Spacer(Modifier.height(32.dp)); HomeLuckyDraw(); Spacer(Modifier.height(16.dp)) }
+            item { Spacer(Modifier.height(32.dp)); HomeLuckyDraw(onLuckyResultClick); Spacer(Modifier.height(16.dp)) }
         }
     }
 }
