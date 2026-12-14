@@ -384,6 +384,12 @@ private val sampleDuneDetail = MediaDetailUiModel(
     initialFavorite = false
 )
 
+internal fun sampleDetailForTitle(title: String): MediaDetailUiModel =
+    sampleDuneDetail.copy(
+        title = title,
+        initialState = CinethosSharedMediaStateBridge.watchStateFor(title, DetailWatchState.NONE)
+    )
+
 class CinethosDetailViewModel(
     initialDetail: MediaDetailUiModel = sampleDuneDetail,
     initialProfile: UserTasteProfileUiModel = sampleUserTasteProfile,
@@ -635,6 +641,7 @@ private fun CinethosInsightCard(
     category: TasteMatchCategory,
     matchPercent: Int,
     insight: CinethosInsightContent,
+    isSampleMatchPercent: Boolean,
     modifier: Modifier = Modifier
 ) {
     val animatedColor by animateColorAsState(
@@ -683,7 +690,7 @@ private fun CinethosInsightCard(
             }
 
             AnimatedContent(
-                targetState = "%$matchPercent – ${category.label}",
+                targetState = "%$matchPercent${if (isSampleMatchPercent) " ~" else ""} – ${category.label}",
                 transitionSpec = {
                     (fadeIn(tween(240)) + slideInVertically(tween(240)) { -it / 3 })
                         .togetherWith(fadeOut(tween(180)) + slideOutVertically(tween(180)) { it / 3 })
@@ -1428,7 +1435,8 @@ fun CinethosDetailScreen(
             CinethosInsightCard(
                 category = category,
                 matchPercent = detail.tasteMatchPercent,
-                insight = state.insight
+                insight = state.insight,
+                isSampleMatchPercent = detail.isSampleMatchPercent
             )
         }
 
