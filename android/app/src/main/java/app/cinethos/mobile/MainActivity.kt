@@ -236,10 +236,12 @@ private fun EmptyHomeScreen() {
                         modifier = Modifier.weight(1f)
                     )
                 } else {
-                    TopBar(
-                        onMenuClick = { scope.launch { drawerState.open() } },
-                        onSearchClick = { isSearchOpen = true }
-                    )
+                    if (!isSearchOpen) {
+                        TopBar(
+                            onMenuClick = { scope.launch { drawerState.open() } },
+                            onSearchClick = { isSearchOpen = true }
+                        )
+                    }
 
                     if (isSearchOpen) {
                         SearchPrototype(
@@ -259,7 +261,10 @@ private fun EmptyHomeScreen() {
 
                     BottomBar(
                         selectedIndex = selectedDestination,
-                        onDestinationSelected = { selectedDestination = it },
+                        onDestinationSelected = {
+                            selectedDestination = it
+                            isSearchOpen = false
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .navigationBarsPadding()
@@ -286,27 +291,15 @@ private fun SearchPrototype(onBack: () -> Unit, modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onBack)
-                    .padding(vertical = 8.dp, horizontal = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
                 Icon(
                     imageVector = Icons.Filled.ArrowBack,
                     contentDescription = "Geri",
                     tint = CinethosColors.Accent,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = "Geri",
-                    color = CinethosColors.Accent,
-                    fontSize = 14.sp
+                    modifier = Modifier.size(20.dp)
                 )
             }
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = "Arama",
                 color = CinethosColors.TextPrimary,
