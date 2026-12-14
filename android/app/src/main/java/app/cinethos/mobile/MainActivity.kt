@@ -179,6 +179,7 @@ class MainActivity : ComponentActivity() {
 private fun EmptyHomeScreen() {
     var selectedDestination by remember { mutableIntStateOf(0) }
     var isSearchOpen by remember { mutableStateOf(false) }
+    var selectedMediaTitle by remember { mutableStateOf<String?>(null) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var selectedDrawerItem by remember { mutableStateOf("Zevkim") }
@@ -210,31 +211,49 @@ private fun EmptyHomeScreen() {
                     .background(CinethosColors.Background)
                     .statusBarsPadding()
             ) {
-                TopBar(
-                    onMenuClick = { scope.launch { drawerState.open() } },
-                    onSearchClick = { isSearchOpen = true }
-                )
-
-                if (isSearchOpen) {
-                    SearchPrototype(
-                        onBack = { isSearchOpen = false },
+                if (selectedMediaTitle != null) {
+                    val mediaTitle = selectedMediaTitle!!
+                    CinethosDetailScreen(
+                        viewModel = remember(mediaTitle) {
+                            CinethosDetailViewModel(
+                                initialDetail = sampleDetailForTitle(mediaTitle),
+                                sharedBridge = CinethosSharedMediaStateBridge
+                            )
+                        },
+                        onBackClick = { selectedMediaTitle = null },
                         modifier = Modifier.weight(1f)
                     )
                 } else {
-                    CinethosHomeScreen(
-                        onSearchClick = { isSearchOpen = true },
-                        modifier = Modifier.weight(1f)
+                    TopBar(
+                        onMenuClick = { scope.launch { drawerState.open() } },
+                        onSearchClick = { isSearchOpen = true }
+                    )
+
+                    if (isSearchOpen) {
+                        SearchPrototype(
+                            onBack = { isSearchOpen = false },
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
+                        CinethosHomeScreen(
+                            onSearchClick = { isSearchOpen = true },
+                            onMediaClick = { title ->
+                                selectedMediaTitle = title
+                                isSearchOpen = false
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    BottomBar(
+                        selectedIndex = selectedDestination,
+                        onDestinationSelected = { selectedDestination = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 34.dp)
                     )
                 }
-
-                BottomBar(
-                    selectedIndex = selectedDestination,
-                    onDestinationSelected = { selectedDestination = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 34.dp)
-                )
             }
         }
     )
