@@ -3,6 +3,11 @@ package app.cinethos.mobile
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -551,6 +556,85 @@ private fun WatchStateDropdownContent(
 }
 
 @Composable
+private fun DetailAmbientWaveDotBackdrop(
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val transition = rememberInfiniteTransition(label = "detailAmbientWaveDot")
+    val wavePhase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2.0 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 6500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "detailWavePhase"
+    )
+    val glowShift by transition.animateFloat(
+        initialValue = 0.28f,
+        targetValue = 0.72f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 4800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "detailGlowShift"
+    )
+
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    accentColor.copy(alpha = 0.20f),
+                    Color(0xFF1C2332).copy(alpha = 0.14f),
+                    Color.Transparent
+                ),
+                center = Offset(w * glowShift, h * 0.32f),
+                radius = maxOf(w, h) * 0.75f
+            )
+        )
+        val wavePath = Path().apply {
+            moveTo(0f, h * 0.55f)
+            val step = (w / 24f).coerceAtLeast(12f)
+            var x = 0f
+            while (x <= w + step) {
+                val normX = (x / w.coerceAtLeast(1f)) * 2f * PI.toFloat()
+                val y = h * 0.52f + sin(normX + wavePhase) * (h * 0.12f)
+                lineTo(x, y)
+                x += step
+            }
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        drawPath(
+            path = wavePath,
+            brush = Brush.verticalGradient(
+                colors = listOf(accentColor.copy(alpha = 0.16f), Color.Transparent)
+            )
+        )
+        val spacing = 14f
+        val dotRadius = 1.35f
+        var py = spacing
+        while (py < h - spacing * 0.5f) {
+            var px = spacing
+            while (px < w - spacing * 0.5f) {
+                val waveFactor = (sin((px / w.coerceAtLeast(1f)) * 4f + wavePhase) + 1f) * 0.5f
+                val alpha = (0.06f + waveFactor * 0.14f).coerceIn(0.05f, 0.22f)
+                drawCircle(
+                    color = accentColor.copy(alpha = alpha),
+                    radius = dotRadius,
+                    center = Offset(px, py)
+                )
+                px += spacing
+            }
+            py += spacing
+        }
+    }
+}
+
+@Composable
 private fun ApertureLensIcon(
     tint: Color,
     matchPercent: Int,
@@ -570,17 +654,36 @@ private fun ApertureLensIcon(
         animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
         label = "apertureTint"
     )
+    val apertureTransition = rememberInfiniteTransition(label = "apertureAmbientMotion")
+    val bladeRotation by apertureTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 12000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "apertureBladeRotation"
+    )
+    val breathing by apertureTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "apertureBreathing"
+    )
 
     Canvas(modifier = modifier) {
         val center = Offset(size.width / 2f, size.height / 2f)
         val outerRadius = size.minDimension * 0.44f
         val minHoleRadius = size.minDimension * 0.11f
         val maxHoleRadius = size.minDimension * 0.23f
-        val innerHoleRadius = minHoleRadius + (maxHoleRadius - minHoleRadius) * openRatio
+        val innerHoleRadius = minHoleRadius + (maxHoleRadius - minHoleRadius) * openRatio + size.minDimension * 0.018f * breathing
         val bladeCount = 6
 
         val bladeSpanDeg = 64f - (openRatio * 14f)
-        val rotationOffsetDeg = openRatio * 18f
+        val rotationOffsetDeg = openRatio * 18f + bladeRotation * 0.12f
 
         drawCircle(
             color = animatedTint,
@@ -642,22 +745,30 @@ private fun CinethosInsightCard(
         label = "insightCategoryColor"
     )
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        animatedColor.copy(alpha = 0.12f),
-                        DetailColors.CardSurface
+    ) {
+        DetailAmbientWaveDotBackdrop(
+            accentColor = animatedColor,
+            modifier = Modifier.matchParentSize()
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            animatedColor.copy(alpha = 0.12f),
+                            DetailColors.CardSurface.copy(alpha = 0.78f)
+                        )
                     )
                 )
-            )
-            .border(1.dp, animatedColor.copy(alpha = 0.36f), RoundedCornerShape(16.dp))
-            .padding(16.dp)
-    ) {
+                .border(1.dp, animatedColor.copy(alpha = 0.36f), RoundedCornerShape(16.dp))
+                .padding(16.dp)
+        ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -747,6 +858,7 @@ private fun CinethosInsightCard(
                     }
                 }
             }
+        }
         }
     }
 }
