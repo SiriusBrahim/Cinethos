@@ -91,16 +91,16 @@ private val homeContinue = listOf(
     HomeContinue("Andor • S1:B7","FERRIX","7 / 12 Bölüm",Color(0xFF38BDF8),Color(0xFF0C4A6E),true)
 )
 private val homeTrending = listOf(
-    HomePoster("Dune: Part Two",Color(0xFFD97706),Color(0xFF451A03),96,91,78,74,88,63,86,82,77,84),
-    HomePoster("Oppenheimer",Color(0xFFF59E0B),Color(0xFF451A03)),
-    HomePoster("Poor Things",Color(0xFF8B5CF6),Color(0xFF1E1B4B)),
-    HomePoster("The Batman",Color(0xFFEF4444),Color(0xFF450A0A)),
-    HomePoster("Interstellar",Color(0xFFCBD5E1),Color(0xFF1E293B)),
-    HomePoster("Godzilla x Kong",Color(0xFF10B981),Color(0xFF064E3B)),
-    HomePoster("Blade Runner 2049",Color(0xFFEA580C),Color(0xFF0F766E)),
-    HomePoster("Severance",Color(0xFF34D399),Color(0xFF064E3B)),
-    HomePoster("Parasite",Color(0xFF059669),Color(0xFF022C22)),
-    HomePoster("Arrival",Color(0xFF6366F1),Color(0xFF1E1B4B))
+    HomePoster("Dune: Part Two",Color(0xFFD97706),Color(0xFF451A03),96),
+    HomePoster("Oppenheimer",Color(0xFFF59E0B),Color(0xFF451A03),91),
+    HomePoster("Poor Things",Color(0xFF8B5CF6),Color(0xFF1E1B4B),78),
+    HomePoster("The Batman",Color(0xFFEF4444),Color(0xFF450A0A),74),
+    HomePoster("Interstellar",Color(0xFFCBD5E1),Color(0xFF1E293B),88),
+    HomePoster("Godzilla x Kong",Color(0xFF10B981),Color(0xFF064E3B),63),
+    HomePoster("Blade Runner 2049",Color(0xFFEA5808),Color(0xFF0F766E),86),
+    HomePoster("Severance",Color(0xFF34D399),Color(0xFF064E3B),82),
+    HomePoster("Parasite",Color(0xFF059669),Color(0xFF022C22),77),
+    HomePoster("Arrival",Color(0xFF6366F1),Color(0xFF1E1B4B),84)
 )
 private val homeUniverses = listOf(
     HomeUniverse("Dune Evreni","2 Film",Color(0xFFD97706),Color(0xFF451A03)),
@@ -109,10 +109,10 @@ private val homeUniverses = listOf(
     HomeUniverse("A24 Yapımları","15 Film",Color(0xFF10B981),Color(0xFF064E3B))
 )
 private val homeRecent = listOf(
-    HomeRecent("Anatomy of a Fall","2023 • Dram","7.9",Color(0xFFEF4444),Color(0xFF450A0A),88,84,82,79),
-    HomeRecent("Killers of the Flower Moon","2023 • Dram","7.7",Color(0xFF92400E),Color(0xFF451A03)),
-    HomeRecent("The Holdovers","2023 • Komedi","7.9",Color(0xFF10B981),Color(0xFF064E3B)),
-    HomeRecent("American Fiction","2023 • Komedi","7.6",Color(0xFF3B82F6),Color(0xFF1E3A8A))
+    HomeRecent("Anatomy of a Fall","2023 • Dram","7.9",Color(0xFFEF4444),Color(0xFF450A0A),88),
+    HomeRecent("Killers of the Flower Moon","2023 • Dram","7.7",Color(0xFF92400E),Color(0xFF451A03),84),
+    HomeRecent("The Holdovers","2023 • Komedi","7.9",Color(0xFF10B981),Color(0xFF064E3B),82),
+    HomeRecent("American Fiction","2023 • Komedi","7.6",Color(0xFF3B82F6),Color(0xFF1E3A8A),79)
 )
 
 
