@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -183,6 +184,16 @@ private fun EmptyHomeScreen() {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var selectedDrawerItem by remember { mutableStateOf("Zevkim") }
+
+    BackHandler(
+        enabled = selectedMediaTitle != null || isSearchOpen || drawerState.isOpen
+    ) {
+        when {
+            drawerState.isOpen -> scope.launch { drawerState.close() }
+            selectedMediaTitle != null -> selectedMediaTitle = null
+            isSearchOpen -> isSearchOpen = false
+        }
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -379,7 +390,7 @@ private fun TopBar(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
             modifier = Modifier.align(Alignment.CenterStart)
         )
         Row(
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 42.dp),
+            modifier = Modifier.align(Alignment.Center),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -410,8 +421,13 @@ private val sidebarBottomItems = listOf("İşlem merkezi", "Yedekleme", "Ayarlar
 @Composable
 private fun CinethosSidebarContent(selectedItem: String, onItemClick: (String) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxHeight().fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
             CinethosBrandMark()
+            Spacer(Modifier.width(12.dp))
             Text("Cinethos", color = CinethosColors.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
         }
         Spacer(Modifier.height(24.dp))
