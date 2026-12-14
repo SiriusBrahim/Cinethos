@@ -52,9 +52,9 @@ import kotlin.math.sin
 
 private data class HomeMovie(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color,val status:DetailWatchState=DetailWatchState.NONE,val matchPercent:Int?=null,val isSampleMatchPercent:Boolean=true)
 private data class HomeContinue(val title:String,val badge:String,val progress:String,val top:Color,val bottom:Color,val fresh:Boolean=false)
-private data class HomePoster(val title:String,val top:Color,val bottom:Color)
+private data class HomePoster(val title:String,val top:Color,val bottom:Color,val matchPercent:Int?=null,val isSampleMatchPercent:Boolean=true)
 private data class HomeUniverse(val title:String,val subtitle:String,val top:Color,val bottom:Color)
-private data class HomeRecent(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color)
+private data class HomeRecent(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color,val matchPercent:Int?=null,val isSampleMatchPercent:Boolean=true)
 private data class HomeFeatured(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color)
 private data class HomeAiSuggestion(
     val title: String,
@@ -72,16 +72,16 @@ private val homeFeatured = listOf(
     HomeFeatured("Parasite","2019 • Gerilim","8.5",Color(0xFF10B981),Color(0xFF064E3B))
 )
 private val homeRecommendations = listOf(
-    HomeMovie("Oppenheimer","2023 • Biyografi","8.6",Color(0xFFF59E0B),Color(0xFF451A03)),
-    HomeMovie("Interstellar","2014 • Bilim Kurgu","8.7",Color(0xFFCBD5E1),Color(0xFF1E293B),DetailWatchState.WATCHED),
-    HomeMovie("Blade Runner 2049","2017 • Bilim Kurgu","8.0",Color(0xFFEA580C),Color(0xFF0F766E)),
-    HomeMovie("Arrival","2016 • Bilim Kurgu","7.9",Color(0xFF8B5CF6),Color(0xFF1E1B4B)),
-    HomeMovie("Parasite","2019 • Gerilim","8.5",Color(0xFF10B981),Color(0xFF064E3B)),
-    HomeMovie("Incendies","2010 • Dram","8.3",Color(0xFFEF4444),Color(0xFF450A0A)),
-    HomeMovie("Prisoners","2013 • Gizem","8.1",Color(0xFF64748B),Color(0xFF0F172A)),
-    HomeMovie("Whiplash","2014 • Dram","8.5",Color(0xFFFBBF24),Color(0xFF78350F)),
-    HomeMovie("Mad Max: Fury Road","2015 • Aksiyon","8.1",Color(0xFFFB7185),Color(0xFF4C0519)),
-    HomeMovie("The Prestige","2006 • Gizem","8.5",Color(0xFF60A5FA),Color(0xFF172554))
+    HomeMovie("Oppenheimer","2023 • Biyografi","8.6",Color(0xFFF59E0B),Color(0xFF451A03),matchPercent=92),
+    HomeMovie("Interstellar","2014 • Bilim Kurgu","8.7",Color(0xFFCBD5E1),Color(0xFF1E293B),DetailWatchState.WATCHED,matchPercent=96),
+    HomeMovie("Blade Runner 2049","2017 • Bilim Kurgu","8.0",Color(0xFFEA580C),Color(0xFF0F766E),matchPercent=88),
+    HomeMovie("Arrival","2016 • Bilim Kurgu","7.9",Color(0xFF8B5CF6),Color(0xFF1E1B4B),matchPercent=84),
+    HomeMovie("Parasite","2019 • Gerilim","8.5",Color(0xFF10B981),Color(0xFF064E3B),matchPercent=79),
+    HomeMovie("Incendies","2010 • Dram","8.3",Color(0xFFEF4444),Color(0xFF450A0A),matchPercent=76),
+    HomeMovie("Prisoners","2013 • Gizem","8.1",Color(0xFF64748B),Color(0xFF0F172A),matchPercent=73),
+    HomeMovie("Whiplash","2014 • Dram","8.5",Color(0xFFFBBF24),Color(0xFF78350F),matchPercent=71),
+    HomeMovie("Mad Max: Fury Road","2015 • Aksiyon","8.1",Color(0xFFFB7185),Color(0xFF4C0519),matchPercent=68),
+    HomeMovie("The Prestige","2006 • Gizem","8.5",Color(0xFF60A5FA),Color(0xFF172554),matchPercent=65)
 )
 private val homeContinue = listOf(
     HomeContinue("Severance • S1:B4","MDR","4 / 9 Bölüm",Color(0xFF34D399),Color(0xFF064E3B),true),
@@ -91,7 +91,7 @@ private val homeContinue = listOf(
     HomeContinue("Andor • S1:B7","FERRIX","7 / 12 Bölüm",Color(0xFF38BDF8),Color(0xFF0C4A6E),true)
 )
 private val homeTrending = listOf(
-    HomePoster("Dune: Part Two",Color(0xFFD97706),Color(0xFF451A03)),
+    HomePoster("Dune: Part Two",Color(0xFFD97706),Color(0xFF451A03),96,91,78,74,88,63,86,82,77,84),
     HomePoster("Oppenheimer",Color(0xFFF59E0B),Color(0xFF451A03)),
     HomePoster("Poor Things",Color(0xFF8B5CF6),Color(0xFF1E1B4B)),
     HomePoster("The Batman",Color(0xFFEF4444),Color(0xFF450A0A)),
@@ -109,7 +109,7 @@ private val homeUniverses = listOf(
     HomeUniverse("A24 Yapımları","15 Film",Color(0xFF10B981),Color(0xFF064E3B))
 )
 private val homeRecent = listOf(
-    HomeRecent("Anatomy of a Fall","2023 • Dram","7.9",Color(0xFFEF4444),Color(0xFF450A0A)),
+    HomeRecent("Anatomy of a Fall","2023 • Dram","7.9",Color(0xFFEF4444),Color(0xFF450A0A),88,84,82,79),
     HomeRecent("Killers of the Flower Moon","2023 • Dram","7.7",Color(0xFF92400E),Color(0xFF451A03)),
     HomeRecent("The Holdovers","2023 • Komedi","7.9",Color(0xFF10B981),Color(0xFF064E3B)),
     HomeRecent("American Fiction","2023 • Komedi","7.6",Color(0xFF3B82F6),Color(0xFF1E3A8A))
@@ -267,6 +267,8 @@ private fun HomeRankCard(
                 tmdbRating = "",
                 posterTop = movie.top,
                 posterBottom = movie.bottom,
+                tasteMatchPercent = movie.matchPercent,
+                isSampleMatchPercent = movie.isSampleMatchPercent,
                 status = status
             ),
             onClick = onClick,
@@ -305,6 +307,8 @@ private fun HomeRecentCard(
             tmdbRating = item.rating,
             posterTop = item.top,
             posterBottom = item.bottom,
+            tasteMatchPercent = item.matchPercent,
+            isSampleMatchPercent = item.isSampleMatchPercent,
             status = status
         ),
         onClick = onClick,
