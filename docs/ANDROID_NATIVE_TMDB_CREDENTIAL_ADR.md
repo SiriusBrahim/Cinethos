@@ -163,3 +163,26 @@ Bu turda üç gerçek sorun bulundu ve düzeltildi.
 
 Demo modunda alınan HTTP 200, sahte anahtarla alınan 401 veya atlanan canlı test
 canlı bağlantı kanıtı değildir. Bu turda canlı bağlantı **doğrulanmadı**.
+
+
+## Ek — 2026-12-14: geçici doğrudan debug APK istisnası
+
+Geçici cihaz testi talebiyle doğrudan TMDB bağlantısı için açık opt-in eklendi.
+Normal derlemeler anahtarsızdır. Yalnız `-PtmdbEmbedApiKey=true` ve build
+ortamında `TMDB_API_KEY` birlikte verilirse debug APK'ya
+`TMDB_DIRECT_API_KEY` yazılır. Proxy modu ile aynı derlemede açılamaz.
+GitHub Actions önce anahtarsız derleme/testleri tamamlar, sonra yalnız PR dışı
+güvenilir çalıştırmada doğrudan bağlantı debug APK'sını üretip DEX içinde
+anahtarın varlığını doğrular.
+
+**Risk:** APK'daki anahtar çıkarılabilir ve kamuya açık kabul edilmelidir.
+Bu yalnızca geçici test içindir; üretim sürümünde kullanılmamalıdır. Proxy
+çalışır hâle geldiğinde bu geçici derleme adımı kaldırılmalıdır.
+
+## Ek — Vercel bağımsız proxy girişi
+
+`api/[...path].ts`, mevcut proxy hizmetini Vercel Node Function olarak sunar:
+`/api/tmdb-status`, `/api/tmdb` ve `/api/tmdb-image`. Vercel runtime
+Environment Variables alanında `TMDB_API_KEY` tanımlanmalıdır. GitHub Actions
+secret'ı Vercel'e otomatik aktarılmaz. Android istemcisi henüz proxy'ye
+bağlanmamıştır; Vercel dağıtımı ve canlı smoke test beklemededir.
