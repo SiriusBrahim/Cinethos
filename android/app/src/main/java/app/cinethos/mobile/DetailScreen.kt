@@ -48,7 +48,6 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenuItemDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -524,10 +523,6 @@ private fun WatchStateDropdownContent(
                     modifier = Modifier.size(18.dp)
                 )
             },
-            colors = DropdownMenuItemDefaults.colors(
-                textColor = if (selected) DetailColors.Accent else DetailColors.TextPrimary,
-                containerColor = if (selected) DetailColors.Accent.copy(alpha = 0.12f) else Color.Transparent
-            ),
             onClick = {
                 onSelect(option)
                 onDismiss()
@@ -536,7 +531,7 @@ private fun WatchStateDropdownContent(
     }
 
     DropdownMenuItem(
-        text = { Text("Durumu Temizle", fontSize = 14.sp) },
+        text = { Text("Durumu Temizle", color = clearColor, fontSize = 14.sp) },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Rounded.Close,
@@ -546,10 +541,6 @@ private fun WatchStateDropdownContent(
             )
         },
         enabled = hasWatchState,
-        colors = DropdownMenuItemDefaults.colors(
-            textColor = clearColor,
-            disabledTextColor = clearColor
-        ),
         onClick = {
             if (hasWatchState) {
                 onSelect(DetailWatchState.NONE)
