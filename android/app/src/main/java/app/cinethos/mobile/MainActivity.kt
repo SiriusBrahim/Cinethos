@@ -79,6 +79,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -177,6 +178,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun EmptyHomeScreen() {
     var selectedDestination by remember { mutableIntStateOf(0) }
+    var isSearchOpen by remember { mutableStateOf(false) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var selectedDrawerItem by remember { mutableStateOf("Zevkim") }
@@ -210,13 +212,20 @@ private fun EmptyHomeScreen() {
             ) {
                 TopBar(
                     onMenuClick = { scope.launch { drawerState.open() } },
-                    onSearchClick = { selectedDestination = 2 }
+                    onSearchClick = { isSearchOpen = true }
                 )
 
-                CinethosHomeScreen(
-                    onSearchClick = { selectedDestination = 2 },
-                    modifier = Modifier.weight(1f)
-                )
+                if (isSearchOpen) {
+                    SearchPrototype(
+                        onBack = { isSearchOpen = false },
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    CinethosHomeScreen(
+                        onSearchClick = { isSearchOpen = true },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
 
                 BottomBar(
                     selectedIndex = selectedDestination,
@@ -229,6 +238,96 @@ private fun EmptyHomeScreen() {
             }
         }
     )
+}
+
+@Composable
+private fun SearchPrototype(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    var query by remember { mutableStateOf("") }
+    val suggestions = listOf("Bilim Kurgu", "Gerilim", "Christopher Nolan", "Popüler diziler")
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(CinethosColors.Background)
+            .padding(horizontal = 20.dp, vertical = 18.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Geri",
+                color = CinethosColors.Accent,
+                fontSize = 14.sp,
+                modifier = Modifier.clickable(onClick = onBack).padding(vertical = 8.dp)
+            )
+            Spacer(Modifier.width(16.dp))
+            Text(
+                text = "Arama",
+                color = CinethosColors.TextPrimary,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+
+        Spacer(Modifier.height(20.dp))
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text("Film, dizi, oyuncu veya tür ara", color = CinethosColors.TextTertiary) },
+            leadingIcon = {
+                Icon(Icons.Outlined.Search, contentDescription = null, tint = CinethosColors.Accent)
+            },
+            shape = RoundedCornerShape(16.dp)
+        )
+
+        Spacer(Modifier.height(28.dp))
+        Text(
+            text = if (query.isBlank()) "NE ARIYORSUN?" else "ARAMA ÖNERİLERİ",
+            color = CinethosColors.TextTertiary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.2.sp
+        )
+        Spacer(Modifier.height(12.dp))
+
+        if (query.isBlank()) {
+            suggestions.forEach { suggestion ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { query = suggestion }
+                        .padding(vertical = 13.dp, horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Outlined.Search,
+                        contentDescription = null,
+                        tint = CinethosColors.TextTertiary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(suggestion, color = CinethosColors.TextSecondary, fontSize = 15.sp)
+                }
+            }
+        } else {
+            Text(
+                text = "“$query” için canlı arama henüz etkin değil.",
+                color = CinethosColors.TextSecondary,
+                fontSize = 14.sp
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Bu alan, içerik kataloğu bağlandığında film, dizi ve kişi sonuçlarını gösterecek.",
+                color = CinethosColors.TextTertiary,
+                fontSize = 13.sp,
+                lineHeight = 19.sp
+            )
+        }
+    }
 }
 
 @Composable
