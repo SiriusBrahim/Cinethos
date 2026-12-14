@@ -5,6 +5,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,11 +32,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 private enum class HomeWatchStatus { NONE, WATCHLIST, WATCHING, WATCHED }
 private data class HomeMovie(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color,var status:HomeWatchStatus=HomeWatchStatus.NONE)
@@ -89,6 +99,29 @@ private val homeRecent = listOf(
     HomeRecent("American Fiction","2023 • Komedi","7.6",Color(0xFF3B82F6),Color(0xFF1E3A8A))
 )
 
+
+@Composable
+private fun HomeSparkleIcon(modifier: Modifier = Modifier, tint: Color = CinethosColors.Accent, size: androidx.compose.ui.unit.Dp = 22.dp) {
+    Canvas(modifier = modifier.size(size)) {
+        val cx = this.size.width / 2f
+        val cy = this.size.height / 2f
+        val outer = this.size.width * 0.45f
+        val inner = this.size.width * 0.15f
+        val path = Path().apply {
+            moveTo(cx, cy - outer)
+            lineTo(cx + inner, cy - inner)
+            lineTo(cx + outer, cy)
+            lineTo(cx + inner, cy + inner)
+            lineTo(cx, cy + outer)
+            lineTo(cx - inner, cy + inner)
+            lineTo(cx - outer, cy)
+            lineTo(cx - inner, cy - inner)
+            close()
+        }
+        drawPath(path, tint)
+    }
+}
+
 @Composable
 private fun HomeSectionTitle(title:String, action:String?=null, onAction:()->Unit={}) {
     Row(Modifier.fillMaxWidth().padding(start=16.dp,end=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
@@ -97,26 +130,59 @@ private fun HomeSectionTitle(title:String, action:String?=null, onAction:()->Uni
     }
 }
 
+
 @Composable
 private fun HomeHero(onDetails:()->Unit,onSave:()->Unit) {
-    Box(Modifier.fillMaxWidth().height(296.dp).clickable(onClick=onDetails).background(Brush.verticalGradient(listOf(Color(0xFF9C7344),Color(0xFF5A422B),CinethosColors.Background)))) {
-        Box(Modifier.fillMaxWidth().height(220.dp).align(Alignment.TopCenter).background(Brush.radialGradient(listOf(Color(0xFFE7C288).copy(.42f),Color.Transparent))))
+    Box(
+        Modifier.fillMaxWidth().height(296.dp).clickable(onClick=onDetails)
+            .background(Brush.verticalGradient(listOf(Color(0xFF9C7344),Color(0xFF5A422B),CinethosColors.Background)))
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w=size.width
+            val h=size.height
+            drawCircle(
+                brush=Brush.radialGradient(
+                    colors=listOf(Color(0xFFE7C288).copy(alpha=.48f),Color.Transparent),
+                    center=Offset(w*.56f,h*.22f),radius=w*.55f
+                ),
+                radius=w*.55f,center=Offset(w*.56f,h*.22f)
+            )
+            val dune=Path().apply {
+                moveTo(0f,h*.48f)
+                quadraticTo(w*.35f,h*.34f,w*.72f,h*.44f)
+                quadraticTo(w*.90f,h*.49f,w,h*.39f)
+                lineTo(w,h);lineTo(0f,h);close()
+            }
+            drawPath(dune,Brush.verticalGradient(listOf(Color(0xFFC29056).copy(alpha=.68f),CinethosColors.Background)))
+            drawRect(
+                brush=Brush.verticalGradient(
+                    colors=listOf(Color.Transparent,CinethosColors.Background.copy(alpha=.94f)),
+                    startY=h*.36f,endY=h
+                )
+            )
+        }
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal=16.dp,vertical=14.dp)) {
             Text("ÖNE ÇIKAN YAPIM",color=CinethosColors.Accent,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.1.sp)
             Spacer(Modifier.height(4.dp))
-            Text("Dune: Part Two",color=CinethosColors.TextPrimary,fontSize=28.sp,fontWeight=FontWeight.Bold)
+            Text("Dune: Part Two",color=CinethosColors.TextPrimary,fontSize=28.sp,fontWeight=FontWeight.Bold,letterSpacing=(-.5).sp)
             Spacer(Modifier.height(4.dp))
             Text("2024 • Bilim Kurgu • 8.9 ★",color=CinethosColors.TextTertiary,fontSize=13.sp)
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically) {
-                Row(Modifier.clip(RoundedCornerShape(10.dp)).background(CinethosColors.Accent).clickable(onClick=onDetails).padding(horizontal=18.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
+                Row(
+                    Modifier.clip(RoundedCornerShape(10.dp)).background(CinethosColors.Accent)
+                        .clickable(onClick=onDetails).padding(horizontal=18.dp,vertical=10.dp),
+                    verticalAlignment=Alignment.CenterVertically
+                ) {
                     Text("Detayları Gör",color=CinethosColors.Background,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
                     Spacer(Modifier.width(6.dp))
                     Icon(Icons.AutoMirrored.Outlined.ArrowForward,null,tint=CinethosColors.Background,modifier=Modifier.size(16.dp))
                 }
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(CinethosColors.CardSurface).border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(10.dp)).clickable(onClick=onSave),contentAlignment=Alignment.Center) {
-                    Icon(Icons.Outlined.BookmarkBorder,"Listeye ekle",tint=CinethosColors.TextPrimary)
-                }
+                Box(
+                    Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(CinethosColors.CardSurface)
+                        .border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(10.dp)).clickable(onClick=onSave),
+                    contentAlignment=Alignment.Center
+                ) { Icon(Icons.Outlined.BookmarkBorder,"Listeye ekle",tint=CinethosColors.TextPrimary) }
             }
         }
     }
@@ -193,223 +259,168 @@ private fun HomeRecentCard(item:HomeRecent) {
     }
 }
 
+
 @Composable
 private fun ReelDrumSlot(
-    topValue: String,
-    centerValue: String,
-    bottomValue: String,
-    spinning: Boolean
+    topValue:String,
+    centerValue:String,
+    bottomValue:String,
+    spinning:Boolean,
+    settled:Boolean
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(90.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(CinethosColors.Background)
-            .border(1.dp, CinethosColors.Accent.copy(alpha = 0.42f), RoundedCornerShape(14.dp))
-            .padding(horizontal = 12.dp, vertical = 5.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    val borderColor by animateColorAsState(
+        targetValue=when { spinning -> CinethosColors.Accent.copy(alpha=.7f); settled -> CinethosColors.Accent; else -> CinethosColors.CardBorder },
+        animationSpec=tween(220),label="reelBorder"
+    )
+    Box(
+        Modifier.fillMaxWidth().height(114.dp).clip(RoundedCornerShape(14.dp))
+            .background(CinethosColors.Background).border(1.dp,borderColor,RoundedCornerShape(14.dp))
+            .padding(horizontal=16.dp),
+        contentAlignment=Alignment.Center
     ) {
-        Text(
-            topValue,
-            color = CinethosColors.TextTertiary.copy(alpha = 0.48f),
-            fontSize = 11.sp,
-            maxLines = 1
+        Box(
+            Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(8.dp))
+                .background(CinethosColors.Accent.copy(alpha=if(settled).14f else .06f))
+                .border(1.dp,CinethosColors.Accent.copy(alpha=if(settled).45f else .18f),RoundedCornerShape(8.dp))
         )
-        Text(
-            centerValue,
-            color = CinethosColors.Accent,
-            fontSize = 19.sp,
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            bottomValue,
-            color = CinethosColors.TextTertiary.copy(alpha = 0.48f),
-            fontSize = 11.sp,
-            maxLines = 1
-        )
+        Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.SpaceEvenly,horizontalAlignment=Alignment.CenterHorizontally) {
+            Text(topValue,color=CinethosColors.TextTertiary.copy(alpha=if(spinning).55f else .38f),fontSize=12.sp,fontWeight=FontWeight.Medium,maxLines=1,softWrap=false,overflow=TextOverflow.Ellipsis)
+            Text(centerValue,color=if(settled) CinethosColors.Accent else CinethosColors.TextPrimary,fontSize=if(centerValue.length>18)17.sp else 20.sp,fontWeight=FontWeight.ExtraBold,maxLines=1,softWrap=false,overflow=TextOverflow.Ellipsis)
+            Text(bottomValue,color=CinethosColors.TextTertiary.copy(alpha=if(spinning).55f else .38f),fontSize=12.sp,fontWeight=FontWeight.Medium,maxLines=1,softWrap=false,overflow=TextOverflow.Ellipsis)
+        }
     }
 }
 
+
 @Composable
 private fun HomeLuckyDraw() {
-    val formats = listOf("Film", "Dizi")
-    val filmGenres = listOf("Aksiyon", "Bilim Kurgu", "Dram", "Gerilim", "Komedi", "Korku", "Belgesel")
-    val seriesGenres = listOf("Aksiyon", "Bilim Kurgu", "Dram", "Gerilim", "Komedi", "Gizem", "Belgesel")
-    val catalog = listOf(
-        Triple("Dune: Part Two", "Film", "Bilim Kurgu"),
-        Triple("Interstellar", "Film", "Bilim Kurgu"),
-        Triple("Whiplash", "Film", "Dram"),
-        Triple("Mad Max: Fury Road", "Film", "Aksiyon"),
-        Triple("Parasite", "Film", "Gerilim"),
-        Triple("The Grand Budapest Hotel", "Film", "Komedi"),
-        Triple("Severance", "Dizi", "Bilim Kurgu"),
-        Triple("Dark", "Dizi", "Gizem"),
-        Triple("Chernobyl", "Dizi", "Dram"),
-        Triple("The Bear", "Dizi", "Komedi"),
-        Triple("The Last of Us", "Dizi", "Aksiyon"),
-        Triple("Mindhunter", "Dizi", "Gerilim")
+    val formats=listOf("Film","Dizi")
+    val catalog=listOf(
+        Triple("Dune: Part Two","Film","Bilim Kurgu"),
+        Triple("Blade Runner 2049","Film","Bilim Kurgu"),
+        Triple("Interstellar","Film","Bilim Kurgu"),
+        Triple("Mad Max: Fury Road","Film","Aksiyon"),
+        Triple("The Batman","Film","Aksiyon"),
+        Triple("Whiplash","Film","Dram"),
+        Triple("Anatomy of a Fall","Film","Dram"),
+        Triple("Parasite","Film","Gerilim"),
+        Triple("Prisoners","Film","Gizem"),
+        Triple("The Holdovers","Film","Komedi"),
+        Triple("Severance","Dizi","Bilim Kurgu"),
+        Triple("Silo","Dizi","Bilim Kurgu"),
+        Triple("Andor","Dizi","Aksiyon"),
+        Triple("Dark","Dizi","Gizem"),
+        Triple("Chernobyl","Dizi","Dram"),
+        Triple("The Bear","Dizi","Komedi"),
+        Triple("True Detective","Dizi","Gerilim")
     )
-
     var phase by remember { mutableIntStateOf(0) }
     var format by remember { mutableStateOf<String?>(null) }
     var genre by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<String?>(null) }
     var spinning by remember { mutableStateOf(false) }
-    var slotValue by remember { mutableStateOf("") }
-    var previousSlotValue by remember { mutableStateOf("") }
-    var nextSlotValue by remember { mutableStateOf("") }
+    var spinRequest by remember { mutableIntStateOf(0) }
+    var reelPool by remember { mutableStateOf(formats) }
+    var reelIndex by remember { mutableIntStateOf(0) }
 
-    fun optionsForCurrentPhase(): List<String> = when (phase) {
-        0 -> formats
-        1 -> if (format == "Dizi") seriesGenres else filmGenres
-        else -> catalog
-            .filter { it.second == format && it.third == genre }
-            .map { it.first }
-            .ifEmpty { catalog.filter { it.second == format }.map { it.first } }
+    LaunchedEffect(spinRequest) {
+        if(spinRequest==0) return@LaunchedEffect
+        val phaseAtStart=phase
+        val pool=when(phaseAtStart) {
+            0 -> formats
+            1 -> catalog.filter { it.second==format }.map { it.third }.distinct().ifEmpty { listOf("Bilim Kurgu") }
+            else -> catalog.filter { it.second==format && it.third==genre }.map { it.first }
+                .ifEmpty { catalog.filter { it.second==format }.map { it.first } }
+        }
+        reelPool=pool
+        val safePool=pool.ifEmpty { formats }
+        val target=safePool.indices.random()
+        spinning=true
+        repeat(if(phaseAtStart==0)8 else if(phaseAtStart==1)10 else 12) { index ->
+            reelIndex=index%safePool.size
+            delay(if(phaseAtStart==0)55L else 50L)
+        }
+        val remaining=((target-reelIndex+safePool.size)%safePool.size)+safePool.size
+        for(index in 1..remaining) {
+            reelIndex=(reelIndex+1)%safePool.size
+            delay(65L+index*12L)
+        }
+        when(phaseAtStart) {
+            0 -> { format=safePool[target];genre=null;result=null;phase=1 }
+            1 -> { genre=safePool[target];result=null;phase=2 }
+            else -> { result=safePool[target];phase=3 }
+        }
+        spinning=false
+    }
+
+    val safePool=reelPool.ifEmpty { formats }
+    val safeIndex=reelIndex.mod(safePool.size)
+    val centerValue=when {
+        spinning -> safePool[safeIndex]
+        phase==1 -> format.orEmpty()
+        phase==2 -> genre.orEmpty()
+        phase==3 -> result.orEmpty()
+        else -> ""
+    }
+    val topValue=if(phase==0 && !spinning) "" else safePool[(safeIndex-1+safePool.size)%safePool.size]
+    val bottomValue=if(phase==0 && !spinning) "" else safePool[(safeIndex+1)%safePool.size]
+    val summary=listOfNotNull(format,genre).joinToString(" • ")
+    val buttonText=when {
+        spinning -> "Çevriliyor..."
+        phase==0 -> "Çarkı Çevir"
+        phase==1 -> "Türü Seç"
+        phase==2 -> "İçeriği Seç"
+        else -> "Tekrar Çevir"
     }
 
     Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(Brush.verticalGradient(listOf(CinethosColors.SurfaceRaised, CinethosColors.CardSurface)))
-            .border(1.dp, CinethosColors.CardBorder, RoundedCornerShape(18.dp))
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        Modifier.fillMaxWidth().padding(horizontal=16.dp).clip(RoundedCornerShape(18.dp))
+            .background(Brush.verticalGradient(listOf(CinethosColors.SurfaceRaised,CinethosColors.CardSurface)))
+            .border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(18.dp)).padding(16.dp),
+        horizontalAlignment=Alignment.CenterHorizontally
     ) {
-        Text(
-            "✦  Bugün Ne İzlesem?",
-            color = CinethosColors.TextPrimary,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(Modifier.height(14.dp))
-
-        ReelDrumSlot(
-            topValue = if (slotValue.isBlank()) "" else previousSlotValue,
-            centerValue = if (spinning) slotValue else slotValue.ifBlank { "✦" },
-            bottomValue = if (slotValue.isBlank()) "" else nextSlotValue,
-            spinning = spinning
-        )
-
-        Spacer(Modifier.height(10.dp))
-        // Reserve the same height before and after every draw to prevent layout jumps.
-        Box(
-            Modifier.fillMaxWidth().height(24.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            val summary = listOfNotNull(format, genre).joinToString(" • ")
-            if (summary.isNotBlank()) {
-                Text(
-                    summary,
-                    color = CinethosColors.Accent,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
-                )
-            }
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            HomeSparkleIcon(size=22.dp)
+            Text("Bugün Ne İzlesem?",color=CinethosColors.TextPrimary,fontSize=18.sp,fontWeight=FontWeight.Bold)
         }
-
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(14.dp))
+        ReelDrumSlot(topValue,centerValue,bottomValue,spinning,settled=!spinning && phase>0)
+        Spacer(Modifier.height(12.dp))
         Button(
-            onClick = {
-                if (phase == 3) {
-                    phase = 0
-                    format = null
-                    genre = null
-                    result = null
-                    slotValue = ""
-                    previousSlotValue = ""
-                    nextSlotValue = ""
-                } else if (!spinning) {
-                    spinning = true
+            onClick={
+                if(!spinning) {
+                    if(phase==3) { phase=0;format=null;genre=null;result=null;reelPool=formats;reelIndex=0 }
+                    spinRequest++
                 }
             },
-            enabled = !spinning,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = CinethosColors.Accent,
-                contentColor = CinethosColors.Background
-            ),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth().height(48.dp)
+            enabled=!spinning,
+            colors=ButtonDefaults.buttonColors(containerColor=CinethosColors.Accent,contentColor=CinethosColors.Background,disabledContainerColor=CinethosColors.SurfaceRaised,disabledContentColor=CinethosColors.TextTertiary),
+            shape=RoundedCornerShape(12.dp),modifier=Modifier.fillMaxWidth().height(48.dp)
         ) {
-            Text(
-                when {
-                    spinning -> "Çevriliyor..."
-                    phase == 0 -> "Formatı Seç"
-                    phase == 1 -> "Türü Seç"
-                    phase == 2 -> "Yapımı Seç"
-                    else -> "Tekrar Çevir"
-                },
-                fontWeight = FontWeight.Bold
-            )
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                HomeSparkleIcon(tint=if(spinning) CinethosColors.TextTertiary else CinethosColors.Background,size=18.dp)
+                Text(buttonText,fontSize=14.sp,fontWeight=FontWeight.Bold,maxLines=1,softWrap=false)
+            }
         }
-
-        // Fixed poster stage: it remains visible as a waiting surface until the final draw.
-        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().padding(top=10.dp).height(24.dp),contentAlignment=Alignment.Center) {
+            Text(summary,color=CinethosColors.Accent,fontSize=12.sp,fontWeight=FontWeight.SemiBold,textAlign=androidx.compose.ui.text.style.TextAlign.Center,maxLines=1,softWrap=false,overflow=TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.height(8.dp))
         Box(
-            Modifier
-                .fillMaxWidth()
-                .height(154.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Brush.verticalGradient(listOf(CinethosColors.SurfaceRaised, CinethosColors.Background)))
-                .border(1.dp, CinethosColors.CardBorder, RoundedCornerShape(12.dp)),
-            contentAlignment = Alignment.Center
+            Modifier.fillMaxWidth().height(184.dp).clip(RoundedCornerShape(14.dp))
+                .background(Brush.verticalGradient(listOf(CinethosColors.SurfaceRaised,CinethosColors.Background)))
+                .border(1.dp,if(result!=null) CinethosColors.Accent.copy(alpha=.45f) else CinethosColors.CardBorder,RoundedCornerShape(14.dp)),
+            contentAlignment=Alignment.Center
         ) {
-            if (result != null) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        result!!,
-                        color = CinethosColors.TextPrimary,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 2,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
+            if(result!=null) {
+                Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                    Text(result!!,color=CinethosColors.TextPrimary,fontSize=20.sp,fontWeight=FontWeight.ExtraBold,maxLines=2,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
                     Spacer(Modifier.height(5.dp))
-                    Text(
-                        "$format • $genre",
-                        color = CinethosColors.TextTertiary,
-                        fontSize = 11.sp
-                    )
+                    Text("$format • $genre",color=CinethosColors.TextTertiary,fontSize=11.sp)
                 }
             } else {
-                Text("✦", color = CinethosColors.Accent.copy(alpha = 0.35f), fontSize = 36.sp)
+                HomeSparkleIcon(tint=CinethosColors.Accent.copy(alpha=.25f),size=34.dp)
             }
-        }
-    }
-
-    LaunchedEffect(spinning) {
-        if (spinning) {
-            val options = optionsForCurrentPhase()
-            repeat(18) { index ->
-                val candidate = options.random()
-                previousSlotValue = slotValue
-                slotValue = candidate
-                nextSlotValue = options.random()
-                delay(55L + index * 9L)
-            }
-
-            when (phase) {
-                0 -> {
-                    format = slotValue
-                    phase = 1
-                }
-                1 -> {
-                    genre = slotValue
-                    phase = 2
-                }
-                2 -> {
-                    result = slotValue
-                    phase = 3
-                }
-            }
-            spinning = false
         }
     }
 }
