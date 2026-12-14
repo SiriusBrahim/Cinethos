@@ -241,7 +241,7 @@ private fun HomeMovieCard(movie:HomeMovie,onStatus:(HomeWatchStatus)->Unit) {
 @Composable
 private fun HomeRankCard(movie:HomePoster,rank:Int) {
     Box(Modifier.width(160.dp).height(166.dp)) {
-        Text("$rank",Modifier.align(Alignment.BottomStart).width(92.dp),fontSize=100.sp,fontWeight=FontWeight.Black,color=CinethosColors.Accent.copy(.15f),letterSpacing=(-7).sp,maxLines=1,softWrap=false)
+        Text("$rank",Modifier.align(Alignment.BottomStart).width(76.dp),fontSize=64.sp,fontWeight=FontWeight.Black,color=CinethosColors.Accent.copy(.18f),letterSpacing=(-4).sp,maxLines=1,softWrap=false)
         Box(Modifier.align(Alignment.BottomEnd).width(100.dp).height(150.dp).clip(RoundedCornerShape(10.dp)).background(Brush.verticalGradient(listOf(movie.top,movie.bottom))).border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(10.dp)).padding(8.dp)) {
             Text(movie.title,Modifier.align(Alignment.BottomStart),color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold,maxLines=2,overflow=TextOverflow.Ellipsis)
         }
@@ -276,10 +276,10 @@ private fun HomeRecentCard(item:HomeRecent) {
 @Composable
 private fun HomeLuckyDraw() {
     val conversations = listOf(
-        "Senin için hoşuna gidecek bir şey bulalım. Bilim kurguya olan ilgini düşününce bugün yine aynı türden gitmek yerine biraz daha tempolu bir film önermek istiyorum. **Mad Max: Fury Road** tam aradığın enerji olabilir.",
-        "Bugün sana bir film önereceğim. Bilim kurgu sevdiğini biliyorum; ama bu kez türün daha gizemli tarafına geçelim. **Arrival**, hem düşündüren hem de etkisi uzun süre kalan bir seçim.",
-        "Son seçimlerinin ortak noktasında güçlü hikâyeler var gibi. Bu yüzden bugün türün dışına çıkıp **Prisoners**'ı önereceğim. Gerilimi yüksek, kolay kolay akıldan çıkmayan bir film.",
-        "Bilim kurgu seviyorsun, bunu göz ardı etmiyorum. Ama bazen sevdiğin türden kısa bir mola iyi gelir. Bugün biraz dram ve müzikle **Whiplash**'e ne dersin?"
+        "Senin için hoşuna gidecek bir şey bulalım. Bilim kurguya olan ilgini düşününce bugün yine aynı türden gitmek yerine biraz daha tempolu bir film önermek istiyorum. Mad Max: Fury Road tam aradığın enerji olabilir.",
+        "Bugün sana bir film önereceğim. Bilim kurgu sevdiğini biliyorum; ama bu kez türün daha gizemli tarafına geçelim. Arrival, hem düşündüren hem de etkisi uzun süre kalan bir seçim.",
+        "Son seçimlerinin ortak noktasında güçlü hikâyeler var gibi. Bu yüzden bugün türün dışına çıkıp Prisoners'ı önereceğim. Gerilimi yüksek, kolay kolay akıldan çıkmayan bir film.",
+        "Bilim kurgu seviyorsun, bunu göz ardı etmiyorum. Ama bazen sevdiğin türden kısa bir mola iyi gelir. Bugün biraz dram ve müzikle Whiplash'e ne dersin?"
     )
     var conversationIndex by remember { mutableIntStateOf(0) }
 
@@ -353,7 +353,9 @@ fun CinethosHomeScreen(
         LazyColumn(contentPadding=PaddingValues(bottom=28.dp)) {
             item {
                 LazyRow(contentPadding=PaddingValues(horizontal=0.dp),horizontalArrangement=Arrangement.spacedBy(0.dp)) {
-                    items(homeFeatured) { featured -> HomeHero(featured,onDetails={},onSave={}) }
+                    items(homeFeatured) { featured ->
+                        Box(Modifier.fillParentMaxWidth()) { HomeHero(featured,onDetails={},onSave={}) }
+                    }
                 }
             }
             item {
