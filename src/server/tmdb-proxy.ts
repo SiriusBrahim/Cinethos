@@ -691,7 +691,8 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
 
     const queryParams: Record<string, string> = {};
     for (const [key, val] of Object.entries(req.query)) {
-      if (key === 'path') continue;
+      // Vercel catch-all functions expose their route capture as "...path" in req.query.
+      if (key === 'path' || key === '...path') continue;
       queryParams[key] = String(val);
     }
 
