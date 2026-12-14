@@ -352,9 +352,18 @@ fun CinethosHomeScreen(
     Column(modifier.fillMaxSize().background(CinethosColors.Background)) {
         LazyColumn(contentPadding=PaddingValues(bottom=28.dp)) {
             item {
-                LazyRow(contentPadding=PaddingValues(horizontal=0.dp),horizontalArrangement=Arrangement.spacedBy(0.dp)) {
+                LazyRow(
+                    contentPadding=PaddingValues(horizontal=16.dp),
+                    horizontalArrangement=Arrangement.spacedBy(12.dp)
+                ) {
                     items(homeFeatured) { featured ->
-                        Box(Modifier.fillParentMaxWidth()) { HomeHero(featured,onDetails={},onSave={}) }
+                        Box(
+                            Modifier.fillParentMaxWidth()
+                                .clip(RoundedCornerShape(20.dp))
+                                .border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(20.dp))
+                        ) {
+                            HomeHero(featured,onDetails={},onSave={})
+                        }
                     }
                 }
             }
