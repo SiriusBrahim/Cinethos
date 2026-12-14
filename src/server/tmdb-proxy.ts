@@ -66,7 +66,7 @@ export function validateTmdbParam(key: string, value: string): string {
     return 'Sayfa numarası geçersiz.';
   if (
     key === 'append_to_response' &&
-    value.split(',').some((part) => !['credits', 'videos', 'keywords'].includes(part))
+    value.split(',').some((part) => !['credits', 'videos', 'keywords', 'similar', 'recommendations'].includes(part))
   )
     return 'İstenen detay genişletmesi desteklenmiyor.';
   if (key === 'include_adult' && !['true', 'false'].includes(value))
