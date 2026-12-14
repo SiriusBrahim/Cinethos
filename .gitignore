@@ -26,3 +26,11 @@ android/app/src/main/assets/capacitor.plugins.json
 
 # Aşama 7 — yerel APK çıktısı (CI artifact olarak da yüklenir)
 artifacts/*.apk
+
+# Android sources: Kotlin `data` packages are source code, not user data
+!android/app/src/main/java/app/cinethos/mobile/data/
+!android/app/src/main/java/app/cinethos/mobile/data/**
+!android/app/src/test/java/app/cinethos/mobile/data/
+!android/app/src/test/java/app/cinethos/mobile/data/**
+!android/app/src/androidTest/java/app/cinethos/mobile/data/
+!android/app/src/androidTest/java/app/cinethos/mobile/data/**

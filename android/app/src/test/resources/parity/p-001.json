@@ -1,0 +1,353 @@
+{
+  "fixtureId": "P-001",
+  "title": "Kütüphane kayıtları + hidden/disliked etkin durum çözümü",
+  "htmlRef": "051a746068169f27ffad69e705b6c6e2ab81c59e",
+  "generatedBy": "scripts/generate-parity-fixtures.ts",
+  "sourceFiles": [
+    "src/core/item-effective-state.ts",
+    "src/core/keys.ts",
+    "src/core/media/document-normalize.ts"
+  ],
+  "sourceFunctions": [
+    "normalizeSavedItem",
+    "makeMediaKey",
+    "resolveEffectiveItemState",
+    "filterRecommendableItems",
+    "collectEffectiveStateConflicts"
+  ],
+  "notes": "Öncelik: disliked > hidden > saved > available. Gizli/ilgilenilmeyen içerik kütüphanede kalır, öneriden çıkar.",
+  "input": {
+    "profile": {
+      "items": [
+        {
+          "id": 27205,
+          "media_type": "movie",
+          "title": "Fixture Inception",
+          "release_date": "",
+          "first_air_date": "",
+          "last_air_date": "",
+          "vote_average": 0,
+          "vote_count": 0,
+          "popularity": 0,
+          "poster_url": "",
+          "poster_path": "",
+          "backdrop_path": "",
+          "overview": "",
+          "genre_ids": [],
+          "genres": [],
+          "runtime": 0,
+          "episode_run_time": [],
+          "number_of_seasons": 0,
+          "number_of_episodes": 0,
+          "season_progress": {},
+          "season_episode_counts": {},
+          "next_episode_to_air": null,
+          "current_season": 1,
+          "episodes_watched": 0,
+          "next_episode": 0,
+          "status": "completed",
+          "personal_rating": 9,
+          "personal_rating_cleared": false,
+          "ratedAt": "2026-01-01T10:00:00.000Z",
+          "completedAt": "2026-01-01T10:00:00.000Z",
+          "addedAt": "2026-01-01T10:00:00.000Z",
+          "firstAddedAt": "2026-01-01T10:00:00.000Z",
+          "updatedAt": "2026-01-01T10:00:00.000Z",
+          "custom": false,
+          "isDemo": false
+        },
+        {
+          "id": 1396,
+          "media_type": "tv",
+          "title": "Fixture Breaking Bad",
+          "release_date": "",
+          "first_air_date": "",
+          "last_air_date": "",
+          "vote_average": 0,
+          "vote_count": 0,
+          "popularity": 0,
+          "poster_url": "",
+          "poster_path": "",
+          "backdrop_path": "",
+          "overview": "",
+          "genre_ids": [],
+          "genres": [],
+          "runtime": 0,
+          "episode_run_time": [],
+          "number_of_seasons": 0,
+          "number_of_episodes": 0,
+          "season_progress": {},
+          "season_episode_counts": {},
+          "next_episode_to_air": null,
+          "current_season": 1,
+          "episodes_watched": 0,
+          "next_episode": 0,
+          "status": "watching",
+          "personal_rating": "",
+          "personal_rating_cleared": false,
+          "watchedAt": "2026-02-01T10:00:00.000Z",
+          "addedAt": "2026-01-01T10:00:00.000Z",
+          "firstAddedAt": "2026-01-01T10:00:00.000Z",
+          "updatedAt": "2026-01-01T10:00:00.000Z",
+          "custom": false,
+          "isDemo": false
+        },
+        {
+          "id": 603,
+          "media_type": "movie",
+          "title": "Fixture Matrix",
+          "release_date": "",
+          "first_air_date": "",
+          "last_air_date": "",
+          "vote_average": 0,
+          "vote_count": 0,
+          "popularity": 0,
+          "poster_url": "",
+          "poster_path": "",
+          "backdrop_path": "",
+          "overview": "",
+          "genre_ids": [],
+          "genres": [],
+          "runtime": 0,
+          "episode_run_time": [],
+          "number_of_seasons": 0,
+          "number_of_episodes": 0,
+          "season_progress": {},
+          "season_episode_counts": {},
+          "next_episode_to_air": null,
+          "current_season": 1,
+          "episodes_watched": 0,
+          "next_episode": 0,
+          "status": "watchlist",
+          "personal_rating": "",
+          "personal_rating_cleared": false,
+          "addedAt": "2026-01-01T10:00:00.000Z",
+          "firstAddedAt": "2026-01-01T10:00:00.000Z",
+          "updatedAt": "2026-01-01T10:00:00.000Z",
+          "custom": false,
+          "isDemo": false
+        },
+        {
+          "id": 680,
+          "media_type": "movie",
+          "title": "Fixture Pulp Fiction",
+          "release_date": "",
+          "first_air_date": "",
+          "last_air_date": "",
+          "vote_average": 0,
+          "vote_count": 0,
+          "popularity": 0,
+          "poster_url": "",
+          "poster_path": "",
+          "backdrop_path": "",
+          "overview": "",
+          "genre_ids": [],
+          "genres": [],
+          "runtime": 0,
+          "episode_run_time": [],
+          "number_of_seasons": 0,
+          "number_of_episodes": 0,
+          "season_progress": {},
+          "season_episode_counts": {},
+          "next_episode_to_air": null,
+          "current_season": 1,
+          "episodes_watched": 0,
+          "next_episode": 0,
+          "status": "completed",
+          "personal_rating": 8,
+          "personal_rating_cleared": false,
+          "addedAt": "2026-01-01T10:00:00.000Z",
+          "firstAddedAt": "2026-01-01T10:00:00.000Z",
+          "updatedAt": "2026-01-01T10:00:00.000Z",
+          "custom": false,
+          "isDemo": false
+        },
+        {
+          "id": 1399,
+          "media_type": "tv",
+          "title": "Fixture Game of Thrones",
+          "release_date": "",
+          "first_air_date": "",
+          "last_air_date": "",
+          "vote_average": 0,
+          "vote_count": 0,
+          "popularity": 0,
+          "poster_url": "",
+          "poster_path": "",
+          "backdrop_path": "",
+          "overview": "",
+          "genre_ids": [],
+          "genres": [],
+          "runtime": 0,
+          "episode_run_time": [],
+          "number_of_seasons": 0,
+          "number_of_episodes": 0,
+          "season_progress": {},
+          "season_episode_counts": {},
+          "next_episode_to_air": null,
+          "current_season": 1,
+          "episodes_watched": 0,
+          "next_episode": 0,
+          "status": "watchlist",
+          "personal_rating": "",
+          "personal_rating_cleared": false,
+          "addedAt": "2026-01-01T10:00:00.000Z",
+          "firstAddedAt": "2026-01-01T10:00:00.000Z",
+          "updatedAt": "2026-01-01T10:00:00.000Z",
+          "custom": false,
+          "isDemo": false
+        }
+      ],
+      "preferences": {
+        "disliked": [
+          "movie:680",
+          "tv:1399"
+        ],
+        "hidden": [
+          "movie:680"
+        ],
+        "providers": [],
+        "mood": "",
+        "reminders": false,
+        "notified": []
+      }
+    },
+    "probeKeys": [
+      "movie:27205",
+      "tv:1396",
+      "movie:603",
+      "movie:680",
+      "tv:1399",
+      "movie:999999"
+    ],
+    "candidates": [
+      {
+        "id": 27205,
+        "media_type": "movie",
+        "title": "Fixture Inception"
+      },
+      {
+        "id": 680,
+        "media_type": "movie",
+        "title": "Fixture Pulp Fiction"
+      },
+      {
+        "id": 1399,
+        "media_type": "tv",
+        "title": "Fixture Game of Thrones"
+      },
+      {
+        "id": 550,
+        "media_type": "movie",
+        "title": "Fixture Fight Club"
+      }
+    ]
+  },
+  "expected": {
+    "items": [
+      {
+        "mediaKey": "movie:27205",
+        "status": "completed",
+        "personal_rating": 9
+      },
+      {
+        "mediaKey": "tv:1396",
+        "status": "watching",
+        "personal_rating": ""
+      },
+      {
+        "mediaKey": "movie:603",
+        "status": "watchlist",
+        "personal_rating": ""
+      },
+      {
+        "mediaKey": "movie:680",
+        "status": "completed",
+        "personal_rating": 8
+      },
+      {
+        "mediaKey": "tv:1399",
+        "status": "watchlist",
+        "personal_rating": ""
+      }
+    ],
+    "states": [
+      {
+        "mediaKey": "movie:27205",
+        "state": "saved",
+        "inLibrary": true,
+        "disliked": false,
+        "hidden": false
+      },
+      {
+        "mediaKey": "tv:1396",
+        "state": "saved",
+        "inLibrary": true,
+        "disliked": false,
+        "hidden": false
+      },
+      {
+        "mediaKey": "movie:603",
+        "state": "saved",
+        "inLibrary": true,
+        "disliked": false,
+        "hidden": false
+      },
+      {
+        "mediaKey": "movie:680",
+        "state": "disliked",
+        "inLibrary": true,
+        "disliked": true,
+        "hidden": false
+      },
+      {
+        "mediaKey": "tv:1399",
+        "state": "disliked",
+        "inLibrary": true,
+        "disliked": true,
+        "hidden": false
+      },
+      {
+        "mediaKey": "movie:999999",
+        "state": "available",
+        "inLibrary": false,
+        "disliked": false,
+        "hidden": false
+      }
+    ],
+    "recommendationPool": [
+      {
+        "id": 27205,
+        "media_type": "movie"
+      },
+      {
+        "id": 550,
+        "media_type": "movie"
+      }
+    ],
+    "recommendationPoolExcludingSaved": [
+      {
+        "id": 27205,
+        "media_type": "movie"
+      },
+      {
+        "id": 550,
+        "media_type": "movie"
+      }
+    ],
+    "conflicts": [
+      {
+        "mediaKey": "movie:680",
+        "title": "Fixture Pulp Fiction",
+        "state": "disliked",
+        "inLibrary": true
+      },
+      {
+        "mediaKey": "tv:1399",
+        "title": "Fixture Game of Thrones",
+        "state": "disliked",
+        "inLibrary": true
+      }
+    ]
+  }
+}

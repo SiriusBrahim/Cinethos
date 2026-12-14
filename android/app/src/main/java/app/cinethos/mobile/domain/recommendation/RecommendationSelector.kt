@@ -1,0 +1,171 @@
+package app.cinethos.mobile.domain.recommendation
+
+/**
+ * "Sana Özel" seçimi — ağdan bağımsız, saf katman.
+ *
+ * Kurallar web sürümüyle aynıdır:
+ *  - tek bir hedef kota vardır (varsayılan 20),
+ *  - tür filtresi verilmişse yalnızca o tür döner (Film seçiliyken dizi yok),
+ *  - kütüphanedeki, gizlenen ve ilgilenilmeyen anahtarlar dışlanır,
+ *  - önceki turda gösterilenler `seen` ile dışlanır, böylece "yenile" aynı
+ *    sonuçları tekrar getirmez,
+ *  - dizi adaylarının azlığı film kotasını düşürmez: kotalar tür bazında ayrı
+ *    hesaplanır (film 20 + dizi 20 istenirse iki havuz birbirini tüketmez).
+ */
+data class RecommendedMedia(
+    val candidate: CandidateSignals,
+    val score: Double,
+    val reasons: List<String>,
+    val breakdown: ScoreBreakdown? = null
+) {
+    val matchPercent: Int get() = (score * 100).toInt().coerceIn(0, 100)
+    val explanation: String get() = breakdown?.let { RecommendationExplainer.explain(it, candidate) } ?: reasons.joinToString(" · ")
+}
+
+object RecommendationSelector {
+
+    internal const val MAX_PER_GENRE = 5
+    internal const val MAX_PER_ERA = 8
+    internal const val MAX_PER_TIER = 10
+
+    /**
+     * HTML `determineItemEra` karşılığı: release year → era bucket.
+     */
+    internal fun determineEra(dateStr: String?): String {
+        if (dateStr.isNullOrBlank()) return "modern"
+        val year = dateStr.take(4).toIntOrNull() ?: return "modern"
+        return when {
+            year >= 2021 -> "new"
+            year >= 2010 -> "modern"
+            year >= 2000 -> "retro"
+            else -> "classic"
+        }
+    }
+
+    /**
+     * HTML `determineItemPopularityTier` karşılığı.
+     */
+    internal fun determineTier(popularity: Double?, voteAverage: Double?): String {
+        val pop = popularity ?: 0.0
+        val rating = voteAverage ?: 0.0
+        return when {
+            pop >= 50 -> "high"
+            pop >= 15 -> "medium"
+            pop < 15 && rating >= 7.0 -> "indie"
+            else -> "low"
+        }
+    }
+
+    /**
+     * HTML `multiDimensionalDiversify` birebir portu (`src/core/cinetrack-core.ts`).
+     *
+     * Üç geçiş:
+     *  1. sıkı kotalar: tür 5, dönem 8, popülerlik kademesi 10,
+     *  2. tür kotası 2 gevşetilir; dönem ve kademe kotaları uygulanmaz,
+     *  3. kalan adaylar sırayla alınır.
+     *
+     * HTML'de yıl kotası yoktur; bu yüzden Android de yıl kotası uygulamaz.
+     */
+    private fun diversify(
+        ranked: List<RecommendedMedia>,
+        limit: Int
+    ): List<RecommendedMedia> {
+        if (ranked.size <= limit) return ranked
+        val picked = mutableListOf<RecommendedMedia>()
+        val seen = mutableSetOf<String>()
+        val genreCounts = mutableMapOf<String, Int>()
+        val eraCounts = mutableMapOf<String, Int>()
+        val tierCounts = mutableMapOf<String, Int>()
+
+        fun genreOf(item: RecommendedMedia): String =
+            item.candidate.genreIds.firstOrNull()?.toString() ?: ""
+
+        // 1. Geçiş: sıkı çok boyutlu kotalar.
+        for (item in ranked) {
+            if (picked.size >= limit) break
+            val key = item.candidate.mediaKey.lowercase()
+            if (seen.contains(key)) continue
+            val genre = genreOf(item)
+            val era = determineEra(item.candidate.releaseDate)
+            val tier = determineTier(item.candidate.popularity, item.candidate.voteAverage)
+            if (genre.isNotBlank() && (genreCounts[genre] ?: 0) >= MAX_PER_GENRE) continue
+            if ((eraCounts[era] ?: 0) >= MAX_PER_ERA) continue
+            if ((tierCounts[tier] ?: 0) >= MAX_PER_TIER) continue
+            picked.add(item)
+            seen.add(key)
+            if (genre.isNotBlank()) genreCounts[genre] = (genreCounts[genre] ?: 0) + 1
+            eraCounts[era] = (eraCounts[era] ?: 0) + 1
+            tierCounts[tier] = (tierCounts[tier] ?: 0) + 1
+        }
+
+        // 2. Geçiş: yalnızca tür kotası gevşetilir.
+        if (picked.size < limit) {
+            for (item in ranked) {
+                if (picked.size >= limit) break
+                val key = item.candidate.mediaKey.lowercase()
+                if (seen.contains(key)) continue
+                val genre = genreOf(item)
+                if (genre.isNotBlank() && (genreCounts[genre] ?: 0) >= MAX_PER_GENRE + 2) continue
+                picked.add(item)
+                seen.add(key)
+                if (genre.isNotBlank()) genreCounts[genre] = (genreCounts[genre] ?: 0) + 1
+            }
+        }
+
+        // 3. Geçiş: hedef sayıyı garanti etmek için kalan adaylar.
+        if (picked.size < limit) {
+            for (item in ranked) {
+                if (picked.size >= limit) break
+                val key = item.candidate.mediaKey.lowercase()
+                if (seen.contains(key)) continue
+                picked.add(item)
+                seen.add(key)
+            }
+        }
+
+        return picked
+    }
+
+    fun select(
+        candidates: List<CandidateSignals>,
+        taste: TasteProfileV3,
+        excludedKeys: Set<String>,
+        mediaType: String? = null,
+        seen: Set<String> = emptySet(),
+        limit: Int = 20,
+        currentYear: Int = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+    ): List<RecommendedMedia> {
+        if (limit <= 0 || candidates.isEmpty()) return emptyList()
+        val excluded = excludedKeys.map { it.trim().lowercase() }.toSet()
+        val seenKeys = seen.map { it.trim().lowercase() }.toSet()
+        val visited = mutableSetOf<String>()
+
+        val ranked = candidates.asSequence()
+            .filter { it.mediaType == "movie" || it.mediaType == "tv" }
+            .filter { mediaType == null || it.mediaType == mediaType }
+            .filter { candidate ->
+                val key = candidate.mediaKey.lowercase()
+                val byId = "${candidate.mediaType}:${candidate.id}".lowercase()
+                key !in excluded && byId !in excluded && key !in seenKeys && byId !in seenKeys
+            }
+            .filter { visited.add(it.mediaKey.lowercase()) }
+            .map { candidate ->
+                val breakdown = RecommendationScoring.score(candidate, taste, currentYear)
+                RecommendedMedia(
+                    candidate = candidate,
+                    score = breakdown.total.coerceIn(0.0, 1.0),
+                    reasons = breakdown.highlights().take(2).map { it.first },
+                    breakdown = breakdown
+                )
+            }
+            .sortedWith(
+                compareByDescending<RecommendedMedia> { it.score }
+                    .thenByDescending { it.candidate.popularity ?: 0.0 }
+                    .thenBy { it.candidate.title.lowercase() }
+            )
+            .toList()
+
+        // HTML `multiDimensionalDiversify`: tür, dönem ve popülerlik kademesi.
+        return diversify(ranked, limit)
+    }
+}

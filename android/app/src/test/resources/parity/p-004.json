@@ -1,0 +1,53 @@
+{
+  "fixtureId": "P-004",
+  "title": "Tombstone yaşam döngüsü: silinen kayıt merge ile geri gelmez, bilinçli yeniden ekleme kazanır",
+  "htmlRef": "051a746068169f27ffad69e705b6c6e2ab81c59e",
+  "generatedBy": "scripts/generate-parity-fixtures.ts",
+  "sourceFiles": [
+    "src/core/user-data-merge.ts",
+    "src/core/media/document-normalize.ts",
+    "src/core/item-dates.ts"
+  ],
+  "sourceFunctions": [
+    "normalizeSavedItem",
+    "reconcileUserDataDocumentsLossless"
+  ],
+  "notes": "Silme tombstone yazar; eşzamanlı birleştirmede tombstone daha yeniyse kayıt dönmez. Kayıt tombstone’dan daha yeni bir etkileşim taşıyorsa geri gelir.",
+  "input": {
+    "tombstoneIso": "2026-11-20T10:00:00.000Z",
+    "localItem": {
+      "mediaKey": "movie:680",
+      "status": "completed",
+      "completedAt": "2026-01-01T10:00:00.000Z"
+    },
+    "remoteDeletedKeys": {
+      "movie:680": "2026-11-20T10:00:00.000Z"
+    },
+    "reAddedItem": {
+      "mediaKey": "movie:680",
+      "completedAt": "2026-11-25T10:00:00.000Z"
+    }
+  },
+  "expected": {
+    "tombstoneWins": {
+      "itemKeys": [],
+      "deletedKeys": {
+        "movie:680": "2026-11-20T10:00:00.000Z"
+      },
+      "addedToLocal": 0,
+      "addedToRemote": 0,
+      "updatedItems": 1,
+      "conflictCount": 0
+    },
+    "reAddWins": {
+      "itemKeys": [
+        "movie:680"
+      ],
+      "deletedKeys": {},
+      "addedToLocal": 0,
+      "addedToRemote": 1,
+      "updatedItems": 0,
+      "conflictCount": 0
+    }
+  }
+}

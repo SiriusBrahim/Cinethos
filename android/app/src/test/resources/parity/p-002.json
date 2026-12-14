@@ -1,0 +1,130 @@
+{
+  "fixtureId": "P-002",
+  "title": "Media key üretimi/ayrıştırma: aynı ID film ve dizi",
+  "htmlRef": "051a746068169f27ffad69e705b6c6e2ab81c59e",
+  "generatedBy": "scripts/generate-parity-fixtures.ts",
+  "sourceFiles": [
+    "src/core/keys.ts"
+  ],
+  "sourceFunctions": [
+    "makeMediaKey",
+    "parseMediaKey",
+    "canonicalizeMediaKey",
+    "canonicalizeMediaKeyList"
+  ],
+  "notes": "Film ve dizi aynı numeric ID kullandığında anahtarlar birbirini etkilememeli; eski tire biçimi kanonikleşir.",
+  "input": {
+    "objectKeys": [
+      {
+        "id": 550,
+        "media_type": "movie"
+      },
+      {
+        "id": 550,
+        "media_type": "tv"
+      },
+      {
+        "id": "custom-dune-2021",
+        "media_type": "movie"
+      },
+      {
+        "id": 550
+      },
+      {
+        "mediaKey": "tv:550",
+        "id": 550
+      },
+      {
+        "mediaKey": "movie-550",
+        "id": 550
+      }
+    ],
+    "explicitKeys": [
+      [
+        "movie",
+        550
+      ],
+      [
+        "tv",
+        "550"
+      ],
+      [
+        "unknown",
+        550
+      ]
+    ],
+    "list": [
+      "movie-550",
+      "movie:550",
+      "tv:550",
+      "bad",
+      "movie-550"
+    ]
+  },
+  "expected": {
+    "madeFromObjects": [
+      "movie:550",
+      "tv:550",
+      "movie:custom-dune-2021",
+      "unknown:550"
+    ],
+    "madeExplicit": [
+      "movie:550",
+      "tv:550",
+      "unknown:550"
+    ],
+    "parsed": [
+      {
+        "key": "movie:550",
+        "parsed": {
+          "type": "movie",
+          "id": "550"
+        }
+      },
+      {
+        "key": "tv:550",
+        "parsed": {
+          "type": "tv",
+          "id": "550"
+        }
+      },
+      {
+        "key": "tv-550",
+        "parsed": {
+          "type": "tv",
+          "id": "550"
+        }
+      },
+      {
+        "key": "bad",
+        "parsed": null
+      }
+    ],
+    "canonicalized": [
+      {
+        "key": "movie-550",
+        "canonical": "movie:550"
+      },
+      {
+        "key": "tv-550",
+        "canonical": "tv:550"
+      },
+      {
+        "key": "movie:550",
+        "canonical": "movie:550"
+      },
+      {
+        "key": "bad",
+        "canonical": "bad"
+      },
+      {
+        "key": "  movie:12  ",
+        "canonical": "movie:12"
+      }
+    ],
+    "canonicalList": [
+      "movie:550",
+      "tv:550"
+    ]
+  }
+}
