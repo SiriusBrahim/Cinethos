@@ -1,5 +1,6 @@
 package app.cinethos.mobile
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -276,10 +277,19 @@ private fun HomeRecentCard(item:HomeRecent) {
 @Composable
 private fun HomeLuckyDraw() {
     val conversations = listOf(
+        // Mevcut öneriler
         "Senin için hoşuna gidecek bir şey bulalım. Bilim kurguya olan ilgini düşününce bugün yine aynı türden gitmek yerine biraz daha tempolu bir film önermek istiyorum. Mad Max: Fury Road tam aradığın enerji olabilir.",
         "Bugün sana bir film önereceğim. Bilim kurgu sevdiğini biliyorum; ama bu kez türün daha gizemli tarafına geçelim. Arrival, hem düşündüren hem de etkisi uzun süre kalan bir seçim.",
         "Son seçimlerinin ortak noktasında güçlü hikâyeler var gibi. Bu yüzden bugün türün dışına çıkıp Prisoners'ı önereceğim. Gerilimi yüksek, kolay kolay akıldan çıkmayan bir film.",
-        "Bilim kurgu seviyorsun, bunu göz ardı etmiyorum. Ama bazen sevdiğin türden kısa bir mola iyi gelir. Bugün biraz dram ve müzikle Whiplash'e ne dersin?"
+        "Bilim kurgu seviyorsun, bunu göz ardı etmiyorum. Ama bazen sevdiğin türden kısa bir mola iyi gelir. Bugün biraz dram ve müzikle Whiplash'e ne dersin?",
+
+        // Yeni öneriler
+        "Son zamanlarda izlediklerinde gizem ve zeka dolu kurgular dikkatimi çekti. Bugün seni biraz daha şaşırtmak istiyorum. The Prestige, hem atmosferi hem de o unutulmaz finaliyle tam aradığın sürprizi vadediyor.",
+        "Epik hikayeler ve güçlü atmosferler senin için vazgeçilmez. Bugün sana türler arası geçişleri mükemmel yapan bir başyapıt sunmak istiyorum. Parasite, hem gerilimi hem de zekice kurgusuyla seni koltuğuna bağlayacak.",
+        "Karakter derinliği olan ve seni düşündüren biyografik dramaları sevdiğini biliyorum. Bugün sana tarihin en karmaşık zihinlerinden birinin hikayesini sunuyorum. Oppenheimer, hem görsel bir şölen hem de felsefi bir sorgulama.",
+        "Bazen bir film sadece izlenmez, yaşanır. Son zamanlarda biraz daha duygusal ve sarsıcı hikayelere ihtiyacın olabilir. Incendies, anlatımı ve vurucu finaliyle zihninden uzun süre çıkmayacak bir dram.",
+        "Yeni eklenenler arasından senin için öne çıkan bir seçim var. Anatomy of a Fall, bir mahkeme salonunu gerilim dolu bir bulmacaya çeviriyor. Gerçeğin tek bir yüzü olmadığını sana kanıtlayacak harika bir senaryo.",
+        "Uzayın soğukluğunda insan duygularının sıcaklığını arıyorsan, rotamızı tekrar Interstellar'a çevirelim. Zamanın göreceliğini ve sevginin boyutlarını bu kadar epik anlatmış başka bir film yok."
     )
     var conversationIndex by remember { mutableIntStateOf(0) }
 
@@ -311,10 +321,16 @@ private fun HomeLuckyDraw() {
             ) {
                 Text("Senin için düşündüm…",color=CinethosColors.TextSecondary,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
                 Spacer(Modifier.height(7.dp))
-                Text(
-                    conversations[conversationIndex],
-                    color=CinethosColors.TextPrimary,fontSize=14.sp,lineHeight=21.sp
-                )
+                Crossfade(
+                    targetState=conversations[conversationIndex],
+                    animationSpec=tween(400),
+                    label="conversationFade"
+                ) { conversation ->
+                    Text(
+                        conversation,
+                        color=CinethosColors.TextPrimary,fontSize=14.sp,lineHeight=21.sp
+                    )
+                }
             }
         }
         Spacer(Modifier.height(14.dp))
