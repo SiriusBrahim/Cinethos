@@ -3,14 +3,15 @@ package app.cinethos.mobile.core.network
 /**
  * TMDB configuration.
  *
- * P1-1 / A9: no TMDB key or read token is compiled into the APK. The client
- * only knows a base URL. Two supported modes:
+ * Normal builds do not compile a TMDB key into the APK. A temporary debug-only
+ * direct mode can opt in to TMDB_DIRECT_API_KEY; proxy mode keeps the key server-side.
+ * Supported modes:
  *  - proxy mode: `TMDB_BASE_URL` points at a server-side proxy that injects the
  *    credential (`TMDB_PROXY_MODE=true` at build time),
  *  - nothing configured: [isConfigured] is false and the UI shows the honest
  *    "TMDB bağlı değil" state.
- * A key/token may still be passed programmatically (tests, MockWebServer, and
- * the live integration test that reads it from the test JVM).
+ * A key may also be passed programmatically in tests. The direct BuildConfig
+ * field is empty unless the explicit Gradle opt-in is enabled.
  *
  * Decision record: `docs/ANDROID_NATIVE_TMDB_CREDENTIAL_ADR.md`.
  */
@@ -34,7 +35,8 @@ data class TmdbConfig(
         fun fromBuildConfig(): TmdbConfig = TmdbConfig(
             apiKey = BuildConfigFields.tmdbDirectApiKey(),
             readToken = "",
-            baseUrl = BuildConfigFields.tmdbBaseUrl(),            imageBaseUrl = BuildConfigFields.tmdbImageBaseUrl(),
+            baseUrl = BuildConfigFields.tmdbBaseUrl(),
+            imageBaseUrl = BuildConfigFields.tmdbImageBaseUrl(),
             keylessProxy = BuildConfigFields.tmdbProxyMode()
         )
     }
@@ -42,7 +44,8 @@ data class TmdbConfig(
 
 /**
  * Small indirection so unit tests never touch [app.cinethos.mobile.BuildConfig].
- * Only non-secret values are exposed: the base URLs and the proxy flag.
+ * The direct API key is intentionally empty in standard builds; only the
+ * temporary debug build opt-in can populate it.
  */
 object BuildConfigFields {
     fun tmdbBaseUrl(): String = app.cinethos.mobile.BuildConfig.TMDB_BASE_URL
