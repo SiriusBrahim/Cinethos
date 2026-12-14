@@ -118,6 +118,28 @@ class CinethosBackupRepositoryTest {
         assertTrue(dao.getStage3Records("surfacedHistory", "global").isNotEmpty())
     }
 
+    /**
+     * Aynı yedeğin ikinci kez içe aktarılması duplicate üretmez; Stage 3
+     * aynaları ve aktif profil de tutarlı kalır.
+     */
+    @Test
+    fun repeatedReplaceAllImportIsIdempotentAndKeepsStage3MirrorConsistent() = runBlocking {
+        val dao = database.cinethosDao()
+        repository.importJson(v4Fixture(), ImportMode.REPLACE_ALL)
+        val firstProfiles = dao.getAllProfiles().map { it.profileId }
+        val firstItems = dao.countAllSavedItems()
+        val firstActors = dao.getAllFavoriteActors().size
+
+        repository.importJson(v4Fixture(), ImportMode.REPLACE_ALL)
+
+        assertEquals(firstProfiles, dao.getAllProfiles().map { it.profileId })
+        assertEquals(firstItems, dao.countAllSavedItems())
+        assertEquals(firstActors, dao.getAllFavoriteActors().size)
+        assertEquals(2, JSONArray(dao.getStage3Records("profiles", "global").single().payloadJson).length())
+        assertEquals("\"PROFILE-B\"", dao.getStage3Records("activeProfile", "global").single().payloadJson)
+        assertEquals(2, JSONArray(dao.getStage3Records("savedItems", "PROFILE-A").single().payloadJson).length())
+    }
+
     @Test
     fun legacyVersionsOneToThreeAreAcceptedAsSingleProfileBackups() {
         for (version in 1..3) {

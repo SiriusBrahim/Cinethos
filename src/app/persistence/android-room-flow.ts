@@ -41,8 +41,33 @@ export type Stage3WriteFn = (
 export type RoomProfileHydration =
   | { status: 'loaded'; profiles: Profile[]; activeProfileId: string }
   | { status: 'empty' }
-  /** Profil JSON aynası var ama gerçek Room satırları yok. */
-  | { status: 'needs-registration'; profiles: Profile[]; activeProfileId: string };
+  /**
+   * Profil JSON aynası var ama gerçek Room satırları yok ya da eski sürümün
+   * profilleri Room'da eksik. `legacyProfileIds` yalnızca bu eski profillerin
+   * kayıtlarının yazılacağını belirtir; dolu Room verisi ezilmez.
+   */
+  | {
+      status: 'needs-registration';
+      profiles: Profile[];
+      activeProfileId: string;
+      legacyProfileIds?: string[];
+    };
+
+/** Eski sürümün WebView profil kaynağı (salt okunur). */
+export interface LegacyProfileSource {
+  hasData(): boolean;
+  load(): Profile[];
+  activeProfileId(profiles: Profile[]): string;
+}
+
+function androidLegacyProfileSource(): LegacyProfileSource | null {
+  if (!isNativeAndroid()) return null;
+  return {
+    hasData: hasLegacyProfileDataForAndroid,
+    load: loadLegacyProfilesForAndroid,
+    activeProfileId: loadLegacyActiveProfileId,
+  };
+}
 
 export interface RoomProfileView {
   items: SavedItem[];
@@ -135,16 +160,22 @@ async function readProfileSnapshot(read: Stage3ReadFn): Promise<RoomProfileHydra
 export async function loadRoomProfileHydration(
   read: Stage3ReadFn,
   readView?: ProfileViewFn,
+  legacySource: LegacyProfileSource | null = androidLegacyProfileSource(),
 ): Promise<RoomProfileHydration> {
   const snapshot = await readProfileSnapshot(read);
   if (snapshot.status === 'empty') {
-    // Upgrade compatibility: only when the authoritative Room profile table is
-    // empty, recover the previous APK's WebView profile snapshot read-only.
-    if (isNativeAndroid() && hasLegacyProfileDataForAndroid()) {
-      const profiles = loadLegacyProfilesForAndroid();
-      const activeProfileId = loadLegacyActiveProfileId(profiles);
+    // Yükseltme uyumluluğu: Room profil tablosu boşsa eski APK'nın WebView
+    // profil anlık görüntüsü yalnızca okunur ve kayıt için yukarı iletilir.
+    if (legacySource?.hasData()) {
+      const profiles = legacySource.load();
+      const activeProfileId = legacySource.activeProfileId(profiles);
       if (profiles.length > 0 && profiles.some((profile) => profile.id === activeProfileId)) {
-        return { status: 'needs-registration', profiles, activeProfileId };
+        return {
+          status: 'needs-registration',
+          profiles,
+          activeProfileId,
+          legacyProfileIds: profiles.map((profile) => profile.id),
+        };
       }
     }
     return snapshot;
@@ -165,11 +196,69 @@ export async function loadRoomProfileHydration(
     }
     throw error;
   }
+
+  const legacyRecovery = planLegacyRecovery(snapshot.profiles, views, legacySource);
+  if (legacyRecovery) {
+    return {
+      status: 'needs-registration',
+      profiles: [...snapshot.profiles, ...legacyRecovery.profiles],
+      activeProfileId: snapshot.activeProfileId,
+      legacyProfileIds: legacyRecovery.profiles.map((profile) => profile.id),
+    };
+  }
+
   return {
     status: 'loaded',
     profiles: snapshot.profiles.map((profile, index) => mergeRoomView(profile, views[index])),
     activeProfileId: snapshot.activeProfileId,
   };
+}
+
+/**
+ * Room dolu olsa bile eski sürümün profilleri eksik kalabilir: önceki hatalı
+ * APK ilk açılışta yalnızca varsayılan profil kabuğu oluşturmuş olabilir. Bu
+ * durumda yalnızca Room'da hiç verisi olmayan profiller kurtarılır. En az bir
+ * eski profilin Room verisi doluysa aktarım daha önce yapılmış kabul edilir.
+ */
+function planLegacyRecovery(
+  roomProfiles: readonly Profile[],
+  views: readonly RoomProfileView[],
+  legacySource: LegacyProfileSource | null,
+): { profiles: Profile[] } | null {
+  if (!legacySource?.hasData()) return null;
+  const legacyProfiles = legacySource.load();
+  if (legacyProfiles.length === 0) return null;
+  const roomIds = new Set(roomProfiles.map((profile) => profile.id));
+  const legacyIds = new Set(legacyProfiles.map((profile) => profile.id));
+  // En az bir eski profil Room'da veriyle duruyorsa aktarım tamamlanmıştır.
+  const alreadyMigrated = roomProfiles.some((profile, index) =>
+    legacyIds.has(profile.id) && !roomViewIsEmpty(views[index]),
+  );
+  if (alreadyMigrated) return null;
+  const recoverable = legacyProfiles.filter((profile) => {
+    if (!roomIds.has(profile.id)) return true;
+    // Aynı kimlik Room'da boş kabuk olarak duruyorsa eski kayıtlar doldurulur.
+    const index = roomProfiles.findIndex((roomProfile) => roomProfile.id === profile.id);
+    return index >= 0 && roomViewIsEmpty(views[index]);
+  });
+  return recoverable.length > 0 ? { profiles: recoverable } : null;
+}
+
+function roomViewIsEmpty(view: RoomProfileView | undefined): boolean {
+  if (!view) return true;
+  return (
+    view.items.length === 0 &&
+    view.favoriteActors.length === 0 &&
+    Object.keys(view.deletedKeys).length === 0 &&
+    !hasMeaningfulPreferences(view.preferences)
+  );
+}
+
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'undefined';
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  const record = value as Record<string, unknown>;
+  return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(',')}}`;
 }
 
 /**
@@ -320,19 +409,65 @@ export async function createRoomProfile(
   assertCreateResult(await create(input), newProfile.id);
 }
 
-/** Profil JSON aynasından gerçek Room satırlarını ve kayıtlarını yeniden kurar. */
+export interface RoomRegistrationVerification {
+  read: Stage3ReadFn;
+  /** Yalnızca bu profillerin grup kayıtları yazılır; diğer Room verisi korunur. */
+  recordProfileIds?: readonly string[];
+}
+
+/**
+ * Profil JSON aynasından (veya eski sürüm verisinden) gerçek Room satırlarını
+ * ve kayıtlarını kurar. `verify` verilirse yazım sonrası Room'dan readback
+ * yapılır; doğrulama geçmezse hata fırlatır ve çağıran başarı göstermemelidir.
+ */
 export async function registerRoomProfiles(
   create: RoomProfileCreateFn,
   profiles: readonly Profile[],
   activeProfileId: string,
+  verify?: RoomRegistrationVerification,
 ): Promise<void> {
   assertUniqueProfiles(profiles);
   assertProfileId(activeProfileId);
   if (!profiles.some((profile) => profile.id === activeProfileId)) {
     throw new Error('Aktif profil listede yok.');
   }
-  const records = profiles.flatMap(profileGroupRecords);
+  const writeProfiles = verify?.recordProfileIds
+    ? profiles.filter((profile) => verify.recordProfileIds?.includes(profile.id))
+    : profiles;
+  if (verify && writeProfiles.length === 0) {
+    throw new Error('Aktarılacak profil bulunamadı.');
+  }
+  const records = writeProfiles.flatMap(profileGroupRecords);
   assertCreateResult(await create({ profiles: [...profiles], activeProfileId, records }), activeProfileId);
+  if (!verify) return;
+
+  const profileRows = await verify.read<Profile[]>('profiles', 'global');
+  const storedProfiles = findPayload(profileRows, 'profiles');
+  if (!Array.isArray(storedProfiles)) {
+    throw new Error('Room profil listesi doğrulanamadı.');
+  }
+  const storedIds = new Set(storedProfiles.map((profile) => profile.id));
+  for (const profile of writeProfiles) {
+    if (!storedIds.has(profile.id)) {
+      throw new Error(`Profil Room'dan doğrulanamadı: ${profile.id}`);
+    }
+  }
+  const activeRows = await verify.read<string>('activeProfile', 'global');
+  if (findPayload(activeRows, 'activeProfile') !== activeProfileId) {
+    throw new Error('Room aktif profil doğrulanamadı.');
+  }
+  for (const profile of writeProfiles) {
+    const view = await readRoomProfileView(verify.read, profile.id);
+    if (canonicalJson(view.items) !== canonicalJson(Array.isArray(profile.items) ? profile.items : [])) {
+      throw new Error(`Profil kayıtları Room'dan doğrulanamadı: ${profile.id}`);
+    }
+    if (canonicalJson(view.favoriteActors) !== canonicalJson(profile.favoriteActors ?? [])) {
+      throw new Error(`Profil favorileri Room'dan doğrulanamadı: ${profile.id}`);
+    }
+    if (canonicalJson(view.deletedKeys) !== canonicalJson(profile.deleted_keys ?? {})) {
+      throw new Error(`Profil silme kayıtları Room'dan doğrulanamadı: ${profile.id}`);
+    }
+  }
 }
 
 /** İlk kurulum: varsayılan profil gerçek Room satırıyla oluşturulur. */

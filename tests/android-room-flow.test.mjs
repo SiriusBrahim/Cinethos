@@ -404,3 +404,135 @@ test('persistProfileSnapshots Web: Browser Storage ve saveUserLists korunur, Roo
   assert.deepEqual(userListWrites, ['profile-a']);
   assert.ok(storageWrites.length > 0, 'Web/PWA localStorage yazımı korunmalı');
 });
+
+// --------------------------------------------------- eski sürüm profil kurtarma
+// Room dolu olsa bile önceki hatalı APK'nın bıraktığı boş varsayılan profil
+// eski sürüm verisinin keşfini engellememelidir.
+const legacySourceStub = (profiles, activeId) => ({
+  hasData: () => true,
+  load: () => profiles,
+  activeProfileId: () => activeId,
+});
+
+test('Eski sürüm kurtarma: Room yalnızca boş varsayılan kabuk içeriyorsa profiller kayıt için iletilir', async () => {
+  const defaultProfile = fakeProfile({ id: 'PROFILE-DEFAULT', name: 'Profilim' });
+  const legacyA = fakeProfile({ id: 'PROFILE-A', name: 'Eski A', items: [{ id: 1 }] });
+  const legacyB = fakeProfile({ id: 'PROFILE-B', name: 'Eski B', favoriteActors: [{ id: 5 }] });
+  const { read } = readStub({
+    'profiles:global': [{ key: 'profiles', payload: [defaultProfile] }],
+    'activeProfile:global': [{ key: 'activeProfile', payload: 'PROFILE-DEFAULT' }],
+  });
+  const hydration = await loadRoomProfileHydration(
+    read,
+    async () => ({ items: [], preferences: { disliked: [], providers: [], mood: '', reminders: false, notified: [] }, favoriteActors: [], deletedKeys: {} }),
+    legacySourceStub([legacyA, legacyB], 'PROFILE-B'),
+  );
+  assert.equal(hydration.status, 'needs-registration');
+  assert.deepEqual(hydration.profiles.map((profile) => profile.id), ['PROFILE-DEFAULT', 'PROFILE-A', 'PROFILE-B']);
+  assert.deepEqual(hydration.legacyProfileIds, ['PROFILE-A', 'PROFILE-B']);
+  // Mevcut Room seçimi korunur.
+  assert.equal(hydration.activeProfileId, 'PROFILE-DEFAULT');
+});
+
+test('Eski sürüm kurtarma: bir eski profil Room’da veriyle duruyorsa yeniden aktarım yapılmaz', async () => {
+  const migrated = fakeProfile({ id: 'PROFILE-A', items: [{ id: 9 }] });
+  const { read } = readStub({
+    'profiles:global': [{ key: 'profiles', payload: [migrated] }],
+    'activeProfile:global': [{ key: 'activeProfile', payload: 'PROFILE-A' }],
+  });
+  const hydration = await loadRoomProfileHydration(
+    read,
+    async () => ({ items: [{ id: 9 }], preferences: { disliked: [], providers: [], mood: '', reminders: false, notified: [] }, favoriteActors: [], deletedKeys: {} }),
+    legacySourceStub([fakeProfile({ id: 'PROFILE-A', items: [{ id: 9 }] })], 'PROFILE-A'),
+  );
+  assert.equal(hydration.status, 'loaded');
+  assert.equal(hydration.activeProfileId, 'PROFILE-A');
+});
+
+test('Eski sürüm kurtarma: Room boşken aktif profil kimliği eski sürümden gelir', async () => {
+  const legacyA = fakeProfile({ id: 'PROFILE-A' });
+  const legacyB = fakeProfile({ id: 'PROFILE-B' });
+  const { read } = readStub({ 'profiles:global': [], 'activeProfile:global': [] });
+  const hydration = await loadRoomProfileHydration(
+    read,
+    async () => ({ items: [], preferences: { disliked: [], providers: [], mood: '', reminders: false, notified: [] }, favoriteActors: [], deletedKeys: {} }),
+    legacySourceStub([legacyA, legacyB], 'PROFILE-B'),
+  );
+  assert.equal(hydration.status, 'needs-registration');
+  assert.equal(hydration.activeProfileId, 'PROFILE-B');
+  assert.deepEqual(hydration.legacyProfileIds, ['PROFILE-A', 'PROFILE-B']);
+});
+
+/** Kayıt köprüsünü taklit eder: yazılan satırlar tabloda tutulur. */
+function registerRoomStub({ dropItems = false } = {}) {
+  const table = {};
+  const calls = [];
+  const create = async (input) => {
+    calls.push(input);
+    table['profiles:global'] = [{ key: 'profiles', payload: input.profiles }];
+    table['activeProfile:global'] = [{ key: 'activeProfile', payload: input.activeProfileId }];
+    for (const record of input.records) {
+      table[`${record.group}:${record.scopeId}`] = [{
+        key: record.key,
+        payload: record.group === 'savedItems' && dropItems ? [] : record.payload,
+      }];
+    }
+    return { activeProfileId: input.activeProfileId };
+  };
+  return { table, calls, create };
+}
+
+test('Kayıt onarımı: yalnızca eski profillerin kayıtları yazılır ve readback doğrulanır', async () => {
+  const defaultProfile = fakeProfile({ id: 'PROFILE-DEFAULT', name: 'Profilim' });
+  const legacy = fakeProfile({ id: 'PROFILE-A', name: 'Eski A', items: [{ id: 1 }] });
+  const room = registerRoomStub();
+  const read = async (group, scopeId) => room.table[`${group}:${scopeId}`] ?? [];
+  await registerRoomProfiles(room.create, [defaultProfile, legacy], 'PROFILE-DEFAULT', {
+    read,
+    recordProfileIds: ['PROFILE-A'],
+  });
+  assert.equal(room.calls.length, 1);
+  assert.deepEqual(
+    [...new Set(room.calls[0].records.map((record) => record.scopeId))],
+    ['PROFILE-A'],
+  );
+  assert.equal(room.calls[0].profiles.length, 2);
+});
+
+test('Kayıt onarımı: Room readback eşleşmezse hata fırlatır', async () => {
+  const legacy = fakeProfile({ id: 'PROFILE-A', items: [{ id: 1 }] });
+  const room = registerRoomStub({ dropItems: true });
+  const read = async (group, scopeId) => room.table[`${group}:${scopeId}`] ?? [];
+  await assert.rejects(
+    registerRoomProfiles(room.create, [legacy], 'PROFILE-A', { read, recordProfileIds: ['PROFILE-A'] }),
+    /kayıtları Room'dan doğrulanamadı/,
+  );
+});
+
+test('Kayıt onarımı: ikinci açılışta aynı profiller yeniden yazılmaz (duplicate yok)', async () => {
+  const legacy = fakeProfile({ id: 'PROFILE-A', name: 'Eski A', items: [{ id: 1 }] });
+  const room = registerRoomStub();
+  const read = async (group, scopeId) => room.table[`${group}:${scopeId}`] ?? [];
+  await registerRoomProfiles(room.create, [legacy], 'PROFILE-A', { read, recordProfileIds: ['PROFILE-A'] });
+  const hydration = await loadRoomProfileHydration(
+    read,
+    (profileId) => readRoomProfileView(read, profileId),
+    legacySourceStub([legacy], 'PROFILE-A'),
+  );
+  assert.equal(hydration.status, 'loaded');
+  assert.equal(hydration.profiles.length, 1);
+  assert.deepEqual(hydration.profiles[0].items, [{ id: 1 }]);
+});
+
+test('persistProfileSnapshots Android: başarısız yazım ok=false sonucu üretir', async () => {
+  const failures = await persistProfileSnapshots([fakeProfile()], {
+    isAndroid: true,
+    storage: null,
+    roomWrite: async (group) => {
+      if (group === 'savedItems') throw new Error('room write failed');
+    },
+    writeUserLists: async () => {},
+  });
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /room write failed/);
+});

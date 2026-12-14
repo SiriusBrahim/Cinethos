@@ -325,13 +325,20 @@ export function App() {
           return;
         }
         if (hydration.status === 'needs-registration') {
-          // Real Room satırları yok, yalnızca profil JSON aynası var. Veri
-          // kaybını önlemek için mevcut anlık görüntü gerçek Room satırlarına
-          // ve grup kayıtlarına yazılır. Browser Storage okunmaz.
+          // Real Room satırları yok ya da eski sürüm profilleri eksik. Kayıt
+          // tek transaction'da yazılır ve Room'dan readback ile doğrulanır;
+          // doğrulama geçmezse hata yukarı fırlar ve yazımlar kapalı kalır.
+          const legacyProfileIds = hydration.legacyProfileIds;
           await registerRoomProfiles(
             stage3RoomCreate,
             hydration.profiles,
             hydration.activeProfileId,
+            {
+              read: stage3Persistence.read,
+              ...(legacyProfileIds && legacyProfileIds.length > 0
+                ? { recordProfileIds: legacyProfileIds }
+                : {}),
+            },
           );
           if (cancelled) return;
         }
