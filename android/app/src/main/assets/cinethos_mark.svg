@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="film" x1="35.84" y1="25.6" x2="390.272" y2="463.36" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#D2C4FF"/><stop offset=".34" stop-color="#8C72E5"/><stop offset=".68" stop-color="#4A378C"/><stop offset="1" stop-color="#8C72E5"/></linearGradient>
+ <linearGradient id="lens" x1="139.9" y1="129.7" x2="392.6" y2="382.3" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6B7280"/><stop offset=".55" stop-color="#2B2F3D"/><stop offset="1" stop-color="#1A1D28"/></linearGradient>
+ <radialGradient id="glass" gradientUnits="userSpaceOnUse" cx="231.2" cy="220.9" r="93.2"><stop offset="0" stop-color="#E9E2FF" stop-opacity=".30"/><stop offset=".55" stop-color="#8C72E5" stop-opacity=".10"/><stop offset="1" stop-color="#E9E2FF" stop-opacity="0"/></radialGradient>
+</defs>
+<!-- Full editable SVG master: geometry is shared by the app mark and launcher raster export. -->
+<path d="M 406.3 366.3 A 178.56 178.56 0 1 1 406.3 145.7" fill="none" stroke="url(#film)" stroke-width="103.68" stroke-linecap="butt"/>
+<g stroke="#281E4D" stroke-opacity=".7" stroke-width="1.4"><path d="M 290.9 132.8 L 409.4 38.4"/><path d="M 233.8 145.3 L 152.1 44.8"/><path d="M 266.2 129.3 L 266.2 25.6"/><path d="M 296.4 132.5 L 366.1 55.1"/><path d="M 321.8 149.3 L 402.6 89.6"/></g>
+<!-- The perforation rows, seven aperture blades, lens shading and reflections are rasterized from this same master for Android. -->
+<circle cx="266.24" cy="256" r="116.9" fill="#1A1D28" stroke="#9CA3AF" stroke-opacity=".8" stroke-width="1.4"/>
+<circle cx="266.24" cy="256" r="98.2" fill="#070A12"/>
+<g fill="none" stroke="#9CA3AF" stroke-opacity=".5" stroke-width=".9"><path d="M 367.4 256 A 101.2 101.2 0 0 1 329.3 334.7"/><path d="M 329.3 334.7 L 289.7 304.4 L 309.4 287.5 Z"/></g>
+<circle cx="266.24" cy="256" r="91.3" fill="url(#glass)"/>
+</svg>
