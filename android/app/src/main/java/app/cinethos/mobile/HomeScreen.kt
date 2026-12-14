@@ -53,6 +53,7 @@ private data class HomeContinue(val title:String,val badge:String,val progress:S
 private data class HomePoster(val title:String,val top:Color,val bottom:Color)
 private data class HomeUniverse(val title:String,val subtitle:String,val top:Color,val bottom:Color)
 private data class HomeRecent(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color)
+private data class HomeLuckyDrawItem(val title:String,val format:String,val genre:String,val year:String,val rating:String,val top:Color,val bottom:Color)
 
 private val homeGenres = listOf("Tümü","Aksiyon","Bilim Kurgu","Dram","Gerilim","Komedi","Korku","Belgesel")
 private val homeRecommendations = listOf(
@@ -293,31 +294,31 @@ private fun ReelDrumSlot(
 
 
 @Composable
-private fun HomeLuckyDraw() {
+private fun HomeLuckyDraw(onResultClick:(String)->Unit = {}) {
     val formats=listOf("Film","Dizi")
     val catalog=listOf(
-        Triple("Dune: Part Two","Film","Bilim Kurgu"),
-        Triple("Blade Runner 2049","Film","Bilim Kurgu"),
-        Triple("Interstellar","Film","Bilim Kurgu"),
-        Triple("Mad Max: Fury Road","Film","Aksiyon"),
-        Triple("The Batman","Film","Aksiyon"),
-        Triple("Whiplash","Film","Dram"),
-        Triple("Anatomy of a Fall","Film","Dram"),
-        Triple("Parasite","Film","Gerilim"),
-        Triple("Prisoners","Film","Gizem"),
-        Triple("The Holdovers","Film","Komedi"),
-        Triple("Severance","Dizi","Bilim Kurgu"),
-        Triple("Silo","Dizi","Bilim Kurgu"),
-        Triple("Andor","Dizi","Aksiyon"),
-        Triple("Dark","Dizi","Gizem"),
-        Triple("Chernobyl","Dizi","Dram"),
-        Triple("The Bear","Dizi","Komedi"),
-        Triple("True Detective","Dizi","Gerilim")
+        HomeLuckyDrawItem("Dune: Part Two","Film","Bilim Kurgu","2024","8.9",Color(0xFFD97706),Color(0xFF451A03)),
+        HomeLuckyDrawItem("Blade Runner 2049","Film","Bilim Kurgu","2017","8.0",Color(0xFFEA580C),Color(0xFF0F766E)),
+        HomeLuckyDrawItem("Interstellar","Film","Bilim Kurgu","2014","8.7",Color(0xFFCBD5E1),Color(0xFF1E293B)),
+        HomeLuckyDrawItem("Mad Max: Fury Road","Film","Aksiyon","2015","8.1",Color(0xFFFB7185),Color(0xFF4C0519)),
+        HomeLuckyDrawItem("The Batman","Film","Aksiyon","2022","7.8",Color(0xFFEF4444),Color(0xFF450A0A)),
+        HomeLuckyDrawItem("Whiplash","Film","Dram","2014","8.5",Color(0xFFFBBF24),Color(0xFF78350F)),
+        HomeLuckyDrawItem("Anatomy of a Fall","Film","Dram","2023","7.9",Color(0xFFEF4444),Color(0xFF450A0A)),
+        HomeLuckyDrawItem("Parasite","Film","Gerilim","2019","8.5",Color(0xFF10B981),Color(0xFF064E3B)),
+        HomeLuckyDrawItem("Prisoners","Film","Gizem","2013","8.1",Color(0xFF64748B),Color(0xFF0F172A)),
+        HomeLuckyDrawItem("The Holdovers","Film","Komedi","2023","7.9",Color(0xFF34D399),Color(0xFF064E3B)),
+        HomeLuckyDrawItem("Severance","Dizi","Bilim Kurgu","2022","8.7",Color(0xFF34D399),Color(0xFF064E3B)),
+        HomeLuckyDrawItem("Silo","Dizi","Bilim Kurgu","2023","8.1",Color(0xFF38BDF8),Color(0xFF0C4A6E)),
+        HomeLuckyDrawItem("Andor","Dizi","Aksiyon","2022","8.4",Color(0xFF60A5FA),Color(0xFF172554)),
+        HomeLuckyDrawItem("Dark","Dizi","Gizem","2017","8.7",Color(0xFF6366F1),Color(0xFF1E1B4B)),
+        HomeLuckyDrawItem("Chernobyl","Dizi","Dram","2019","9.3",Color(0xFF94A3B8),Color(0xFF1E293B)),
+        HomeLuckyDrawItem("The Bear","Dizi","Komedi","2022","8.6",Color(0xFFF59E0B),Color(0xFF451A03)),
+        HomeLuckyDrawItem("True Detective","Dizi","Gerilim","2014","8.9",Color(0xFF475569),Color(0xFF0F172A))
     )
     var phase by remember { mutableIntStateOf(0) }
     var format by remember { mutableStateOf<String?>(null) }
     var genre by remember { mutableStateOf<String?>(null) }
-    var result by remember { mutableStateOf<String?>(null) }
+    var pickedItem by remember { mutableStateOf<HomeLuckyDrawItem?>(null) }
     var spinning by remember { mutableStateOf(false) }
     var spinRequest by remember { mutableIntStateOf(0) }
     var reelPool by remember { mutableStateOf(formats) }
@@ -328,9 +329,9 @@ private fun HomeLuckyDraw() {
         val phaseAtStart=phase
         val pool=when(phaseAtStart) {
             0 -> formats
-            1 -> catalog.filter { it.second==format }.map { it.third }.distinct().ifEmpty { listOf("Bilim Kurgu") }
-            else -> catalog.filter { it.second==format && it.third==genre }.map { it.first }
-                .ifEmpty { catalog.filter { it.second==format }.map { it.first } }
+            1 -> catalog.filter { it.format==format }.map { it.genre }.distinct().ifEmpty { listOf("Bilim Kurgu") }
+            else -> catalog.filter { it.format==format && it.genre==genre }.map { it.title }
+                .ifEmpty { catalog.filter { it.format==format }.map { it.title } }
         }
         reelPool=pool
         val safePool=pool.ifEmpty { formats }
@@ -346,9 +347,14 @@ private fun HomeLuckyDraw() {
             delay(65L+index*12L)
         }
         when(phaseAtStart) {
-            0 -> { format=safePool[target];genre=null;result=null;phase=1 }
-            1 -> { genre=safePool[target];result=null;phase=2 }
-            else -> { result=safePool[target];phase=3 }
+            0 -> { format=safePool[target];genre=null;pickedItem=null;phase=1 }
+            1 -> { genre=safePool[target];pickedItem=null;phase=2 }
+            else -> {
+                val matching=catalog.filter { it.format==format && it.genre==genre }
+                    .ifEmpty { catalog.filter { it.format==format } }
+                pickedItem=matching.firstOrNull { it.title==safePool[target] }
+                phase=3
+            }
         }
         spinning=false
     }
@@ -359,7 +365,7 @@ private fun HomeLuckyDraw() {
         spinning -> safePool[safeIndex]
         phase==1 -> format.orEmpty()
         phase==2 -> genre.orEmpty()
-        phase==3 -> result.orEmpty()
+        phase==3 -> pickedItem?.title.orEmpty()
         else -> ""
     }
     val topValue=if(phase==0 && !spinning) "" else safePool[(safeIndex-1+safePool.size)%safePool.size]
@@ -389,7 +395,7 @@ private fun HomeLuckyDraw() {
         Button(
             onClick={
                 if(!spinning) {
-                    if(phase==3) { phase=0;format=null;genre=null;result=null;reelPool=formats;reelIndex=0 }
+                    if(phase==3) { phase=0;format=null;genre=null;pickedItem=null;reelPool=formats;reelIndex=0 }
                     spinRequest++
                 }
             },
@@ -408,15 +414,27 @@ private fun HomeLuckyDraw() {
         Spacer(Modifier.height(8.dp))
         Box(
             Modifier.fillMaxWidth().height(184.dp).clip(RoundedCornerShape(14.dp))
-                .background(Brush.verticalGradient(listOf(CinethosColors.SurfaceRaised,CinethosColors.Background)))
-                .border(1.dp,if(result!=null) CinethosColors.Accent.copy(alpha=.45f) else CinethosColors.CardBorder,RoundedCornerShape(14.dp)),
+                .background(
+                    if(pickedItem!=null) Brush.verticalGradient(listOf(pickedItem!!.top,pickedItem!!.bottom))
+                    else Brush.verticalGradient(listOf(CinethosColors.SurfaceRaised,CinethosColors.Background))
+                )
+                .border(1.dp,if(pickedItem!=null) CinethosColors.Accent.copy(alpha=.45f) else CinethosColors.CardBorder,RoundedCornerShape(14.dp))
+                .clickable(enabled=pickedItem!=null) { pickedItem?.let { onResultClick(it.title) } },
             contentAlignment=Alignment.Center
         ) {
-            if(result!=null) {
-                Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                    Text(result!!,color=CinethosColors.TextPrimary,fontSize=20.sp,fontWeight=FontWeight.ExtraBold,maxLines=2,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
-                    Spacer(Modifier.height(5.dp))
-                    Text("$format • $genre",color=CinethosColors.TextTertiary,fontSize=11.sp)
+            if(pickedItem!=null) {
+                val item=pickedItem!!
+                Box(Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha=.55f)).padding(horizontal=7.dp,vertical=3.dp)) {
+                    Text("${item.rating} ★",color=Color(0xFFFBBF24),fontSize=11.sp,fontWeight=FontWeight.Bold)
+                }
+                Column(
+                    Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(Color.Transparent,Color.Black.copy(alpha=.88f))).let { it })
+                        .padding(12.dp)
+                ) {
+                    Text(item.title,color=Color.White,fontSize=20.sp,fontWeight=FontWeight.ExtraBold,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(2.dp))
+                    Text("${item.format} • ${item.genre} • ${item.year}",color=Color.White.copy(alpha=.82f),fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
                 }
             } else {
                 HomeSparkleIcon(tint=CinethosColors.Accent.copy(alpha=.25f),size=34.dp)
@@ -432,7 +450,8 @@ fun CinethosHomeScreen(
     onSeeAllContinueWatchingClick:()->Unit={},
     onSeeAllUniversesClick:()->Unit={},
     onSeeAllRecentlyAddedClick:()->Unit={},
-    modifier:Modifier=Modifier
+    modifier:Modifier=Modifier,
+    onLuckyResultClick:(String)->Unit = {}
 ) {
     var movies by remember { mutableStateOf(homeRecommendations) }
     var genre by remember { mutableStateOf("Tümü") }
@@ -476,7 +495,7 @@ fun CinethosHomeScreen(
                 Spacer(Modifier.height(24.dp)); HomeSectionTitle("Yeni Eklenenler","Tümünü Gör",onSeeAllRecentlyAddedClick); Spacer(Modifier.height(10.dp))
                 LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) { items(homeRecent){HomeRecentCard(it)} }
             }
-            item { Spacer(Modifier.height(32.dp)); HomeLuckyDraw(); Spacer(Modifier.height(16.dp)) }
+            item { Spacer(Modifier.height(32.dp)); HomeLuckyDraw(onLuckyResultClick); Spacer(Modifier.height(16.dp)) }
         }
     }
 }
