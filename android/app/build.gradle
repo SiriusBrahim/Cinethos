@@ -12,10 +12,9 @@ kapt {
     }
 }
 
-// P1-1 / A9 — TMDB kimlik bilgisi APK'ya gömülmez. İstemci yalnız yapılandırılabilir
-// bir taban URL'e konuşur; anahtar sunucudaki proxy/BFF katmanında kalır. Proxy
-// kullanılmıyorsa uygulama "TMDB bağlı değil" durumunu dürüstçe gösterir.
-// Karar: docs/ANDROID_NATIVE_TMDB_CREDENTIAL_ADR.md
+// Normal builds keep TMDB credentials out of the APK. Temporary direct mode is
+// debug-only and requires explicit -PtmdbEmbedApiKey=true. Never use for release.
+// Decision and risk: docs/ANDROID_NATIVE_TMDB_CREDENTIAL_ADR.md
 def tmdbBaseUrl = (project.findProperty('TMDB_BASE_URL')
         ?: System.getenv('TMDB_BASE_URL')
         ?: 'https://api.themoviedb.org/3/')
@@ -24,6 +23,15 @@ def tmdbProxyMode = (project.findProperty('TMDB_PROXY_MODE')
         ?: System.getenv('TMDB_PROXY_MODE')
         ?: 'false')
         .toString().toBoolean()
+def tmdbEmbedApiKey = (project.findProperty('tmdbEmbedApiKey') ?: 'false').toString().toBoolean()
+def tmdbDirectApiKey = tmdbEmbedApiKey ? (System.getenv('TMDB_API_KEY') ?: '').toString().trim() : ''
+if (tmdbEmbedApiKey && tmdbDirectApiKey.isEmpty()) {
+    throw new GradleException('tmdbEmbedApiKey=true requires TMDB_API_KEY in the build environment.')
+}
+if (tmdbEmbedApiKey && tmdbProxyMode) {
+    throw new GradleException('Direct TMDB key embedding and proxy mode cannot be enabled together.')
+}
+def escapedTmdbDirectApiKey = tmdbDirectApiKey.replace('\\', '\\\\').replace('"', '\\"')
 
 android {
     namespace "app.cinethos.mobile"
@@ -41,6 +49,7 @@ android {
 
         buildConfigField "String", "TMDB_BASE_URL", "\"${tmdbBaseUrl}\""
         buildConfigField "boolean", "TMDB_PROXY_MODE", "${tmdbProxyMode}"
+        buildConfigField "String", "TMDB_DIRECT_API_KEY", "\"${escapedTmdbDirectApiKey}\""
         buildConfigField "String", "TMDB_IMAGE_BASE_URL", "\"https://image.tmdb.org/t/p/\""
     }
 
