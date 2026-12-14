@@ -536,3 +536,290 @@ test('persistProfileSnapshots Android: başarısız yazım ok=false sonucu üret
   assert.equal(failures.length, 1);
   assert.match(failures[0], /room write failed/);
 });
+
+// -------------------------------------- eski sürüm kurtarma: profil başına karar
+// Her eski profil ayrı değerlendirilir. Aktarılmış bir profil diğerlerini
+// durdurmaz; boş Room kabuğu ikinci satır olarak eklenmez.
+
+const emptyView = () => ({
+  items: [],
+  preferences: { disliked: [], providers: [], mood: '', reminders: false, notified: [] },
+  favoriteActors: [],
+  deletedKeys: {},
+});
+
+/**
+ * Room tablosunu, kayıt köprüsünü ve okuyucuyu birlikte taklit eder. `views`
+ * verilen profillerin grup kayıtlarını tabloya yazar; verilmeyen gruplar boştur.
+ */
+function roomHarness({ profiles, views = {} }) {
+  const table = {
+    'profiles:global': [{ key: 'profiles', payload: profiles }],
+    'activeProfile:global': [{ key: 'activeProfile', payload: profiles[0]?.id ?? '' }],
+  };
+  for (const profile of profiles) {
+    const view = views[profile.id] ?? emptyView();
+    table[`savedItems:${profile.id}`] = [{ key: 'savedItems', payload: view.items }];
+    table[`preferences:${profile.id}`] = [{ key: 'preferences', payload: view.preferences }];
+    table[`favoriteActors:${profile.id}`] = [{ key: 'favoriteActors', payload: view.favoriteActors }];
+    table[`tombstones:${profile.id}`] = [{ key: 'tombstones', payload: view.deletedKeys }];
+  }
+  const calls = [];
+  const create = async (input) => {
+    calls.push(input);
+    table['profiles:global'] = [{ key: 'profiles', payload: input.profiles }];
+    table['activeProfile:global'] = [{ key: 'activeProfile', payload: input.activeProfileId }];
+    for (const record of input.records) {
+      table[`${record.group}:${record.scopeId}`] = [{ key: record.key, payload: record.payload }];
+    }
+    return { activeProfileId: input.activeProfileId };
+  };
+  const read = async (group, scopeId) => table[`${group}:${scopeId}`] ?? [];
+  return { table, calls, create, read, readView: (profileId) => readRoomProfileView(read, profileId) };
+}
+
+const roomSnapshot = (profiles) => ({
+  'profiles:global': [{ key: 'profiles', payload: profiles }],
+  'activeProfile:global': [{ key: 'activeProfile', payload: profiles[0].id }],
+});
+
+function profileIds(profiles) {
+  return profiles.map((profile) => profile.id);
+}
+
+function assertUniqueIds(profiles) {
+  assert.equal(new Set(profileIds(profiles)).size, profiles.length, 'profil kimlikleri benzersiz olmalı');
+}
+
+test('Kurtarma 1: Room A dolu, B eksik -> yalnızca B kurtarılır', async () => {
+  const roomA = fakeProfile({ id: 'PROFILE-A', name: 'A', items: [{ id: 9 }] });
+  const legacyA = fakeProfile({ id: 'PROFILE-A', name: 'A', items: [{ id: 9 }] });
+  const legacyB = fakeProfile({ id: 'PROFILE-B', name: 'B', items: [{ id: 2 }] });
+  const harness = roomHarness({
+    profiles: [roomA],
+    views: { 'PROFILE-A': { ...emptyView(), items: [{ id: 9 }] } },
+  });
+  const { read } = readStub(roomSnapshot([roomA]));
+  const hydration = await loadRoomProfileHydration(
+    read,
+    harness.readView,
+    legacySourceStub([legacyA, legacyB], 'PROFILE-A'),
+  );
+  assert.equal(hydration.status, 'needs-registration');
+  assert.deepEqual(profileIds(hydration.profiles), ['PROFILE-A', 'PROFILE-B']);
+  assert.deepEqual(hydration.legacyProfileIds, ['PROFILE-B']);
+  assert.equal(hydration.activeProfileId, 'PROFILE-A');
+
+  await registerRoomProfiles(harness.create, hydration.profiles, hydration.activeProfileId, {
+    read: harness.read,
+    recordProfileIds: hydration.legacyProfileIds,
+  });
+  assert.equal(harness.calls.length, 1);
+  assertUniqueIds(harness.calls[0].profiles);
+  assert.deepEqual([...new Set(harness.calls[0].records.map((record) => record.scopeId))], ['PROFILE-B']);
+  assert.deepEqual(harness.table['savedItems:PROFILE-B'][0].payload, [{ id: 2 }]);
+  // A'nın kayıtları yeniden yazılmaz.
+  assert.deepEqual(harness.table['savedItems:PROFILE-A'][0].payload, [{ id: 9 }]);
+});
+
+test('Kurtarma 2: Room A dolu, B boş kabuk -> eski veri kabuğa aktarılır', async () => {
+  const roomA = fakeProfile({ id: 'PROFILE-A', items: [{ id: 9 }] });
+  const shellB = fakeProfile({ id: 'PROFILE-B', name: 'Profilim' });
+  const legacyB = fakeProfile({
+    id: 'PROFILE-B',
+    name: 'Eski B',
+    items: [{ id: 2 }],
+    preferences: { disliked: [], providers: [], mood: 'sakin', reminders: false, notified: [] },
+    favoriteActors: [{ id: 5 }],
+    deleted_keys: { 'movie:3': '2026-02-01' },
+  });
+  const harness = roomHarness({
+    profiles: [roomA, shellB],
+    views: { 'PROFILE-A': { ...emptyView(), items: [{ id: 9 }] } },
+  });
+  const { read } = readStub(roomSnapshot([roomA, shellB]));
+  const hydration = await loadRoomProfileHydration(
+    read,
+    harness.readView,
+    legacySourceStub([fakeProfile({ id: 'PROFILE-A', items: [{ id: 9 }] }), legacyB], 'PROFILE-B'),
+  );
+  assert.equal(hydration.status, 'needs-registration');
+  // Kabuk ikinci kez listeye eklenmez.
+  assert.deepEqual(profileIds(hydration.profiles), ['PROFILE-A', 'PROFILE-B']);
+  assert.deepEqual(hydration.legacyProfileIds, ['PROFILE-B']);
+  const completed = hydration.profiles[1];
+  assert.equal(completed.name, 'Profilim', 'Room kabuk satırı korunur');
+  assert.deepEqual(completed.items, [{ id: 2 }]);
+  assert.equal(completed.preferences.mood, 'sakin');
+  assert.deepEqual(completed.favoriteActors, [{ id: 5 }]);
+  assert.deepEqual(completed.deleted_keys, { 'movie:3': '2026-02-01' });
+
+  await registerRoomProfiles(harness.create, hydration.profiles, hydration.activeProfileId, {
+    read: harness.read,
+    recordProfileIds: hydration.legacyProfileIds,
+  });
+  assertUniqueIds(harness.calls[0].profiles);
+  assert.deepEqual([...new Set(harness.calls[0].records.map((record) => record.scopeId))], ['PROFILE-B']);
+  assert.deepEqual(harness.table['savedItems:PROFILE-B'][0].payload, [{ id: 2 }]);
+  assert.deepEqual(harness.table['favoriteActors:PROFILE-B'][0].payload, [{ id: 5 }]);
+  assert.deepEqual(harness.table['tombstones:PROFILE-B'][0].payload, { 'movie:3': '2026-02-01' });
+});
+
+test('Kurtarma 3: Room A ve B dolu -> tekrar migration yapılmaz', async () => {
+  const roomA = fakeProfile({ id: 'PROFILE-A', items: [{ id: 1 }] });
+  const roomB = fakeProfile({ id: 'PROFILE-B', items: [{ id: 2 }] });
+  const full = (id) => ({ ...emptyView(), items: [{ id }] });
+  const harness = roomHarness({ profiles: [roomA, roomB], views: { 'PROFILE-A': full(1), 'PROFILE-B': full(2) } });
+  const { read } = readStub(roomSnapshot([roomA, roomB]));
+  const hydration = await loadRoomProfileHydration(
+    read,
+    harness.readView,
+    legacySourceStub([
+      fakeProfile({ id: 'PROFILE-A', items: [{ id: 1 }] }),
+      fakeProfile({ id: 'PROFILE-B', items: [{ id: 2 }] }),
+    ], 'PROFILE-A'),
+  );
+  assert.equal(hydration.status, 'loaded');
+  assert.equal(hydration.legacyProfileIds, undefined);
+  assert.equal(harness.calls.length, 0, 'hiçbir Room yazımı yapılmamalı');
+});
+
+test('Kurtarma 4: varsayılan kabuk ile aynı kimlikli eski profil duplicate üretmez', async () => {
+  const shell = fakeProfile({ id: 'PROFILE-DEFAULT', name: 'Profilim' });
+  const legacy = fakeProfile({ id: 'PROFILE-DEFAULT', name: 'Eski Profil', items: [{ id: 7 }] });
+  const harness = roomHarness({ profiles: [shell] });
+  const { read } = readStub(roomSnapshot([shell]));
+  const hydration = await loadRoomProfileHydration(read, harness.readView, legacySourceStub([legacy], 'PROFILE-DEFAULT'));
+  assert.equal(hydration.status, 'needs-registration');
+  assert.deepEqual(profileIds(hydration.profiles), ['PROFILE-DEFAULT']);
+  assert.deepEqual(hydration.legacyProfileIds, ['PROFILE-DEFAULT']);
+  await registerRoomProfiles(harness.create, hydration.profiles, hydration.activeProfileId, {
+    read: harness.read,
+    recordProfileIds: hydration.legacyProfileIds,
+  });
+  assert.equal(harness.calls.length, 1);
+  assertUniqueIds(harness.calls[0].profiles);
+  assert.equal(harness.calls[0].profiles.length, 1);
+  assert.deepEqual(harness.table['savedItems:PROFILE-DEFAULT'][0].payload, [{ id: 7 }]);
+});
+
+test('Kurtarma 5: birden fazla eksik profil birlikte kurtarılır', async () => {
+  const roomA = fakeProfile({ id: 'PROFILE-A', items: [{ id: 1 }] });
+  const legacyB = fakeProfile({ id: 'PROFILE-B', items: [{ id: 2 }] });
+  const legacyC = fakeProfile({ id: 'PROFILE-C', favoriteActors: [{ id: 3 }] });
+  const harness = roomHarness({ profiles: [roomA], views: { 'PROFILE-A': { ...emptyView(), items: [{ id: 1 }] } } });
+  const { read } = readStub(roomSnapshot([roomA]));
+  const hydration = await loadRoomProfileHydration(
+    read,
+    harness.readView,
+    legacySourceStub([fakeProfile({ id: 'PROFILE-A', items: [{ id: 1 }] }), legacyB, legacyC], 'PROFILE-A'),
+  );
+  assert.equal(hydration.status, 'needs-registration');
+  assert.deepEqual(profileIds(hydration.profiles), ['PROFILE-A', 'PROFILE-B', 'PROFILE-C']);
+  assert.deepEqual([...hydration.legacyProfileIds].sort(), ['PROFILE-B', 'PROFILE-C']);
+  await registerRoomProfiles(harness.create, hydration.profiles, hydration.activeProfileId, {
+    read: harness.read,
+    recordProfileIds: hydration.legacyProfileIds,
+  });
+  assert.deepEqual(
+    [...new Set(harness.calls[0].records.map((record) => record.scopeId))].sort(),
+    ['PROFILE-B', 'PROFILE-C'],
+  );
+  assert.deepEqual(harness.table['savedItems:PROFILE-B'][0].payload, [{ id: 2 }]);
+  assert.deepEqual(harness.table['favoriteActors:PROFILE-C'][0].payload, [{ id: 3 }]);
+});
+
+test('Kurtarma 6: kurtarma sonrası profil listesinde duplicate kimlik yok', async () => {
+  const shellA = fakeProfile({ id: 'PROFILE-A', name: 'Profilim' });
+  const roomB = fakeProfile({ id: 'PROFILE-B', items: [{ id: 2 }] });
+  const harness = roomHarness({ profiles: [shellA, roomB], views: { 'PROFILE-B': { ...emptyView(), items: [{ id: 2 }] } } });
+  const { read } = readStub(roomSnapshot([shellA, roomB]));
+  const hydration = await loadRoomProfileHydration(
+    read,
+    harness.readView,
+    legacySourceStub([
+      fakeProfile({ id: 'PROFILE-A', items: [{ id: 1 }] }),
+      fakeProfile({ id: 'PROFILE-B', items: [{ id: 2 }] }),
+      fakeProfile({ id: 'PROFILE-C', items: [{ id: 3 }] }),
+    ], 'PROFILE-A'),
+  );
+  assert.equal(hydration.status, 'needs-registration');
+  assert.deepEqual(profileIds(hydration.profiles), ['PROFILE-A', 'PROFILE-B', 'PROFILE-C']);
+  assertUniqueIds(hydration.profiles);
+  // Benzersiz liste kayıt köprüsünün doğrulamasından geçer.
+  await registerRoomProfiles(harness.create, hydration.profiles, hydration.activeProfileId, {
+    read: harness.read,
+    recordProfileIds: hydration.legacyProfileIds,
+  });
+  assertUniqueIds(harness.calls[0].profiles);
+  assertUniqueIds(harness.table['profiles:global'][0].payload);
+});
+
+test('Kurtarma 7: dolu Room profilinin kayıtları değişmez', async () => {
+  const fullView = {
+    items: [{ id: 1, title: 'Korunan' }],
+    preferences: { disliked: [4], providers: ['netflix'], mood: 'sakin', reminders: true, notified: [9] },
+    favoriteActors: [{ id: 5 }],
+    deletedKeys: { 'movie:3': '2026-02-01' },
+  };
+  const roomA = fakeProfile({ id: 'PROFILE-A', name: 'A', items: [{ id: 1, title: 'Korunan' }] });
+  const harness = roomHarness({ profiles: [roomA], views: { 'PROFILE-A': fullView } });
+  const before = {
+    savedItems: [...harness.table['savedItems:PROFILE-A'][0].payload],
+    preferences: { ...harness.table['preferences:PROFILE-A'][0].payload },
+    favoriteActors: [...harness.table['favoriteActors:PROFILE-A'][0].payload],
+    tombstones: { ...harness.table['tombstones:PROFILE-A'][0].payload },
+  };
+  const { read } = readStub(roomSnapshot([roomA]));
+  const hydration = await loadRoomProfileHydration(
+    read,
+    harness.readView,
+    // Eski sürüm A için farklı veri taşısa bile Room'daki dolu veri ezilmez.
+    legacySourceStub([
+      fakeProfile({ id: 'PROFILE-A', items: [{ id: 99 }], favoriteActors: [{ id: 77 }] }),
+      fakeProfile({ id: 'PROFILE-B', items: [{ id: 2 }] }),
+    ], 'PROFILE-A'),
+  );
+  assert.equal(hydration.status, 'needs-registration');
+  assert.deepEqual(hydration.legacyProfileIds, ['PROFILE-B']);
+  const roomAInList = hydration.profiles.find((profile) => profile.id === 'PROFILE-A');
+  assert.deepEqual(roomAInList, roomA, 'dolu Room profil satırı aynen kalır');
+  await registerRoomProfiles(harness.create, hydration.profiles, hydration.activeProfileId, {
+    read: harness.read,
+    recordProfileIds: hydration.legacyProfileIds,
+  });
+  assert.deepEqual(harness.table['savedItems:PROFILE-A'][0].payload, before.savedItems);
+  assert.deepEqual(harness.table['preferences:PROFILE-A'][0].payload, before.preferences);
+  assert.deepEqual(harness.table['favoriteActors:PROFILE-A'][0].payload, before.favoriteActors);
+  assert.deepEqual(harness.table['tombstones:PROFILE-A'][0].payload, before.tombstones);
+  assert.deepEqual(harness.calls[0].profiles.find((profile) => profile.id === 'PROFILE-A'), roomA);
+});
+
+test('Kurtarma 8: kurtarma sonrası ikinci açılış yeniden import etmez', async () => {
+  const shell = fakeProfile({ id: 'PROFILE-A', name: 'Profilim' });
+  const legacyA = fakeProfile({ id: 'PROFILE-A', items: [{ id: 1 }] });
+  const legacyB = fakeProfile({ id: 'PROFILE-B', items: [{ id: 2 }] });
+  const harness = roomHarness({ profiles: [shell] });
+  const firstRead = readStub(roomSnapshot([shell]));
+  const first = await loadRoomProfileHydration(firstRead.read, harness.readView, legacySourceStub([legacyA, legacyB], 'PROFILE-A'));
+  assert.equal(first.status, 'needs-registration');
+  await registerRoomProfiles(harness.create, first.profiles, first.activeProfileId, {
+    read: harness.read,
+    recordProfileIds: first.legacyProfileIds,
+  });
+  assert.equal(harness.calls.length, 1);
+
+  const second = await loadRoomProfileHydration(
+    harness.read,
+    harness.readView,
+    legacySourceStub([legacyA, legacyB], 'PROFILE-A'),
+  );
+  assert.equal(second.status, 'loaded');
+  assert.equal(second.legacyProfileIds, undefined);
+  assertUniqueIds(second.profiles);
+  assert.deepEqual(profileIds(second.profiles), ['PROFILE-A', 'PROFILE-B']);
+  assert.deepEqual(second.profiles[0].items, [{ id: 1 }]);
+  assert.deepEqual(second.profiles[1].items, [{ id: 2 }]);
+  assert.equal(harness.calls.length, 1, 'ikinci açılışta yeni yazım olmamalı');
+  assert.equal(harness.table['profiles:global'][0].payload.length, 2);
+});

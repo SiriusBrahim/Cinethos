@@ -167,7 +167,7 @@ export async function loadRoomProfileHydration(
     // Yükseltme uyumluluğu: Room profil tablosu boşsa eski APK'nın WebView
     // profil anlık görüntüsü yalnızca okunur ve kayıt için yukarı iletilir.
     if (legacySource?.hasData()) {
-      const profiles = legacySource.load();
+      const profiles = dedupeProfiles(legacySource.load());
       const activeProfileId = legacySource.activeProfileId(profiles);
       if (profiles.length > 0 && profiles.some((profile) => profile.id === activeProfileId)) {
         return {
@@ -201,9 +201,9 @@ export async function loadRoomProfileHydration(
   if (legacyRecovery) {
     return {
       status: 'needs-registration',
-      profiles: [...snapshot.profiles, ...legacyRecovery.profiles],
+      profiles: legacyRecovery.profiles,
       activeProfileId: snapshot.activeProfileId,
-      legacyProfileIds: legacyRecovery.profiles.map((profile) => profile.id),
+      legacyProfileIds: legacyRecovery.recoveredProfileIds,
     };
   }
 
@@ -214,34 +214,89 @@ export async function loadRoomProfileHydration(
   };
 }
 
+interface LegacyRecoveryPlan {
+  /** Room'a yazılacak tam profil listesi; kimlikler benzersizdir. */
+  profiles: Profile[];
+  /** Kayıtları eski sürüm verisiyle doldurulacak profil kimlikleri. */
+  recoveredProfileIds: string[];
+}
+
+/** Kimliğe göre ilk kaydı tutar; yinelenen kimlikler listeye girmez. */
+function dedupeProfiles(profiles: readonly Profile[]): Profile[] {
+  const seen = new Set<string>();
+  const result: Profile[] = [];
+  for (const profile of profiles) {
+    if (!profile || typeof profile.id !== 'string' || seen.has(profile.id)) continue;
+    seen.add(profile.id);
+    result.push(profile);
+  }
+  return result;
+}
+
+/**
+ * Boş Room profil kabuğunu eski sürümün içerik gruplarıyla tamamlar. Kabuğun
+ * kendi satırı (ad, oluşturma tarihi) korunur; yalnızca boş olan içerik eklenir.
+ */
+function completeShellProfile(roomProfile: Profile, legacyProfile: Profile): Profile {
+  const deletedKeys =
+    legacyProfile.deleted_keys && Object.keys(legacyProfile.deleted_keys).length > 0
+      ? legacyProfile.deleted_keys
+      : roomProfile.deleted_keys;
+  return {
+    ...roomProfile,
+    items: Array.isArray(legacyProfile.items) ? legacyProfile.items : [],
+    preferences: legacyProfile.preferences ?? roomProfile.preferences,
+    favoriteActors: Array.isArray(legacyProfile.favoriteActors)
+      ? legacyProfile.favoriteActors
+      : [],
+    ...(deletedKeys && Object.keys(deletedKeys).length > 0
+      ? { deleted_keys: deletedKeys }
+      : {}),
+  };
+}
+
 /**
  * Room dolu olsa bile eski sürümün profilleri eksik kalabilir: önceki hatalı
- * APK ilk açılışta yalnızca varsayılan profil kabuğu oluşturmuş olabilir. Bu
- * durumda yalnızca Room'da hiç verisi olmayan profiller kurtarılır. En az bir
- * eski profilin Room verisi doluysa aktarım daha önce yapılmış kabul edilir.
+ * APK ilk açılışta yalnızca varsayılan profil kabuğu oluşturmuş olabilir.
+ *
+ * Her eski profil tek tek değerlendirilir:
+ * - Room'da aynı kimlik doluysa korunur, üzerine yazılmaz.
+ * - Room'da hiç yoksa listeye eklenir ve kayıtları yazılır.
+ * - Room'da aynı kimlikte boş kabuk varsa mevcut satır tamamlanır; ikinci bir
+ *   satır eklenmez ve kimlik yinelenmez.
+ * Bir profilin aktarılmış olması diğerlerini durdurmaz.
  */
 function planLegacyRecovery(
   roomProfiles: readonly Profile[],
   views: readonly RoomProfileView[],
   legacySource: LegacyProfileSource | null,
-): { profiles: Profile[] } | null {
+): LegacyRecoveryPlan | null {
   if (!legacySource?.hasData()) return null;
-  const legacyProfiles = legacySource.load();
+  const legacyProfiles = dedupeProfiles(legacySource.load());
   if (legacyProfiles.length === 0) return null;
-  const roomIds = new Set(roomProfiles.map((profile) => profile.id));
-  const legacyIds = new Set(legacyProfiles.map((profile) => profile.id));
-  // En az bir eski profil Room'da veriyle duruyorsa aktarım tamamlanmıştır.
-  const alreadyMigrated = roomProfiles.some((profile, index) =>
-    legacyIds.has(profile.id) && !roomViewIsEmpty(views[index]),
-  );
-  if (alreadyMigrated) return null;
-  const recoverable = legacyProfiles.filter((profile) => {
-    if (!roomIds.has(profile.id)) return true;
-    // Aynı kimlik Room'da boş kabuk olarak duruyorsa eski kayıtlar doldurulur.
-    const index = roomProfiles.findIndex((roomProfile) => roomProfile.id === profile.id);
-    return index >= 0 && roomViewIsEmpty(views[index]);
-  });
-  return recoverable.length > 0 ? { profiles: recoverable } : null;
+  const roomIndex = new Map(roomProfiles.map((profile, index) => [profile.id, index]));
+  const completed = new Map<string, Profile>();
+  const recoveredIds = new Set<string>();
+  const appended: Profile[] = [];
+  for (const legacyProfile of legacyProfiles) {
+    const index = roomIndex.get(legacyProfile.id);
+    if (index === undefined) {
+      appended.push(legacyProfile);
+      recoveredIds.add(legacyProfile.id);
+      continue;
+    }
+    // Aynı kimlik Room'da doluysa aktarım tamamdır; veri ezilmez.
+    if (!roomViewIsEmpty(views[index])) continue;
+    completed.set(legacyProfile.id, completeShellProfile(roomProfiles[index], legacyProfile));
+    recoveredIds.add(legacyProfile.id);
+  }
+  if (recoveredIds.size === 0) return null;
+  const profiles = roomProfiles.map((profile) => completed.get(profile.id) ?? profile);
+  for (const profile of appended) {
+    if (profiles.some((existing) => existing.id === profile.id)) continue;
+    profiles.push(profile);
+  }
+  return { profiles, recoveredProfileIds: [...recoveredIds] };
 }
 
 function roomViewIsEmpty(view: RoomProfileView | undefined): boolean {
