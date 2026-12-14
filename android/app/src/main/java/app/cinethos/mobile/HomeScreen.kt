@@ -45,12 +45,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-private enum class HomeWatchStatus { NONE, WATCHLIST, WATCHING, WATCHED }
-private data class HomeMovie(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color,var status:HomeWatchStatus=HomeWatchStatus.NONE)
+private data class HomeMovie(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color,val status:DetailWatchState=DetailWatchState.NONE,val matchPercent:Int?=null,val isSampleMatchPercent:Boolean=true)
 private data class HomeContinue(val title:String,val badge:String,val progress:String,val top:Color,val bottom:Color,val fresh:Boolean=false)
 private data class HomePoster(val title:String,val top:Color,val bottom:Color)
 private data class HomeUniverse(val title:String,val subtitle:String,val top:Color,val bottom:Color)
@@ -73,7 +73,7 @@ private val homeFeatured = listOf(
 )
 private val homeRecommendations = listOf(
     HomeMovie("Oppenheimer","2023 • Biyografi","8.6",Color(0xFFF59E0B),Color(0xFF451A03)),
-    HomeMovie("Interstellar","2014 • Bilim Kurgu","8.7",Color(0xFFCBD5E1),Color(0xFF1E293B),HomeWatchStatus.WATCHED),
+    HomeMovie("Interstellar","2014 • Bilim Kurgu","8.7",Color(0xFFCBD5E1),Color(0xFF1E293B),DetailWatchState.WATCHED),
     HomeMovie("Blade Runner 2049","2017 • Bilim Kurgu","8.0",Color(0xFFEA580C),Color(0xFF0F766E)),
     HomeMovie("Arrival","2016 • Bilim Kurgu","7.9",Color(0xFF8B5CF6),Color(0xFF1E1B4B)),
     HomeMovie("Parasite","2019 • Gerilim","8.5",Color(0xFF10B981),Color(0xFF064E3B)),
@@ -220,39 +220,59 @@ private fun HomeContinueCard(item:HomeContinue,onClick:()->Unit) {
 }
 
 @Composable
-private fun HomeMovieCard(movie:HomeMovie,onStatus:(HomeWatchStatus)->Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    val icon=when(movie.status){HomeWatchStatus.NONE->Icons.Rounded.Add;HomeWatchStatus.WATCHLIST->Icons.Rounded.Bookmark;HomeWatchStatus.WATCHING->Icons.Rounded.PlayArrow;HomeWatchStatus.WATCHED->Icons.Rounded.Check}
-    Column(Modifier.width(126.dp).clip(RoundedCornerShape(14.dp)).background(CinethosColors.CardSurface).border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(14.dp)).padding(6.dp)) {
-        Box(Modifier.fillMaxWidth().height(166.dp).clip(RoundedCornerShape(10.dp)).background(Brush.verticalGradient(listOf(movie.top,movie.bottom)))) {
-            Text("${movie.rating} ★",Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(.55f)).padding(horizontal=6.dp,vertical=2.dp),color=Color(0xFFFBBF24),fontSize=10.sp,fontWeight=FontWeight.SemiBold)
-            Box(Modifier.align(Alignment.BottomEnd).padding(6.dp)) {
-                IconButton(onClick={expanded=true},modifier=Modifier.size(30.dp).clip(CircleShape).background(Color.Black.copy(.7f))) { Icon(icon,null,tint=if(movie.status==HomeWatchStatus.NONE) Color.White else CinethosColors.Accent,modifier=Modifier.size(17.dp)) }
-                DropdownMenu(expanded, onDismissRequest={expanded=false},containerColor=CinethosColors.SurfaceRaised,border=BorderStroke(1.dp,CinethosColors.CardBorder)) {
-                    listOf("İzlenecekler" to HomeWatchStatus.WATCHLIST,"İzleniyor" to HomeWatchStatus.WATCHING,"İzlendi" to HomeWatchStatus.WATCHED).forEach { (label,status) ->
-                        DropdownMenuItem(text={Text(label,color=if(movie.status==status) CinethosColors.Accent else CinethosColors.TextPrimary)},onClick={onStatus(status);expanded=false})
-                    }
-                    DropdownMenuItem(
-                        text={Text("Listeden Çıkar",color=if(movie.status==HomeWatchStatus.NONE) CinethosColors.TextTertiary.copy(alpha=.28f) else Color(0xFFEF4444))},
-                        enabled=movie.status!=HomeWatchStatus.NONE,
-                        onClick={onStatus(HomeWatchStatus.NONE);expanded=false},
-                        leadingIcon={Icon(Icons.Rounded.Close,null,tint=if(movie.status==HomeWatchStatus.NONE) CinethosColors.TextTertiary.copy(alpha=.28f) else Color(0xFFEF4444))}
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(8.dp)); Text(movie.title,Modifier.padding(horizontal=4.dp),color=CinethosColors.TextPrimary,fontSize=13.sp,fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis)
-        Spacer(Modifier.height(3.dp)); Text(movie.meta,Modifier.padding(horizontal=4.dp),color=CinethosColors.TextTertiary,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
-    }
+private fun HomeMovieCard(
+    movie: HomeMovie,
+    onClick: () -> Unit,
+    onStatus: (DetailWatchState) -> Unit
+) {
+    CinethosPosterCard(
+        item = StandardPosterCardUiModel(
+            title = movie.title,
+            meta = movie.meta,
+            tmdbRating = movie.rating,
+            posterTop = movie.top,
+            posterBottom = movie.bottom,
+            tasteMatchPercent = movie.matchPercent,
+            isSampleMatchPercent = movie.isSampleMatchPercent,
+            status = movie.status
+        ),
+        onClick = onClick,
+        onStatusChange = onStatus
+    )
 }
 
 @Composable
-private fun HomeRankCard(movie:HomePoster,rank:Int) {
-    Box(Modifier.width(160.dp).height(166.dp)) {
-        Text("$rank",Modifier.align(Alignment.BottomStart).width(76.dp),fontSize=64.sp,fontWeight=FontWeight.Black,color=CinethosColors.Accent.copy(.18f),letterSpacing=(-4).sp,maxLines=1,softWrap=false)
-        Box(Modifier.align(Alignment.BottomEnd).width(100.dp).height(150.dp).clip(RoundedCornerShape(10.dp)).background(Brush.verticalGradient(listOf(movie.top,movie.bottom))).border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(10.dp)).padding(8.dp)) {
-            Text(movie.title,Modifier.align(Alignment.BottomStart),color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold,maxLines=2,overflow=TextOverflow.Ellipsis)
-        }
+private fun HomeRankCard(
+    movie: HomePoster,
+    rank: Int,
+    status: DetailWatchState,
+    onClick: () -> Unit,
+    onStatus: (DetailWatchState) -> Unit
+) {
+    Box(Modifier.width(174.dp).height(204.dp)) {
+        Text(
+            "$rank",
+            Modifier.align(Alignment.BottomStart).width(76.dp),
+            fontSize = 64.sp,
+            fontWeight = FontWeight.Black,
+            color = CinethosColors.Accent.copy(.18f),
+            letterSpacing = (-4).sp,
+            maxLines = 1,
+            softWrap = false
+        )
+        CinethosPosterCard(
+            item = StandardPosterCardUiModel(
+                title = movie.title,
+                meta = "Trend #$rank",
+                tmdbRating = "",
+                posterTop = movie.top,
+                posterBottom = movie.bottom,
+                status = status
+            ),
+            onClick = onClick,
+            onStatusChange = onStatus,
+            modifier = Modifier.align(Alignment.BottomEnd)
+        )
     }
 }
 
@@ -272,12 +292,24 @@ private fun HomeUniverseCard(item:HomeUniverse) {
 }
 
 @Composable
-private fun HomeRecentCard(item:HomeRecent) {
-    Row(Modifier.width(236.dp).height(84.dp).clip(RoundedCornerShape(12.dp)).background(CinethosColors.CardSurface).border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(12.dp)).padding(8.dp),verticalAlignment=Alignment.CenterVertically) {
-        Box(Modifier.size(48.dp,68.dp).clip(RoundedCornerShape(8.dp)).background(Brush.verticalGradient(listOf(item.top,item.bottom))))
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) { Text(item.title,color=CinethosColors.TextPrimary,fontSize=12.sp,fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis); Spacer(Modifier.height(3.dp)); Text(item.meta,color=CinethosColors.TextTertiary,fontSize=10.sp); Spacer(Modifier.height(4.dp)); Text("${item.rating} ★",color=Color(0xFFFBBF24),fontSize=10.sp,fontWeight=FontWeight.SemiBold) }
-    }
+private fun HomeRecentCard(
+    item: HomeRecent,
+    status: DetailWatchState,
+    onClick: () -> Unit,
+    onStatus: (DetailWatchState) -> Unit
+) {
+    CinethosPosterCard(
+        item = StandardPosterCardUiModel(
+            title = item.title,
+            meta = item.meta,
+            tmdbRating = item.rating,
+            posterTop = item.top,
+            posterBottom = item.bottom,
+            status = status
+        ),
+        onClick = onClick,
+        onStatusChange = onStatus
+    )
 }
 
 
@@ -475,9 +507,15 @@ fun CinethosHomeScreen(
     onSeeAllUniversesClick:()->Unit={},
     onSeeAllRecentlyAddedClick:()->Unit={},
     modifier:Modifier=Modifier,
-    onLuckyResultClick:(String)->Unit = {}
+    onLuckyResultClick:(String)->Unit = {},
+    onMediaClick: (String) -> Unit = {}
 ) {
-    var movies by remember { mutableStateOf(homeRecommendations) }
+    val sharedWatchStates by CinethosSharedMediaStateBridge.watchStates.collectAsStateWithLifecycle()
+    val movies = remember(sharedWatchStates) {
+        homeRecommendations.map { movie ->
+            movie.copy(status = sharedWatchStates[movie.title] ?: movie.status)
+        }
+    }
     var genre by remember { mutableStateOf("Tümü") }
     val filtered=remember(movies,genre) { if(genre=="Tümü") movies else movies.filter{it.meta.contains(genre,true)}.ifEmpty{movies} }
     Column(modifier.fillMaxSize().background(CinethosColors.Background)) {
@@ -493,7 +531,7 @@ fun CinethosHomeScreen(
                                 .clip(RoundedCornerShape(20.dp))
                                 .border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(20.dp))
                         ) {
-                            HomeHero(featured,onDetails={},onSave={})
+                            HomeHero(featured,onDetails={onMediaClick(featured.title)},onSave={CinethosSharedMediaStateBridge.onWatchStateChanged(featured.title,DetailWatchState.WATCHLIST)})
                         }
                     }
                 }
@@ -520,11 +558,16 @@ fun CinethosHomeScreen(
             }
             item {
                 Spacer(Modifier.height(22.dp)); HomeSectionTitle(if(genre=="Tümü") "Sana Özel" else "Sana Özel • $genre","Tümünü Gör",onSeeAllRecommendedClick); Spacer(Modifier.height(10.dp))
-                LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) { items(filtered){ movie -> HomeMovieCard(movie){status->movies=movies.map{if(it.title==movie.title) it.copy(status=status) else it}} } }
+                LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) { items(filtered){ movie -> HomeMovieCard(movie,onClick={onMediaClick(movie.title)}){status->CinethosSharedMediaStateBridge.onWatchStateChanged(movie.title,status)} } }
             }
             item {
                 Spacer(Modifier.height(24.dp)); HomeSectionTitle("Top 10 Trendler"); Spacer(Modifier.height(10.dp))
-                LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(14.dp)) { itemsIndexed(homeTrending){index,movie->HomeRankCard(movie,index+1)} }
+                LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(14.dp)) { itemsIndexed(homeTrending){index,movie->
+                        val status = sharedWatchStates[movie.title] ?: DetailWatchState.NONE
+                        HomeRankCard(movie,index+1,status,{onMediaClick(movie.title)}){newStatus->
+                            CinethosSharedMediaStateBridge.onWatchStateChanged(movie.title,newStatus)
+                        }
+                    } }
             }
             item {
                 Spacer(Modifier.height(24.dp)); HomeSectionTitle("Sinema Evrenleri","Tümünü Gör",onSeeAllUniversesClick); Spacer(Modifier.height(10.dp))
@@ -532,7 +575,12 @@ fun CinethosHomeScreen(
             }
             item {
                 Spacer(Modifier.height(24.dp)); HomeSectionTitle("Yeni Eklenenler","Tümünü Gör",onSeeAllRecentlyAddedClick); Spacer(Modifier.height(10.dp))
-                LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) { items(homeRecent){HomeRecentCard(it)} }
+                LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) { items(homeRecent){item->
+                        val status = sharedWatchStates[item.title] ?: DetailWatchState.NONE
+                        HomeRecentCard(item,status,{onMediaClick(item.title)}){newStatus->
+                            CinethosSharedMediaStateBridge.onWatchStateChanged(item.title,newStatus)
+                        }
+                    } }
             }
             item { Spacer(Modifier.height(32.dp)); HomeLuckyDraw(onLuckyResultClick); Spacer(Modifier.height(16.dp)) }
         }
