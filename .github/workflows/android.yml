@@ -280,7 +280,7 @@ jobs:
       # TEMPORARY: direct TMDB debug APK only on trusted non-PR runs.
       # The API key is embedded in this APK and must be treated as public.
       - name: Build temporary direct-TMDB debug APK
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/ANDROID_NATIVE' && github.event_name != 'pull_request'
         working-directory: android
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
@@ -295,7 +295,7 @@ jobs:
           echo "**Direct TMDB APK: BUILT (TEMPORARY)** — API key is embedded; do not use for production." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify temporary direct-TMDB APK
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/ANDROID_NATIVE' && github.event_name != 'pull_request'
         working-directory: android
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
