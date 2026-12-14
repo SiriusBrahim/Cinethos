@@ -385,7 +385,10 @@ private val sampleDuneDetail = MediaDetailUiModel(
 internal fun sampleDetailForTitle(title: String): MediaDetailUiModel =
     sampleDuneDetail.copy(
         title = title,
-        initialState = CinethosSharedMediaStateBridge.watchStateFor(title, DetailWatchState.NONE)
+        initialState = CinethosSharedMediaStateBridge.watchStateFor(
+            title,
+            if (title == "Interstellar") DetailWatchState.WATCHED else DetailWatchState.NONE
+        )
     )
 
 class CinethosDetailViewModel(
