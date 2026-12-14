@@ -4,11 +4,12 @@
     android:height="108dp"
     android:viewportWidth="512"
     android:viewportHeight="512">
+    <group android:scaleX="0.82" android:scaleY="0.82" android:pivotX="256" android:pivotY="256">
     <path
         android:fillColor="#00000000"
         android:strokeColor="#B8A0FF"
         android:strokeWidth="18"
-        android:pathData="M256,48 A208,208 0,1 1,255.9 48" />
+        android:pathData="M256,48 A208,208 0,1 1,256,464 A208,208 0,1 1,256,48" />
     <group android:rotation="0" android:pivotX="256" android:pivotY="256">
         <path android:fillColor="#B8A0FF" android:pathData="M256,256 L256,91 C305,105 347,141 368,187 L292,231 C284,216 272,207 256,202 Z"/>
     </group>
@@ -38,4 +39,5 @@
     <path
         android:fillColor="#B8A0FF"
         android:pathData="M256,226 L286,241 L298,274 L286,307 L256,322 L226,307 L214,274 L226,241 Z"/>
+    </group>
 </vector>
