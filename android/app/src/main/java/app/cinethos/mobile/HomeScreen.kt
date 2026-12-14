@@ -563,7 +563,15 @@ fun CinethosHomeScreen(
             item {
                 Spacer(Modifier.height(20.dp)); HomeSectionTitle("İzlemeye Devam Et", "Tümünü Gör", onSeeAllContinueWatchingClick); Spacer(Modifier.height(10.dp))
                 Box(Modifier.fillMaxWidth()) {
-                    LazyRow(contentPadding=PaddingValues(start=16.dp,end=54.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) { items(homeContinue){HomeContinueCard(it,{})} }
+                    LazyRow(contentPadding=PaddingValues(start=16.dp,end=54.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                        items(homeContinue){ item ->
+                            HomeContinueCard(item) {
+                                val mediaTitle = item.title.substringBefore(" • ")
+                                CinethosSharedMediaStateBridge.onWatchStateChanged(mediaTitle,DetailWatchState.WATCHING)
+                                onMediaClick(mediaTitle)
+                            }
+                        }
+                    }
                     Box(
                         Modifier.align(Alignment.CenterEnd).padding(end=8.dp)
                             .size(34.dp).clip(CircleShape)
