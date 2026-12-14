@@ -135,10 +135,14 @@ class TmdbApi(
                     // `X-CineTrack-Source` başlığıyla bildirir. Demo verisi ve
                     // bayat önbellek canlı katalog sayılmaz; istemci bunları
                     // canlı veri gibi göstermez.
-                    when (result.header(SOURCE_HEADER)?.lowercase()) {
-                        SOURCE_DEMO -> throw CatalogException(CatalogError.NotConfigured)
-                        SOURCE_STALE -> throw CatalogException(CatalogError.Network(offline = false))
-                        SOURCE_ERROR -> throw CatalogException(CatalogError.Server(result.code))
+                    if (config.keylessProxy) {
+                        when (result.header(SOURCE_HEADER)?.lowercase()) {
+                            SOURCE_LIVE -> Unit
+                            SOURCE_DEMO -> throw CatalogException(CatalogError.NotConfigured)
+                            SOURCE_STALE -> throw CatalogException(CatalogError.Network(offline = false))
+                            SOURCE_ERROR, null -> throw CatalogException(CatalogError.Server(result.code))
+                            else -> throw CatalogException(CatalogError.Server(result.code))
+                        }
                     }
                     return@withContext body
                 }
@@ -165,6 +169,7 @@ class TmdbApi(
 
         /** Proxy yanıtının kaynağını bildiren başlık (`live`, `demo`, ...). */
         const val SOURCE_HEADER = "X-CineTrack-Source"
+        private const val SOURCE_LIVE = "live"
         private const val SOURCE_DEMO = "demo"
         private const val SOURCE_STALE = "stale-cache"
         private const val SOURCE_ERROR = "error"
