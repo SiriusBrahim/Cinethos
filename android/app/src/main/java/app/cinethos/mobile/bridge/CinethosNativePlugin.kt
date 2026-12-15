@@ -366,10 +366,15 @@ class CinethosNativePlugin : Plugin() {
                         call.resolve(BridgeContract.success(data, requestId)); return@launch
                     }
                 }
-                if ((group in PROFILE_STAGE3_GROUPS || scopeId != "global") && dao.getProfile(scopeId) == null) {
+                // Profil satırı eksik olsa bile mevcut Stage 3 grup kayıtları
+                // okunur; böylece kayıt onarımı dolu grupları ezmez. Hiç kayıt
+                // yoksa PROFIL_NOT_FOUND döner ve eksik satır tespit edilir.
+                val profileRowMissing =
+                    (group in PROFILE_STAGE3_GROUPS || scopeId != "global") && dao.getProfile(scopeId) == null
+                val rows = dao.getStage3Records(group!!, scopeId)
+                if (profileRowMissing && rows.isEmpty()) {
                     call.resolve(BridgeContract.failure("PROFILE_NOT_FOUND", "İstenen profil bulunamadı.", requestId = requestId)); return@launch
                 }
-                val rows = dao.getStage3Records(group!!, scopeId)
                 val json = JSONArray()
                 rows.forEach { json.put(JSONObject().put("key", it.recordKey).put("payloadJson", it.payloadJson)) }
                 val data = JSObject().put("schemaVersion", 1).put("group", group).put("scopeId", scopeId).put("recordsJson", json.toString())

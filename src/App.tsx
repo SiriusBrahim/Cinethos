@@ -131,10 +131,8 @@ import {
 import { stage3Persistence } from './services/stage3-persistence.ts';
 import {
   createRoomProfile,
-  ensureInitialRoomProfile,
-  loadRoomProfileHydration,
+  hydrateRoomProfilesForStartup,
   readRoomProfileView,
-  registerRoomProfiles,
   writeRoomActiveProfile,
   writeRoomSavedItems,
   type RoomProfileCreateFn,
@@ -307,46 +305,18 @@ export function App() {
     let cancelled = false;
     void (async () => {
       try {
-        const readView = (profileId: string) =>
-          readRoomProfileView(stage3Persistence.read, profileId);
-        const hydration = await loadRoomProfileHydration(stage3Persistence.read, readView);
+        // Açılışın tek yolu: yalnızca hedeflenen profil kayıtları yazılır ve
+        // readback ile doğrulanır. Seçicisiz tam kayıt çağrısı yapılmaz.
+        const startup = await hydrateRoomProfilesForStartup({
+          read: stage3Persistence.read,
+          readView: (profileId: string) =>
+            readRoomProfileView(stage3Persistence.read, profileId),
+          create: stage3RoomCreate,
+          initialProfile: profiles[0],
+        });
         if (cancelled) return;
-        if (hydration.status === 'empty') {
-          // İlk kurulum: gerçek Room profil satırı yok. Varsayılan profil tek
-          // transaction'da oluşturulur; oluşmadan roomHydrated=true olmaz ve
-          // kayıt effect'leri çalışmaz.
-          const initial = profiles[0];
-          if (!initial) throw new Error('Varsayılan profil bulunamadı.');
-          await ensureInitialRoomProfile(stage3RoomCreate, initial);
-          await hydrateAndroidRoomStores(initial.id);
-          if (cancelled) return;
-          setRoomHydrationError(null);
-          setRoomHydrated(true);
-          return;
-        }
-        if (hydration.status === 'needs-registration') {
-          // Real Room satırları yok ya da eski sürüm profilleri eksik. Kayıt
-          // tek transaction'da yazılır ve Room'dan readback ile doğrulanır;
-          // doğrulama geçmezse hata yukarı fırlar ve yazımlar kapalı kalır.
-          const legacyProfileIds = hydration.legacyProfileIds;
-          const legacyRecords = hydration.legacyRecords;
-          await registerRoomProfiles(
-            stage3RoomCreate,
-            hydration.profiles,
-            hydration.activeProfileId,
-            {
-              read: stage3Persistence.read,
-              ...(legacyRecords && legacyRecords.length > 0
-                ? { recordGroups: legacyRecords }
-                : legacyProfileIds && legacyProfileIds.length > 0
-                  ? { recordProfileIds: legacyProfileIds }
-                  : {}),
-            },
-          );
-          if (cancelled) return;
-        }
-        const nextProfiles = hydration.profiles;
-        const nextActive = hydration.activeProfileId;
+        const nextProfiles = startup.profiles;
+        const nextActive = startup.activeProfileId;
         // Diğer persistence grupları da Room'dan yüklenir; hydration bitmeden
         // hiçbir yazım başlamaz.
         await hydrateAndroidRoomStores(nextActive);
