@@ -68,8 +68,8 @@ import coil.compose.AsyncImage
      if(state.filteredPersonalItems.isEmpty())Text("Kişisel önerilerde bu filtreye uyan içerik yok, aşağıdaki raflara göz atabilirsin.",Modifier.padding(horizontal=16.dp),color=p.textSecondary,fontSize=12.sp)
      else LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){items(state.filteredPersonalItems,key={"personal_${it.id}"}){v->ExplorePoster(v,state.watchStatuses[v.id]?:ExploreWatchState.NONE,{actions.onMediaClick(v.id)},{actions.onStatusChange(v.id,it)})}}
     }
-    items(state.filteredShelves,key{it.id}){shelf->Spacer(Modifier.height(24.dp));ExploreSectionHeader(shelf.title){actions.onMoreClick(shelf.id)};Spacer(Modifier.height(10.dp))
-     LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){items(shelf.items,key{"${shelf.id}_${it.id}"}){v->ExplorePoster(v,state.watchStatuses[v.id]?:ExploreWatchState.NONE,{actions.onMediaClick(v.id)},{actions.onStatusChange(v.id,it)})}}
+    items(state.filteredShelves,key = { it.id }){shelf->Spacer(Modifier.height(24.dp));ExploreSectionHeader(shelf.title){actions.onMoreClick(shelf.id)};Spacer(Modifier.height(10.dp))
+     LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){items(shelf.items,key = { "${shelf.id}_${it.id}" }){v->ExplorePoster(v,state.watchStatuses[v.id]?:ExploreWatchState.NONE,{actions.onMediaClick(v.id)},{actions.onStatusChange(v.id,it)})}}
     }
    }
   }
