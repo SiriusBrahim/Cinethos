@@ -40,10 +40,15 @@ class SampleExploreDataSource:ExploreRepository {
   val a=m("tmdb_157336","Interstellar",ExploreFormatFilter.MOVIE,"2014",top[0],listOf(top[0],"Dram"),setOf("atmospheric","mind_bending"),"8.4",0xFF64748B,0xFF0F172A,88)
   val b=m("tmdb_438631","Dune: Part One",ExploreFormatFilter.MOVIE,"2021",top[0],listOf(top[0],"Dram","Aksiyon"),setOf("atmospheric"),"7.8",0xFFD97706,0xFF451A03,94,true)
   val c=m("tmdb_93740","Foundation",ExploreFormatFilter.SERIES,"2021",top[0],listOf(top[0],"Dram"),setOf("atmospheric","mind_bending"),"7.9",0xFF4338CA,0xFF090D16,76)
+  val c2=m("tmdb_220289","Coherence",ExploreFormatFilter.MOVIE,"2013",top[0],listOf(top[0],"Gizem","Gerilim"),setOf("mind_bending"),"7.2",0xFF6D28D9,0xFF1E1B4B,71)
   val d=m("tmdb_46738","Incendies",ExploreFormatFilter.MOVIE,"2010",top.getOrElse(1){"Dram"},listOf(top.getOrElse(1){"Dram"},"Gizem"),setOf("atmospheric","mind_bending"),"8.2",0xFF9A3412,0xFF1C1917,85)
   val e=m("tmdb_76331","Succession",ExploreFormatFilter.SERIES,"2018",top.getOrElse(1){"Dram"},listOf(top.getOrElse(1){"Dram"}),setOf("high_tension","atmospheric"),"8.6",0xFF3F3F46,0xFF09090B,74)
+  val e2=m("tmdb_496243","Parasite",ExploreFormatFilter.MOVIE,"2019",top.getOrElse(1){"Dram"},listOf(top.getOrElse(1){"Dram"},"Gerilim"),setOf("high_tension","mind_bending"),"8.5",0xFF047857,0xFF064E3B,78)
+  val e3=m("tmdb_87108","Chernobyl",ExploreFormatFilter.SERIES,"2019",top.getOrElse(1){"Dram"},listOf(top.getOrElse(1){"Dram"},"Gerilim"),setOf("atmospheric","high_tension"),"8.7",0xFF475569,0xFF0F172A,82)
   val f=m("tmdb_67744","Mindhunter",ExploreFormatFilter.SERIES,"2017",top.getOrElse(2){"Gizem"},listOf(top.getOrElse(2){"Gizem"},"Gerilim","Dram"),setOf("atmospheric","mind_bending"),"8.1",0xFF7F1D1D,0xFF090D16,83)
   val g=m("tmdb_11324","Shutter Island",ExploreFormatFilter.MOVIE,"2010",top.getOrElse(2){"Gizem"},listOf(top.getOrElse(2){"Gizem"},"Gerilim","Dram"),setOf("mind_bending","atmospheric"),"8.2",0xFF1E3A8A,0xFF090D16,79)
+  val f2=m("tmdb_46648","True Detective",ExploreFormatFilter.SERIES,"2014",top.getOrElse(2){"Gizem"},listOf(top.getOrElse(2){"Gizem"},"Dram","Gerilim"),setOf("atmospheric"),"8.3",0xFF78350F,0xFF1C1917,86)
+  val g2=m("tmdb_77","Memento",ExploreFormatFilter.MOVIE,"2000",top.getOrElse(2){"Gizem"},listOf(top.getOrElse(2){"Gizem"},"Gerilim"),setOf("mind_bending"),"8.2",0xFF52525B,0xFF18181B,75)
   val trending=listOf(
    m("tmdb_872585","Oppenheimer",ExploreFormatFilter.MOVIE,"2023","Dram",listOf("Dram","Gerilim"),setOf("atmospheric","high_tension"),"8.1",0xFFB45309,0xFF1C1917,80),
    m("tmdb_83867","Andor",ExploreFormatFilter.SERIES,"2022","Bilim Kurgu",listOf("Bilim Kurgu","Aksiyon","Dram"),setOf("atmospheric","high_tension"),"8.2",0xFF334155,0xFF090D16,84,true),
@@ -55,9 +60,9 @@ class SampleExploreDataSource:ExploreRepository {
    m("tmdb_300668","Annihilation",ExploreFormatFilter.MOVIE,"2018","Bilim Kurgu",listOf("Bilim Kurgu","Gizem"),setOf("atmospheric","mind_bending"),"6.8",0xFF7E22CE,0xFF064E3B,73),
    m("tmdb_65334","The Night Of",ExploreFormatFilter.SERIES,"2016","Gizem",listOf("Gizem","Dram"),setOf("atmospheric"),"8.1",0xFF334155,0xFF090D16,70))
   return listOf(
-   ExploreCuratedShelf("top_genre_1","Top 1 Türün: ${top[0]} Seçkisi",ExploreListSource.TOP_GENRE_SLOT,1,listOf(a,b,c)),
-   ExploreCuratedShelf("top_genre_2","Top 2 Türün: ${top.getOrElse(1){"Dram"}} Seçkisi",ExploreListSource.TOP_GENRE_SLOT,2,listOf(d,e)),
-   ExploreCuratedShelf("top_genre_3","Top 3 Türün: ${top.getOrElse(2){"Gizem"}} Seçkisi",ExploreListSource.TOP_GENRE_SLOT,3,listOf(f,g)),
+   ExploreCuratedShelf("top_genre_1","Top 1 Türün: ${top[0]} Seçkisi",ExploreListSource.TOP_GENRE_SLOT,1,listOf(a,b,c,c2)),
+   ExploreCuratedShelf("top_genre_2","Top 2 Türün: ${top.getOrElse(1){"Dram"}} Seçkisi",ExploreListSource.TOP_GENRE_SLOT,2,listOf(d,e,e2,e3)),
+   ExploreCuratedShelf("top_genre_3","Top 3 Türün: ${top.getOrElse(2){"Gizem"}} Seçkisi",ExploreListSource.TOP_GENRE_SLOT,3,listOf(f,g,f2,g2)),
    ExploreCuratedShelf("tmdb_trending","TMDB Trend & Popüler",ExploreListSource.TMDB,items=trending),
    ExploreCuratedShelf("curated_atmosphere","Cinethos: Atmosfer & Sinematografi",ExploreListSource.CURATED,items=curated))
  }
