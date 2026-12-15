@@ -1,6 +1,7 @@
 package app.cinethos.mobile
 
 import app.cinethos.mobile.explore.CinethosExploreRoute
+import app.cinethos.mobile.CinethosTasteRoute
 
 import android.os.Bundle
 import androidx.compose.animation.animateColorAsState
@@ -253,9 +254,9 @@ private fun EmptyHomeScreen() {
                             modifier = Modifier.weight(1f)
                         )
                     } else {
-                        // Keşfet sekmesi modüler Explore akışını açar.
-                        if (selectedDestination == 1) {
-                            CinethosExploreRoute(
+                        // Sekmeler kendi tasarım ekranlarını açar; bu aşamada örnek veriler kullanılır.
+                        when (selectedDestination) {
+                            1 -> CinethosExploreRoute(
                                 onMediaClick = { mediaId ->
                                     selectedMediaTitle = mediaId
                                     isSearchOpen = false
@@ -264,8 +265,18 @@ private fun EmptyHomeScreen() {
                                 onNavigateToTaste = { selectedDestination = 2 },
                                 modifier = Modifier.weight(1f)
                             )
-                        } else {
-                            CinethosHomeScreen(
+                            2 -> CinethosTasteRoute(
+                                onMediaClick = { mediaId ->
+                                    selectedMediaTitle = mediaId
+                                    isSearchOpen = false
+                                },
+                                onOpenProfile = {
+                                    selectedDrawerItem = "Profil"
+                                    scope.launch { drawerState.open() }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            else -> CinethosHomeScreen(
                                 onSearchClick = { isSearchOpen = true },
                                 onMediaClick = { title ->
                                     selectedMediaTitle = title
