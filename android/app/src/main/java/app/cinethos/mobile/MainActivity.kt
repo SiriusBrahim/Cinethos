@@ -2,6 +2,7 @@ package app.cinethos.mobile
 
 import app.cinethos.mobile.explore.CinethosExploreRoute
 import app.cinethos.mobile.CinethosTasteRoute
+import app.cinethos.mobile.CinethosLibraryRoute
 
 import android.os.Bundle
 import androidx.compose.animation.animateColorAsState
@@ -274,6 +275,22 @@ private fun EmptyHomeScreen() {
                                     selectedDrawerItem = "Profil"
                                     scope.launch { drawerState.open() }
                                 },
+                                modifier = Modifier.weight(1f)
+                            )
+                            3 -> CinethosLibraryRoute(
+                                onMediaClick = { mediaId ->
+                                    selectedMediaTitle = when (mediaId) {
+                                        "lib_1" -> "Dune: Part Two"
+                                        "lib_2" -> "Severance"
+                                        "lib_3" -> "Arrival"
+                                        "lib_4" -> "Dark"
+                                        "lib_5" -> "Incendies"
+                                        "lib_6" -> "Blade Runner 2049"
+                                        else -> mediaId
+                                    }
+                                    isSearchOpen = false
+                                },
+                                onOpenTasteExplore = { selectedDestination = 2 },
                                 modifier = Modifier.weight(1f)
                             )
                             else -> CinethosHomeScreen(
