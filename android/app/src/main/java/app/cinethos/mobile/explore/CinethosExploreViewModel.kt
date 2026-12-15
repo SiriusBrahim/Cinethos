@@ -38,6 +38,6 @@ class CinethosExploreViewModel(private val repository:ExploreRepository=SampleEx
  fun updateTopGenres(values:List<String>){topGenres=values.take(3);retry()}
  fun retry(){viewModelScope.launch{_uiState.update{it.copy(isLoading=true,errorMessage=null)}
   runCatching{personal=repository.loadPersonalItems();shelves=repository.loadShelves(topGenres);publish(_uiState.value.copy(isLoading=false,errorMessage=null))}
-   .onFailure{_uiState.update{it.copy(isLoading=false,errorMessage=it.message?:"Keşif akışı yüklenemedi.")}}
+   .onFailure { error -> _uiState.update { state -> state.copy(isLoading=false,errorMessage=error.message ?: "Keşif akışı yüklenemedi.") } }
  }}
 }
