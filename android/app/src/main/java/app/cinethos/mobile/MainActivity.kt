@@ -1,5 +1,7 @@
 package app.cinethos.mobile
 
+import app.cinethos.mobile.explore.CinethosExploreRoute
+
 import android.os.Bundle
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -251,14 +253,26 @@ private fun EmptyHomeScreen() {
                             modifier = Modifier.weight(1f)
                         )
                     } else {
-                        CinethosHomeScreen(
-                            onSearchClick = { isSearchOpen = true },
-                            onMediaClick = { title ->
-                                selectedMediaTitle = title
-                                isSearchOpen = false
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
+                        if (selectedDestination == 1) {
+                            CinethosExploreRoute(
+                                onMediaClick = { mediaId ->
+                                    selectedMediaTitle = mediaId
+                                    isSearchOpen = false
+                                },
+                                onMoreClick = { },
+                                onNavigateToTaste = { selectedDestination = 2 },
+                                modifier = Modifier.weight(1f)
+                            )
+                        } else {
+                            CinethosHomeScreen(
+                                onSearchClick = { isSearchOpen = true },
+                                onMediaClick = { title ->
+                                    selectedMediaTitle = title
+                                    isSearchOpen = false
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
 
                     BottomBar(
