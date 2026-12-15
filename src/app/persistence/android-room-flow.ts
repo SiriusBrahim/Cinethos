@@ -51,6 +51,8 @@ export type RoomProfileHydration =
       profiles: Profile[];
       activeProfileId: string;
       legacyProfileIds?: string[];
+      /** Yalnızca kurtarılması gereken grup kayıtları; dolu Room grupları yazılmaz. */
+      legacyRecords?: RoomRecordWrite[];
     };
 
 /** Eski sürümün WebView profil kaynağı (salt okunur). */
@@ -204,6 +206,7 @@ export async function loadRoomProfileHydration(
       profiles: legacyRecovery.profiles,
       activeProfileId: snapshot.activeProfileId,
       legacyProfileIds: legacyRecovery.recoveredProfileIds,
+      legacyRecords: legacyRecovery.records,
     };
   }
 
@@ -219,6 +222,31 @@ interface LegacyRecoveryPlan {
   profiles: Profile[];
   /** Kayıtları eski sürüm verisiyle doldurulacak profil kimlikleri. */
   recoveredProfileIds: string[];
+  /** Yalnızca eksik/boş olan ve eski kaynakta anlamlı veri bulunan grup kayıtları. */
+  records: RoomRecordWrite[];
+}
+
+type RecoveryGroup = 'savedItems' | 'preferences' | 'favoriteActors' | 'tombstones';
+
+function hasMeaningfulItems(items: SavedItem[] | undefined): boolean {
+  return Array.isArray(items) && items.length > 0;
+}
+
+function hasMeaningfulFavoriteActors(favoriteActors: FavoriteActorInfo[] | undefined): boolean {
+  return Array.isArray(favoriteActors) && favoriteActors.length > 0;
+}
+
+function hasMeaningfulDeletedKeys(deletedKeys: Record<string, string> | undefined): boolean {
+  return Boolean(
+    deletedKeys &&
+      typeof deletedKeys === 'object' &&
+      !Array.isArray(deletedKeys) &&
+      Object.keys(deletedKeys).length > 0,
+  );
+}
+
+function groupRecord(group: RecoveryGroup, profileId: string, payload: unknown): RoomRecordWrite {
+  return { group, scopeId: profileId, key: group, payload };
 }
 
 /** Kimliğe göre ilk kaydı tutar; yinelenen kimlikler listeye girmez. */
@@ -234,37 +262,19 @@ function dedupeProfiles(profiles: readonly Profile[]): Profile[] {
 }
 
 /**
- * Boş Room profil kabuğunu eski sürümün içerik gruplarıyla tamamlar. Kabuğun
- * kendi satırı (ad, oluşturma tarihi) korunur; yalnızca boş olan içerik eklenir.
- */
-function completeShellProfile(roomProfile: Profile, legacyProfile: Profile): Profile {
-  const deletedKeys =
-    legacyProfile.deleted_keys && Object.keys(legacyProfile.deleted_keys).length > 0
-      ? legacyProfile.deleted_keys
-      : roomProfile.deleted_keys;
-  return {
-    ...roomProfile,
-    items: Array.isArray(legacyProfile.items) ? legacyProfile.items : [],
-    preferences: legacyProfile.preferences ?? roomProfile.preferences,
-    favoriteActors: Array.isArray(legacyProfile.favoriteActors)
-      ? legacyProfile.favoriteActors
-      : [],
-    ...(deletedKeys && Object.keys(deletedKeys).length > 0
-      ? { deleted_keys: deletedKeys }
-      : {}),
-  };
-}
-
-/**
- * Room dolu olsa bile eski sürümün profilleri eksik kalabilir: önceki hatalı
- * APK ilk açılışta yalnızca varsayılan profil kabuğu oluşturmuş olabilir.
+ * Room dolu olsa bile eski sürümün profilleri veya tek tek veri grupları
+ * eksik kalabilir: önceki hatalı APK ilk açılışta yalnızca varsayılan profil
+ * kabuğu oluşturmuş olabilir.
  *
- * Her eski profil tek tek değerlendirilir:
- * - Room'da aynı kimlik doluysa korunur, üzerine yazılmaz.
- * - Room'da hiç yoksa listeye eklenir ve kayıtları yazılır.
- * - Room'da aynı kimlikte boş kabuk varsa mevcut satır tamamlanır; ikinci bir
- *   satır eklenmez ve kimlik yinelenmez.
- * Bir profilin aktarılmış olması diğerlerini durdurmaz.
+ * Her eski profil ve her veri grubu (savedItems, preferences, favoriteActors,
+ * tombstones) bağımsız değerlendirilir:
+ * - Room'da aynı grup doluysa korunur, üzerine yazılmaz ve yazılmaz.
+ * - Room'da grup boşsa ve eski kaynakta anlamlı veri varsa yalnızca o grup
+ *   kurtarılır.
+ * - Room'da hiç profil yoksa eklenir ve başlangıç grupları yazılır.
+ * - Mevcut profilin ad, kimlik ve oluşturma tarihi korunur; ikinci satır
+ *   eklenmez ve kimlik yinelenmez.
+ * Bir grubun dolu olması diğer grupların kurtarılmasını engellemez.
  */
 function planLegacyRecovery(
   roomProfiles: readonly Profile[],
@@ -278,17 +288,55 @@ function planLegacyRecovery(
   const completed = new Map<string, Profile>();
   const recoveredIds = new Set<string>();
   const appended: Profile[] = [];
+  const records: RoomRecordWrite[] = [];
   for (const legacyProfile of legacyProfiles) {
     const index = roomIndex.get(legacyProfile.id);
     if (index === undefined) {
       appended.push(legacyProfile);
       recoveredIds.add(legacyProfile.id);
+      records.push(...profileGroupRecords(legacyProfile));
       continue;
     }
-    // Aynı kimlik Room'da doluysa aktarım tamamdır; veri ezilmez.
-    if (!roomViewIsEmpty(views[index])) continue;
-    completed.set(legacyProfile.id, completeShellProfile(roomProfiles[index], legacyProfile));
+    const view = views[index];
+    if (!view) {
+      // Okuma yoksa boş kabul edip yazma: fail-closed.
+      throw new Error(`Room profil görünümü okunamadı: ${legacyProfile.id}`);
+    }
+    const recoverItems = !hasMeaningfulItems(view.items) && hasMeaningfulItems(legacyProfile.items);
+    const recoverPreferences =
+      !hasMeaningfulPreferences(view.preferences) && hasMeaningfulPreferences(legacyProfile.preferences);
+    const recoverFavorites =
+      !hasMeaningfulFavoriteActors(view.favoriteActors) &&
+      hasMeaningfulFavoriteActors(legacyProfile.favoriteActors);
+    const recoverTombstones =
+      !hasMeaningfulDeletedKeys(view.deletedKeys) && hasMeaningfulDeletedKeys(legacyProfile.deleted_keys);
+    if (!recoverItems && !recoverPreferences && !recoverFavorites && !recoverTombstones) continue;
+
+    const deletedKeys = recoverTombstones ? legacyProfile.deleted_keys : view.deletedKeys;
+    const { deleted_keys: _staleDeletedKeys, ...roomBase } = roomProfiles[index];
+    const merged: Profile = {
+      ...roomBase,
+      items: recoverItems ? (legacyProfile.items as SavedItem[]) : view.items,
+      preferences: recoverPreferences
+        ? (legacyProfile.preferences as Preferences)
+        : view.preferences,
+      favoriteActors: recoverFavorites
+        ? (legacyProfile.favoriteActors as FavoriteActorInfo[])
+        : view.favoriteActors,
+      ...(hasMeaningfulDeletedKeys(deletedKeys) ? { deleted_keys: deletedKeys } : {}),
+    };
+    completed.set(legacyProfile.id, merged);
     recoveredIds.add(legacyProfile.id);
+    if (recoverItems) records.push(groupRecord('savedItems', legacyProfile.id, legacyProfile.items));
+    if (recoverPreferences) {
+      records.push(groupRecord('preferences', legacyProfile.id, legacyProfile.preferences));
+    }
+    if (recoverFavorites) {
+      records.push(groupRecord('favoriteActors', legacyProfile.id, legacyProfile.favoriteActors));
+    }
+    if (recoverTombstones) {
+      records.push(groupRecord('tombstones', legacyProfile.id, legacyProfile.deleted_keys));
+    }
   }
   if (recoveredIds.size === 0) return null;
   const profiles = roomProfiles.map((profile) => completed.get(profile.id) ?? profile);
@@ -296,17 +344,7 @@ function planLegacyRecovery(
     if (profiles.some((existing) => existing.id === profile.id)) continue;
     profiles.push(profile);
   }
-  return { profiles, recoveredProfileIds: [...recoveredIds] };
-}
-
-function roomViewIsEmpty(view: RoomProfileView | undefined): boolean {
-  if (!view) return true;
-  return (
-    view.items.length === 0 &&
-    view.favoriteActors.length === 0 &&
-    Object.keys(view.deletedKeys).length === 0 &&
-    !hasMeaningfulPreferences(view.preferences)
-  );
+  return { profiles, recoveredProfileIds: [...recoveredIds], records };
 }
 
 function canonicalJson(value: unknown): string {
@@ -343,6 +381,9 @@ export async function readRoomProfileView(
   }
   if (tombs !== undefined && (typeof tombs !== 'object' || tombs === null || Array.isArray(tombs))) {
     throw new Error('Room silme kaydı verisi bozuk.');
+  }
+  if (prefs !== undefined && (typeof prefs !== 'object' || prefs === null || Array.isArray(prefs))) {
+    throw new Error('Room tercih verisi bozuk.');
   }
   return {
     items: Array.isArray(items) ? items : [],
@@ -466,8 +507,10 @@ export async function createRoomProfile(
 
 export interface RoomRegistrationVerification {
   read: Stage3ReadFn;
-  /** Yalnızca bu profillerin grup kayıtları yazılır; diğer Room verisi korunur. */
+  /** Yalnızca bu profillerin tüm grup kayıtları yazılır; diğer Room verisi korunur. */
   recordProfileIds?: readonly string[];
+  /** Yalnızca bu grup kayıtları yazılır; dolu Room gruplarına write yapılmaz. */
+  recordGroups?: readonly RoomRecordWrite[];
 }
 
 /**
@@ -486,13 +529,38 @@ export async function registerRoomProfiles(
   if (!profiles.some((profile) => profile.id === activeProfileId)) {
     throw new Error('Aktif profil listede yok.');
   }
-  const writeProfiles = verify?.recordProfileIds
-    ? profiles.filter((profile) => verify.recordProfileIds?.includes(profile.id))
-    : profiles;
-  if (verify && writeProfiles.length === 0) {
-    throw new Error('Aktarılacak profil bulunamadı.');
+  let writeProfiles: Profile[];
+  let records: RoomRecordWrite[];
+  if (verify?.recordGroups) {
+    const scopes = new Set<string>();
+    for (const record of verify.recordGroups) {
+      if (
+        record.group !== 'savedItems' &&
+        record.group !== 'preferences' &&
+        record.group !== 'favoriteActors' &&
+        record.group !== 'tombstones'
+      ) {
+        throw new Error('Geçersiz aktarım kayıt grubu.');
+      }
+      if (!profiles.some((profile) => profile.id === record.scopeId)) {
+        throw new Error('Aktarılacak profil bulunamadı.');
+      }
+      scopes.add(record.scopeId);
+    }
+    if (scopes.size === 0) {
+      throw new Error('Aktarılacak kayıt bulunamadı.');
+    }
+    records = [...verify.recordGroups];
+    writeProfiles = profiles.filter((profile) => scopes.has(profile.id));
+  } else {
+    writeProfiles = verify?.recordProfileIds
+      ? profiles.filter((profile) => verify.recordProfileIds?.includes(profile.id))
+      : [...profiles];
+    if (verify && writeProfiles.length === 0) {
+      throw new Error('Aktarılacak profil bulunamadı.');
+    }
+    records = writeProfiles.flatMap(profileGroupRecords);
   }
-  const records = writeProfiles.flatMap(profileGroupRecords);
   assertCreateResult(await create({ profiles: [...profiles], activeProfileId, records }), activeProfileId);
   if (!verify) return;
 
@@ -515,6 +583,9 @@ export async function registerRoomProfiles(
     const view = await readRoomProfileView(verify.read, profile.id);
     if (canonicalJson(view.items) !== canonicalJson(Array.isArray(profile.items) ? profile.items : [])) {
       throw new Error(`Profil kayıtları Room'dan doğrulanamadı: ${profile.id}`);
+    }
+    if (canonicalJson(view.preferences) !== canonicalJson(profile.preferences ?? emptyPreferences())) {
+      throw new Error(`Profil tercihleri Room'dan doğrulanamadı: ${profile.id}`);
     }
     if (canonicalJson(view.favoriteActors) !== canonicalJson(profile.favoriteActors ?? [])) {
       throw new Error(`Profil favorileri Room'dan doğrulanamadı: ${profile.id}`);

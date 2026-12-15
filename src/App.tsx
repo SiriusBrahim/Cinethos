@@ -329,15 +329,18 @@ export function App() {
           // tek transaction'da yazılır ve Room'dan readback ile doğrulanır;
           // doğrulama geçmezse hata yukarı fırlar ve yazımlar kapalı kalır.
           const legacyProfileIds = hydration.legacyProfileIds;
+          const legacyRecords = hydration.legacyRecords;
           await registerRoomProfiles(
             stage3RoomCreate,
             hydration.profiles,
             hydration.activeProfileId,
             {
               read: stage3Persistence.read,
-              ...(legacyProfileIds && legacyProfileIds.length > 0
-                ? { recordProfileIds: legacyProfileIds }
-                : {}),
+              ...(legacyRecords && legacyRecords.length > 0
+                ? { recordGroups: legacyRecords }
+                : legacyProfileIds && legacyProfileIds.length > 0
+                  ? { recordProfileIds: legacyProfileIds }
+                  : {}),
             },
           );
           if (cancelled) return;
