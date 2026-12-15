@@ -3,6 +3,7 @@ package app.cinethos.mobile
 import app.cinethos.mobile.explore.CinethosExploreRoute
 import app.cinethos.mobile.CinethosTasteRoute
 import app.cinethos.mobile.CinethosLibraryRoute
+import app.cinethos.mobile.CinethosProfileRoute
 
 import android.os.Bundle
 import androidx.compose.animation.animateColorAsState
@@ -291,6 +292,9 @@ private fun EmptyHomeScreen() {
                                     isSearchOpen = false
                                 },
                                 onOpenTasteExplore = { selectedDestination = 2 },
+                                modifier = Modifier.weight(1f)
+                            )
+                            4 -> CinethosProfileRoute(
                                 modifier = Modifier.weight(1f)
                             )
                             else -> CinethosHomeScreen(
