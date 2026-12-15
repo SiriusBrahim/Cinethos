@@ -19,6 +19,7 @@ import {
   normalizeSavedItem,
 } from '../core/cinetrack-core.ts';
 import { normalizeProfileId } from '../core/profile-id.ts';
+import { isNativeAndroid } from '../services/native-android.ts';
 import { MOOD_GENRES } from '../utils/helpers.ts';
 
 export const PROFILES_STORAGE = 'cinetrack.profiles.v1';
@@ -122,9 +123,10 @@ function createDefaultProfile(name: string): Profile {
  * localStorage'daki profil tanımlarını, izole liste/tercih anahtarlarıyla
  * birleştirerek yükler. Aynı kanonik kimliğe düşen kayıtlar kayıpsız birleştirilir.
  */
-export function loadInitialProfiles(): Profile[] {
+function loadProfilesFromBrowserStorage(): Profile[] {
   try {
-    const stored = JSON.parse(localStorage.getItem(PROFILES_STORAGE) || 'null');
+    let stored: unknown = null;
+    try { stored = JSON.parse(localStorage.getItem(PROFILES_STORAGE) || 'null'); } catch { /* recover profile-scoped legacy keys below */ }
     const profiles: Profile[] = [];
     if (Array.isArray(stored)) {
       for (const p of stored) {
@@ -172,6 +174,20 @@ export function loadInitialProfiles(): Profile[] {
       }
     }
     if (profiles.length) return profiles;
+    // Very old installs may have profile-scoped keys but no profiles[] index.
+    // Discover every supported profile data family, not only watchlist/preferences:
+    // a profile may legitimately contain only favorite actors or tombstones.
+    const legacyIds = collectLegacyProfileStorageIds();
+    for (const storageId of legacyIds) {
+      const id = normalizeProfileId(storageId);
+      if (!id) continue;
+      profiles.push({
+        id, name: 'Profilim', createdAt: '', preferences: loadProfilePreferences(storageId),
+        items: loadProfileItems(storageId), favoriteActors: loadFavoriteActors(storageId),
+        ...(Object.keys(loadDeletedKeys(storageId)).length ? { deleted_keys: loadDeletedKeys(storageId) } : {}),
+      });
+    }
+    if (profiles.length) return profiles;
     const legacyName = localStorage.getItem(PROFILE_STORAGE) || '';
     return [createDefaultProfile(legacyName || 'Profilim')];
   } catch {
@@ -179,7 +195,58 @@ export function loadInitialProfiles(): Profile[] {
   }
 }
 
+export function loadInitialProfiles(): Profile[] {
+  return isNativeAndroid() ? [] : loadProfilesFromBrowserStorage();
+}
+
+/** Read-only compatibility source used only when Android Room has no profiles. */
+function collectLegacyProfileStorageIds(): Set<string> {
+  const ids = new Set<string>();
+  const profilePrefix = 'cinetrack.profile.';
+  const profileSuffixes = ['.watchlist.v1', '.preferences.v1'];
+  const favoritePrefix = 'cinetrack_fav_actors_';
+  const deletedPrefix = 'cinetrack_deleted_keys_';
+
+  for (let index = 0; index < localStorage.length; index += 1) {
+    const key = localStorage.key(index) || '';
+    if (key.startsWith(profilePrefix)) {
+      const suffix = profileSuffixes.find((candidate) => key.endsWith(candidate));
+      if (suffix) ids.add(key.slice(profilePrefix.length, -suffix.length));
+    } else if (key.startsWith(favoritePrefix)) {
+      ids.add(key.slice(favoritePrefix.length));
+    } else if (key.startsWith(deletedPrefix)) {
+      ids.add(key.slice(deletedPrefix.length));
+    }
+  }
+  return ids;
+}
+
+/** Read-only compatibility source used only when Android Room has no profiles. */
+export function hasLegacyProfileDataForAndroid(): boolean {
+  try {
+    if (hasPersistedProfilesInStorage() || localStorage.getItem(PROFILE_STORAGE)) return true;
+    return collectLegacyProfileStorageIds().size > 0;
+  } catch {
+    return false;
+  }
+}
+
+export function loadLegacyProfilesForAndroid(): Profile[] {
+  return loadProfilesFromBrowserStorage();
+}
+
+export function loadLegacyActiveProfileId(profiles: Profile[]): string {
+  try {
+    const active = normalizeProfileId(localStorage.getItem(ACTIVE_PROFILE_STORAGE));
+    return active && profiles.some((profile) => profile.id === active) ? active : profiles[0]?.id ?? '';
+  } catch {
+    return profiles[0]?.id ?? '';
+  }
+}
+
 export function loadActiveProfileId(profiles: Profile[]): string {
+  // Android: Browser Storage'dan aktif profil okunmaz; Room facade kullanılır.
+  if (isNativeAndroid()) return profiles[0]?.id ?? '';
   try {
     const active = normalizeProfileId(localStorage.getItem(ACTIVE_PROFILE_STORAGE));
     return active && profiles.some((p) => p.id === active) ? active : profiles[0].id;
@@ -189,6 +256,8 @@ export function loadActiveProfileId(profiles: Profile[]): string {
 }
 
 export function loadDislikedCache(): unknown[] {
+  // Android: türetilmiş önbellek tarayıcı deposundan okunmaz.
+  if (isNativeAndroid()) return [];
   try {
     const cache = JSON.parse(localStorage.getItem(DISLIKED_CACHE_STORAGE) || '{}');
     return Object.values(cache);

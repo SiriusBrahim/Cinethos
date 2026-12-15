@@ -9,6 +9,8 @@ import {
   isForceIdbWriteFailureActive,
   resetClientDepotsForTests,
 } from './client-depots.ts';
+import { isNativeAndroid, type Stage3Group } from './native-android.ts';
+import { androidRoomGet, androidRoomSet, androidRoomDelete } from './android-room-kv.ts';
 
 export * from './client-depots.ts';
 
@@ -54,10 +56,43 @@ function getStore(name: string): UseStore | undefined {
 // In-memory fallbacks for Node / test runners / disabled IDB
 const memoryFallback = new Map<string, unknown>();
 
+/** Android'de kullanıcı verisi depoları Room Stage 3 gruplarına eşlenir. */
+export function androidDepotTarget(
+  storeName: string,
+  key: string
+): { group: Stage3Group; scopeId: string; recordKey: string } | null {
+  if (storeName === 'ct_stock' && key === 'stock_main') {
+    return { group: 'stockUserData', scopeId: 'global', recordKey: 'stock' };
+  }
+  if (storeName === 'ct_surfaced' && (key === 'surfaced_entries' || key === 'surfaced_keys')) {
+    return { group: 'surfacedHistory', scopeId: 'global', recordKey: key };
+  }
+  if (storeName === 'ct_series_index' && key === 'series_index_main') {
+    return { group: 'seriesIndexUserData', scopeId: 'global', recordKey: 'seriesIndex' };
+  }
+  if (storeName === 'ct_user_lists' && key.startsWith('lists:')) {
+    const profileId = key.slice('lists:'.length).trim();
+    return profileId ? { group: 'savedItems', scopeId: profileId, recordKey: 'savedItems' } : null;
+  }
+  return null;
+}
+
 async function safeIdbGet<T>(storeName: string, key: string): Promise<T | null> {
   const composite = `${storeName}:${key}`;
   if (isDepotKeyUnpersisted(composite) && memoryFallback.has(composite)) {
     return memoryFallback.get(composite) as T;
+  }
+  const target = isNativeAndroid() ? androidDepotTarget(storeName, key) : null;
+  if (target) {
+    // Android: yalnızca Room okunur; hata boş veri sayılmaz.
+    try {
+      const value = await androidRoomGet<T>(target.group, target.scopeId, target.recordKey);
+      if (value !== null) memoryFallback.set(composite, value);
+      return value;
+    } catch (error) {
+      console.error(`[AndroidRoom] Read failed for ${composite}:`, error);
+      throw error;
+    }
   }
   const store = getStore(storeName);
   if (store) {
@@ -84,6 +119,13 @@ async function safeIdbSet<T>(storeName: string, key: string, value: T): Promise<
     return recordDepotWriteOutcome(composite, false, 'Simulated QuotaExceededError');
   }
 
+  const target = isNativeAndroid() ? androidDepotTarget(storeName, key) : null;
+  if (target) {
+    // Android: yalnızca Room yazılır, Browser Storage yedeğine düşülmez.
+    const result = await androidRoomSet(target.group, target.scopeId, target.recordKey, value);
+    return recordDepotWriteOutcome(composite, result.persisted, result.error);
+  }
+
   const store = getStore(storeName);
   if (store) {
     try {
@@ -108,6 +150,12 @@ export async function safeIdbDel(storeName: string, key: string): Promise<IdbWri
 
   if (isForceIdbWriteFailureActive()) {
     return recordDepotWriteOutcome(composite, false, 'Simulated QuotaExceededError');
+  }
+
+  const target = isNativeAndroid() ? androidDepotTarget(storeName, key) : null;
+  if (target) {
+    const result = await androidRoomDelete(target.group, target.scopeId, target.recordKey);
+    return recordDepotWriteOutcome(composite, result.persisted, result.error);
   }
 
   const store = getStore(storeName);

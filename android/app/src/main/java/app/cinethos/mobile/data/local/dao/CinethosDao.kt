@@ -18,6 +18,7 @@ import app.cinethos.mobile.data.local.entity.Stage3RecordEntity
 import app.cinethos.mobile.data.local.entity.Stage3IdempotencyEntity
 import app.cinethos.mobile.domain.library.ItemTimestamps
 import kotlinx.coroutines.flow.Flow
+import org.json.JSONObject
 
 @Dao
 interface CinethosDao {
@@ -261,10 +262,20 @@ interface CinethosDao {
         tombstones: List<TombstoneEntity>,
         cinemaKunye: List<CinemaKunyeEntity>,
         metadata: List<DocumentMetadataEntity>,
-        replaceAll: Boolean
+        replaceAll: Boolean,
+        stage3Records: List<Stage3RecordEntity> = emptyList()
     ) {
         require(profiles.isNotEmpty() || replaceAll) { "Backup must contain a profile unless restoring an empty snapshot." }
         if (replaceAll) {
+            val priorProfiles = getAllProfiles()
+            deleteStage3RecordsForScope("profiles", "global")
+            deleteStage3RecordsForScope("activeProfile", "global")
+            priorProfiles.forEach { profile ->
+                deleteStage3RecordsForScope("preferences", profile.profileId)
+                deleteStage3RecordsForScope("favoriteActors", profile.profileId)
+                deleteStage3RecordsForScope("tombstones", profile.profileId)
+                deleteStage3RecordsForScope("savedItems", profile.profileId)
+            }
             deleteAllTombstones()
             deleteAllFavoriteActors()
             deleteAllSavedItems()
@@ -277,6 +288,7 @@ interface CinethosDao {
             if (tombstones.isNotEmpty()) insertTombstones(tombstones)
             if (cinemaKunye.isNotEmpty()) insertCinemaKunye(cinemaKunye)
             if (metadata.isNotEmpty()) insertMetadata(metadata)
+            if (stage3Records.isNotEmpty()) upsertStage3Records(stage3Records)
         } else {
             upsertProfiles(profiles)
             if (items.isNotEmpty()) {
@@ -324,7 +336,24 @@ interface CinethosDao {
             }
             if (cinemaKunye.isNotEmpty()) upsertCinemaKunye(cinemaKunye)
             if (metadata.isNotEmpty()) putMetadata(metadata)
+            if (stage3Records.isNotEmpty()) upsertStage3Records(stage3Records)
         }
+        val expectedIds = profiles.map { it.profileId }.toSet()
+        val actualIds = getAllProfiles().map { it.profileId }.toSet()
+        check(if (replaceAll) actualIds == expectedIds else actualIds.containsAll(expectedIds)) { "BACKUP_PROFILE_READBACK_MISMATCH" }
+        val activeId = getMetadata("activeProfileId")
+        if (expectedIds.isNotEmpty()) {
+            check(!activeId.isNullOrBlank() && getProfile(activeId) != null) { "BACKUP_ACTIVE_PROFILE_READBACK_MISMATCH" }
+        } else {
+            check(activeId.isNullOrBlank()) { "BACKUP_ACTIVE_PROFILE_READBACK_MISMATCH" }
+        }
+        check(stage3Records.all { expected ->
+            getStage3Records(expected.groupName, expected.scopeId).any {
+                it.recordKey == expected.recordKey && it.payloadJson == expected.payloadJson
+            }
+        }) { "BACKUP_STAGE3_READBACK_MISMATCH" }
+        val activeRecord = stage3Records.firstOrNull { it.groupName == "activeProfile" }
+        if (activeRecord != null) check(activeRecord.payloadJson == JSONObject.quote(activeId.orEmpty())) { "BACKUP_ACTIVE_PROFILE_READBACK_MISMATCH" }
     }
 
     /**
@@ -341,13 +370,18 @@ interface CinethosDao {
         actors: List<FavoriteActorEntity>,
         tombstones: List<TombstoneEntity>,
         cinemaKunye: List<CinemaKunyeEntity>,
-        metadata: List<DocumentMetadataEntity>
+        metadata: List<DocumentMetadataEntity>,
+        stage3Records: List<Stage3RecordEntity> = emptyList()
     ) {
         require(profiles.isNotEmpty()) { "Backup must contain at least one profile." }
         for (profile in profiles) {
             deleteSavedItemsForProfile(profile.profileId)
             deleteFavoriteActorsForProfile(profile.profileId)
             deleteTombstonesForProfile(profile.profileId)
+            deleteStage3RecordsForScope("preferences", profile.profileId)
+            deleteStage3RecordsForScope("favoriteActors", profile.profileId)
+            deleteStage3RecordsForScope("tombstones", profile.profileId)
+            deleteStage3RecordsForScope("savedItems", profile.profileId)
             upsertProfile(profile)
         }
         if (items.isNotEmpty()) insertSavedItems(items)
@@ -355,17 +389,31 @@ interface CinethosDao {
         if (tombstones.isNotEmpty()) insertTombstones(tombstones)
         if (cinemaKunye.isNotEmpty()) upsertCinemaKunye(cinemaKunye)
         if (metadata.isNotEmpty()) putMetadata(metadata)
+        if (stage3Records.isNotEmpty()) upsertStage3Records(stage3Records)
+        check(profiles.all { getProfile(it.profileId) != null }) { "BACKUP_PROFILE_READBACK_MISMATCH" }
+        val activeId = getMetadata("activeProfileId")
+        check(!activeId.isNullOrBlank() && getProfile(activeId) != null) { "BACKUP_ACTIVE_PROFILE_READBACK_MISMATCH" }
+        check(stage3Records.all { expected ->
+            getStage3Records(expected.groupName, expected.scopeId).any {
+                it.recordKey == expected.recordKey && it.payloadJson == expected.payloadJson
+            }
+        }) { "BACKUP_STAGE3_READBACK_MISMATCH" }
+        val activeRecord = stage3Records.firstOrNull { it.groupName == "activeProfile" }
+        if (activeRecord != null) check(activeRecord.payloadJson == JSONObject.quote(activeId.orEmpty())) { "BACKUP_ACTIVE_PROFILE_READBACK_MISMATCH" }
     }
 
+
+    @Query("DELETE FROM stage3_records")
+    suspend fun deleteAllStage3Records()
+
+    @Query("DELETE FROM stage3_records WHERE groupName = :groupName AND scopeId = :scopeId")
+    suspend fun deleteStage3RecordsForScope(groupName: String, scopeId: String): Int
 
     @Query("SELECT * FROM stage3_records WHERE groupName = :groupName AND scopeId = :scopeId ORDER BY recordKey")
     suspend fun getStage3Records(groupName: String, scopeId: String): List<Stage3RecordEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertStage3Records(records: List<Stage3RecordEntity>)
-
-    @Query("DELETE FROM stage3_records WHERE groupName = :groupName AND scopeId = :scopeId")
-    suspend fun deleteStage3RecordsForScope(groupName: String, scopeId: String)
 
     @Query("DELETE FROM stage3_records WHERE groupName = :groupName AND scopeId = :scopeId AND recordKey = :recordKey")
     suspend fun deleteStage3Record(groupName: String, scopeId: String, recordKey: String): Int
@@ -376,20 +424,103 @@ interface CinethosDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertStage3Idempotency(entry: Stage3IdempotencyEntity)
 
+    /**
+     * Stage 3 grup yazımı gerçek upsert'tir: yalnızca gelen kayıtlar
+     * yazılır, aynı grup/kapsamdaki diğer kayıtlar korunur. Böylece
+     * `candidatePoolUserData` içindeki `movie` ve `tv` kayıtları ile
+     * `surfacedHistory` içindeki `surfaced_entries` ve `surfaced_keys`
+     * birbirini silmez. Tüm adımlar tek Room transaction'ında çalışır.
+     */
     @Transaction
-    suspend fun applyStage3Write(requestId: String, operation: String, responseJson: String, groupName: String, scopeId: String, records: List<Stage3RecordEntity>, replaceScope: Boolean = true): String {
+    suspend fun applyStage3Write(
+        requestId: String,
+        operation: String,
+        responseJson: String,
+        groupName: String,
+        scopeId: String,
+        records: List<Stage3RecordEntity>,
+        profilesToUpsert: List<ProfileEntity> = emptyList(),
+        activateProfileId: String? = null
+    ): String {
         val prior = getStage3Idempotency(requestId)
         if (prior != null) {
             check(prior.operation == operation) { "IDEMPOTENCY_CONFLICT" }
             return prior.responseJson
         }
-        if (replaceScope) deleteStage3RecordsForScope(groupName, scopeId)
-        upsertStage3Records(records)
+        // Gerçek profil satırları grup kayıtlarıyla aynı transaction'da yazılır:
+        // JSON aynası tek başına profil oluşturmaz.
+        if (profilesToUpsert.isNotEmpty()) upsertProfiles(profilesToUpsert)
+        if (activateProfileId != null) {
+            require(getProfile(activateProfileId) != null) { "PROFILE_NOT_FOUND" }
+            putMetadata(listOf(DocumentMetadataEntity("activeProfileId", activateProfileId)))
+        }
+        if (records.isNotEmpty()) upsertStage3Records(records)
         insertStage3Idempotency(Stage3IdempotencyEntity(requestId, operation, responseJson, System.currentTimeMillis()))
         return responseJson
     }
 
+    /**
+     * Tek kaydı siler; aynı grup/kapsamdaki diğer kayıtlar korunur. Silme ve
+     * idempotency kaydı tek transaction'da yazılır; hata halinde hiçbir şey
+     * değişmez.
+     */
+    @Transaction
+    suspend fun applyStage3Delete(
+        requestId: String,
+        operation: String,
+        responseJson: String,
+        groupName: String,
+        scopeId: String,
+        recordKey: String
+    ): String {
+        val prior = getStage3Idempotency(requestId)
+        if (prior != null) {
+            check(prior.operation == operation) { "IDEMPOTENCY_CONFLICT" }
+            return prior.responseJson
+        }
+        deleteStage3Record(groupName, scopeId, recordKey)
+        insertStage3Idempotency(Stage3IdempotencyEntity(requestId, operation, responseJson, System.currentTimeMillis()))
+        return responseJson
+    }
+
+    /**
+     * Profil oluşturma/kayıt onarımı: gerçek profil satırları, başlangıç grup
+     * kayıtları ve aktif profil tek Room transaction'ında yazılır. Herhangi bir
+     * adım başarısızsa tüm yazım geri alınır.
+     */
+    @Transaction
+    suspend fun createProfilesWithRecords(
+        requestId: String,
+        responseJson: String,
+        profiles: List<ProfileEntity>,
+        activeProfileId: String,
+        records: List<Stage3RecordEntity>
+    ): String {
+        require(profiles.isNotEmpty()) { "PROFILE_LIST_EMPTY" }
+        val prior = getStage3Idempotency(requestId)
+        if (prior != null) {
+            check(prior.operation == PROFILE_REGISTRATION_OPERATION) { "IDEMPOTENCY_CONFLICT" }
+            return prior.responseJson
+        }
+        upsertProfiles(profiles)
+        require(getProfile(activeProfileId) != null) { "PROFILE_NOT_FOUND" }
+        putMetadata(listOf(DocumentMetadataEntity("activeProfileId", activeProfileId)))
+        if (records.isNotEmpty()) upsertStage3Records(records)
+        insertStage3Idempotency(
+            Stage3IdempotencyEntity(
+                requestId,
+                PROFILE_REGISTRATION_OPERATION,
+                responseJson,
+                System.currentTimeMillis()
+            )
+        )
+        return responseJson
+    }
+
 }
+
+/** Profil kayıt transaction'ının idempotency işlem adı. */
+private const val PROFILE_REGISTRATION_OPERATION = "registerProfiles"
 
 /** `mediaKey` ("movie:42") → Room birincil anahtar üçlüsü. */
 private fun tripleOf(profileId: String, mediaKey: String): Triple<String, String, String>? {

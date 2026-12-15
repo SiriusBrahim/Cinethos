@@ -75,8 +75,9 @@ The v1 envelope remains unchanged. The following additive methods use a typed sc
 
 - readStage3Records({ requestId, group, scopeId })
 - writeStage3Records({ requestId, group, scopeId, recordsJson })
+- deleteStage3Records({ requestId, group, scopeId, recordKey })
 
-recordsJson is a JSON array of { key: string, payloadJson: string }. Writes replace the selected (group, scopeId) snapshot in one Room transaction. The request idempotency row and record replacement commit together; replaying the same request id and operation returns the stored response without writing again. Reusing an idempotency key for a different operation returns IDEMPOTENCY_CONFLICT. The React adapter applies a 12-second timeout and never falls back to Browser Storage on Android errors.
+recordsJson is a JSON array of { key: string, payloadJson: string }. Writes are true upserts: only the supplied records are written, and other records in the same (group, scopeId) stay intact. All records, the optional profile changes and the idempotency row commit in one Room transaction. deleteStage3Records removes only the named record; other records in the scope stay intact, also in one transaction. Replaying the same request id and operation returns the stored response without writing again. Reusing an idempotency key for a different operation returns IDEMPOTENCY_CONFLICT. The React adapter applies a 12-second timeout and never falls back to Browser Storage on Android errors.
 
 Supported groups: preferences, favoriteActors, tombstones, cinemaKunye, uiPreferences, offlineQueue, surfacedHistory, skipLog, discoveryHistory, tasteMap, candidatePoolUserData, stockUserData, seriesIndexUserData, and appSettings.
 

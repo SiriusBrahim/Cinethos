@@ -6,17 +6,23 @@
  * Mobil kabuk ise kendi `data-theme="dark"` kapsamını taşır.
  */
 
+import { isNativeAndroid } from '../services/native-android.ts';
+import { androidRoomGet, androidRoomSet } from '../services/android-room-kv.ts';
+
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
 const STORAGE_KEY = 'ct:theme';
 const EVENT_NAME = 'cinetrack:theme-change';
+let androidThemeMode: ThemeMode | null = null;
 
 export function isThemeMode(value: unknown): value is ThemeMode {
   return value === 'light' || value === 'dark' || value === 'system';
 }
 
 export function getStoredTheme(): ThemeMode {
+  // Android: tarayıcı deposu okunmaz. Açılışta Room'dan hidrasyon yapılır.
+  if (isNativeAndroid()) return androidThemeMode ?? 'light';
   if (typeof window === 'undefined') return 'light';
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -24,6 +30,23 @@ export function getStoredTheme(): ThemeMode {
   } catch {
     return 'light';
   }
+}
+
+/** Room hidrasyonunun tema değerini bu modüle taşır. */
+export function primeThemeMode(mode: ThemeMode): void {
+  androidThemeMode = mode;
+}
+
+/** Android açılışta tema tercihini Room'dan okur. Okuma hatası fırlatılır. */
+export async function hydrateThemeFromRoom(): Promise<ThemeMode | null> {
+  if (!isNativeAndroid()) return null;
+  const stored = await androidRoomGet<{ mode?: unknown }>('appSettings', 'global', 'theme');
+  const mode = stored && isThemeMode(stored.mode) ? stored.mode : null;
+  if (mode) {
+    androidThemeMode = mode;
+    applyTheme(mode);
+  }
+  return mode;
 }
 
 export function resolveTheme(mode: ThemeMode): ResolvedTheme {
@@ -46,6 +69,20 @@ export function applyTheme(mode: ThemeMode): ResolvedTheme {
 }
 
 export function setStoredTheme(mode: ThemeMode): void {
+  if (isNativeAndroid()) {
+    // Android: tema yalnızca Room'a yazılır; hata sessizce yutulmaz.
+    androidThemeMode = mode;
+    applyTheme(mode);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: { mode } }));
+    }
+    void androidRoomSet('appSettings', 'global', 'theme', { mode }).then((result) => {
+      if (!result.persisted) {
+        console.error('[AndroidRoom] Theme write failed:', result.error);
+      }
+    });
+    return;
+  }
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(STORAGE_KEY, mode);

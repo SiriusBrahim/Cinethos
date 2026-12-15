@@ -10,6 +10,8 @@ import {
 import { get, set, del, createStore } from 'idb-keyval';
 import type { PushServerDataResult, ServerConflictDetail } from './api.ts';
 import type { HttpSaveDataOptions } from './client-primary-repository.ts';
+import { isNativeAndroid } from './native-android.ts';
+import { androidRoomGet, androidRoomSet, androidRoomDelete } from './android-room-kv.ts';
 
 const OFFLINE_QUEUE_STORAGE_KEY = 'cinetrack_offline_sync_queue_v1';
 const IDB_STORE_NAME = 'cinetrack_offline_queue_store';
@@ -35,7 +37,7 @@ export interface QueuedSyncSnapshot {
   lastAttemptAt?: string | null;
 }
 
-export type OfflineQueueStorage = 'indexeddb' | 'localstorage' | 'memory';
+export type OfflineQueueStorage = 'room' | 'indexeddb' | 'localstorage' | 'memory';
 
 export interface EnqueueOfflineResult extends QueuedSyncSnapshot {
   persisted: boolean;
@@ -117,6 +119,8 @@ function normalizeQueuedSnapshot(raw: any): QueuedSyncSnapshot | null {
 }
 
 export function loadOfflineSyncSnapshot(): QueuedSyncSnapshot | null {
+  // Android: senkron yüzey yalnızca Room hidrasyonunun doldurduğu belleği okur.
+  if (isNativeAndroid()) return memoryFallbackSnapshot;
   const store = getIdbStore();
   if (store && memoryFallbackSnapshot) {
     return memoryFallbackSnapshot;
@@ -143,6 +147,19 @@ export function loadOfflineSyncSnapshot(): QueuedSyncSnapshot | null {
 }
 
 export async function loadOfflineSyncSnapshotAsync(): Promise<QueuedSyncSnapshot | null> {
+  if (isNativeAndroid()) {
+    // Android: kuyruk yalnızca Room'dan okunur; hata boş kuyruk sayılmaz.
+    try {
+      const stored = await androidRoomGet<QueuedSyncSnapshot>('offlineQueue', 'global', 'snapshot');
+      const normalized = normalizeQueuedSnapshot(stored);
+      memoryFallbackSnapshot = normalized;
+      lastPersistFailed = false;
+      return normalized;
+    } catch (error) {
+      console.error('[AndroidRoom] Offline queue read failed:', error);
+      throw error;
+    }
+  }
   const store = getIdbStore();
   if (store) {
     try {
@@ -184,6 +201,17 @@ async function migrateSnapshotToIndexedDB(snapshot: QueuedSyncSnapshot): Promise
  * Sıra: IndexedDB → localStorage (okuma ile doğrulanır) → bellek (persisted: false).
  */
 async function persistSnapshotDurably(entry: QueuedSyncSnapshot): Promise<OfflineQueueStorage> {
+  if (isNativeAndroid()) {
+    // Android: yalnızca Room yazılır; localStorage yedeğine düşülmez.
+    const result = await androidRoomSet('offlineQueue', 'global', 'snapshot', entry);
+    memoryFallbackSnapshot = entry;
+    lastPersistFailed = !result.persisted;
+    if (!result.persisted) {
+      console.error('[AndroidRoom] Offline queue write failed:', result.error);
+      return 'memory';
+    }
+    return 'room';
+  }
   const store = getIdbStore();
   if (store) {
     try {
@@ -335,6 +363,21 @@ export function enqueueOfflineSyncSnapshot(
     attempts: existing?.attempts ?? 0,
     lastAttemptAt: existing?.lastAttemptAt ?? null,
   };
+
+  if (isNativeAndroid()) {
+    // Eski senkron API: yazımın sonucu await edilemez, bu yüzden başarı
+    // iddia edilmez. Room yazımı arka planda tamamlanır ve başarısızlık izlenir.
+    memoryFallbackSnapshot = entry;
+    pendingIdbWrite = androidRoomSet('offlineQueue', 'global', 'snapshot', entry)
+      .then((result) => {
+        lastPersistFailed = !result.persisted;
+        if (!result.persisted) console.error('[AndroidRoom] Offline queue write failed:', result.error);
+      })
+      .finally(() => {
+        pendingIdbWrite = null;
+      });
+    return { ...entry, persisted: false, storage: 'memory' };
+  }
 
   // Birincil kalıcı depo: IndexedDB (BUG-02 — localStorage şişmesi yaşanmaz).
   const store = getIdbStore();
@@ -550,6 +593,14 @@ export function clearOfflineSyncSnapshot(): Promise<void> {
   // çağıranlar await etmese bile kuyruk boş görünür).
   memoryFallbackSnapshot = null;
   lastPersistFailed = false;
+  if (isNativeAndroid()) {
+    // Android: kuyruk yalnızca Room'dan silinir.
+    return androidRoomDelete('offlineQueue', 'global', 'snapshot').then((result) => {
+      if (!result.persisted) {
+        console.error('[AndroidRoom] Offline queue delete failed:', result.error);
+      }
+    });
+  }
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(OFFLINE_QUEUE_STORAGE_KEY);
@@ -572,6 +623,12 @@ export function clearOfflineSyncSnapshot(): Promise<void> {
 
 export function hasPendingOfflineSync(): boolean {
   return loadOfflineSyncSnapshot() !== null;
+}
+
+/** Android açılışta kuyruğu Room'dan yükler. Okuma hatası fırlatılır. */
+export async function hydrateAndroidOfflineQueue(): Promise<void> {
+  if (!isNativeAndroid()) return;
+  await loadOfflineSyncSnapshotAsync();
 }
 
 export function resetOfflineQueueForTests(): void {

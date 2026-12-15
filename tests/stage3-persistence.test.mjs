@@ -43,3 +43,26 @@ test('Stage 3 web adapter fails closed on corrupt persisted JSON', async () => {
   globalThis.localStorage.setItem('cinethos.stage3.offlineQueue.global.v1', '{broken');
   await assert.rejects(stage3Persistence.read('offlineQueue', 'global'));
 });
+
+test('Stage 3 web adapter round-trips savedItems payload', async () => {
+  const items = [{ id: 1, media_type: 'movie', title: 'Film', status: 'watchlist' }];
+  await stage3Persistence.write('savedItems', 'profile-a', [{ key: 'savedItems', payload: items }]);
+  const read = await stage3Persistence.read('savedItems', 'profile-a');
+  assert.deepEqual(read, [{ key: 'savedItems', payload: items }]);
+});
+
+test('Stage 3 web adapter isolates savedItems across profiles', async () => {
+  await stage3Persistence.write('savedItems', 'profile-a', [{ key: 'savedItems', payload: [{ id: 1 }] }]);
+  await stage3Persistence.write('savedItems', 'profile-b', [{ key: 'savedItems', payload: [{ id: 2 }] }]);
+  const a = await stage3Persistence.read('savedItems', 'profile-a');
+  const b = await stage3Persistence.read('savedItems', 'profile-b');
+  assert.deepEqual(a[0].payload, [{ id: 1 }]);
+  assert.deepEqual(b[0].payload, [{ id: 2 }]);
+});
+
+test('Stage 3 web adapter rejects empty/malformed record keys', async () => {
+  await assert.rejects(
+    stage3Persistence.write('savedItems', 'profile-a', [{ key: '   ', payload: [] }]),
+    /invalid or duplicated/
+  );
+});
