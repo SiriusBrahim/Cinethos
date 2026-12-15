@@ -612,7 +612,12 @@ fun CinethosTasteRoute(
             },
             onClearFeedback = viewModel::clearFeedback,
             onLoadMore = viewModel::loadMore,
-            onMediaClick = { id -> currentOnMediaClick(id) },
+            onMediaClick = { id ->
+                val title = (SampleTasteData.sampleTitles + SampleTasteData.extraPageTitles)
+                    .firstOrNull { it.id == id }
+                    ?.title ?: id
+                currentOnMediaClick(title)
+            },
             onOpenProfile = { currentOnOpenProfile() }
         )
     }
