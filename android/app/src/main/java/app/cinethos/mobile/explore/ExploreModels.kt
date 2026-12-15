@@ -8,7 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Clapperboard
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.PlayArrow
 
@@ -29,7 +29,7 @@ enum class ExploreWatchState(val label:String,val icon:ImageVector) {
  WATCHING("İzleniyor",Icons.Rounded.PlayArrow), WATCHED("İzlendi",Icons.Rounded.Check)
 }
 enum class ExploreFormatFilter(val label:String,val icon:ImageVector) {
- MOVIE("Film",Icons.Rounded.Clapperboard), SERIES("Dizi",Icons.Rounded.LiveTv)
+ MOVIE("Film",Icons.Rounded.Movie), SERIES("Dizi",Icons.Rounded.LiveTv)
 }
 enum class ExploreMatchCategory(val label:String) {
  SIGNATURE_MATCH("Tam Zevk İmzası"), STRONG_MATCH("Güçlü Uyum"), BALANCED_OVERLAP("Dengeli Kesişim"),
