@@ -253,6 +253,7 @@ private fun EmptyHomeScreen() {
                             modifier = Modifier.weight(1f)
                         )
                     } else {
+                        // Keşfet sekmesi modüler Explore akışını açar.
                         if (selectedDestination == 1) {
                             CinethosExploreRoute(
                                 onMediaClick = { mediaId ->
