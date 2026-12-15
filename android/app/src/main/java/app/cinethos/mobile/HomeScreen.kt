@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,14 +63,6 @@ private data class HomePoster(val title:String,val top:Color,val bottom:Color,va
 private data class HomeUniverse(val title:String,val subtitle:String,val top:Color,val bottom:Color)
 private data class HomeRecent(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color,val matchPercent:Int?=null,val isSampleMatchPercent:Boolean=true,val posterUrl:String?=null)
 private data class HomeFeatured(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color,val backdropUrl:String?=null)
-private data class HomeAiSuggestion(
-    val title: String,
-    val genre: String,
-    val reason: String,
-    val template: String,
-    val contentType: String = "movie"
-)
-
 private val homeGenres = listOf("Tümü","Aksiyon","Bilim Kurgu","Dram","Gerilim","Komedi","Korku","Belgesel")
 private val homeFeatured = listOf(
     HomeFeatured("Dune: Part Two","2024 • Bilim Kurgu","8.9",Color(0xFFD97706),Color(0xFF451A03)),
@@ -420,204 +413,166 @@ private fun HomeAmbientWaveDotBackdrop(
     }
 }
 
-@Composable
-private fun HomeLuckyDraw(onLuckyResultClick: (String) -> Unit) {
-    // Öneri verileri ileride canlı profil ve katalog verileriyle değiştirilebilir.
-    val conversations = listOf(
-        HomeAiSuggestion(
-            title = "Mad Max: Fury Road",
-            genre = "Aksiyon",
-            reason = "yüksek temposu, güçlü görsel anlatımı ve dur durak bilmeyen yol hikâyesiyle öne çıkıyor",
-            template = "Bugün {genre} tarafında daha yüksek tempolu bir seçim arıyorsan {title} iyi bir alternatif olabilir. {reason}."
-        ),
-        HomeAiSuggestion(
-            title = "Arrival",
-            genre = "Bilim kurgu",
-            reason = "gizemli atmosferini insan ilişkileri ve duygusal bir anlatıyla birleştiriyor",
-            template = "{genre} türünün daha düşünsel tarafına geçmek istersen {title} öne çıkıyor. {reason}."
-        ),
-        HomeAiSuggestion(
-            title = "Prisoners",
-            genre = "Gerilim",
-            reason = "karanlık atmosferi, ahlaki ikilemleri ve giderek yükselen tansiyonuyla etkileyici bir hikâye sunuyor",
-            template = "Daha yoğun bir {genre} arıyorsan {title} tercih edilebilir. {reason}."
-        ),
-        HomeAiSuggestion(
-            title = "Whiplash",
-            genre = "Dram",
-            reason = "hırs, baskı ve karakterler arasındaki sert çatışmayı merkezine alıyor",
-            template = "Bu kez farklı bir türe geçip {genre} deneyebilirsin. {title}, {reason}."
-        ),
-        HomeAiSuggestion(
-            title = "The Prestige",
-            genre = "Gizem",
-            reason = "katman katman açılan kurgusu ve şaşırtıcı gelişmeleriyle merak duygusunu canlı tutuyor",
-            template = "Zekice örülmüş bir {genre} arıyorsan {title} tam bu çizgide. {reason}."
-        ),
-        HomeAiSuggestion(
-            title = "Parasite",
-            genre = "Gerilim / Kara mizah",
-            reason = "toplumsal çatışmayı gerilim ve kara mizahla ustaca bir araya getiriyor",
-            template = "Türler arasında dolaşan güçlü bir hikâye için {title} iyi bir seçenek. {genre} dokusuyla {reason}."
-        ),
-        HomeAiSuggestion(
-            title = "Oppenheimer",
-            genre = "Biyografik dram",
-            reason = "tarihsel olayları kişisel çatışmalar ve zor kararlarla iç içe anlatıyor",
-            template = "Gerçek olaylardan beslenen bir {genre} istersen {title} listene girebilir. {reason}."
-        ),
-        HomeAiSuggestion(
-            title = "Incendies",
-            genre = "Dram",
-            reason = "aile sırlarını ve geçmişin izlerini sarsıcı bir anlatımla işliyor",
-            template = "Duygusal açıdan yoğun bir {genre} arıyorsan {title} öne çıkıyor. {reason}."
-        ),
-        HomeAiSuggestion(
-            title = "Anatomy of a Fall",
-            genre = "Mahkeme gerilimi",
-            reason = "gerçeği farklı açılardan sorgulatan çok katmanlı bir hikâye kuruyor",
-            template = "Belirsizliklerle dolu bir {genre} ilgini çekerse {title} iyi bir tercih olabilir. {reason}."
-        ),
-        HomeAiSuggestion(
-            title = "Interstellar",
-            genre = "Epik bilim kurgu",
-            reason = "zaman, keşif ve insan ilişkilerini büyük ölçekli bir yolculukta buluşturuyor",
-            template = "Büyük ölçekli bir {genre} ve duygusal bir yolculuk istersen {title} seni bekliyor. {reason}."
-        ),
-        HomeAiSuggestion(
-            title = "Ex Machina",
-            genre = "Psikolojik bilim kurgu",
-            reason = "yapay zekâ ve güven temasını az karakterle yoğun bir zihinsel gerilime dönüştürüyor",
-            template = "Gerçeklik algısını sorgulatan bir {genre} arıyorsan {title} dikkat çekiyor. {reason}."
-        ),
-        HomeAiSuggestion(
-            title = "Nightcrawler",
-            genre = "Suç gerilimi",
-            reason = "hırsın ve medyanın karanlık yüzünü soğukkanlı bir anlatımla gösteriyor",
-            template = "Temposu yüksek, karanlık bir {genre} için {title} iyi bir seçenek olabilir. {reason}."
-        ),
-        HomeAiSuggestion(
-            title = "Severance",
-            genre = "Bilim kurgu dizisi",
-            reason = "kurumsal distopya ve hafıza fikrini bölüm bölüm derinleşen bir gizemle işliyor",
-            template = "Bir filme sığmayacak, zamanla derinleşen bir {genre} istersen {title} dizisine başlayabilirsin. {reason}.",
-            contentType = "tv"
-        ),
-        HomeAiSuggestion(
-            title = "Dark",
-            genre = "Gizem dizisi",
-            reason = "zaman paradokslarını, aile sırlarını ve karanlık atmosferi sıkı bir kurguda birleştiriyor",
-            template = "Zaman ve nedensellik etrafında örülen bir {genre} arıyorsan {title} güçlü bir tercih. {reason}.",
-            contentType = "tv"
-        ),
-        HomeAiSuggestion(
-            title = "Se7en",
-            genre = "Neo-noir suç gerilimi",
-            reason = "yağmurlu atmosferi ve giderek sertleşen soruşturmasıyla akılda kalıyor",
-            template = "Karanlık atmosferli bir {genre} için {title} geceye yakışabilir. {reason}."
-        ),
-        HomeAiSuggestion(
-            title = "There Will Be Blood",
-            genre = "Karakter draması",
-            reason = "hırsı, yalnızlığı ve güç arzusunu etkileyici karakter çatışmalarıyla ele alıyor",
-            template = "Büyük aksiyonlardan çok karakterlere odaklanan bir {genre} istersen {title} etkileyici bir seçim. {reason}."
-        ),
-        HomeAiSuggestion(
-            title = "Knives Out",
-            genre = "Gizem / Kara mizah",
-            reason = "zekice ipuçlarını akıcı bir anlatım ve ince mizahla bir araya getiriyor",
-            template = "Çok ağırlaşmadan merak duygusunu canlı tutan bir {genre} arıyorsan {title} iyi gider. {reason}."
-        ),
-        HomeAiSuggestion(
-            title = "Shutter Island",
-            genre = "Psikolojik gerilim",
-            reason = "atmosferi ve algıyla oynayan kurgusuyla izleyiciyi sürekli ipucu aramaya yöneltiyor",
-            template = "Son ana kadar tahmin yürütmek isteyeceğin bir {genre} için {title} listene eklenebilir. {reason}."
-        )
-    )
+@Immutable
+data class LuckyRecommendation(
+    val title: String,
+    val genre: String,
+    val reason: String,
+    val template: String
+) {
+    fun render(
+        titleOverride: String? = null,
+        genreOverride: String? = null,
+        reasonOverride: String? = null
+    ): String {
+        val resolvedTitle = titleOverride?.takeIf { it.isNotBlank() } ?: title
+        val resolvedGenre = genreOverride?.takeIf { it.isNotBlank() } ?: genre
+        val resolvedReason = reasonOverride?.takeIf { it.isNotBlank() } ?: reason
 
-    var conversationIndex by remember {
-        mutableIntStateOf(conversations.indices.random())
+        return template
+            .replace("{title}", resolvedTitle)
+            .replace("{genre}", resolvedGenre)
+            .replace("{reason}", resolvedReason)
     }
-    val selectedRecommendation = conversations[conversationIndex]
-    val conversation = selectedRecommendation.template
-        .replace("{genre}", selectedRecommendation.genre)
-        .replace("{title}", selectedRecommendation.title)
-        .replace("{reason}", selectedRecommendation.reason)
+}
 
-    Box(
-        Modifier.fillMaxWidth().padding(horizontal=16.dp).clip(RoundedCornerShape(18.dp))
+val luckyRecommendations: List<LuckyRecommendation> = listOf(
+    LuckyRecommendation("Mad Max: Fury Road", "Bilim Kurgu", "biraz daha tempolu bir film önermek istiyorum", "Senin için hoşuna gidecek bir şey bulalım. {genre} ilgini düşününce bugün yine aynı türden gitmek yerine {reason}. {title} tam aradığın enerji olabilir."),
+    LuckyRecommendation("Arrival", "Bilim Kurgu", "türün daha gizemli tarafına geçelim", "Bugün sana bir film önereceğim. {genre} sevdiğini biliyorum; ama bu kez {reason}. {title}, hem düşündüren hem de etkisi uzun süre kalan bir seçim."),
+    LuckyRecommendation("Prisoners", "Gerilim", "türün dışına çıkıp güçlü bir gerilim önereceğim", "Son seçimlerinin ortak noktasında güçlü hikâyeler var gibi. Bu yüzden bugün {reason}. {title}, gerilimi yüksek, kolay kolay akıldan çıkmayan bir film."),
+    LuckyRecommendation("Whiplash", "Dram", "biraz dram ve müzikle mola vermeye ne dersin", "Bilim kurgu seviyorsun, bunu göz ardı etmiyorum. Ama bazen sevdiğin türden kısa bir mola iyi gelir. Bugün {reason}? {title} güçlü bir seçenek."),
+    LuckyRecommendation("The Prestige", "Gizem", "gizem ve zekâ dolu kurgularla seni biraz daha şaşırtmak istiyorum", "Son zamanlarda izlediklerinde {reason}. Bugün seni bu çizgide tutmak istiyorum. {title}, hem atmosferi hem de o unutulmaz finaliyle tam aradığın sürprizi vadediyor."),
+    LuckyRecommendation("Parasite", "Dram", "türler arası geçişleri mükemmel yapan bir başyapıt sunmak istiyorum", "Epik hikâyeler ve güçlü atmosferler senin için vazgeçilmez. Bugün sana {reason}. {title}, hem gerilimi hem de zekice kurgusuyla seni koltuğuna bağlayacak."),
+    LuckyRecommendation("Oppenheimer", "Dram", "tarihin en karmaşık zihinlerinden birinin hikâyesini sunuyorum", "Karakter derinliği olan ve seni düşündüren {genre} yapımlarını sevdiğini biliyorum. Bugün sana {reason}. {title}, hem görsel bir şölen hem de felsefi bir sorgulama."),
+    LuckyRecommendation("Incendies", "Dram", "biraz daha duygusal ve sarsıcı bir hikâyeye odaklanalım", "Bazen bir yapım sadece izlenmez, yaşanır. Son zamanlarda {reason}. {title}, anlatımı ve vurucu finaliyle zihninden uzun süre çıkmayacak bir {genre}."),
+    LuckyRecommendation("Anatomy of a Fall", "Gerilim", "yeni eklenenler arasından öne çıkan bir seçim var", "{reason}. {title}, bir mahkeme salonunu {genre} dolu bir bulmacaya çeviriyor. Gerçeğin tek bir yüzü olmadığını sana kanıtlayacak harika bir senaryo."),
+    LuckyRecommendation("Interstellar", "Bilim Kurgu", "uzayın soğukluğunda insan duygularının sıcaklığını arıyorsan rotamızı tekrar çevirelim", "{reason}. Zamanın göreceliğini ve sevginin boyutlarını bu kadar epik anlatmış başka bir {genre} yok; {title} tam bu arayışa karşılık veriyor."),
+    LuckyRecommendation("Ex Machina", "Bilim Kurgu", "bugün gerçeklik algını biraz sarsacak bir yapım iyi gider", "{reason}. {title}, az karakterle yüksek zihinsel gerilim kuran, yapay zekâ ve güven temasını {genre} ekseninde çok keskin işleyen bir seçim."),
+    LuckyRecommendation("Nightcrawler", "Gerilim", "kafanı tamamen dağıtacak, temposu hiç düşmeyen bir yapım arıyorsan", "{reason}, {title} tam yerine oturur. Hırslı bir dünyanın karanlık tarafını {genre} tonunda, soğukkanlı biçimde anlatıyor."),
+    LuckyRecommendation("Severance", "Gizem", "gizemi bölüm bölüm büyüyen bir şey istersen ilk bölümlere dalabilirsin", "Sadece tek bir filme sığmayan, {reason}. {title}, kurumsal sistem ve hafıza ayrımı fikriyle {genre} çizgisini izledikçe daha da derinleştiriyor."),
+    LuckyRecommendation("Dark", "Gizem", "zaman kırılmaları ve nedensellik seni içine çekiyorsa", "{reason}, {title} ilk sahnesinden itibaren atmosferiyle kilitliyor. Her ipucunun başka bir düğümü çözdüğü sıkı bir {genre} kurgusu sunuyor."),
+    LuckyRecommendation("Se7en", "Gerilim", "yağmurlu, karanlık ve ağır tempolu bir dedektiflik havası istersen", "{reason}, {title} tam geceye göre bir seçim. Karanlık atmosferi ve finaldeki sert kırılmasıyla akılda kalıcı bir {genre} sunuyor."),
+    LuckyRecommendation("There Will Be Blood", "Dram", "iki karakter arasındaki zihinsel ve duygusal gerilime odaklanan bir anlatı arıyorsan", "{reason}, {title} güçlü bir seçenek. Hırs ve yalnızlık temasını {genre} çizgisinde sert bir dille işliyor."),
+    LuckyRecommendation("Knives Out", "Gizem", "çok ağır bir dram yerine hem zekice yazılmış hem de temposu akıcı bir şey istersen", "{reason}, {title} klasik {genre} kalıbını modern ve keyifli bir dille tersyüz ediyor."),
+    LuckyRecommendation("Shutter Island", "Gizem", "sonuna kadar tahmin yürütmek isteyeceğin bir kurgu arıyorsan", "{reason}, {title} atmosferi ve algı oyunlarıyla izlerken ipuçlarını yakalamaya zorlayan güçlü bir {genre} yapımı.")
+)
+
+@Composable
+private fun HomeLuckyDraw(
+    userTopGenre: String? = null,
+    onLuckyResultClick: (String) -> Unit = {}
+) {
+    val recommendations = remember { luckyRecommendations }
+    var conversationIndex by remember { mutableIntStateOf(0) }
+    val current = recommendations[conversationIndex]
+
+    val renderedText = remember(current, userTopGenre) {
+        current.render(genreOverride = userTopGenre)
+    }
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(CinethosColors.SurfaceRaised, CinethosColors.CardSurface)
+                )
+            )
+            .border(1.dp, CinethosColors.CardBorder, RoundedCornerShape(18.dp))
+            .padding(16.dp)
     ) {
-        HomeAmbientWaveDotBackdrop(
-            accentColor = CinethosColors.Accent,
-            modifier = Modifier.matchParentSize()
-        )
-        Column(
-            Modifier.fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(
-                    CinethosColors.SurfaceRaised.copy(alpha = 0.78f),
-                    CinethosColors.CardSurface.copy(alpha = 0.78f)
-                )))
-                .border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(18.dp))
-                .padding(16.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             Box(
-                Modifier.size(34.dp).clip(CircleShape).background(CinethosColors.Accent.copy(alpha=.14f))
-                    .border(1.dp,CinethosColors.Accent.copy(alpha=.28f),CircleShape),
-                contentAlignment=Alignment.Center
-            ) { HomeSparkleIcon(size=19.dp) }
+                Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(CinethosColors.Accent.copy(alpha = .14f))
+                    .border(1.dp, CinethosColors.Accent.copy(alpha = .28f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                HomeSparkleIcon(size = 19.dp)
+            }
             Column {
-                Text("Bugün Ne İzlesem?",color=CinethosColors.TextPrimary,fontSize=18.sp,fontWeight=FontWeight.Bold)
-                Text("CINETHOS AI",color=CinethosColors.Accent,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.1.sp)
+                Text("Bugün Ne İzlesem?", color = CinethosColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("CINETHOS AI", color = CinethosColors.Accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
             }
         }
+
         Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Start,verticalAlignment=Alignment.Top) {
-            HomeSparkleIcon(Modifier.padding(top=3.dp),tint=CinethosColors.Accent,size=17.dp)
+
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable { onLuckyResultClick(current.title) },
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.Top
+        ) {
+            HomeSparkleIcon(
+                Modifier.padding(top = 3.dp),
+                tint = CinethosColors.Accent,
+                size = 17.dp
+            )
             Spacer(Modifier.width(10.dp))
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(topEnd=14.dp,bottomEnd=14.dp,bottomStart=14.dp))
-                    .background(CinethosColors.Background.copy(alpha=.72f))
-                    .border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(topEnd=14.dp,bottomEnd=14.dp,bottomStart=14.dp))
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 14.dp))
+                    .background(CinethosColors.Background.copy(alpha = .72f))
+                    .border(
+                        1.dp,
+                        CinethosColors.CardBorder,
+                        RoundedCornerShape(topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 14.dp)
+                    )
                     .padding(14.dp)
             ) {
-                Text("Senin için düşündüm…",color=CinethosColors.TextSecondary,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
+                Text("Senin için düşündüm…", color = CinethosColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(7.dp))
                 Crossfade(
-                    targetState=conversation,
-                    animationSpec=tween(400),
-                    label="conversationFade"
-                ) { animatedConversation ->
-                    Text(
-                        animatedConversation,
-                        Modifier.clickable { onLuckyResultClick(selectedRecommendation.title) },
-                        color=CinethosColors.TextPrimary,fontSize=14.sp,lineHeight=21.sp
-                    )
+                    targetState = renderedText,
+                    animationSpec = tween(400),
+                    label = "conversationFade"
+                ) { text ->
+                    Text(text = text, color = CinethosColors.TextPrimary, fontSize = 14.sp, lineHeight = 21.sp)
                 }
             }
         }
+
         Spacer(Modifier.height(14.dp))
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End,verticalAlignment=Alignment.CenterVertically) {
-            Text("Bir öneri daha",color=CinethosColors.TextSecondary,fontSize=12.sp,fontWeight=FontWeight.Medium)
+
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Bir öneri daha", color = CinethosColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.width(8.dp))
             Box(
-                Modifier.clip(RoundedCornerShape(10.dp)).background(CinethosColors.Accent)
+                Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(CinethosColors.Accent)
                     .clickable {
-                        conversationIndex = (conversations.indices.filter { it != conversationIndex }).random()
+                        conversationIndex = (conversationIndex + 1) % recommendations.size
                     }
-                    .padding(horizontal=14.dp,vertical=9.dp),
-                contentAlignment=Alignment.Center
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                    HomeSparkleIcon(tint=CinethosColors.Background,size=15.dp)
-                    Text("Yeniden öner",color=CinethosColors.Background,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    HomeSparkleIcon(tint = CinethosColors.Background, size = 15.dp)
+                    Text("Yeniden öner", color = CinethosColors.Background, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
-        }
         }
     }
 }
+
 @Composable
 fun CinethosHomeScreen(
     onSearchClick:()->Unit={},
@@ -709,7 +664,7 @@ fun CinethosHomeScreen(
                         }
                     } }
             }
-            item { Spacer(Modifier.height(32.dp)); HomeLuckyDraw(onLuckyResultClick); Spacer(Modifier.height(16.dp)) }
+            item { Spacer(Modifier.height(32.dp)); HomeLuckyDraw(userTopGenre = genre.takeIf { it != "Tümü" }, onLuckyResultClick = onLuckyResultClick); Spacer(Modifier.height(16.dp)) }
         }
     }
 }
