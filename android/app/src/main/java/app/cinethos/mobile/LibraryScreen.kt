@@ -1,0 +1,569 @@
+package app.cinethos.mobile
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BookmarkRemove
+import androidx.compose.material.icons.rounded.CheckCircleOutline
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.MovieCreation
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.SubcomposeAsyncImage
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+// ============================================================================
+// 1. TEMA & MODELLER
+// ============================================================================
+
+@Immutable
+data class CinethosLibraryPalette(
+    val background: Color = Color(0xFF0A0C12),
+    val backgroundElevated: Color = Color(0xFF121722),
+    val cardSurface: Color = Color(0xFF141824),
+    val surface: Color = Color(0xFF1C2332),
+    val accent: Color = Color(0xFFB8A0FF),
+    val neonCore: Color = Color(0xFFC4B0FF),
+    val textPrimary: Color = Color(0xFFF4F3F8),
+    val textSecondary: Color = Color(0xFF9298A8),
+    val borderSubtle: Color = Color(0xFF232B3E),
+    val statusPlanned: Color = Color(0xFFB8A0FF),
+    val statusWatching: Color = Color(0xFFC4B0FF),
+    val statusWatched: Color = Color(0xFF8C94AA)
+)
+
+val LocalLibraryPalette = staticCompositionLocalOf { CinethosLibraryPalette() }
+
+enum class LibraryWatchStatus(val label: String, val description: String) {
+    PLANNED("İzlenecek", "İzlemek üzere kaydettiğin yapımlar."),
+    WATCHING("İzleniyor", "Devam ettiğin veya yarım bıraktığın yapımlar."),
+    WATCHED("İzlendi", "Tamamladığın yapımlar.")
+}
+
+enum class LibraryStatusFilter(val label: String) {
+    ALL("Tümü"), PLANNED("İzlenecek"), WATCHING("İzleniyor"), WATCHED("İzlendi");
+
+    fun matches(status: LibraryWatchStatus) = when (this) {
+        ALL -> true
+        PLANNED -> status == LibraryWatchStatus.PLANNED
+        WATCHING -> status == LibraryWatchStatus.WATCHING
+        WATCHED -> status == LibraryWatchStatus.WATCHED
+    }
+}
+
+enum class LibraryMediaFormat(val label: String, val badgeLabel: String) {
+    ALL("Tümü", ""), MOVIE("Filmler", "Film"), TV("Diziler", "Dizi")
+}
+
+enum class LibrarySortOrder(val label: String) {
+    RECENT("Son Eklenen"), MATCH_DESC("Uyum (Yüksek)"), YEAR_DESC("En Yeni"), TITLE_ASC("A–Z")
+}
+
+@Immutable
+data class LibraryMediaItem(
+    val id: String,
+    val title: String,
+    val year: String,
+    val primaryGenre: String,
+    val format: LibraryMediaFormat = LibraryMediaFormat.MOVIE,
+    val status: LibraryWatchStatus = LibraryWatchStatus.PLANNED,
+    val matchPercent: Int? = null,
+    val posterTop: Color,
+    val posterBottom: Color,
+    val posterUrl: String? = null,
+    val note: String? = null,
+    val addedOrder: Int = 0
+)
+
+@Immutable
+data class LibraryUiState(
+    val items: List<LibraryMediaItem> = emptyList(),
+    val selectedStatus: LibraryStatusFilter = LibraryStatusFilter.ALL,
+    val selectedFormat: LibraryMediaFormat = LibraryMediaFormat.ALL,
+    val selectedGenre: String? = null,
+    val sortBy: LibrarySortOrder = LibrarySortOrder.RECENT
+)
+
+@Immutable
+data class LibraryActions(
+    val onSelectStatus: (LibraryStatusFilter) -> Unit = {},
+    val onSelectFormat: (LibraryMediaFormat) -> Unit = {},
+    val onSelectGenre: (String?) -> Unit = {},
+    val onSelectSort: (LibrarySortOrder) -> Unit = {},
+    val onChangeItemStatus: (String, LibraryWatchStatus) -> Unit = { _, _ -> },
+    val onRemoveItem: (String) -> Unit = {},
+    val onMediaClick: (String) -> Unit = {},
+    val onOpenTasteExplore: () -> Unit = {}
+)
+
+// ============================================================================
+// 2. ÖRNEK VERİ & VIEWMODEL
+// ============================================================================
+
+private object SampleLibraryData {
+    val initialItems = listOf(
+        LibraryMediaItem("lib_1", "Dune: Part Two", "2024", "Bilim Kurgu", LibraryMediaFormat.MOVIE, LibraryWatchStatus.PLANNED, 96, Color(0xFFD97706), Color(0xFF451A03), note = "Akşam sinema seansı için öncelikli", addedOrder = 6),
+        LibraryMediaItem("lib_2", "Severance", "2022", "Gerilim", LibraryMediaFormat.TV, LibraryWatchStatus.WATCHING, 73, Color(0xFF0F766E), Color(0xFF090D16), note = "1. sezon devam ediyor", addedOrder = 5),
+        LibraryMediaItem("lib_3", "Arrival", "2016", "Bilim Kurgu", LibraryMediaFormat.MOVIE, LibraryWatchStatus.WATCHED, 93, Color(0xFF1E293B), Color(0xFF0F172A), note = "Atmosfer ve dil kurgusu favorilerimde", addedOrder = 4),
+        LibraryMediaItem("lib_4", "Dark", "2017", "Gizem", LibraryMediaFormat.TV, LibraryWatchStatus.WATCHED, 91, Color(0xFF4C1D95), Color(0xFF0F172A), note = "Tüm sezonlar izlendi", addedOrder = 3),
+        LibraryMediaItem("lib_5", "Incendies", "2010", "Dram", LibraryMediaFormat.MOVIE, LibraryWatchStatus.PLANNED, 85, Color(0xFF9A3412), Color(0xFF1C1917), note = "Sakin bir akşamda izlenecek dram", addedOrder = 2),
+        LibraryMediaItem("lib_6", "Blade Runner 2049", "2017", "Bilim Kurgu", LibraryMediaFormat.MOVIE, LibraryWatchStatus.WATCHING, 84, Color(0xFFEA580C), Color(0xFF0F766E), note = "İkinci yarı yarım kaldı", addedOrder = 1)
+    )
+}
+
+private fun parseYearSafely(year: String) = year.take(4).toIntOrNull() ?: Int.MIN_VALUE
+
+class CinethosLibraryViewModel : ViewModel() {
+    private val _uiState = MutableStateFlow(LibraryUiState(items = SampleLibraryData.initialItems))
+    val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()
+
+    fun selectStatus(status: LibraryStatusFilter) {
+        _uiState.update { if (it.selectedStatus == status) it else it.copy(selectedStatus = status) }
+    }
+    fun selectFormat(format: LibraryMediaFormat) {
+        _uiState.update { if (it.selectedFormat == format) it else it.copy(selectedFormat = format, selectedGenre = null) }
+    }
+    fun selectGenre(genre: String?) {
+        _uiState.update { it.copy(selectedGenre = if (it.selectedGenre == genre) null else genre) }
+    }
+    fun selectSort(sortOrder: LibrarySortOrder) {
+        _uiState.update { if (it.sortBy == sortOrder) it else it.copy(sortBy = sortOrder) }
+    }
+    fun changeItemStatus(mediaId: String, newStatus: LibraryWatchStatus) {
+        _uiState.update { state -> state.copy(items = state.items.map { if (it.id == mediaId) it.copy(status = newStatus) else it }) }
+    }
+    fun removeItem(mediaId: String) {
+        _uiState.update { state -> state.copy(items = state.items.filterNot { it.id == mediaId }) }
+    }
+}
+
+// ============================================================================
+// 3. ROUTE & SCREEN
+// ============================================================================
+
+@Composable
+fun CinethosLibraryRoute(
+    viewModel: CinethosLibraryViewModel = viewModel(),
+    onMediaClick: (String) -> Unit = {},
+    onOpenTasteExplore: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentOnMediaClick by rememberUpdatedState(onMediaClick)
+    val currentOnOpenTasteExplore by rememberUpdatedState(onOpenTasteExplore)
+    val actions = remember(viewModel) {
+        LibraryActions(
+            onSelectStatus = viewModel::selectStatus,
+            onSelectFormat = viewModel::selectFormat,
+            onSelectGenre = viewModel::selectGenre,
+            onSelectSort = viewModel::selectSort,
+            onChangeItemStatus = viewModel::changeItemStatus,
+            onRemoveItem = viewModel::removeItem,
+            onMediaClick = { currentOnMediaClick(it) },
+            onOpenTasteExplore = { currentOnOpenTasteExplore() }
+        )
+    }
+    CinethosLibraryScreen(state, actions, modifier)
+}
+
+@Composable
+fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = LibraryActions(), modifier: Modifier = Modifier) {
+    val palette = LocalLibraryPalette.current
+    var pendingRemoveItem by remember { mutableStateOf<LibraryMediaItem?>(null) }
+
+    val formatScopeItems = remember(state.items, state.selectedFormat) {
+        if (state.selectedFormat == LibraryMediaFormat.ALL) state.items else state.items.filter { it.format == state.selectedFormat }
+    }
+    val statusCounts = remember(formatScopeItems) {
+        LibraryStatusFilter.entries.associateWith { f -> formatScopeItems.count { f.matches(it.status) } }
+    }
+    val availableGenres = remember(formatScopeItems) {
+        formatScopeItems.map { it.primaryGenre }.filter { it.isNotBlank() }.distinct().sorted()
+    }
+    LaunchedEffect(availableGenres, state.selectedGenre) {
+        if (state.selectedGenre != null && state.selectedGenre !in availableGenres) actions.onSelectGenre(null)
+    }
+    val statusFiltered = remember(formatScopeItems, state.selectedStatus) {
+        formatScopeItems.filter { state.selectedStatus.matches(it.status) }
+    }
+    val visibleItems = remember(statusFiltered, state.selectedGenre, state.sortBy) {
+        val filtered = state.selectedGenre?.let { g -> statusFiltered.filter { it.primaryGenre == g } } ?: statusFiltered
+        when (state.sortBy) {
+            LibrarySortOrder.RECENT -> filtered.sortedByDescending { it.addedOrder }
+            LibrarySortOrder.MATCH_DESC -> filtered.sortedWith(compareByDescending<LibraryMediaItem> { it.matchPercent ?: -1 }.thenByDescending { it.addedOrder })
+            LibrarySortOrder.YEAR_DESC -> filtered.sortedWith(compareByDescending<LibraryMediaItem> { parseYearSafely(it.year) }.thenByDescending { it.addedOrder })
+            LibrarySortOrder.TITLE_ASC -> filtered.sortedWith(compareBy<LibraryMediaItem> { it.title.lowercase() }.thenByDescending { it.addedOrder })
+        }
+    }
+    val watchedCount = remember(state.items) { state.items.count { it.status == LibraryWatchStatus.WATCHED } }
+    val averageMatch = remember(state.items) {
+        val scores = state.items.mapNotNull { it.matchPercent?.coerceIn(0, 100) }
+        if (scores.isEmpty()) null else scores.average().toInt()
+    }
+    val hasAnyFilterActive = state.selectedStatus != LibraryStatusFilter.ALL || state.selectedFormat != LibraryMediaFormat.ALL || state.selectedGenre != null
+
+    pendingRemoveItem?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingRemoveItem = null },
+            containerColor = palette.backgroundElevated,
+            titleContentColor = palette.textPrimary,
+            textContentColor = palette.textSecondary,
+            title = { Text("Kütüphaneden kaldırılsın mı?", fontSize = 16.sp, fontWeight = FontWeight.Bold) },
+            text = { Text("Yapım izleme listelerinden çıkarılacak.", fontSize = 13.sp, lineHeight = 18.sp) },
+            confirmButton = {
+                TextButton(onClick = { val id = target.id; pendingRemoveItem = null; actions.onRemoveItem(id) }) {
+                    Text("Kaldır", color = palette.accent, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { pendingRemoveItem = null }) { Text("İptal", color = palette.textSecondary) } }
+        )
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize().background(palette.background),
+        contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item(key = "lib_header") {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Kütüphanem", color = palette.textPrimary, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.3).sp)
+                Text("İzlenecek, izleniyor ve izlendi listelerini yönet.", color = palette.textSecondary, fontSize = 12.sp)
+            }
+        }
+        item(key = "lib_summary_card") {
+            LibrarySummaryCard(state.items.size, watchedCount, averageMatch, actions.onOpenTasteExplore, Modifier.padding(horizontal = 16.dp))
+        }
+        item(key = "lib_watchlist_guide") { WatchlistInfoCard(Modifier.padding(horizontal = 16.dp)) }
+        item(key = "lib_status_tabs") {
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(LibraryStatusFilter.entries, key = { it.name }) { filter ->
+                    val selected = filter == state.selectedStatus
+                    val count = statusCounts[filter] ?: 0
+                    Row(
+                        Modifier.clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) palette.accent.copy(alpha = 0.18f) else palette.cardSurface.copy(alpha = 0.65f))
+                            .border(1.dp, if (selected) palette.accent.copy(alpha = 0.75f) else palette.borderSubtle, RoundedCornerShape(10.dp))
+                            .clickable { actions.onSelectStatus(filter) }.padding(horizontal = 11.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(filter.label, color = if (selected) palette.neonCore else palette.textSecondary, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                        Box(Modifier.clip(RoundedCornerShape(6.dp)).background(if (selected) palette.accent.copy(alpha = 0.24f) else palette.surface.copy(alpha = 0.70f)).padding(horizontal = 6.dp, vertical = 1.5.dp)) {
+                            Text(count.toString(), color = if (selected) palette.neonCore else palette.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+        item(key = "lib_count_filter_sort") {
+            LibraryCountFilterAndSortRow(
+                visibleItems.size, state.selectedFormat, state.selectedGenre, availableGenres, state.sortBy,
+                actions.onSelectFormat, actions.onSelectGenre, actions.onSelectSort, Modifier.padding(horizontal = 16.dp)
+            )
+        }
+        if (visibleItems.isEmpty()) {
+            item(key = "lib_empty_state") {
+                val title = if (state.items.isEmpty()) "Kütüphanede henüz yapım yok." else if (hasAnyFilterActive) "Seçili filtrelerle eşleşen yapım yok." else "Bu listede henüz yapım yok."
+                val subtitle = if (state.items.isEmpty() || !hasAnyFilterActive) "Zevkim ekranından yeni yapımlar ekleyebilirsin." else "Filtreleri değiştirebilir veya Zevkim ekranından yeni yapımlar ekleyebilirsin."
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp)).background(palette.cardSurface)
+                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(14.dp)).padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Rounded.VideoLibrary, null, tint = palette.accent, modifier = Modifier.size(28.dp))
+                    Text(title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                    Text(subtitle, color = palette.textSecondary, fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 16.sp)
+                }
+            }
+        } else {
+            items(visibleItems, key = { it.id }) { item ->
+                LibraryItemCard(
+                    item, onClick = { actions.onMediaClick(item.id) },
+                    onChangeStatus = { actions.onChangeItemStatus(item.id, it) },
+                    onRequestRemove = { pendingRemoveItem = item },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
+        }
+    }
+}
+
+// ============================================================================
+// 4. ALT BİLEŞENLER
+// ============================================================================
+
+@Composable
+private fun WatchlistInfoCard(modifier: Modifier = Modifier) {
+    val p = LocalLibraryPalette.current
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.cardSurface.copy(alpha = 0.72f))
+            .border(1.dp, p.borderSubtle, RoundedCornerShape(14.dp)).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text("İzleme Listeleri", color = p.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        LibraryWatchStatus.entries.forEach { status ->
+            val (color, icon, _) = statusMeta(status, p)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.clip(RoundedCornerShape(6.dp)).background(color.copy(alpha = 0.12f)).padding(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(icon, null, tint = color, modifier = Modifier.size(11.dp))
+                    Text(status.label, color = color, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+                Text(status.description, color = p.textSecondary, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibrarySummaryCard(totalCount: Int, watchedCount: Int, averageMatch: Int?, onOpenTasteExplore: () -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalLibraryPalette.current
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
+            .background(Brush.verticalGradient(listOf(p.accent.copy(alpha = 0.12f), p.cardSurface, p.cardSurface)))
+            .border(1.dp, p.borderSubtle, RoundedCornerShape(15.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Icon(Icons.Rounded.VideoLibrary, null, tint = p.textSecondary, modifier = Modifier.size(13.dp))
+                Text("Kütüphane Özeti", color = p.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+            }
+            if (averageMatch != null) Column(horizontalAlignment = Alignment.End) {
+                Text("%$averageMatch", color = p.accent, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Ortalama Uyum", color = p.textSecondary, fontSize = 10.sp)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            SummaryMetric(totalCount.toString(), "Kayıtlı Yapım")
+            SummaryMetric(watchedCount.toString(), "İzlendi")
+        }
+        HorizontalDivider(color = p.borderSubtle.copy(alpha = 0.65f))
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpenTasteExplore).padding(vertical = 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("ZEVKİM'DE KEŞFET", color = p.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = p.accent, modifier = Modifier.size(14.dp))
+        }
+    }
+}
+
+@Composable
+private fun SummaryMetric(value: String, label: String) {
+    val p = LocalLibraryPalette.current
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(value, color = p.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+        Text(label, color = p.textSecondary, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun LibraryCountFilterAndSortRow(
+    count: Int, selectedFormat: LibraryMediaFormat, selectedGenre: String?, availableGenres: List<String>,
+    sortBy: LibrarySortOrder, onSelectFormat: (LibraryMediaFormat) -> Unit, onSelectGenre: (String?) -> Unit,
+    onSelectSort: (LibrarySortOrder) -> Unit, modifier: Modifier = Modifier
+) {
+    val p = LocalLibraryPalette.current
+    var formatExpanded by remember { mutableStateOf(false) }
+    var genreExpanded by remember { mutableStateOf(false) }
+    var sortExpanded by remember { mutableStateOf(false) }
+    val hasFormat = selectedFormat != LibraryMediaFormat.ALL
+    val hasGenre = selectedGenre != null
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+        Text("$count YAPIM", color = p.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp, modifier = Modifier.padding(bottom = 12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            FilterDropdown("Format", selectedFormat.label, hasFormat, formatExpanded, { formatExpanded = it }, LibraryMediaFormat.entries.map { it.label }, p) { label ->
+                onSelectFormat(LibraryMediaFormat.entries.first { it.label == label })
+            }
+            if (availableGenres.isNotEmpty()) {
+                FilterDropdown("Tür", selectedGenre ?: "Tümü", hasGenre, genreExpanded, { genreExpanded = it }, listOf("Tümü") + availableGenres, p) { label ->
+                    onSelectGenre(if (label == "Tümü") null else label)
+                }
+            }
+            FilterDropdown("Sırala", sortBy.label, false, sortExpanded, { sortExpanded = it }, LibrarySortOrder.entries.map { it.label }, p) { label ->
+                onSelectSort(LibrarySortOrder.entries.first { it.label == label })
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterDropdown(
+    title: String, value: String, active: Boolean, expanded: Boolean, setExpanded: (Boolean) -> Unit,
+    options: List<String>, p: CinethosLibraryPalette, onSelect: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(title, color = p.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 2.dp))
+        Box {
+            Row(
+                Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
+                    .background(if (active) p.accent.copy(alpha = 0.16f) else p.cardSurface)
+                    .border(1.dp, if (active) p.accent.copy(alpha = 0.75f) else p.borderSubtle, RoundedCornerShape(8.dp))
+                    .clickable { setExpanded(true) }.padding(horizontal = 9.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(value, color = if (active) p.neonCore else p.textPrimary, fontSize = 11.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(Icons.Rounded.KeyboardArrowDown, null, tint = if (active) p.neonCore else p.textSecondary, modifier = Modifier.size(14.dp))
+            }
+            DropdownMenu(expanded, { setExpanded(false) }, containerColor = p.backgroundElevated) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option, color = if (option == value) p.accent else p.textPrimary, fontSize = 12.sp, fontWeight = if (option == value) FontWeight.Bold else FontWeight.Normal) },
+                        onClick = { setExpanded(false); onSelect(option) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun statusMeta(status: LibraryWatchStatus, p: CinethosLibraryPalette): Triple<Color, ImageVector, String> = when (status) {
+    LibraryWatchStatus.PLANNED -> Triple(p.statusPlanned, Icons.Rounded.Schedule, "İzlenecek")
+    LibraryWatchStatus.WATCHING -> Triple(p.statusWatching, Icons.Rounded.PlayCircle, "İzleniyor")
+    LibraryWatchStatus.WATCHED -> Triple(p.statusWatched, Icons.Rounded.CheckCircleOutline, "İzlendi")
+}
+
+@Composable
+private fun PosterFallbackArt(item: LibraryMediaItem, initialLetter: String) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(item.posterTop, item.posterBottom)))) {
+        Box(
+            Modifier.size(56.dp).align(Alignment.Center).clip(RoundedCornerShape(999.dp))
+                .background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.18f), Color.Transparent)))
+        )
+        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Icon(Icons.Rounded.MovieCreation, null, tint = Color.White.copy(alpha = 0.28f), modifier = Modifier.size(16.dp))
+            Text(initialLetter, color = Color.White.copy(alpha = 0.42f), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun LibraryItemCard(
+    item: LibraryMediaItem, onClick: () -> Unit, onChangeStatus: (LibraryWatchStatus) -> Unit,
+    onRequestRemove: () -> Unit, modifier: Modifier = Modifier
+) {
+    val p = LocalLibraryPalette.current
+    val initialLetter = item.title.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+    val (statusColor, statusIcon, statusText) = statusMeta(item.status, p)
+    var menuOpen by remember { mutableStateOf(false) }
+    val metaLine = remember(item.year, item.format, item.primaryGenre) {
+        buildList {
+            if (item.year.isNotBlank()) add(item.year)
+            if (item.format.badgeLabel.isNotBlank()) add(item.format.badgeLabel)
+            if (item.primaryGenre.isNotBlank()) add(item.primaryGenre)
+        }.joinToString(" · ")
+    }
+    Box(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.cardSurface)
+                .border(1.dp, p.borderSubtle, RoundedCornerShape(14.dp))
+                .semantics { contentDescription = "${item.title}, $metaLine, liste: $statusText" }
+                .combinedClickable(onClick = onClick, onLongClick = { menuOpen = true }).padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.width(88.dp).height(124.dp).clip(RoundedCornerShape(10.dp))) {
+                if (item.posterUrl.isNullOrBlank()) PosterFallbackArt(item, initialLetter)
+                else SubcomposeAsyncImage(
+                    model = item.posterUrl, contentDescription = "${item.title} posteri", contentScale = ContentScale.Crop,
+                    loading = { PosterFallbackArt(item, initialLetter) }, error = { PosterFallbackArt(item, initialLetter) },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Column(Modifier.weight(1f).height(124.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+                        Text(item.title, color = p.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        item.matchPercent?.let {
+                            Box(Modifier.clip(RoundedCornerShape(7.dp)).background(p.surface.copy(alpha = 0.75f)).border(1.dp, p.borderSubtle, RoundedCornerShape(7.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) {
+                                Text("%${it.coerceIn(0, 100)}", color = p.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                    Text(metaLine, color = p.textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.clip(RoundedCornerShape(8.dp)).background(statusColor.copy(alpha = 0.12f))
+                            .border(1.dp, statusColor.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                            .clickable { menuOpen = true }.padding(horizontal = 8.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(statusIcon, null, tint = statusColor, modifier = Modifier.size(13.dp))
+                        Text(statusText, color = statusColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Icon(Icons.Rounded.KeyboardArrowDown, null, tint = statusColor, modifier = Modifier.size(14.dp))
+                    }
+                    if (!item.note.isNullOrBlank()) Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.AutoAwesome, null, tint = p.textSecondary.copy(alpha = 0.75f), modifier = Modifier.size(12.dp))
+                        Text(item.note, color = p.textSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+        DropdownMenu(menuOpen, { menuOpen = false }, containerColor = p.backgroundElevated) {
+            LibraryWatchStatus.entries.forEach { target ->
+                DropdownMenuItem(
+                    text = { Text("Liste: ${target.label}", color = if (target == item.status) p.accent else p.textPrimary, fontSize = 12.sp, fontWeight = if (target == item.status) FontWeight.Bold else FontWeight.Normal) },
+                    onClick = { menuOpen = false; onChangeStatus(target) }
+                )
+            }
+            DropdownMenuItem(
+                text = { Text("Kütüphaneden Kaldır", color = p.textSecondary, fontSize = 12.sp) },
+                leadingIcon = { Icon(Icons.Rounded.BookmarkRemove, null, tint = p.textSecondary, modifier = Modifier.size(16.dp)) },
+                onClick = { menuOpen = false; onRequestRemove() }
+            )
+        }
+    }
+}
+
+// ============================================================================
+// 5. PREVIEW
+// ============================================================================
+
+@Preview(name = "Library Default", showBackground = false, widthDp = 412, heightDp = 915)
+@Composable
+fun CinethosLibraryDefaultPreview() {
+    val palette = CinethosLibraryPalette()
+    CompositionLocalProvider(LocalLibraryPalette provides palette) {
+        MaterialTheme(colorScheme = darkColorScheme(
+            primary = palette.accent, background = palette.background, surface = palette.backgroundElevated,
+            onPrimary = palette.background, onBackground = palette.textPrimary, onSurface = palette.textPrimary
+        )) {
+            val vm = remember { CinethosLibraryViewModel() }
+            CinethosLibraryRoute(viewModel = vm)
+        }
+    }
+}

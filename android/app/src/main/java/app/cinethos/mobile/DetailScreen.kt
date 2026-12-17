@@ -1,0 +1,1703 @@
+package app.cinethos.mobile
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+
+internal object DetailColors {
+    val Background = Color(0xFF0A0C12)
+    val BackgroundElevated = Color(0xFF121722)
+    val CardSurface = Color(0xFF141824)
+    val Surface = Color(0xFF1C2332)
+    val Accent = Color(0xFFB8A0FF)
+    val AccentSoft = Color(0xFF9D7BFF)
+    val TextPrimary = Color(0xFFF4F3F8)
+    val TextSecondary = Color(0xFF9298A8)
+    val BorderSubtle = Color(0xFF232B3E)
+}
+
+object PosterCardSpecs {
+    val Width = 132.dp
+    val PosterHeight = 166.dp
+    val OuterCorner = 14.dp
+    val InnerCorner = 10.dp
+    val ActionButtonSize = 28.dp
+}
+
+object CastCardSpecs {
+    val Width = 118.dp
+    val Height = 186.dp
+    val PhotoHeight = 118.dp
+    val OuterCorner = 14.dp
+    val InnerCorner = 10.dp
+}
+
+enum class DetailWatchState {
+    NONE, WATCHLIST, WATCHING, WATCHED;
+
+    fun toDisplayLabel(): String = when (this) {
+        NONE -> "İzleme Durumu Belirle"
+        WATCHLIST -> "İzlenecekler"
+        WATCHING -> "İzleniyor"
+        WATCHED -> "İzlendi"
+    }
+}
+
+/**
+ * Beş eşleşme kategorisi:
+ * Ana vurgu rengi mor tutulur; yardımcı renkler göz yormayan düşük doygunluklu tonlardadır.
+ */
+enum class TasteMatchCategory(
+    val label: String,
+    val badgeColor: Color
+) {
+    SIGNATURE_MATCH("Tam Zevk İmzası", DetailColors.Accent),
+    STRONG_MATCH("Güçlü Uyum", Color(0xFF8FAFA5)),
+    BALANCED_OVERLAP("Dengeli Kesişim", Color(0xFFB6A77C)),
+    CAUTIOUS_EXPLORATION("Temkinli Keşif", Color(0xFF8EA6B8)),
+    OUT_OF_TASTE_EXPERIMENT("Zevk Dışı Deney", Color(0xFFB48E96));
+
+    companion object {
+        fun fromPercent(percent: Int): TasteMatchCategory {
+            val clamped = percent.coerceIn(0, 100)
+            return when {
+                clamped >= 90 -> SIGNATURE_MATCH
+                clamped >= 75 -> STRONG_MATCH
+                clamped >= 55 -> BALANCED_OVERLAP
+                clamped >= 35 -> CAUTIOUS_EXPLORATION
+                else -> OUT_OF_TASTE_EXPERIMENT
+            }
+        }
+    }
+}
+
+data class StandardPosterCardUiModel(
+    val title: String,
+    val meta: String,
+    val tmdbRating: String,
+    val posterUrl: String? = null,
+    val posterTop: Color,
+    val posterBottom: Color,
+    val tasteMatchPercent: Int? = null,
+    val isSampleMatchPercent: Boolean = true,
+    val relationReason: String? = null,
+    val status: DetailWatchState = DetailWatchState.NONE
+)
+
+data class CastMemberUiModel(
+    val name: String,
+    val role: String,
+    val photoUrl: String? = null,
+    val accentTop: Color = DetailColors.Surface,
+    val accentBottom: Color = DetailColors.CardSurface,
+    val isFavorite: Boolean = false
+)
+
+data class TechnicalInfoUiModel(
+    val country: String,
+    val language: String,
+    val productionCompany: String,
+    val releaseDate: String
+)
+
+/**
+ * Kullanıcı zevk profili modeli.
+ * İleride ortak profil/tercih servisi ve Room katmanı ile beslenecektir.
+ */
+data class UserTasteProfileUiModel(
+    val preferredGenres: Set<String> = emptySet(),
+    val preferredThemes: Set<String> = emptySet(),
+    val favoriteDirectors: Set<String> = emptySet(),
+    val favoriteActors: Set<String> = emptySet(),
+    val preferredTone: String = "Atmosferik ve derinlikli"
+)
+
+data class MediaDetailUiModel(
+    val title: String,
+    val formatLabel: String,
+    val year: String,
+    val primaryGenre: String,
+    val durationOrSeasons: String,
+    val tmdbRating: String,
+    val imdbRating: String? = null,
+    val userRating: Float? = null,
+    val communityCinethosRating: String? = null,
+    val tasteMatchPercent: Int,
+    val isSampleMatchPercent: Boolean = true,
+    val cinethosCommentOverride: String? = null,
+    val genres: List<String>,
+    val themes: List<String> = emptyList(),
+    val directorOrCreator: String,
+    val synopsis: String,
+    val backdropUrl: String? = null,
+    val posterTop: Color,
+    val posterBottom: Color,
+    val technicalInfo: TechnicalInfoUiModel,
+    val cast: List<CastMemberUiModel> = emptyList(),
+    val relatedItems: List<StandardPosterCardUiModel> = emptyList(),
+    val initialState: DetailWatchState = DetailWatchState.NONE,
+    val initialFavorite: Boolean = false
+)
+
+data class CinethosInsightContent(
+    val summary: String,
+    val reasons: List<String>
+)
+
+data class DetailUiState(
+    val detail: MediaDetailUiModel,
+    val tasteProfile: UserTasteProfileUiModel,
+    val matchCategory: TasteMatchCategory,
+    val insight: CinethosInsightContent,
+    val watchState: DetailWatchState,
+    val isFavorite: Boolean,
+    val userRating: Float?,
+    val cast: List<CastMemberUiModel>,
+    val relatedItems: List<StandardPosterCardUiModel>
+)
+
+/**
+ * Ortak medya durum sözleşmesi:
+ * İleride uygulama genelindeki ekranlarla (Ana Sayfa, Arama, Koleksiyonlar)
+ * paylaşılan merkezi durum/profil katmanına bağlanmak üzere tasarlandı.
+ */
+interface SharedMediaStateBridge {
+    fun watchStateFor(title: String, fallback: DetailWatchState = DetailWatchState.NONE): DetailWatchState = fallback
+    fun onWatchStateChanged(title: String, state: DetailWatchState) {}
+    fun onFavoriteChanged(title: String, isFavorite: Boolean) {}
+    fun onCastFavoriteChanged(memberName: String, isFavorite: Boolean) {}
+    fun onUserRatingChanged(title: String, rating: Float?) {}
+}
+
+/** Ana Sayfa ve Detay ekranlarının ortak, oturum içi medya durumu kaynağı. */
+object CinethosSharedMediaStateBridge : SharedMediaStateBridge {
+    private val _watchStates = MutableStateFlow<Map<String, DetailWatchState>>(emptyMap())
+    val watchStates: StateFlow<Map<String, DetailWatchState>> = _watchStates.asStateFlow()
+
+    override fun watchStateFor(title: String, fallback: DetailWatchState): DetailWatchState =
+        _watchStates.value[title] ?: fallback
+
+    override fun onWatchStateChanged(title: String, state: DetailWatchState) {
+        _watchStates.update { current -> current + (title to state) }
+    }
+}
+
+/**
+ * Açıklanabilir Cinethos Yorumu ve eşleşme nedenleri üretici.
+ */
+object CinethosInsightGenerator {
+
+    fun generateInsight(
+        detail: MediaDetailUiModel,
+        profile: UserTasteProfileUiModel,
+        cast: List<CastMemberUiModel>
+    ): CinethosInsightContent {
+        val category = TasteMatchCategory.fromPercent(detail.tasteMatchPercent)
+
+        val matchedGenres = detail.genres.filter { it in profile.preferredGenres }
+        val matchedThemes = detail.themes.filter { it in profile.preferredThemes }
+        val isDirectorMatch = detail.directorOrCreator in profile.favoriteDirectors
+        val matchedCastNames = cast
+            .filter { it.isFavorite || it.name in profile.favoriteActors }
+            .map { it.name }
+
+        val reasons = buildList {
+            if (matchedGenres.isNotEmpty()) {
+                add("${matchedGenres.take(2).joinToString(" ve ")} tercihinle örtüşüyor.")
+            } else if (detail.primaryGenre.isNotBlank()) {
+                add("${detail.primaryGenre} eksenindeki yapılarla tür bağı kuruyor.")
+            }
+
+            if (isDirectorMatch) {
+                add("Favori yönetmenlerinden ${detail.directorOrCreator} imzasını taşıyor.")
+            }
+
+            if (matchedCastNames.isNotEmpty()) {
+                add("Takip ettiğin ${matchedCastNames.take(2).joinToString(" ve ")} kadroda yer alıyor.")
+            }
+
+            if (matchedThemes.isNotEmpty()) {
+                add("${matchedThemes.take(2).joinToString(" ve ")} temalarıyla zevk haritana bağlanıyor.")
+            } else if (profile.preferredTone.isNotBlank()) {
+                add("${profile.preferredTone} anlatım çizgisiyle uyumlu bir doku sunuyor.")
+            }
+        }
+
+        val summary = detail.cinethosCommentOverride?.takeIf { it.isNotBlank() }
+            ?: when (category) {
+                TasteMatchCategory.SIGNATURE_MATCH ->
+                    "Bu yapımın senin için güçlü bir tercih olmasının temel nedeni atmosferi, anlatım derinliği ve zevk profilinle kurduğu doğrudan bağ."
+
+                TasteMatchCategory.STRONG_MATCH ->
+                    "Ana zevk çizgini koruyan, ritmi ve tematik yapısıyla izleme geçmişine yakın duran güçlü bir seçenek."
+
+                TasteMatchCategory.BALANCED_OVERLAP ->
+                    "Aşina olduğun öğelerle farklı bir sinematografik yaklaşımı bir araya getiren dengeli bir kesişim noktası."
+
+                TasteMatchCategory.CAUTIOUS_EXPLORATION ->
+                    "Alıştığın tür ve tempo kalıplarının dışına çıkıp farklı bir bakış açısı aradığında değerlendirilebilecek bir yapım."
+
+                TasteMatchCategory.OUT_OF_TASTE_EXPERIMENT ->
+                    "Mevcut zevk profilinin belirgin dışında kalsa da farklı bir tarz denemek isteyenler için bilinçli bir sapma alanı."
+            }
+
+        return CinethosInsightContent(
+            summary = summary,
+            reasons = reasons.distinct().take(4)
+        )
+    }
+}
+
+private val sampleUserTasteProfile = UserTasteProfileUiModel(
+    preferredGenres = setOf("Bilim Kurgu", "Dram", "Gizem"),
+    preferredThemes = setOf("Güç", "Kimlik", "Gelecek"),
+    favoriteDirectors = setOf("Denis Villeneuve", "Christopher Nolan"),
+    favoriteActors = setOf("Timothée Chalamet"),
+    preferredTone = "Atmosferik ve felsefi"
+)
+
+private val sampleDuneDetail = MediaDetailUiModel(
+    title = "Dune: Part Two",
+    formatLabel = "Film",
+    year = "2024",
+    primaryGenre = "Bilim Kurgu",
+    durationOrSeasons = "2s 46dk",
+    tmdbRating = "8.2",
+    imdbRating = "8.5",
+    userRating = null,
+    communityCinethosRating = null,
+    tasteMatchPercent = 96,
+    isSampleMatchPercent = true,
+    cinethosCommentOverride = null,
+    genres = listOf("Bilim Kurgu", "Macera", "Dram", "Aksiyon"),
+    themes = listOf("Güç", "Kimlik", "Kehanet", "İktidar", "Çöl & Ekoloji"),
+    directorOrCreator = "Denis Villeneuve",
+    synopsis = "Paul Atreides, ailesine yıkım getiren komployu kuranlara karşı intikam arayışındayken Chani ve Fremenler arasına katılır. Hayatının aşkı ile bildiği evrenin kaderi arasında kritik bir seçim yapmak zorundadır.",
+    backdropUrl = null,
+    posterTop = Color(0xFFD97706),
+    posterBottom = Color(0xFF451A03),
+    technicalInfo = TechnicalInfoUiModel(
+        country = "ABD",
+        language = "İngilizce",
+        productionCompany = "Legendary Pictures",
+        releaseDate = "1 Mart 2024"
+    ),
+    cast = listOf(
+        CastMemberUiModel("Timothée Chalamet", "Paul Atreides", photoUrl = null, accentTop = Color(0xFFD97706), accentBottom = Color(0xFF451A03), isFavorite = true),
+        CastMemberUiModel("Zendaya", "Chani", photoUrl = null, accentTop = Color(0xFF38BDF8), accentBottom = Color(0xFF0C4A6E)),
+        CastMemberUiModel("Rebecca Ferguson", "Lady Jessica", photoUrl = null, accentTop = Color(0xFF8B5CF6), accentBottom = Color(0xFF1E1B4B)),
+        CastMemberUiModel("Javier Bardem", "Stilgar", photoUrl = null, accentTop = Color(0xFF10B981), accentBottom = Color(0xFF064E3B)),
+        CastMemberUiModel("Austin Butler", "Feyd-Rautha", photoUrl = null, accentTop = Color(0xFFEF4444), accentBottom = Color(0xFF450A0A))
+    ),
+    relatedItems = listOf(
+        StandardPosterCardUiModel("Dune: Part One", "2021 • Bilim Kurgu", "7.8", posterTop = Color(0xFFD97706), posterBottom = Color(0xFF451A03), tasteMatchPercent = 96, relationReason = "Aynı evren"),
+        StandardPosterCardUiModel("Blade Runner 2049", "2017 • Bilim Kurgu", "7.6", posterTop = Color(0xFFEA580C), posterBottom = Color(0xFF0F766E), tasteMatchPercent = 82, relationReason = "Aynı yönetmen"),
+        StandardPosterCardUiModel("Arrival", "2016 • Bilim Kurgu", "7.6", posterTop = Color(0xFF8B5CF6), posterBottom = Color(0xFF1E1B4B), tasteMatchPercent = 66, relationReason = "Benzer atmosfer"),
+        StandardPosterCardUiModel("Interstellar", "2014 • Bilim Kurgu", "8.4", posterTop = Color(0xFFCBD5E1), posterBottom = Color(0xFF1E293B), tasteMatchPercent = 44, relationReason = "Benzer temalar", status = DetailWatchState.WATCHED),
+        StandardPosterCardUiModel("Mad Max: Fury Road", "2015 • Aksiyon", "7.6", posterTop = Color(0xFFEF4444), posterBottom = Color(0xFF450A0A), tasteMatchPercent = 24, relationReason = "Zevk profiline göre")
+    ),
+    initialState = DetailWatchState.WATCHLIST,
+    initialFavorite = false
+)
+
+internal fun sampleDetailForTitle(title: String): MediaDetailUiModel =
+    sampleDuneDetail.copy(
+        title = title,
+        initialState = CinethosSharedMediaStateBridge.watchStateFor(
+            title,
+            if (title == "Interstellar") DetailWatchState.WATCHED else DetailWatchState.NONE
+        )
+    )
+
+class CinethosDetailViewModel(
+    initialDetail: MediaDetailUiModel = sampleDuneDetail,
+    initialProfile: UserTasteProfileUiModel = sampleUserTasteProfile,
+    private val sharedBridge: SharedMediaStateBridge? = CinethosSharedMediaStateBridge
+) {
+    private val _uiState = MutableStateFlow(
+        DetailUiState(
+            detail = initialDetail,
+            tasteProfile = initialProfile,
+            matchCategory = TasteMatchCategory.fromPercent(initialDetail.tasteMatchPercent),
+            insight = CinethosInsightGenerator.generateInsight(
+                detail = initialDetail,
+                profile = initialProfile,
+                cast = initialDetail.cast
+            ),
+            watchState = sharedBridge?.watchStateFor(initialDetail.title, initialDetail.initialState) ?: initialDetail.initialState,
+            isFavorite = initialDetail.initialFavorite,
+            userRating = initialDetail.userRating,
+            cast = initialDetail.cast,
+            relatedItems = initialDetail.relatedItems.map { item -> item.copy(status = sharedBridge?.watchStateFor(item.title, item.status) ?: item.status) }
+        )
+    )
+    val uiState: StateFlow<DetailUiState> = _uiState.asStateFlow()
+
+    fun setWatchState(target: DetailWatchState) {
+        _uiState.update { state ->
+            sharedBridge?.onWatchStateChanged(state.detail.title, target)
+            state.copy(watchState = target)
+        }
+    }
+
+    fun toggleFavorite() {
+        _uiState.update { state ->
+            val nextFav = !state.isFavorite
+            sharedBridge?.onFavoriteChanged(state.detail.title, nextFav)
+            state.copy(isFavorite = nextFav)
+        }
+    }
+
+    fun setUserRating(rating: Float?) {
+        _uiState.update { state ->
+            sharedBridge?.onUserRatingChanged(state.detail.title, rating)
+            state.copy(userRating = rating)
+        }
+    }
+
+    fun updateTasteMatchPercent(newPercent: Int, isSample: Boolean = false) {
+        _uiState.update { state ->
+            val clamped = newPercent.coerceIn(0, 100)
+            val updatedDetail = state.detail.copy(
+                tasteMatchPercent = clamped,
+                isSampleMatchPercent = isSample
+            )
+            state.copy(
+                detail = updatedDetail,
+                matchCategory = TasteMatchCategory.fromPercent(clamped),
+                insight = CinethosInsightGenerator.generateInsight(
+                    detail = updatedDetail,
+                    profile = state.tasteProfile,
+                    cast = state.cast
+                )
+            )
+        }
+    }
+
+    fun toggleCastFavorite(memberName: String) {
+        _uiState.update { state ->
+            var toggledValue = false
+            val updatedCast = state.cast.map { member ->
+                if (member.name == memberName) {
+                    toggledValue = !member.isFavorite
+                    member.copy(isFavorite = toggledValue)
+                } else {
+                    member
+                }
+            }
+            sharedBridge?.onCastFavoriteChanged(memberName, toggledValue)
+            state.copy(
+                cast = updatedCast,
+                insight = CinethosInsightGenerator.generateInsight(
+                    detail = state.detail,
+                    profile = state.tasteProfile,
+                    cast = updatedCast
+                )
+            )
+        }
+    }
+
+    fun updateRelatedStatus(title: String, newStatus: DetailWatchState) {
+        _uiState.update { state ->
+            sharedBridge?.onWatchStateChanged(title, newStatus)
+            state.copy(
+                relatedItems = state.relatedItems.map { item ->
+                    if (item.title == title) item.copy(status = newStatus) else item
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun WatchStateDropdownContent(
+    currentState: DetailWatchState,
+    onSelect: (DetailWatchState) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val hasWatchState = currentState != DetailWatchState.NONE
+    val clearColor = if (hasWatchState) Color(0xFFEF4444) else DetailColors.TextSecondary.copy(alpha = 0.4f)
+
+    DetailWatchState.entries.filter { it != DetailWatchState.NONE }.forEach { option ->
+        val selected = currentState == option
+        val optionIcon = when (option) {
+            DetailWatchState.WATCHLIST -> Icons.Rounded.Bookmark
+            DetailWatchState.WATCHING -> Icons.Rounded.PlayArrow
+            DetailWatchState.WATCHED -> Icons.Rounded.Check
+            DetailWatchState.NONE -> Icons.Rounded.Add
+        }
+        DropdownMenuItem(
+            text = {
+                Text(
+                    text = option.toDisplayLabel(),
+                    fontSize = 14.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = optionIcon,
+                    contentDescription = null,
+                    tint = DetailColors.Accent,
+                    modifier = Modifier.size(18.dp)
+                )
+            },
+            onClick = {
+                onSelect(option)
+                onDismiss()
+            }
+        )
+    }
+
+    DropdownMenuItem(
+        text = { Text("Durumu Temizle", color = clearColor, fontSize = 14.sp) },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = null,
+                tint = clearColor,
+                modifier = Modifier.size(18.dp)
+            )
+        },
+        enabled = hasWatchState,
+        onClick = {
+            if (hasWatchState) {
+                onSelect(DetailWatchState.NONE)
+                onDismiss()
+            }
+        }
+    )
+}
+
+@Composable
+private fun DetailAmbientWaveDotBackdrop(
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val transition = rememberInfiniteTransition(label = "detailAmbientWaveDot")
+    val wavePhase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2.0 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 6500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "detailWavePhase"
+    )
+    val glowShift by transition.animateFloat(
+        initialValue = 0.28f,
+        targetValue = 0.72f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 4800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "detailGlowShift"
+    )
+
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    accentColor.copy(alpha = 0.20f),
+                    Color(0xFF1C2332).copy(alpha = 0.14f),
+                    Color.Transparent
+                ),
+                center = Offset(w * glowShift, h * 0.32f),
+                radius = maxOf(w, h) * 0.75f
+            )
+        )
+        val wavePath = Path().apply {
+            moveTo(0f, h * 0.55f)
+            val step = (w / 24f).coerceAtLeast(12f)
+            var x = 0f
+            while (x <= w + step) {
+                val normX = (x / w.coerceAtLeast(1f)) * 2f * PI.toFloat()
+                val y = h * 0.52f + sin(normX + wavePhase) * (h * 0.12f)
+                lineTo(x, y)
+                x += step
+            }
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        drawPath(
+            path = wavePath,
+            brush = Brush.verticalGradient(
+                colors = listOf(accentColor.copy(alpha = 0.16f), Color.Transparent)
+            )
+        )
+        val spacing = 14f
+        val dotRadius = 1.35f
+        var py = spacing
+        while (py < h - spacing * 0.5f) {
+            var px = spacing
+            while (px < w - spacing * 0.5f) {
+                val waveFactor = (sin((px / w.coerceAtLeast(1f)) * 4f + wavePhase) + 1f) * 0.5f
+                val alpha = (0.06f + waveFactor * 0.14f).coerceIn(0.05f, 0.22f)
+                drawCircle(
+                    color = accentColor.copy(alpha = alpha),
+                    radius = dotRadius,
+                    center = Offset(px, py)
+                )
+                px += spacing
+            }
+            py += spacing
+        }
+    }
+}
+
+@Composable
+private fun ApertureLensIcon(
+    tint: Color,
+    matchPercent: Int,
+    modifier: Modifier = Modifier
+) {
+    val targetOpenRatio = (matchPercent.coerceIn(0, 100) / 100f)
+    val openRatio by animateFloatAsState(
+        targetValue = targetOpenRatio,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessLow
+        ),
+        label = "apertureOpenRatio"
+    )
+    val animatedTint by animateColorAsState(
+        targetValue = tint,
+        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+        label = "apertureTint"
+    )
+    val apertureTransition = rememberInfiniteTransition(label = "apertureAmbientMotion")
+    val bladeRotation by apertureTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 12000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "apertureBladeRotation"
+    )
+    val breathing by apertureTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "apertureBreathing"
+    )
+
+    Canvas(modifier = modifier) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val outerRadius = size.minDimension * 0.44f
+        val minHoleRadius = size.minDimension * 0.11f
+        val maxHoleRadius = size.minDimension * 0.23f
+        val innerHoleRadius = minHoleRadius + (maxHoleRadius - minHoleRadius) * openRatio + size.minDimension * 0.018f * breathing
+        val bladeCount = 6
+
+        val bladeSpanDeg = 64f - (openRatio * 14f)
+        val rotationOffsetDeg = openRatio * 18f + bladeRotation * 0.12f
+
+        drawCircle(
+            color = animatedTint,
+            radius = outerRadius,
+            center = center,
+            style = Stroke(width = size.minDimension * 0.085f, cap = StrokeCap.Round)
+        )
+
+        drawCircle(
+            color = animatedTint.copy(alpha = 0.18f + (0.14f * openRatio)),
+            radius = innerHoleRadius,
+            center = center
+        )
+
+        for (i in 0 until bladeCount) {
+            val angleDeg = i * (360f / bladeCount) + rotationOffsetDeg
+            val startRad = (angleDeg * PI / 180.0)
+            val endRad = ((angleDeg + bladeSpanDeg) * PI / 180.0)
+
+            val startPoint = Offset(
+                x = center.x + (innerHoleRadius * cos(startRad)).toFloat(),
+                y = center.y + (innerHoleRadius * sin(startRad)).toFloat()
+            )
+            val outerPoint = Offset(
+                x = center.x + (outerRadius * 0.94f * cos(startRad)).toFloat(),
+                y = center.y + (outerRadius * 0.94f * sin(startRad)).toFloat()
+            )
+            val endPoint = Offset(
+                x = center.x + (innerHoleRadius * cos(endRad)).toFloat(),
+                y = center.y + (innerHoleRadius * sin(endRad)).toFloat()
+            )
+
+            val bladePath = Path().apply {
+                moveTo(startPoint.x, startPoint.y)
+                lineTo(outerPoint.x, outerPoint.y)
+                lineTo(endPoint.x, endPoint.y)
+                close()
+            }
+
+            drawPath(
+                path = bladePath,
+                color = animatedTint.copy(alpha = 0.56f - (0.14f * openRatio))
+            )
+        }
+    }
+}
+
+@Composable
+private fun CinethosInsightCard(
+    category: TasteMatchCategory,
+    matchPercent: Int,
+    insight: CinethosInsightContent,
+    isSampleMatchPercent: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val animatedColor by animateColorAsState(
+        targetValue = category.badgeColor,
+        animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing),
+        label = "insightCategoryColor"
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(16.dp))
+    ) {
+        DetailAmbientWaveDotBackdrop(
+            accentColor = animatedColor,
+            modifier = Modifier.matchParentSize()
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            animatedColor.copy(alpha = 0.12f),
+                            DetailColors.CardSurface.copy(alpha = 0.78f)
+                        )
+                    )
+                )
+                .border(1.dp, animatedColor.copy(alpha = 0.36f), RoundedCornerShape(16.dp))
+                .padding(16.dp)
+        ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                ApertureLensIcon(
+                    tint = animatedColor,
+                    matchPercent = matchPercent,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = "CİNETHOS YORUMU",
+                    color = animatedColor,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.9.sp
+                )
+            }
+
+            AnimatedContent(
+                targetState = "%$matchPercent${if (isSampleMatchPercent) " ~" else ""} – ${category.label}",
+                transitionSpec = {
+                    (fadeIn(tween(240)) + slideInVertically(tween(240)) { -it / 3 })
+                        .togetherWith(fadeOut(tween(180)) + slideOutVertically(tween(180)) { it / 3 })
+                },
+                label = "insightMatchHeadline"
+            ) { headline ->
+                Text(
+                    text = headline,
+                    color = animatedColor,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        AnimatedContent(
+            targetState = insight,
+            transitionSpec = {
+                (fadeIn(tween(260, easing = FastOutSlowInEasing)) +
+                    slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it / 5 })
+                    .togetherWith(
+                        fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                            slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { -it / 6 }
+                    )
+            },
+            label = "cinethosInsightContent"
+        ) { currentInsight ->
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = currentInsight.summary,
+                    color = DetailColors.TextPrimary.copy(alpha = 0.92f),
+                    fontSize = 13.sp,
+                    lineHeight = 20.sp
+                )
+
+                if (currentInsight.reasons.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        currentInsight.reasons.forEach { reason ->
+                            Row(
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "✓",
+                                    color = animatedColor,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    lineHeight = 18.sp
+                                )
+                                Text(
+                                    text = reason,
+                                    color = DetailColors.TextPrimary.copy(alpha = 0.86f),
+                                    fontSize = 12.sp,
+                                    lineHeight = 18.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        }
+    }
+}
+
+@Composable
+private fun CinematicBackdropCanvas(
+    backdropUrl: String?,
+    topColor: Color,
+    bottomColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(topColor.copy(alpha = 0.72f), bottomColor.copy(alpha = 0.88f), DetailColors.Background)
+            )
+        )
+
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(topColor.copy(alpha = 0.55f), Color.Transparent),
+                center = Offset(w * 0.65f, h * 0.28f),
+                radius = w * 0.62f
+            ),
+            radius = w * 0.62f,
+            center = Offset(w * 0.65f, h * 0.28f)
+        )
+
+        val horizonPath = Path().apply {
+            moveTo(0f, h * 0.56f)
+            quadraticTo(w * 0.34f, h * 0.42f, w * 0.68f, h * 0.52f)
+            quadraticTo(w * 0.88f, h * 0.58f, w, h * 0.47f)
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        drawPath(
+            path = horizonPath,
+            brush = Brush.verticalGradient(
+                colors = listOf(topColor.copy(alpha = 0.42f), DetailColors.Background)
+            )
+        )
+
+        drawRect(
+            brush = Brush.verticalGradient(
+                0.0f to Color.Black.copy(alpha = 0.42f),
+                0.45f to Color.Transparent,
+                0.78f to DetailColors.Background.copy(alpha = 0.86f),
+                1.0f to DetailColors.Background
+            )
+        )
+    }
+}
+
+@Composable
+private fun RatingMetricPill(
+    label: String,
+    value: String,
+    muted: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(DetailColors.CardSurface)
+            .border(1.dp, DetailColors.BorderSubtle, RoundedCornerShape(12.dp))
+            .padding(horizontal = 8.dp, vertical = 9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = label,
+            color = DetailColors.TextSecondary,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.4.sp,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+            text = value,
+            color = if (muted) DetailColors.TextSecondary else DetailColors.TextPrimary,
+            fontSize = if (muted) 12.sp else 15.sp,
+            fontWeight = if (muted) FontWeight.SemiBold else FontWeight.ExtraBold,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun ActionHierarchyRow(
+    watchState: DetailWatchState,
+    isFavorite: Boolean,
+    onWatchStateSelect: (DetailWatchState) -> Unit,
+    onFavoriteClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var statusMenuExpanded by remember { mutableStateOf(false) }
+
+    val hasWatchState = watchState != DetailWatchState.NONE
+    val primaryBg = if (hasWatchState) DetailColors.Accent else DetailColors.Surface
+    val primaryContent = if (hasWatchState) DetailColors.Background else DetailColors.TextPrimary
+    val primaryBorder = if (hasWatchState) DetailColors.Accent else DetailColors.BorderSubtle
+
+    val primaryIcon = when (watchState) {
+        DetailWatchState.NONE -> Icons.Rounded.Add
+        DetailWatchState.WATCHLIST -> Icons.Rounded.Bookmark
+        DetailWatchState.WATCHING -> Icons.Rounded.PlayArrow
+        DetailWatchState.WATCHED -> Icons.Rounded.Check
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(primaryBg)
+                    .border(1.dp, primaryBorder, RoundedCornerShape(12.dp))
+                    .clickable { statusMenuExpanded = true }
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = primaryIcon,
+                    contentDescription = null,
+                    tint = primaryContent,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = watchState.toDisplayLabel(),
+                    color = primaryContent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            DropdownMenu(
+                expanded = statusMenuExpanded,
+                onDismissRequest = { statusMenuExpanded = false },
+                offset = DpOffset(x = 0.dp, y = 4.dp),
+                shape = RoundedCornerShape(12.dp),
+                containerColor = DetailColors.Surface,
+                border = BorderStroke(1.dp, DetailColors.BorderSubtle)
+            ) {
+                WatchStateDropdownContent(
+                    currentState = watchState,
+                    onSelect = onWatchStateSelect,
+                    onDismiss = { statusMenuExpanded = false }
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (isFavorite) DetailColors.Accent.copy(alpha = 0.16f) else DetailColors.CardSurface)
+                .border(
+                    1.dp,
+                    if (isFavorite) DetailColors.Accent else DetailColors.BorderSubtle,
+                    RoundedCornerShape(12.dp)
+                )
+                .clickable(onClick = onFavoriteClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                contentDescription = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
+                tint = if (isFavorite) DetailColors.Accent else DetailColors.TextPrimary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun CinethosPosterCard(
+    item: StandardPosterCardUiModel,
+    onClick: () -> Unit,
+    onStatusChange: (DetailWatchState) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    val statusIcon = when (item.status) {
+        DetailWatchState.NONE -> Icons.Rounded.Add
+        DetailWatchState.WATCHLIST -> Icons.Rounded.Bookmark
+        DetailWatchState.WATCHING -> Icons.Rounded.PlayArrow
+        DetailWatchState.WATCHED -> Icons.Rounded.Check
+    }
+
+    Column(
+        modifier = modifier
+            .width(PosterCardSpecs.Width)
+            .clip(RoundedCornerShape(PosterCardSpecs.OuterCorner))
+            .background(DetailColors.CardSurface)
+            .border(1.dp, DetailColors.BorderSubtle, RoundedCornerShape(PosterCardSpecs.OuterCorner))
+            .clickable(onClick = onClick)
+            .padding(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(PosterCardSpecs.PosterHeight)
+                .clip(RoundedCornerShape(PosterCardSpecs.InnerCorner))
+                .background(Brush.verticalGradient(colors = listOf(item.posterTop, item.posterBottom)))
+        ) {
+            if (!item.posterUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = item.posterUrl,
+                    contentDescription = item.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            item.tasteMatchPercent?.let { matchPercent ->
+                val matchColor = TasteMatchCategory.fromPercent(matchPercent).badgeColor
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(6.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color.Black.copy(alpha = 0.62f))
+                        .border(1.dp, matchColor.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = if (item.isSampleMatchPercent) "%$matchPercent ~" else "%$matchPercent",
+                        color = matchColor,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+
+            if (item.tmdbRating.isNotBlank()) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color.Black.copy(alpha = 0.58f))
+                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "${item.tmdbRating} ★",
+                        color = Color(0xFFFCD34D),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(PosterCardSpecs.ActionButtonSize)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.68f))
+                        .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                        .clickable { menuExpanded = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = statusIcon,
+                        contentDescription = "Durum Değiştir",
+                        tint = if (item.status == DetailWatchState.NONE) Color.White else DetailColors.Accent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                    offset = DpOffset(x = (-36).dp, y = (-8).dp),
+                    shape = RoundedCornerShape(12.dp),
+                    containerColor = DetailColors.Surface,
+                    border = BorderStroke(1.dp, DetailColors.BorderSubtle),
+                    shadowElevation = 8.dp
+                ) {
+                    WatchStateDropdownContent(
+                        currentState = item.status,
+                        onSelect = onStatusChange,
+                        onDismiss = { menuExpanded = false }
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = item.title,
+            color = DetailColors.TextPrimary,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = item.relationReason ?: item.meta,
+            color = if (item.relationReason != null) DetailColors.Accent else DetailColors.TextSecondary,
+            fontSize = 11.sp,
+            fontWeight = if (item.relationReason != null) FontWeight.Medium else FontWeight.Normal,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+        )
+    }
+}
+
+@Composable
+private fun CastMemberCard(
+    member: CastMemberUiModel,
+    onClick: () -> Unit,
+    onFavoriteToggle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val initials = member.name
+        .split(" ")
+        .filter { it.isNotBlank() }
+        .take(2)
+        .joinToString("") { it.first().uppercase() }
+
+    val cardBorder = if (member.isFavorite) DetailColors.Accent.copy(alpha = 0.75f) else DetailColors.BorderSubtle
+
+    Column(
+        modifier = modifier
+            .width(CastCardSpecs.Width)
+            .height(CastCardSpecs.Height)
+            .clip(RoundedCornerShape(CastCardSpecs.OuterCorner))
+            .background(DetailColors.CardSurface)
+            .border(1.dp, cardBorder, RoundedCornerShape(CastCardSpecs.OuterCorner))
+            .clickable(onClick = onClick)
+            .padding(6.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(CastCardSpecs.PhotoHeight)
+                .clip(RoundedCornerShape(CastCardSpecs.InnerCorner))
+                .background(Brush.verticalGradient(listOf(member.accentTop, member.accentBottom))),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = initials,
+                color = DetailColors.TextPrimary.copy(alpha = 0.88f),
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(5.dp)
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.62f))
+                    .border(
+                        width = 1.dp,
+                        color = if (member.isFavorite) DetailColors.Accent else Color.White.copy(alpha = 0.16f),
+                        shape = CircleShape
+                    )
+                    .clickable(onClick = onFavoriteToggle),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (member.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    contentDescription = if (member.isFavorite) "Favorilerden çıkar" else "Favoriye ekle",
+                    tint = if (member.isFavorite) DetailColors.Accent else Color.White.copy(alpha = 0.92f),
+                    modifier = Modifier.size(13.dp)
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 3.dp, vertical = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = member.name,
+                color = DetailColors.TextPrimary,
+                fontSize = 11.sp,
+                lineHeight = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = member.role,
+                color = DetailColors.TextSecondary,
+                fontSize = 10.sp,
+                lineHeight = 12.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionEyebrowTitle(
+    title: String,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = title.uppercase(),
+        color = DetailColors.TextSecondary,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.sp,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun TechnicalSpecRow(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            color = DetailColors.TextSecondary,
+            fontSize = 12.sp
+        )
+        Text(
+            text = value,
+            color = DetailColors.TextPrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun CinethosDetailScreen(
+    viewModel: CinethosDetailViewModel = remember { CinethosDetailViewModel() },
+    onBackClick: () -> Unit = {},
+    onCastClick: (String) -> Unit = {},
+    onRelatedClick: (String) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val detail = state.detail
+    val category = state.matchCategory
+
+    val cinethosScoreText = state.userRating?.let { "${it.toString().removeSuffix(".0")} ★" }
+        ?: detail.communityCinethosRating?.takeIf { it.isNotBlank() }
+        ?: "Puanlanmadı"
+
+    val isCinethosMuted = state.userRating == null && detail.communityCinethosRating.isNullOrBlank()
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .background(DetailColors.Background),
+        contentPadding = PaddingValues(bottom = 36.dp)
+    ) {
+        item(key = "1_backdrop_title") {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(368.dp)
+                    .background(Brush.verticalGradient(listOf(detail.posterTop, detail.posterBottom, DetailColors.Background)))
+            ) {
+                if (!detail.backdropUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = detail.backdropUrl,
+                        contentDescription = "${detail.title} arka planı",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(
+                                listOf(Color.Black.copy(alpha = 0.08f), Color.Black.copy(alpha = 0.48f), DetailColors.Background)
+                            )
+                        )
+                    )
+                } else {
+                    CinematicBackdropCanvas(
+                        backdropUrl = null,
+                        topColor = detail.posterTop,
+                        bottomColor = detail.posterBottom
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(DetailColors.Background.copy(alpha = 0.72f))
+                            .border(1.dp, DetailColors.BorderSubtle, CircleShape)
+                            .clickable(onClick = onBackClick),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Geri",
+                            tint = DetailColors.TextPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(DetailColors.Background.copy(alpha = 0.72f))
+                            .border(1.dp, DetailColors.BorderSubtle, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = detail.formatLabel.uppercase(),
+                            color = DetailColors.Accent,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    Text(
+                        text = detail.title,
+                        color = DetailColors.TextPrimary,
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.6).sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        item(key = "2_year_duration_genre_ratings") {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            ) {
+                Text(
+                    text = "${detail.year}  •  ${detail.durationOrSeasons}  •  ${detail.primaryGenre}",
+                    color = DetailColors.TextSecondary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    RatingMetricPill(
+                        label = "TMDB",
+                        value = "${detail.tmdbRating} ★",
+                        modifier = Modifier.weight(1f)
+                    )
+                    detail.imdbRating?.takeIf { it.isNotBlank() }?.let { imdb ->
+                        RatingMetricPill(
+                            label = "IMDb",
+                            value = "$imdb ★",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    RatingMetricPill(
+                        label = "CİNETHOS",
+                        value = cinethosScoreText,
+                        muted = isCinethosMuted,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        item(key = "3_watch_favorite_actions") {
+            Spacer(modifier = Modifier.height(14.dp))
+            ActionHierarchyRow(
+                watchState = state.watchState,
+                isFavorite = state.isFavorite,
+                onWatchStateSelect = { viewModel.setWatchState(it) },
+                onFavoriteClick = { viewModel.toggleFavorite() }
+            )
+        }
+
+        item(key = "4_genre_tags") {
+            Spacer(modifier = Modifier.height(18.dp))
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(detail.genres, key = { it }) { genre ->
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(DetailColors.Surface)
+                            .border(1.dp, DetailColors.BorderSubtle, RoundedCornerShape(20.dp))
+                            .padding(horizontal = 13.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = genre,
+                            color = DetailColors.TextPrimary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+        }
+
+        item(key = "5_cinethos_insight") {
+            Spacer(modifier = Modifier.height(22.dp))
+            CinethosInsightCard(
+                category = category,
+                matchPercent = detail.tasteMatchPercent,
+                insight = state.insight,
+                isSampleMatchPercent = detail.isSampleMatchPercent
+            )
+        }
+
+        item(key = "6_story_director") {
+            Spacer(modifier = Modifier.height(24.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            ) {
+                SectionEyebrowTitle(title = "Hikâye")
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = detail.synopsis,
+                    color = DetailColors.TextPrimary.copy(alpha = 0.9f),
+                    fontSize = 14.sp,
+                    lineHeight = 22.sp
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+                SectionEyebrowTitle(title = "Yönetmen")
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = detail.directorOrCreator,
+                    color = DetailColors.TextPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+
+        if (state.cast.isNotEmpty()) {
+            item(key = "7_cast") {
+                Spacer(modifier = Modifier.height(24.dp))
+                Text(
+                    text = "Oyuncular",
+                    color = DetailColors.TextPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(state.cast, key = { it.name }) { member ->
+                        CastMemberCard(
+                            member = member,
+                            onClick = { onCastClick(member.name) },
+                            onFavoriteToggle = { viewModel.toggleCastFavorite(member.name) }
+                        )
+                    }
+                }
+            }
+        }
+
+        if (detail.themes.isNotEmpty()) {
+            item(key = "8_themes") {
+                Spacer(modifier = Modifier.height(24.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                ) {
+                    SectionEyebrowTitle(title = "Tematik Bağlantılar")
+                    Spacer(modifier = Modifier.height(10.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        detail.themes.forEach { theme ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(DetailColors.CardSurface)
+                                    .border(1.dp, DetailColors.Accent.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 11.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = theme,
+                                    color = DetailColors.TextPrimary.copy(alpha = 0.9f),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (state.relatedItems.isNotEmpty()) {
+            item(key = "9_related") {
+                Spacer(modifier = Modifier.height(26.dp))
+                Text(
+                    text = "Benzer & İlgili Yapımlar",
+                    color = DetailColors.TextPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(state.relatedItems, key = { it.title }) { related ->
+                        CinethosPosterCard(
+                            item = related,
+                            onClick = { onRelatedClick(related.title) },
+                            onStatusChange = { newStatus ->
+                                viewModel.updateRelatedStatus(related.title, newStatus)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        item(key = "10_technical_info") {
+            Spacer(modifier = Modifier.height(26.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(DetailColors.CardSurface)
+                    .border(1.dp, DetailColors.BorderSubtle, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+            ) {
+                SectionEyebrowTitle(title = "Teknik Bilgiler")
+                Spacer(modifier = Modifier.height(6.dp))
+                TechnicalSpecRow(label = "Ülke", value = detail.technicalInfo.country)
+                TechnicalSpecRow(label = "Dil", value = detail.technicalInfo.language)
+                TechnicalSpecRow(label = "Yapım Şirketi", value = detail.technicalInfo.productionCompany)
+                TechnicalSpecRow(label = "Vizyon Tarihi", value = detail.technicalInfo.releaseDate)
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 412, heightDp = 915)
+@Composable
+fun CinethosDetailScreenPreview() {
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = DetailColors.Accent,
+            background = DetailColors.Background,
+            surface = DetailColors.BackgroundElevated,
+            onPrimary = DetailColors.Background,
+            onBackground = DetailColors.TextPrimary,
+            onSurface = DetailColors.TextPrimary
+        )
+    ) {
+        CinethosDetailScreen()
+    }
+}
