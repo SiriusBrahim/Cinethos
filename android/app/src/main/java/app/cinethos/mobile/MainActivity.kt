@@ -277,6 +277,15 @@ private fun EmptyHomeScreen() {
                     } else if (isSearchOpen) {
                         SearchPrototype(
                             onBack = { isSearchOpen = false },
+                            onResultClick = { title, type ->
+                                isSearchOpen = false
+                                if (type == "Kişiler") {
+                                    selectedDrawerItem = "Oyuncular"
+                                    selectedAuxPage = AuxiliaryPage.ACTORS
+                                } else {
+                                    selectedMediaTitle = title
+                                }
+                            },
                             modifier = Modifier.weight(1f)
                         )
                     } else {
@@ -353,7 +362,7 @@ private fun EmptyHomeScreen() {
 }
 
 @Composable
-private fun SearchPrototype(onBack: () -> Unit, modifier: Modifier = Modifier) {
+private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) -> Unit, modifier: Modifier = Modifier) {
     var query by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf("Tümü") }
     var sortByRating by remember { mutableStateOf(true) }
@@ -368,10 +377,12 @@ private fun SearchPrototype(onBack: () -> Unit, modifier: Modifier = Modifier) {
         Triple("Christopher Nolan", "Yönetmen · Kişi", "Kişiler"),
         Triple("Nolan Seçkisi", "12 yapım · Liste", "Listeler")
     )
-    val results = sampleResults.filter {
+    val filteredResults = sampleResults.filter {
         (selectedType == "Tümü" || it.third == selectedType) &&
             (query.isBlank() || it.first.contains(query, ignoreCase = true) || it.second.contains(query, ignoreCase = true))
     }
+
+    val results = if (sortByRating) filteredResults else filteredResults.sortedBy { it.first }
 
     Column(
         modifier = modifier
@@ -451,7 +462,7 @@ private fun SearchPrototype(onBack: () -> Unit, modifier: Modifier = Modifier) {
             results.chunked(3).forEach { rowItems ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     rowItems.forEach { item ->
-                        Column(Modifier.weight(1f).clickable { }.padding(bottom = 12.dp)) {
+                        Column(Modifier.weight(1f).clickable { onResultClick(item.first, item.third) }.padding(bottom = 12.dp)) {
                             Box(
                                 Modifier.fillMaxWidth().height(145.dp).clip(RoundedCornerShape(11.dp))
                                     .background(Brush.linearGradient(listOf(Color(0xFF51436E), Color(0xFF1A2231), Color(0xFF11151E)))),
