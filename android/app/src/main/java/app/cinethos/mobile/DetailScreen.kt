@@ -53,6 +53,11 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,6 +65,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -1354,6 +1360,10 @@ fun CinethosDetailScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val detail = state.detail
     val category = state.matchCategory
+    var showRatingSheet by remember { mutableStateOf(false) }
+    var showListMenu by remember { mutableStateOf(false) }
+    var selectedListName by remember { mutableStateOf<String?>(null) }
+    var draftRating by remember(state.userRating) { mutableFloatStateOf(state.userRating ?: 8f) }
 
     val cinethosScoreText = state.userRating?.let { "${it.toString().removeSuffix(".0")} ★" }
         ?: detail.communityCinethosRating?.takeIf { it.isNotBlank() }
@@ -1507,6 +1517,35 @@ fun CinethosDetailScreen(
                 onWatchStateSelect = { viewModel.setWatchState(it) },
                 onFavoriteClick = { viewModel.toggleFavorite() }
             )
+            Spacer(modifier = Modifier.height(9.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(11.dp))
+                        .background(DetailColors.CardSurface).border(1.dp, DetailColors.BorderSubtle, RoundedCornerShape(11.dp))
+                        .clickable { showRatingSheet = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(if (state.userRating == null) "☆  Puanla" else "★  Puanın: " + state.userRating.toString(), color = DetailColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(11.dp))
+                            .background(DetailColors.CardSurface).border(1.dp, DetailColors.BorderSubtle, RoundedCornerShape(11.dp))
+                            .clickable { showListMenu = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(selectedListName?.let { "✓  " + it } ?: "＋  Listeye Ekle", color = DetailColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    DropdownMenu(expanded = showListMenu, onDismissRequest = { showListMenu = false }, containerColor = DetailColors.Surface) {
+                        listOf("Favorilerim", "Hafta Sonu", "Bilim Kurgu Seçkisi").forEach { listName ->
+                            DropdownMenuItem(text = { Text(listName, color = DetailColors.TextPrimary) }, onClick = { selectedListName = listName; showListMenu = false })
+                        }
+                    }
+                }
+            }
         }
 
         item(key = "4_genre_tags") {
@@ -1683,7 +1722,30 @@ fun CinethosDetailScreen(
             }
         }
     }
+    if (showRatingSheet) {
+        AlertDialog(
+            onDismissRequest = { showRatingSheet = false },
+            containerColor = DetailColors.BackgroundElevated,
+            titleContentColor = DetailColors.TextPrimary,
+            textContentColor = DetailColors.TextSecondary,
+            title = { Text("Yapımı puanla") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(draftRating.toInt().toString() + " / 10", color = DetailColors.Accent, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Slider(value = draftRating, onValueChange = { draftRating = it }, valueRange = 1f..10f, steps = 8)
+                    Text("Puanın kişisel değerlendirmendir.", color = DetailColors.TextSecondary, fontSize = 11.sp)
+                }
+            },
+            confirmButton = {
+                Button(onClick = { viewModel.setUserRating(draftRating); showRatingSheet = false }, colors = ButtonDefaults.buttonColors(containerColor = DetailColors.Accent, contentColor = DetailColors.Background)) {
+                    Text("Puanı kaydet")
+                }
+            },
+            dismissButton = { TextButton(onClick = { showRatingSheet = false }) { Text("Vazgeç", color = DetailColors.TextSecondary) } }
+        )
+    }
 }
+
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 915)
 @Composable

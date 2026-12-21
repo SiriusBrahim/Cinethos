@@ -251,6 +251,12 @@ private fun EmptyHomeScreen() {
                             )
                         },
                         onBackClick = { selectedMediaTitle = null },
+                        onCastClick = {
+                            selectedMediaTitle = null
+                            selectedDrawerItem = "Oyuncular"
+                            selectedAuxPage = AuxiliaryPage.ACTORS
+                        },
+                        onRelatedClick = { title -> selectedMediaTitle = title },
                         modifier = Modifier.weight(1f)
                     )
                 } else {
