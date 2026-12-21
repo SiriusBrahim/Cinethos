@@ -109,23 +109,7 @@ internal fun CinethosHomeCollectionScreen(
     modifier: Modifier = Modifier
 ) {
     Column(modifier.fillMaxWidth().background(CinethosColors.Background)) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 12.dp, end = 20.dp, top = 8.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                Modifier.size(42.dp).clip(CircleShape).clickable(onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Geri", tint = CinethosColors.TextPrimary)
-            }
-            Column(Modifier.weight(1f)) {
-                Text(page.title, color = CinethosColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Text(page.subtitle, color = CinethosColors.TextSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Box(Modifier.clip(RoundedCornerShape(20.dp)).background(CinethosColors.Surface).padding(horizontal = 10.dp, vertical = 6.dp)) {
-                Text(
-                    when (page) {
+        when (page) {
                         HomeCollectionPage.PERSONALIZED -> "8 SEÇİM"
                         HomeCollectionPage.CONTINUE -> "5 YAPIM"
                         HomeCollectionPage.UNIVERSES -> "4 EVREN"

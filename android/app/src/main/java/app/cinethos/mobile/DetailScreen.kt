@@ -172,7 +172,8 @@ data class StandardPosterCardUiModel(
     val tasteMatchPercent: Int? = null,
     val isSampleMatchPercent: Boolean = true,
     val relationReason: String? = null,
-    val status: DetailWatchState = DetailWatchState.NONE
+    val status: DetailWatchState = DetailWatchState.NONE,
+    val contextLabel: String? = null
 )
 
 data class CastMemberUiModel(
@@ -1350,6 +1351,11 @@ fun CinethosPosterCard(
                 }
             }
 
+            item.contextLabel?.let { label ->
+                Box(Modifier.align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.68f)).padding(horizontal = 6.dp, vertical = 3.dp)) {
+                    Text(label, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+            }
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -1633,23 +1639,6 @@ fun CinethosDetailScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(DetailColors.Background.copy(alpha = 0.72f))
-                            .border(1.dp, DetailColors.BorderSubtle, CircleShape)
-                            .clickable(onClick = onBackClick),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Geri",
-                            tint = DetailColors.TextPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))

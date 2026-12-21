@@ -271,129 +271,61 @@ private fun EmptyHomeScreen() {
                     .statusBarsPadding()
                     .nestedScroll(bottomBarScrollConnection)
             ) {
-                if (selectedMediaTitle != null) {
-                    val mediaTitle = selectedMediaTitle!!
-                    CinethosDetailScreen(
-                        viewModel = remember(mediaTitle) {
-                            CinethosDetailViewModel(
-                                initialDetail = sampleDetailForTitle(mediaTitle),
-                                sharedBridge = CinethosSharedMediaStateBridge
-                            )
-                        },
-                        onBackClick = { selectedMediaTitle = null },
-                        onRelatedClick = { title -> selectedMediaTitle = title },
-                        modifier = Modifier.weight(1f)
-                    )
-                } else {
-                    if (!isSearchOpen && selectedAuxPage == null) {
-                        TopBar(
-                            onMenuClick = { scope.launch { drawerState.open() } },
-                            onSearchClick = { isSearchOpen = true }
+                when {
+                    selectedMediaTitle != null -> {
+                        PageTopBar(title = selectedMediaTitle!!, onBackClick = { selectedMediaTitle = null })
+                        val mediaTitle = selectedMediaTitle!!
+                        CinethosDetailScreen(
+                            viewModel = remember(mediaTitle) { CinethosDetailViewModel(initialDetail = sampleDetailForTitle(mediaTitle), sharedBridge = CinethosSharedMediaStateBridge) },
+                            onBackClick = { selectedMediaTitle = null },
+                            onRelatedClick = { title -> selectedMediaTitle = title },
+                            modifier = Modifier.weight(1f)
                         )
                     }
-
-                    if (selectedAuxPage != null) {
-                        CinethosAuxiliaryRoute(
-                            page = selectedAuxPage!!,
-                            onBack = { selectedAuxPage = null },
-                            onMediaClick = { title -> selectedMediaTitle = title },
-                            modifier = Modifier.weight(1f)
-                        )
-                    } else if (selectedHomeCollection != null) {
-                        CinethosHomeCollectionScreen(
-                            page = selectedHomeCollection!!,
-                            onBack = { selectedHomeCollection = null },
-                            onMediaClick = { title -> selectedMediaTitle = title },
-                            modifier = Modifier.weight(1f)
-                        )
-                    } else if (isSearchOpen) {
-                        SearchPrototype(
-                            onBack = { isSearchOpen = false },
-                            onResultClick = { title, type ->
-                                isSearchOpen = false
-                                if (type != "Kişiler") selectedMediaTitle = title
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    } else {
-                        // Sekmeler kendi tasarım ekranlarını açar; bu aşamada örnek veriler kullanılır.
+                    isSearchOpen -> SearchPrototype(
+                        onBack = { isSearchOpen = false },
+                        onResultClick = { title, type -> isSearchOpen = false; if (type != "Kişiler") selectedMediaTitle = title },
+                        modifier = Modifier.weight(1f)
+                    )
+                    selectedAuxPage != null -> {
+                        PageTopBar(title = selectedAuxPage!!.title, onBackClick = { selectedAuxPage = null })
+                        CinethosAuxiliaryRoute(page = selectedAuxPage!!, onBack = { selectedAuxPage = null }, onMediaClick = { title -> selectedMediaTitle = title }, modifier = Modifier.weight(1f))
+                    }
+                    selectedHomeCollection != null -> {
+                        PageTopBar(title = selectedHomeCollection!!.title, onBackClick = { selectedHomeCollection = null })
+                        CinethosHomeCollectionScreen(page = selectedHomeCollection!!, onBack = { selectedHomeCollection = null }, onMediaClick = { title -> selectedMediaTitle = title }, modifier = Modifier.weight(1f))
+                    }
+                    else -> {
+                        TopBar(onMenuClick = { scope.launch { drawerState.open() } }, onSearchClick = { isSearchOpen = true })
                         when (selectedDestination) {
-                            1 -> CinethosExploreRoute(
-                                onMediaClick = { mediaId ->
-                                    selectedMediaTitle = mediaId
-                                    isSearchOpen = false
-                                },
-                                onMoreClick = { },
-                                onNavigateToTaste = { selectedDestination = 2 },
-                                modifier = Modifier.weight(1f)
-                            )
-                            2 -> CinethosTasteRoute(
-                                onMediaClick = { mediaId ->
-                                    selectedMediaTitle = mediaId
-                                    isSearchOpen = false
-                                },
-                                onOpenProfile = {
-                                    scope.launch { drawerState.open() }
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
+                            1 -> CinethosExploreRoute(onMediaClick = { mediaId -> selectedMediaTitle = mediaId; isSearchOpen = false }, onMoreClick = { }, onNavigateToTaste = { selectedDestination = 2 }, modifier = Modifier.weight(1f))
+                            2 -> CinethosTasteRoute(onMediaClick = { mediaId -> selectedMediaTitle = mediaId; isSearchOpen = false }, onOpenProfile = { scope.launch { drawerState.open() } }, modifier = Modifier.weight(1f))
                             3 -> CinethosLibraryRoute(
-                                onMediaClick = { mediaId ->
-                                    selectedMediaTitle = when (mediaId) {
-                                        "lib_1" -> "Dune: Part Two"
-                                        "lib_2" -> "Severance"
-                                        "lib_3" -> "Arrival"
-                                        "lib_4" -> "Dark"
-                                        "lib_5" -> "Incendies"
-                                        "lib_6" -> "Blade Runner 2049"
-                                        else -> mediaId
-                                    }
-                                    isSearchOpen = false
-                                },
-                                onOpenTasteExplore = { selectedDestination = 2 },
-                                modifier = Modifier.weight(1f)
+                                onMediaClick = { mediaId -> selectedMediaTitle = when (mediaId) { "lib_1" -> "Dune: Part Two"; "lib_2" -> "Severance"; "lib_3" -> "Arrival"; "lib_4" -> "Dark"; "lib_5" -> "Incendies"; "lib_6" -> "Blade Runner 2049"; else -> mediaId }; isSearchOpen = false },
+                                onOpenTasteExplore = { selectedDestination = 2 }, modifier = Modifier.weight(1f)
                             )
-                            4 -> CinethosProfileRoute(
-                                modifier = Modifier.weight(1f)
-                            )
+                            4 -> CinethosProfileRoute(modifier = Modifier.weight(1f))
                             else -> CinethosHomeScreen(
                                 onSearchClick = { isSearchOpen = true },
                                 onSeeAllRecommendedClick = { selectedHomeCollection = HomeCollectionPage.PERSONALIZED },
                                 onSeeAllContinueWatchingClick = { selectedHomeCollection = HomeCollectionPage.CONTINUE },
                                 onSeeAllUniversesClick = { selectedHomeCollection = HomeCollectionPage.UNIVERSES },
                                 onSeeAllRecentlyAddedClick = { selectedHomeCollection = HomeCollectionPage.RECENT },
-                                onLuckyResultClick = { title ->
-                                    selectedMediaTitle = title
-                                    isSearchOpen = false
-                                },
-                                onMediaClick = { title ->
-                                    selectedMediaTitle = title
-                                    isSearchOpen = false
-                                },
+                                onLuckyResultClick = { title -> selectedMediaTitle = title; isSearchOpen = false },
+                                onMediaClick = { title -> selectedMediaTitle = title; isSearchOpen = false },
                                 modifier = Modifier.weight(1f)
                             )
                         }
                     }
-
-                    if (selectedAuxPage == null || selectedAuxPage in listOf(AuxiliaryPage.SERIES, AuxiliaryPage.STATS)) {
-                    BottomBar(
-                        selectedIndex = selectedDestination,
-                        onDestinationSelected = {
-                            selectedDestination = it
-                            selectedAuxPage = null
-                            selectedHomeCollection = null
-                            isSearchOpen = false
-                            isBottomBarVisible = true
-                        },
-                        isVisible = isBottomBarVisible,
-                        onCompactClick = { isBottomBarVisible = true },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 34.dp)
-                    )
-                    }
                 }
+                BottomBar(
+                    selectedIndex = selectedDestination,
+                    onDestinationSelected = {
+                        selectedDestination = it; selectedMediaTitle = null; selectedAuxPage = null; selectedHomeCollection = null; isSearchOpen = false; isBottomBarVisible = true
+                    },
+                    isVisible = isBottomBarVisible, onCompactClick = { isBottomBarVisible = true },
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 34.dp)
+                )
             }
         }
     )
@@ -535,6 +467,15 @@ private fun CinethosWordmark(compact: Boolean = false) {
     }
 }
 
+@Composable
+private fun PageTopBar(title: String, onBackClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBackClick, modifier = Modifier.size(44.dp)) {
+            Icon(Icons.Filled.ArrowBack, contentDescription = "Geri", tint = CinethosColors.TextPrimary, modifier = Modifier.size(22.dp))
+        }
+        Text(title, color = CinethosColors.TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.35).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
+    }
+}
 @Composable
 private fun TopBar(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
     Box(

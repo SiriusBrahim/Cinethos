@@ -3,6 +3,9 @@ package app.cinethos.mobile.explore
 import app.cinethos.mobile.CinethosAsyncImage
 import app.cinethos.mobile.CinethosStatusKind
 import app.cinethos.mobile.CinethosStatusPanel
+import app.cinethos.mobile.CinethosPosterCard
+import app.cinethos.mobile.StandardPosterCardUiModel
+import app.cinethos.mobile.DetailWatchState
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -95,35 +98,25 @@ import androidx.lifecycle.viewmodel.compose.viewModel
   Text("Tümünü Gör  ›",Modifier.clickable(onClick=onClick).padding(6.dp),color=p.accent,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
  }
 }
-@Composable private fun ExplorePoster(item:ExploreMediaItem,status:ExploreWatchState,onClick:()->Unit,onStatus:(ExploreWatchState)->Unit){
- val p=LocalExplorePalette.current
- var menu by remember{mutableStateOf(false)}
- val matchColor=when(item.tasteMatchPercent?.let(ExploreMatchCategory::fromPercent)){
-  ExploreMatchCategory.SIGNATURE_MATCH,ExploreMatchCategory.STRONG_MATCH->p.matchStrong
-  ExploreMatchCategory.BALANCED_OVERLAP->p.matchBalanced
-  ExploreMatchCategory.CAUTIOUS_EXPLORATION->p.matchCautious
-  ExploreMatchCategory.OUT_OF_TASTE_EXPERIMENT->p.matchExperiment
-  null->p.accent
- }
- Column(Modifier.width(140.dp).clip(RoundedCornerShape(14.dp)).background(p.cardSurface).border(1.dp,p.borderSubtle,RoundedCornerShape(14.dp)).clickable(onClick=onClick).padding(6.dp)){
-  Box(Modifier.fillMaxWidth().height(192.dp).clip(RoundedCornerShape(10.dp)).background(Brush.verticalGradient(listOf(item.posterTop,item.posterBottom)))){
-   CinethosAsyncImage(item.posterUrl,item.title,Modifier.fillMaxSize(),contentScale=ContentScale.Crop,fallbackTitle=item.title,fallbackTop=item.posterTop,fallbackBottom=item.posterBottom)
-   Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(6.dp),horizontalArrangement=Arrangement.SpaceBetween){
-    item.tasteMatchPercent?.let{Text("%$it",Modifier.background(p.background.copy(.88f),RoundedCornerShape(6.dp)).padding(horizontal=6.dp,vertical=2.dp),color=matchColor,fontSize=11.sp,fontWeight=FontWeight.Bold)}
-    if(item.tmdbRating.isNotBlank())Text("★ ${item.tmdbRating}",Modifier.background(p.background.copy(.88f),RoundedCornerShape(6.dp)).padding(horizontal=6.dp,vertical=2.dp),color=p.matchBalanced,fontSize=11.sp)
-   }
-   Row(Modifier.align(Alignment.BottomStart).padding(6.dp).background(p.background.copy(.88f),RoundedCornerShape(8.dp)).padding(6.dp),horizontalArrangement=Arrangement.spacedBy(5.dp)){
-    Text(if(item.format==ExploreFormatFilter.MOVIE)"▣" else "▤",color=p.textPrimary,fontSize=12.sp);if(item.isPartOfCollection)Icon(Icons.Rounded.Layers,null,tint=p.accent,modifier=Modifier.size(14.dp))
-   }
-   Box(Modifier.align(Alignment.BottomEnd).padding(6.dp)){
-    Box(Modifier.size(30.dp).clip(CircleShape).background(p.background.copy(.9f)).border(1.dp,Color.White.copy(.18f),CircleShape).clickable{menu=true},contentAlignment=Alignment.Center){Icon(status.icon,null,tint=if(status==ExploreWatchState.NONE)p.textPrimary else p.accent,modifier=Modifier.size(16.dp))}
-    DropdownMenu(menu,{menu=false},containerColor=p.surface){ExploreWatchState.entries.filter{it!=ExploreWatchState.NONE}.forEach{v->DropdownMenuItem(text={Text(v.label)},onClick={onStatus(v);menu=false})};DropdownMenuItem(text={Text("Durumu Temizle")},enabled=status!=ExploreWatchState.NONE,onClick={onStatus(ExploreWatchState.NONE);menu=false})}
-   }
-  }
-  Spacer(Modifier.height(8.dp));Text(item.title,color=p.textPrimary,fontSize=13.sp,fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis)
-  Text("${item.year} • ${item.compactGenresText}",color=p.textSecondary,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
- }
+@Composable private fun ExplorePoster(item: ExploreMediaItem, status: ExploreWatchState, onClick: () -> Unit, onStatus: (ExploreWatchState) -> Unit) {
+ CinethosPosterCard(
+  item = StandardPosterCardUiModel(
+   title = item.title,
+   meta = item.year.toString() + " • " + item.compactGenresText,
+   tmdbRating = item.tmdbRating,
+   posterUrl = item.posterUrl,
+   posterTop = item.posterTop,
+   posterBottom = item.posterBottom,
+   tasteMatchPercent = item.tasteMatchPercent,
+   isSampleMatchPercent = false,
+   status = DetailWatchState.valueOf(status.name),
+   contextLabel = (if (item.format == ExploreFormatFilter.MOVIE) "Film" else "Dizi") + if (item.isPartOfCollection) " • Evren" else ""
+  ),
+  onClick = onClick,
+  onStatusChange = { onStatus(ExploreWatchState.valueOf(it.name)) }
+ )
 }
+
 @Composable private fun ExploreStatus(message:String,title:String,error:Boolean,onAction:()->Unit){
  val p=LocalExplorePalette.current
  Column(Modifier.fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(16.dp)).background(p.cardSurface).border(1.dp,p.borderSubtle,RoundedCornerShape(16.dp)).padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)){
