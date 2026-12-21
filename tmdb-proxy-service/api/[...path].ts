@@ -1,7 +1,7 @@
 import express, { type RequestHandler } from 'express';
-import { createTmdbProxyService } from './src/server/tmdb-proxy.ts';
+import { createTmdbProxyService } from '../src/server/tmdb-proxy.ts';
 
-// Standalone API-only Express service. No Cinethos web client is bundled here.
+// Dedicated Vercel Node Function for the API-only deployment.
 const app = express();
 app.disable('x-powered-by');
 
@@ -10,7 +10,7 @@ const rateLimitMax = Number.isSafeInteger(configuredLimit) && configuredLimit > 
 const configuredWindow = Number(process.env.CINETRACK_TMDB_RATE_WINDOW_MS ?? 60_000);
 const rateLimitWindowMs = Number.isSafeInteger(configuredWindow) && configuredWindow > 0 ? configuredWindow : 60_000;
 
-// Secondary per-instance guard. Deployment-wide per-IP limiting is enforced by Vercel Firewall.
+// Secondary per-instance guard; Vercel Firewall provides the deployment-wide IP limit.
 const requestTimes = new Map<string, number[]>();
 const rateLimit: RequestHandler = (req, res, next) => {
   const forwardedFor = req.headers['x-forwarded-for'];
