@@ -1,0 +1,173 @@
+{
+  "generatedBy": "scripts/generate-parity-fixtures.ts",
+  "htmlRef": "051a746068169f27ffad69e705b6c6e2ab81c59e",
+  "outputDirectory": "android/app/src/test/resources/parity",
+  "rule": "Beklenen değerler elle yazılmadı; HTML kaynak fonksiyonları çalıştırılarak üretildi.",
+  "fixtures": [
+    {
+      "fixtureId": "P-001",
+      "title": "Kütüphane kayıtları + hidden/disliked etkin durum çözümü",
+      "status": "ok",
+      "file": "p-001.json",
+      "sourceFunctions": [
+        "normalizeSavedItem",
+        "makeMediaKey",
+        "resolveEffectiveItemState",
+        "filterRecommendableItems",
+        "collectEffectiveStateConflicts"
+      ]
+    },
+    {
+      "fixtureId": "P-002",
+      "title": "Media key üretimi/ayrıştırma: aynı ID film ve dizi",
+      "status": "ok",
+      "file": "p-002.json",
+      "sourceFunctions": [
+        "makeMediaKey",
+        "parseMediaKey",
+        "canonicalizeMediaKey",
+        "canonicalizeMediaKeyList"
+      ]
+    },
+    {
+      "fixtureId": "P-003",
+      "title": "A2 referansı: kaydetme/durum değiştirme hidden ve disliked tercihini temizlemez",
+      "status": "ok",
+      "file": "p-003.json",
+      "sourceFunctions": [
+        "ClientLibraryService.saveItem",
+        "ClientLibraryService.setItemStatus",
+        "ClientLibraryService.rateItem",
+        "ClientLibraryService.removeItem",
+        "resolveEffectiveItemState"
+      ]
+    },
+    {
+      "fixtureId": "P-004",
+      "title": "Tombstone yaşam döngüsü: silinen kayıt merge ile geri gelmez, bilinçli yeniden ekleme kazanır",
+      "status": "ok",
+      "file": "p-004.json",
+      "sourceFunctions": [
+        "normalizeSavedItem",
+        "reconcileUserDataDocumentsLossless"
+      ]
+    },
+    {
+      "fixtureId": "P-005",
+      "title": "Yinelenen kayıt tespiti: aynı başlık/farklı yıl, seri parçaları, film-dizi ayrımı",
+      "status": "ok",
+      "file": "p-005.json",
+      "sourceFunctions": [
+        "normalizeWorkTitle",
+        "extractSeriesPartInfo",
+        "areDistinctSeriesParts",
+        "detectDuplicateSavedItems"
+      ]
+    },
+    {
+      "fixtureId": "P-006",
+      "title": "Çoklu profil: kayıtlar ve tercihler profil bazında izole, aktif profil deterministik",
+      "status": "ok",
+      "file": "p-006.json",
+      "sourceFunctions": [
+        "reconcileUserDataDocumentsLossless"
+      ]
+    },
+    {
+      "fixtureId": "P-007",
+      "title": "Favori kişi/oyuncu normalizasyonu ve profil kapsamı",
+      "status": "ok",
+      "file": "p-007.json",
+      "sourceFunctions": [
+        "normalizeFavoriteActors",
+        "reconcileUserDataDocumentsLossless"
+      ]
+    },
+    {
+      "fixtureId": "P-008",
+      "title": "JSON yedek v1–v4: parse, normalizasyon ve sürüm hataları",
+      "status": "ok",
+      "file": "p-008.json",
+      "sourceFunctions": [
+        "parseBackupText",
+        "normalizeSavedItem",
+        "normalizeProfile"
+      ]
+    },
+    {
+      "fixtureId": "P-009",
+      "title": "Sezon/bölüm ilerlemesi: bölüm işaretleme, sayaç ayarlama, kayıpsız birleştirme",
+      "status": "ok",
+      "file": "p-009.json",
+      "sourceFunctions": [
+        "setEpisodeWatched",
+        "setSeasonWatchedCount",
+        "mergeSeasonProgressLossless",
+        "contiguousWatchedCount"
+      ]
+    },
+    {
+      "fixtureId": "P-010",
+      "title": "Öneri skoru bileşenleri: ağırlıklar, Bayes puanı, tür/hikâye/kadro/atmosfer/dönem benzerliği, lovedSim",
+      "status": "ok",
+      "file": "p-010.json",
+      "sourceFunctions": [
+        "RECOMMENDATION_WEIGHTS_V3",
+        "bayesianRating",
+        "actorFrequency",
+        "pairMatchScore",
+        "castHarmonyScore",
+        "calculateGenreSim",
+        "calculateStorySim",
+        "calculateCastSim",
+        "calculateAtmosphereSim",
+        "calculateEraSim",
+        "computeLovedSimilarityScore"
+      ]
+    },
+    {
+      "fixtureId": "P-011",
+      "title": "Zevk profili metrikleri: puanlama olaylarından türetilen metrik değerleri",
+      "status": "ok",
+      "file": "p-011.json",
+      "sourceFunctions": [
+        "extractContentTasteItem",
+        "computeSingleMediaProfile"
+      ]
+    },
+    {
+      "fixtureId": "P-012",
+      "title": "İlişki grafiği: düğüm/kenar üretimi, tür ve skor",
+      "status": "ok",
+      "file": "p-012.json",
+      "sourceFunctions": [
+        "precomputeRelationshipContent",
+        "buildRelationshipGraph"
+      ]
+    },
+    {
+      "fixtureId": "P-013",
+      "title": "Profil metrikleri — Stats bileşeninin gerçek çıktısı",
+      "status": "ok",
+      "file": "p-013.json",
+      "sourceFunctions": [
+        "Stats (React bileşeni, renderToStaticMarkup)",
+        "buildTasteDnaProfile",
+        "calculateItemWatchMinutes"
+      ]
+    },
+    {
+      "fixtureId": "P-014",
+      "title": "Top-N öneri sıralaması — sabit çevrimdışı aday havuzu",
+      "status": "ok",
+      "file": "p-014.json",
+      "sourceFunctions": [
+        "scoreRecommendationPool",
+        "selectRecommendationBatch",
+        "buildTasteProfileV3",
+        "scoreCandidatesV3",
+        "selectBalancedRecommendations"
+      ]
+    }
+  ]
+}

@@ -20,8 +20,7 @@
     "test:e2e:ui": "playwright test --ui",
     "security:audit": "npm audit --omit=dev --audit-level=high",
     "check:privacy": "node scripts/check-personal-data-leak.mjs",
-    "android:sync": "npm run build && npx cap sync android",
-    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug --no-daemon"
+    "android:apk": "cd android && ./gradlew :app:assembleDebug --no-daemon"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",
@@ -38,7 +37,9 @@
   },
   "overrides": {
     "zod": "^4.6.6",
-    "uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "glob": "^14.0.9",
+    "unzipper": "^0.12.5"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

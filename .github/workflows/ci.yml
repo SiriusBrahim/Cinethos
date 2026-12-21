@@ -2,7 +2,9 @@ name: Cinethos CI
 
 on:
   push:
-    branches: [main, master]
+    # ANDROID_NATIVE ortak src/ dosyalarını da değiştirir; genel CI bu dalda
+    # PR açılmasını beklemeden çalışmalı.
+    branches: [main, master, ANDROID_NATIVE]
   # Faz 3: yığılmış (stacked) PR'lar da doğrulansın; hedef dal filtresi yok.
   pull_request:
 

@@ -1,0 +1,67 @@
+{
+  "fixtureId": "P-012",
+  "title": "İlişki grafiği: düğüm/kenar üretimi, tür ve skor",
+  "htmlRef": "051a746068169f27ffad69e705b6c6e2ab81c59e",
+  "generatedBy": "scripts/generate-parity-fixtures.ts",
+  "sourceFiles": [
+    "src/core/relationship-explorer.ts",
+    "src/core/relationship-semantics.ts"
+  ],
+  "sourceFunctions": [
+    "precomputeRelationshipContent",
+    "buildRelationshipGraph"
+  ],
+  "notes": "Sabit üç içerikli aday havuzundan graf üretilir; düğümler, kenar türleri ve yuvarlanmış skorlar kaydedilir.",
+  "input": {
+    "mode": "relationships",
+    "profileId": "profile-a",
+    "candidateKeys": [
+      "movie:27205",
+      "movie:157336",
+      "movie:603"
+    ],
+    "savedKeys": [
+      "movie:27205"
+    ],
+    "favoriteActorIds": [
+      6193
+    ],
+    "sourceKey": "movie:27205",
+    "maxNodes": 10,
+    "maxLinks": 20
+  },
+  "expected": {
+    "modelVersion": null,
+    "schemaVersion": null,
+    "nodeCount": 3,
+    "nodes": [
+      {
+        "id": "movie:27205",
+        "title": "Fixture Inception"
+      },
+      {
+        "id": "movie:157336",
+        "title": "Fixture Interstellar"
+      },
+      {
+        "id": "movie:603",
+        "title": "Fixture Matrix"
+      }
+    ],
+    "linkCount": 2,
+    "links": [
+      {
+        "source": "movie:27205",
+        "target": "movie:157336",
+        "type": "universe",
+        "score": 96
+      },
+      {
+        "source": "movie:27205",
+        "target": "movie:603",
+        "type": "semantic",
+        "score": 42
+      }
+    ]
+  }
+}
