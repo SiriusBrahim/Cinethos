@@ -189,16 +189,18 @@ private fun EmptyHomeScreen() {
     var selectedDestination by remember { mutableIntStateOf(0) }
     var isSearchOpen by remember { mutableStateOf(false) }
     var selectedMediaTitle by remember { mutableStateOf<String?>(null) }
+    var selectedAuxPage by remember { mutableStateOf<AuxiliaryPage?>(null) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var selectedDrawerItem by remember { mutableStateOf("Zevkim") }
 
     BackHandler(
-        enabled = selectedMediaTitle != null || isSearchOpen || drawerState.isOpen
+        enabled = selectedMediaTitle != null || selectedAuxPage != null || isSearchOpen || drawerState.isOpen
     ) {
         when {
             drawerState.isOpen -> scope.launch { drawerState.close() }
             selectedMediaTitle != null -> selectedMediaTitle = null
+            selectedAuxPage != null -> selectedAuxPage = null
             isSearchOpen -> isSearchOpen = false
         }
     }
@@ -217,6 +219,12 @@ private fun EmptyHomeScreen() {
                     selectedItem = selectedDrawerItem,
                     onItemClick = { item ->
                         selectedDrawerItem = item
+                        if (item == "Profil") {
+                            selectedDestination = 4
+                            selectedAuxPage = null
+                        } else {
+                            selectedAuxPage = AuxiliaryPage.fromSidebarLabel(item)
+                        }
                         scope.launch { drawerState.close() }
                     },
                     modifier = Modifier.fillMaxHeight()
@@ -243,14 +251,21 @@ private fun EmptyHomeScreen() {
                         modifier = Modifier.weight(1f)
                     )
                 } else {
-                    if (!isSearchOpen) {
+                    if (!isSearchOpen && selectedAuxPage == null) {
                         TopBar(
                             onMenuClick = { scope.launch { drawerState.open() } },
                             onSearchClick = { isSearchOpen = true }
                         )
                     }
 
-                    if (isSearchOpen) {
+                    if (selectedAuxPage != null) {
+                        CinethosAuxiliaryRoute(
+                            page = selectedAuxPage!!,
+                            onBack = { selectedAuxPage = null },
+                            onMediaClick = { title -> selectedMediaTitle = title },
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else if (isSearchOpen) {
                         SearchPrototype(
                             onBack = { isSearchOpen = false },
                             modifier = Modifier.weight(1f)
@@ -308,6 +323,7 @@ private fun EmptyHomeScreen() {
                         }
                     }
 
+                    if (selectedAuxPage == null || selectedAuxPage in listOf(AuxiliaryPage.SERIES, AuxiliaryPage.ACTORS, AuxiliaryPage.STATS)) {
                     BottomBar(
                         selectedIndex = selectedDestination,
                         onDestinationSelected = {
@@ -319,6 +335,7 @@ private fun EmptyHomeScreen() {
                             .navigationBarsPadding()
                             .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 34.dp)
                     )
+                    }
                 }
             }
         }
