@@ -1095,14 +1095,15 @@ fun CinethosPosterCard(
                 .clip(RoundedCornerShape(PosterCardSpecs.InnerCorner))
                 .background(Brush.verticalGradient(colors = listOf(item.posterTop, item.posterBottom)))
         ) {
-            if (!item.posterUrl.isNullOrBlank()) {
-                CinethosAsyncImage(
-                    model = item.posterUrl,
-                    contentDescription = item.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+            CinethosAsyncImage(
+                model = item.posterUrl,
+                contentDescription = item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+                fallbackTitle = item.title,
+                fallbackTop = item.posterTop,
+                fallbackBottom = item.posterBottom
+            )
             item.tasteMatchPercent?.let { matchPercent ->
                 val matchColor = TasteMatchCategory.fromPercent(matchPercent).badgeColor
                 Box(
