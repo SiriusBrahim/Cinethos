@@ -107,7 +107,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
  }
  Column(Modifier.width(140.dp).clip(RoundedCornerShape(14.dp)).background(p.cardSurface).border(1.dp,p.borderSubtle,RoundedCornerShape(14.dp)).clickable(onClick=onClick).padding(6.dp)){
   Box(Modifier.fillMaxWidth().height(192.dp).clip(RoundedCornerShape(10.dp)).background(Brush.verticalGradient(listOf(item.posterTop,item.posterBottom)))){
-   if(!item.posterUrl.isNullOrBlank())AsyncImage(item.posterUrl,item.title,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+   CinethosAsyncImage(item.posterUrl,item.title,Modifier.fillMaxSize(),contentScale=ContentScale.Crop,fallbackTitle=item.title,fallbackTop=item.posterTop,fallbackBottom=item.posterBottom)
    Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(6.dp),horizontalArrangement=Arrangement.SpaceBetween){
     item.tasteMatchPercent?.let{Text("%$it",Modifier.background(p.background.copy(.88f),RoundedCornerShape(6.dp)).padding(horizontal=6.dp,vertical=2.dp),color=matchColor,fontSize=11.sp,fontWeight=FontWeight.Bold)}
     if(item.tmdbRating.isNotBlank())Text("★ ${item.tmdbRating}",Modifier.background(p.background.copy(.88f),RoundedCornerShape(6.dp)).padding(horizontal=6.dp,vertical=2.dp),color=p.matchBalanced,fontSize=11.sp)

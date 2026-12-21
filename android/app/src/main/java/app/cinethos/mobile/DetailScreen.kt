@@ -85,7 +85,6 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.ContentScale
-import coil.compose.AsyncImage
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -1097,7 +1096,7 @@ fun CinethosPosterCard(
                 .background(Brush.verticalGradient(colors = listOf(item.posterTop, item.posterBottom)))
         ) {
             if (!item.posterUrl.isNullOrBlank()) {
-                AsyncImage(
+                CinethosAsyncImage(
                     model = item.posterUrl,
                     contentDescription = item.title,
                     contentScale = ContentScale.Crop,
@@ -1405,7 +1404,7 @@ fun CinethosDetailScreen(
                     .background(Brush.verticalGradient(listOf(detail.posterTop, detail.posterBottom, DetailColors.Background)))
             ) {
                 if (!detail.backdropUrl.isNullOrBlank()) {
-                    AsyncImage(
+                    CinethosAsyncImage(
                         model = detail.backdropUrl,
                         contentDescription = "${detail.title} arka planı",
                         contentScale = ContentScale.Crop,

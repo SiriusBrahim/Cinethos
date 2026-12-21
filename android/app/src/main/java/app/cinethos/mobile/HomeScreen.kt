@@ -52,7 +52,6 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.layout.ContentScale
-import coil.compose.AsyncImage
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -177,7 +176,7 @@ private fun HomeHero(item:HomeFeatured,onDetails:()->Unit,onSave:()->Unit) {
             )
         }
         if (!item.backdropUrl.isNullOrBlank()) {
-            AsyncImage(
+            CinethosAsyncImage(
                 model = item.backdropUrl,
                 contentDescription = item.title,
                 contentScale = ContentScale.Crop,
