@@ -1,7 +1,7 @@
 package app.cinethos.mobile
 
 import app.cinethos.mobile.explore.CinethosExploreRoute
-import app.cinethos.mobile.CinethosTasteRoute
+import app.cinethos.mobile.taste.CinethosTasteRoute
 import app.cinethos.mobile.CinethosLibraryRoute
 import app.cinethos.mobile.CinethosProfileRoute
 
