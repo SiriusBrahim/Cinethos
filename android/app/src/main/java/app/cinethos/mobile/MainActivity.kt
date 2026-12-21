@@ -337,6 +337,7 @@ private fun EmptyHomeScreen() {
                         selectedIndex = selectedDestination,
                         onDestinationSelected = {
                             selectedDestination = it
+                            selectedAuxPage = null
                             isSearchOpen = false
                         },
                         modifier = Modifier
