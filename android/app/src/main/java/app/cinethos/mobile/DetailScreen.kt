@@ -570,8 +570,30 @@ internal fun sampleDetailForTitle(title: String): MediaDetailUiModel {
             relatedItems = emptyList()
         )
     }
+    val technicalInfo = when (title) {
+        "Mad Max: Fury Road" -> TechnicalInfoUiModel("Avustralya / ABD", "İngilizce", "Kennedy Miller Mitchell", "15 Mayıs 2015")
+        "Arrival" -> TechnicalInfoUiModel("ABD / Kanada", "İngilizce", "FilmNation Entertainment", "11 Kasım 2016")
+        "Prisoners" -> TechnicalInfoUiModel("ABD", "İngilizce", "Alcon Entertainment", "20 Eylül 2013")
+        "Whiplash" -> TechnicalInfoUiModel("ABD", "İngilizce", "Bold Films", "10 Ekim 2014")
+        "The Prestige" -> TechnicalInfoUiModel("ABD / Birleşik Krallık", "İngilizce", "Syncopy", "20 Ekim 2006")
+        "Parasite" -> TechnicalInfoUiModel("Güney Kore", "Korece", "Barunson E&A", "30 Mayıs 2019")
+        "Oppenheimer" -> TechnicalInfoUiModel("ABD / Birleşik Krallık", "İngilizce", "Syncopy", "21 Temmuz 2023")
+        "Incendies" -> TechnicalInfoUiModel("Kanada / Fransa", "Fransızca / Arapça", "TS Productions", "17 Eylül 2010")
+        "Anatomy of a Fall" -> TechnicalInfoUiModel("Fransa", "Fransızca / İngilizce", "Les Films Pelleas", "23 Ağustos 2023")
+        "Interstellar" -> TechnicalInfoUiModel("ABD / Birleşik Krallık", "İngilizce", "Syncopy", "7 Kasım 2014")
+        "Ex Machina" -> TechnicalInfoUiModel("Birleşik Krallık", "İngilizce", "DNA Films", "21 Ocak 2015")
+        "Nightcrawler" -> TechnicalInfoUiModel("ABD", "İngilizce", "Bold Films", "31 Ekim 2014")
+        "Severance" -> TechnicalInfoUiModel("ABD", "İngilizce", "Endeavor Content", "18 Şubat 2022")
+        "Dark" -> TechnicalInfoUiModel("Almanya", "Almanca", "Wiedemann & Berg Television", "1 Aralık 2017")
+        "Se7en" -> TechnicalInfoUiModel("ABD", "İngilizce", "New Line Cinema", "22 Eylül 1995")
+        "There Will Be Blood" -> TechnicalInfoUiModel("ABD", "İngilizce", "Ghoulardi Film Company", "26 Aralık 2007")
+        "Knives Out" -> TechnicalInfoUiModel("ABD", "İngilizce", "MRC", "27 Kasım 2019")
+        "Shutter Island" -> TechnicalInfoUiModel("ABD", "İngilizce", "Phoenix Pictures", "19 Şubat 2010")
+        else -> sampleDuneDetail.technicalInfo
+    }
     return base.copy(
         title = title,
+        technicalInfo = technicalInfo,
         initialState = CinethosSharedMediaStateBridge.watchStateFor(
             title,
             when (title) {
