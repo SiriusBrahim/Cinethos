@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.update
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -96,7 +97,9 @@ data class ProfileUiState(
     val tvCount: Int = 32,
     val statsYear: Int = 2026,
     val genreStats: List<GenreStatItem> = emptyList(),
-    val monthlyStats: List<MonthlyWatchStat> = emptyList()
+    val monthlyStats: List<MonthlyWatchStat> = emptyList(),
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
 )
 
 private object SampleProfileData {
@@ -144,6 +147,9 @@ class CinethosProfileViewModel : ViewModel() {
         )
     )
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
+    fun retry() { _uiState.update { it.copy(isLoading = false, errorMessage = null) } }
+    fun setLoading(loading: Boolean) { _uiState.update { it.copy(isLoading = loading) } }
+    fun setError(message: String?) { _uiState.update { it.copy(errorMessage = message, isLoading = false) } }
 }
 
 @Composable
@@ -152,11 +158,11 @@ fun CinethosProfileRoute(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    CinethosProfileScreen(state = state, modifier = modifier)
+    CinethosProfileScreen(state = state, onRetry = viewModel::retry, modifier = modifier)
 }
 
 @Composable
-fun CinethosProfileScreen(state: ProfileUiState, modifier: Modifier = Modifier) {
+fun CinethosProfileScreen(state: ProfileUiState, onRetry: () -> Unit = {}, modifier: Modifier = Modifier) {
     val palette = LocalProfilePalette.current
     val maxGenreCount = remember(state.genreStats) {
         state.genreStats.maxOfOrNull { it.count.coerceAtLeast(0) } ?: 0
@@ -177,6 +183,18 @@ fun CinethosProfileScreen(state: ProfileUiState, modifier: Modifier = Modifier) 
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        when {
+            state.isLoading -> item(key = "profile_loading") {
+                CinethosStatusPanel(CinethosStatusKind.LOADING, "Profilin hazırlanıyor", "Zevk profilin ve izleme istatistiklerin yükleniyor.", Modifier.padding(horizontal = 16.dp))
+            }
+            state.errorMessage != null -> item(key = "profile_error") {
+                CinethosStatusPanel(CinethosStatusKind.ERROR, "Profil açılamadı", state.errorMessage, Modifier.padding(horizontal = 16.dp), "Yeniden Dene", onRetry)
+            }
+            state.tasteTraits.isEmpty() && state.genreStats.isEmpty() && state.monthlyStats.isEmpty() &&
+                state.completedCount == 0 && state.totalWatchHours <= 0f -> item(key = "profile_empty") {
+                CinethosStatusPanel(CinethosStatusKind.EMPTY, "Profilin henüz oluşmadı", "İzlediğin yapımları ve puanlarını ekledikçe sinema zevkin burada görünmeye başlayacak.", Modifier.padding(horizontal = 16.dp))
+            }
+            else -> {
         item(key = "profile_header") {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -230,6 +248,8 @@ fun CinethosProfileScreen(state: ProfileUiState, modifier: Modifier = Modifier) 
                     activeYear, visibleMonthlyStats, maxMonthlyHours,
                     Modifier.padding(horizontal = 16.dp)
                 )
+            }
+        }
             }
         }
     }

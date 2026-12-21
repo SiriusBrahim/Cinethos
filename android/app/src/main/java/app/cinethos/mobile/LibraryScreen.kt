@@ -114,7 +114,9 @@ data class LibraryUiState(
     val selectedStatus: LibraryStatusFilter = LibraryStatusFilter.ALL,
     val selectedFormat: LibraryMediaFormat = LibraryMediaFormat.ALL,
     val selectedGenre: String? = null,
-    val sortBy: LibrarySortOrder = LibrarySortOrder.RECENT
+    val sortBy: LibrarySortOrder = LibrarySortOrder.RECENT,
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
 )
 
 @Immutable
@@ -126,7 +128,8 @@ data class LibraryActions(
     val onChangeItemStatus: (String, LibraryWatchStatus) -> Unit = { _, _ -> },
     val onRemoveItem: (String) -> Unit = {},
     val onMediaClick: (String) -> Unit = {},
-    val onOpenTasteExplore: () -> Unit = {}
+    val onOpenTasteExplore: () -> Unit = {},
+    val onRetry: () -> Unit = {}
 )
 
 // ============================================================================
@@ -168,6 +171,9 @@ class CinethosLibraryViewModel : ViewModel() {
     fun removeItem(mediaId: String) {
         _uiState.update { state -> state.copy(items = state.items.filterNot { it.id == mediaId }) }
     }
+    fun setLoading(loading: Boolean) { _uiState.update { it.copy(isLoading = loading) } }
+    fun setError(message: String?) { _uiState.update { it.copy(errorMessage = message, isLoading = false) } }
+    fun retry() { _uiState.update { it.copy(isLoading = false, errorMessage = null) } }
 }
 
 // ============================================================================
@@ -193,7 +199,8 @@ fun CinethosLibraryRoute(
             onChangeItemStatus = viewModel::changeItemStatus,
             onRemoveItem = viewModel::removeItem,
             onMediaClick = { currentOnMediaClick(it) },
-            onOpenTasteExplore = { currentOnOpenTasteExplore() }
+            onOpenTasteExplore = { currentOnOpenTasteExplore() },
+            onRetry = viewModel::retry
         )
     }
     CinethosLibraryScreen(state, actions, modifier)
@@ -293,28 +300,20 @@ fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = Libra
                 actions.onSelectFormat, actions.onSelectGenre, actions.onSelectSort, Modifier.padding(horizontal = 16.dp)
             )
         }
-        if (visibleItems.isEmpty()) {
-            item(key = "lib_empty_state") {
+        when {
+            state.isLoading -> item(key = "lib_loading_state") {
+                CinethosStatusPanel(CinethosStatusKind.LOADING, "Kütüphanen hazırlanıyor", "Listelerin ve izleme durumların yükleniyor.", Modifier.padding(horizontal = 16.dp))
+            }
+            state.errorMessage != null -> item(key = "lib_error_state") {
+                CinethosStatusPanel(CinethosStatusKind.ERROR, "Kütüphane açılamadı", state.errorMessage, Modifier.padding(horizontal = 16.dp), "Yeniden Dene", actions.onRetry)
+            }
+            visibleItems.isEmpty() -> item(key = "lib_empty_state") {
                 val title = if (state.items.isEmpty()) "Kütüphanede henüz yapım yok." else if (hasAnyFilterActive) "Seçili filtrelerle eşleşen yapım yok." else "Bu listede henüz yapım yok."
                 val subtitle = if (state.items.isEmpty() || !hasAnyFilterActive) "Zevkim ekranından yeni yapımlar ekleyebilirsin." else "Filtreleri değiştirebilir veya Zevkim ekranından yeni yapımlar ekleyebilirsin."
-                Column(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp)).background(palette.cardSurface)
-                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(14.dp)).padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(Icons.Rounded.VideoLibrary, null, tint = palette.accent, modifier = Modifier.size(28.dp))
-                    Text(title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-                    Text(subtitle, color = palette.textSecondary, fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 16.sp)
-                }
+                CinethosStatusPanel(CinethosStatusKind.EMPTY, title, subtitle, Modifier.padding(horizontal = 16.dp), if (hasAnyFilterActive) "Filtreleri Temizle" else null, if (hasAnyFilterActive) ({ actions.onSelectStatus(LibraryStatusFilter.ALL); actions.onSelectFormat(LibraryMediaFormat.ALL); actions.onSelectGenre(null) }) else null)
             }
-        } else {
-            items(visibleItems, key = { it.id }) { item ->
-                LibraryItemCard(
-                    item, onClick = { actions.onMediaClick(item.id) },
-                    onChangeStatus = { actions.onChangeItemStatus(item.id, it) },
-                    onRequestRemove = { pendingRemoveItem = item },
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
+            else -> items(visibleItems, key = { it.id }) { item ->
+                LibraryItemCard(item, onClick = { actions.onMediaClick(item.id) }, onChangeStatus = { actions.onChangeItemStatus(item.id, it) }, onRequestRemove = { pendingRemoveItem = item }, modifier = Modifier.padding(horizontal = 16.dp))
             }
         }
     }

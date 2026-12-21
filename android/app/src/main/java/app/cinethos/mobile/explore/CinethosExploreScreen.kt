@@ -63,9 +63,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
   }
   HorizontalDivider(color=p.borderSubtle)
   when{
-   state.isLoading->Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){CircularProgressIndicator(color=p.accent)}
-   state.errorMessage!=null->ExploreStatus(state.errorMessage,"Keşif akışı yüklenemedi",true,actions.onRetry)
-   state.filteredPersonalItems.isEmpty()&&state.filteredShelves.isEmpty()->ExploreStatus("Farklı bir format, ruh hâli veya tür seçebilir ya da filtreleri sıfırlayabilirsin.","Seçili filtrelere uygun içerik bulunamadı",false,filters.clearAll)
+   state.isLoading->CinethosStatusPanel(CinethosStatusKind.LOADING,"Keşif akışı hazırlanıyor","Sana uygun raflar ve yapımlar yükleniyor.",Modifier.fillMaxWidth().padding(20.dp))
+   state.errorMessage!=null->CinethosStatusPanel(CinethosStatusKind.ERROR,"Keşif akışı yüklenemedi",state.errorMessage,Modifier.fillMaxWidth().padding(20.dp),"Yeniden Dene",actions.onRetry)
+   state.filteredPersonalItems.isEmpty()&&state.filteredShelves.isEmpty()->CinethosStatusPanel(CinethosStatusKind.EMPTY,"Burada henüz bir şey yok","Farklı bir format, ruh hâli veya tür seçebilir ya da filtreleri sıfırlayabilirsin.",Modifier.fillMaxWidth().padding(20.dp),"Filtreleri Temizle",filters.clearAll)
    else->LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(top=12.dp,bottom=28.dp)){
     item{ExploreSectionHeader("Sana Özel Keşif",actions.onNavigateToTaste);Spacer(Modifier.height(10.dp))
      if(state.filteredPersonalItems.isEmpty())Text("Kişisel önerilerde bu filtreye uyan içerik yok, aşağıdaki raflara göz atabilirsin.",Modifier.padding(horizontal=16.dp),color=p.textSecondary,fontSize=12.sp)
