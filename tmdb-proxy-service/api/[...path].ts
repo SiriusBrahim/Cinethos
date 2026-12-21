@@ -9,6 +9,7 @@ function readQuery(req: IncomingMessage): Record<string, QueryValue> {
   const url = new URL(req.url ?? '/', 'https://cinethos.invalid');
   const query: Record<string, QueryValue> = {};
   for (const [key, value] of url.searchParams.entries()) {
+    if (key === '_vercel_share') continue;
     const previous = query[key];
     if (previous === undefined) query[key] = value;
     else if (Array.isArray(previous)) previous.push(value);
@@ -43,14 +44,10 @@ function createResponseAdapter(res: ServerResponse): Response {
 }
 
 const proxy = createTmdbProxyService({ tmdbApiKey: process.env.TMDB_API_KEY ?? '' });
-const rateLimitMax = Number.isSafeInteger(Number(process.env.CINETRACK_TMDB_RATE_LIMIT))
-  ? Math.max(1, Number(process.env.CINETRACK_TMDB_RATE_LIMIT))
-  : 60;
-const rateLimitWindowMs = Number.isSafeInteger(Number(process.env.CINETRACK_TMDB_RATE_WINDOW_MS))
-  ? Math.max(1_000, Number(process.env.CINETRACK_TMDB_RATE_WINDOW_MS))
-  : 60_000;
-
-// Secondary per-instance guard; Vercel Firewall provides the deployment-wide IP limit.
+const configuredLimit = Number(process.env.CINETRACK_TMDB_RATE_LIMIT ?? 60);
+const rateLimitMax = Number.isSafeInteger(configuredLimit) && configuredLimit > 0 ? configuredLimit : 60;
+const configuredWindow = Number(process.env.CINETRACK_TMDB_RATE_WINDOW_MS ?? 60_000);
+const rateLimitWindowMs = Number.isSafeInteger(configuredWindow) && configuredWindow > 0 ? configuredWindow : 60_000;
 const requestTimes = new Map<string, number[]>();
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
