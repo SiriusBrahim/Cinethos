@@ -1215,7 +1215,6 @@ fun CinethosPosterCard(
 @Composable
 private fun CastMemberCard(
     member: CastMemberUiModel,
-    onClick: () -> Unit,
     onFavoriteToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1234,7 +1233,6 @@ private fun CastMemberCard(
             .clip(RoundedCornerShape(CastCardSpecs.OuterCorner))
             .background(DetailColors.CardSurface)
             .border(1.dp, cardBorder, RoundedCornerShape(CastCardSpecs.OuterCorner))
-            .clickable(onClick = onClick)
             .padding(6.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -1358,7 +1356,6 @@ private fun TechnicalSpecRow(
 fun CinethosDetailScreen(
     viewModel: CinethosDetailViewModel = remember { CinethosDetailViewModel() },
     onBackClick: () -> Unit = {},
-    onCastClick: (String) -> Unit = {},
     onRelatedClick: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -1650,7 +1647,6 @@ fun CinethosDetailScreen(
                     items(state.cast, key = { it.name }) { member ->
                         CastMemberCard(
                             member = member,
-                            onClick = { onCastClick(member.name) },
                             onFavoriteToggle = { viewModel.toggleCastFavorite(member.name) }
                         )
                     }
