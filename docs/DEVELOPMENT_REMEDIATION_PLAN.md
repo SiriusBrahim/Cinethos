@@ -906,3 +906,51 @@ uygulamadaki kimlikler zaten `PROFILE-*` biçiminde üretildiği için bulut kay
 **Canlı Supabase, gerçek RLS, iki gerçek cihaz senkronizasyonu, e-posta doğrulama ve
 Android çalışma zamanı testleri bu aşamada da yapılmadı**; GitHub veri bağlantısı
 kural gereği kaldırılmadı.
+
+---
+
+## 9.3 Dal konsolidasyonu (29 Kasım 2026)
+
+38 eski dal envanterlendi ve öncelikli dalların dosya içerikleri hedef dalla
+karşılaştırıldı. **Aktarılan kod dosyası yoktur**: adayların tamamı ya hedefte daha
+yeni, ya kaldırılmış `kernel`/modüler kabuk mimarisine dayanıyor, ya da bulut hesabı,
+yedekleme modu ve İlişki Haritası gibi korunması gereken davranışları kaldırıyor.
+Bu turda hiçbir dal toplu birleştirilmedi, kritik dosya eski sürümle değiştirilmedi ve
+`data/` ile profillere dokunulmadı.
+
+Ayrıntılı envanter, dal bazlı gerekçeler, silme önerileri ve doğrulama sonuçları:
+[`docs/audits/BRANCH_CONSOLIDATION_REPORT.md`](audits/BRANCH_CONSOLIDATION_REPORT.md).
+
+30 Kasım 2026'da kullanıcı onayıyla **A grubu** (içeriği tamamen hedefte olan, `ahead = 0`
+dallar) ve **B grubu** (yalnızca doküman içeren, içeriği hedefte daha yeni veya hedefte
+karşılanmış 6 dal) silindi. Aday 11 + 15 dalın 14'ü uzakta zaten yoktu; kalan 12 dal GitHub
+ref API'siyle kaldırıldı ve uzak dal sayısı 63 → 51 oldu.
+
+**C grubu** (7 kod dalı): hedefle ortak 449–507 dosyanın hiçbirinde dal sürümü hedef sürümden
+daha yeni değil; `profile-id.ts` birebir aynı, kalan dalların düzeltmeleri hedefte mevcut. Onay
+sonrası yedi dal da silindi (uzak dal 51 → 44).
+
+**D grubu** (eski mimari): `freebuff-base` uzakta yoktu; `freebuff/faz0-f47140` kaldırılmış
+`kernel`/`content-intelligence` katmanına ve hedefte olmayan modülleri import eden testlere
+dayanıyor, "daha yeni" görünen 23 dosyası yalnızca `cinetrack-core.ts` → `cinethos-core.ts`
+importu ile IndexedDB adlarını değiştiren marka commit'i (alınırsa import'lar kırılır ve yerel
+kullanıcı verisi sahipsiz kalır). `feat/app-decomposition-unified-intelligence` ve
+`feat/workspace-ia-operations-center` dallarının eklediği dosyaların tamamı hedefte daha yeni,
+`dal-daha-yeni = 0`. Üç dal silindi; uzak dal sayısı 44 → 41.
+
+Silinmeyen tek aday `uiux/premium-cinematic-layout-stage1` (açık PR #68'in head'i ve tasarım
+kararı verilmedi); bulut/yedekleme sözleşmeleri korunarak ileride ayrı bir UI turunda
+değerlendirilebilir.
+
+Aynı gün ilk envanterin dışında kalan **35 dal** da dosya bazında tarandı (rapor §10-F).
+Hiçbirinde dal sürümü hedef sürümden yeni değil; 26 dal silinebilir (7'si `ahead = 0`,
+14'ünde eklenen her dosya hedefte daha yeni, 3'ü teşhis panelleriyle karşılanmış, 1'i kaldırılmış
+mimariye ait, 1'i bulut yedeği sözleşmesini geriye çeviriyor). 9 dal benzersiz içerik taşıdığı
+(risk-sınıflandırıcı bakım araçları, MIA port/adaptör katmanı, R2-A3 planları, R2-A1 denetimleri)
+için önce karara ayrıldı; kullanıcı onayıyla bu 9 dal da silindi. Hiçbir dalın içeriği güncel
+mimariye taşınabilir değildi. Uzak dal sayısı 63 → 6 (`master`, hedef dal, E grubu ve üç açık PR
+head'i); silinen tüm uç SHA'lar rapor §10'da kayıtlıdır.
+
+> Not: GitHub'da PR #65 bu tur sırasında `closed` / `merged=true` görünüyor; görev
+tanımındaki "açık kalacak" varsayımıyla çelişki rapora kaydedildi. PR'a müdahale
+edilmedi, `master`'a commit atılmadı ve yeni PR açılmadı.
