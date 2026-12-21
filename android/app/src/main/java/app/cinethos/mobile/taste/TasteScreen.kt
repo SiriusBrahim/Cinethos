@@ -1,5 +1,8 @@
 package app.cinethos.mobile.taste
 
+import app.cinethos.mobile.CinethosStatusKind
+import app.cinethos.mobile.CinethosStatusPanel
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

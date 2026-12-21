@@ -1,5 +1,7 @@
 package app.cinethos.mobile.taste
 
+import app.cinethos.mobile.CinethosAsyncImage
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
