@@ -11,6 +11,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.widthIn
@@ -190,6 +193,23 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun EmptyHomeScreen() {
     var selectedDestination by remember { mutableIntStateOf(0) }
+    var isBottomBarVisible by remember { mutableStateOf(true) }
+    val bottomBarScrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: androidx.compose.ui.geometry.Offset,
+                available: androidx.compose.ui.geometry.Offset,
+                source: NestedScrollSource
+            ): androidx.compose.ui.geometry.Offset {
+                val verticalDelta = consumed.y
+                when {
+                    verticalDelta < -6f -> isBottomBarVisible = false
+                    verticalDelta > 6f -> isBottomBarVisible = true
+                }
+                return androidx.compose.ui.geometry.Offset.Zero
+            }
+        }
+    }
     var isSearchOpen by remember { mutableStateOf(false) }
     var selectedMediaTitle by remember { mutableStateOf<String?>(null) }
     var selectedAuxPage by remember { mutableStateOf<AuxiliaryPage?>(null) }
@@ -240,6 +260,7 @@ private fun EmptyHomeScreen() {
                     .fillMaxSize()
                     .background(CinethosColors.Background)
                     .statusBarsPadding()
+                    .nestedScroll(bottomBarScrollConnection)
             ) {
                 if (selectedMediaTitle != null) {
                     val mediaTitle = selectedMediaTitle!!
@@ -348,7 +369,10 @@ private fun EmptyHomeScreen() {
                             selectedDestination = it
                             selectedAuxPage = null
                             isSearchOpen = false
+                            isBottomBarVisible = true
                         },
+                        isVisible = isBottomBarVisible,
+                        onCompactClick = { isBottomBarVisible = true },
                         modifier = Modifier
                             .fillMaxWidth()
                             .navigationBarsPadding()
@@ -870,202 +894,211 @@ private fun BottomBar(
     selectedIndex: Int,
     onDestinationSelected: (Int) -> Unit,
     isVisible: Boolean = true,
+    onCompactClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val outerShape = CircleShape
-    val innerShape = CircleShape
     val density = LocalDensity.current
 
+    // The layout footprint never changes: only the visible capsule contracts.
     val barHeight = 48.dp
-    val activeLiftPx = with(density) { (-4).dp.toPx() }
-
+    val compactWidth = 56.dp
+    val visibilityProgress by animateFloatAsState(
+        targetValue = if (isVisible) 1f else 0f,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "bottomBarVisibility"
+    )
     val animatedIndex by animateFloatAsState(
         targetValue = selectedIndex.toFloat(),
         animationSpec = spring(dampingRatio = 0.9f, stiffness = 380f),
         label = "activePillPosition"
     )
-    val visibilityProgress by animateFloatAsState(
-        targetValue = if (isVisible) 1f else 0f,
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-        label = "barVisibility"
-    )
-    val slideOffsetYPx = with(density) { (1f - visibilityProgress) * 44.dp.toPx() }
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(barHeight)
-            .graphicsLayer {
-                translationY = slideOffsetYPx
-                alpha = visibilityProgress
-            }
-            .shadow(elevation = 8.dp, shape = outerShape)
-            .background(
-                brush = Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF1C2332).copy(alpha = 0.68f),
-                        Color(0xFF121722).copy(alpha = 0.56f)
-                    )
-                ),
-                shape = outerShape
-            )
-            .border(1.dp, Color(0xFF3A4358), outerShape)
+            .height(barHeight),
+        contentAlignment = Alignment.CenterStart
     ) {
-        val totalWidthPx = with(density) { maxWidth.toPx() }
-        val edgeInsetPx = with(density) { 5.dp.toPx() }
-        val usableWidthPx = (totalWidthPx - 2f * edgeInsetPx).coerceAtLeast(1f)
-        val tabWidthPx = usableWidthPx / navItems.size
-        val minPillWidthPx = with(density) { 28.dp.toPx() }
-        val pillInsetPx = with(density) { 6.dp.toPx() }
-
-        val pillWidthPx = (tabWidthPx - pillInsetPx).coerceAtLeast(minPillWidthPx)
-        val centerOffsetPx = (tabWidthPx - pillWidthPx) / 2f
-        val pillOffsetPx = edgeInsetPx + tabWidthPx * animatedIndex + centerOffsetPx
-
-        val edgeInset = with(density) { edgeInsetPx.toDp() }
-        val tabWidth = with(density) { tabWidthPx.toDp() }
-        val pillWidth = with(density) { pillWidthPx.toDp() }
-        val pillOffsetX = with(density) { pillOffsetPx.toDp() }
+        val fullWidth = maxWidth
+        val surfaceWidth = if (isVisible) fullWidth else compactWidth
+        val animatedSurfaceWidth by animateDpAsState(
+            targetValue = surfaceWidth,
+            animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f),
+            label = "bottomBarSurfaceWidth"
+        )
+        val edgeInset = 5.dp
+        val usableWidth = (fullWidth - edgeInset * 2).coerceAtLeast(1.dp)
+        val tabWidth = usableWidth / navItems.size
+        val pillWidth = (tabWidth - 6.dp).coerceAtLeast(28.dp)
+        val pillOffsetX = edgeInset + tabWidth * animatedIndex + (tabWidth - pillWidth) / 2
 
         Box(
             modifier = Modifier
-                .padding(vertical = 4.dp)
-                .offset(x = pillOffsetX)
-                .width(pillWidth)
-                .fillMaxHeight()
-                .shadow(
-                    elevation = 6.dp,
-                    shape = innerShape,
-                    ambientColor = Color(0xFFB8A0FF),
-                    spotColor = Color(0xFFB8A0FF)
-                )
-                .clip(innerShape)
+                .width(animatedSurfaceWidth)
+                .height(barHeight)
+                .shadow(8.dp, outerShape)
+                .clip(outerShape)
                 .background(
                     brush = Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0.0f to Color(0xFFB8A0FF).copy(alpha = 0.36f),
-                            0.60f to Color(0xFF8C7BCE).copy(alpha = 0.16f),
-                            1.0f to Color.Transparent
+                        listOf(
+                            Color(0xFF1C2332).copy(alpha = 0.68f),
+                            Color(0xFF121722).copy(alpha = 0.56f)
                         )
                     )
                 )
-                .border(1.dp, Color(0xFFD2C2FF).copy(alpha = 0.28f), innerShape)
-        )
-
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = edgeInset),
-            horizontalArrangement = Arrangement.Start,
-            verticalAlignment = Alignment.CenterVertically
+                .border(1.dp, Color(0xFF3A4358), outerShape)
+                .then(
+                    if (!isVisible) {
+                        Modifier
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onCompactClick
+                            )
+                            .semantics {
+                                contentDescription = "Alt gezinmeyi genişlet, seçili sekme: ${navItems[selectedIndex].label}"
+                                role = Role.Tab
+                                selected = true
+                            }
+                    } else Modifier
+                ),
+            contentAlignment = Alignment.CenterStart
         ) {
-            navItems.forEachIndexed { index, item ->
-                val isSelected = selectedIndex == index
-                val currentSelected by rememberUpdatedState(selectedIndex)
-                val bounceScale = remember { Animatable(1f) }
-
-                LaunchedEffect(index) {
-                    snapshotFlow { currentSelected == index }
-                        .distinctUntilChanged()
-                        .drop(1)
-                        .filter { it }
-                        .collect {
-                            bounceScale.snapTo(0.92f)
-                            bounceScale.animateTo(
-                                1.12f,
-                                spring(dampingRatio = 0.58f, stiffness = 540f)
-                            )
-                            bounceScale.animateTo(
-                                1f,
-                                spring(dampingRatio = 0.72f, stiffness = 420f)
-                            )
-                        }
-                }
-
-                val iconTint by animateColorAsState(
-                    if (isSelected) Color(0xFFE6DEFF) else Color(0xFF9298A8),
-                    tween(140, easing = FastOutSlowInEasing),
-                    label = "navIconTint"
-                )
-                val selectionScale by animateFloatAsState(
-                    if (isSelected) 1.04f else 0.86f,
-                    tween(180, easing = FastOutSlowInEasing),
-                    label = "navIconScale"
-                )
-                val iconLiftProgress by animateFloatAsState(
-                    if (isSelected) 1f else 0f,
-                    spring(dampingRatio = 0.9f, stiffness = 380f),
-                    label = "navIconLift"
-                )
-                val itemAlpha by animateFloatAsState(
-                    if (isSelected) 1f else 0.88f,
-                    tween(140, easing = FastOutSlowInEasing),
-                    label = "navItemAlpha"
-                )
-                val labelAlpha by animateFloatAsState(
-                    if (isSelected) 1f else 0f,
-                    spring(dampingRatio = 0.9f, stiffness = 380f),
-                    label = "navLabelAlpha"
-                )
-                val labelScale by animateFloatAsState(
-                    if (isSelected) 1f else 0.86f,
-                    spring(dampingRatio = 0.9f, stiffness = 380f),
-                    label = "navLabelScale"
-                )
-
+            // Compact Instagram-like state: the last selected destination remains visible.
+            if (visibilityProgress < 1f) {
                 Box(
                     modifier = Modifier
-                        .width(tabWidth)
-                        .widthIn(min = 48.dp)
-                        .height(barHeight)
-                        .alpha(itemAlpha)
-                        .semantics {
-                            selected = isSelected
-                            role = Role.Tab
-                        }
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = { onDestinationSelected(index) }
-                        ),
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = 1f - visibilityProgress },
                     contentAlignment = Alignment.Center
                 ) {
-                    val combinedScale = selectionScale * bounceScale.value
                     Icon(
-                        imageVector = item.icon,
-                        contentDescription = item.label,
-                        tint = iconTint,
+                        imageVector = navItems[selectedIndex].icon,
+                        contentDescription = if (isVisible) null else navItems[selectedIndex].label,
+                        tint = Color(0xFFE6DEFF),
+                        modifier = Modifier.size(38.dp)
+                    )
+                }
+            }
+
+            if (visibilityProgress > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = visibilityProgress }
+                ) {
+                    val totalWidthPx = with(density) { fullWidth.toPx() }
+                    val edgeInsetPx = with(density) { edgeInset.toPx() }
+                    val tabWidthPx = (totalWidthPx - 2f * edgeInsetPx) / navItems.size
+                    val pillWidthPx = with(density) { pillWidth.toPx() }
+                    val pillOffsetPx = edgeInsetPx +
+                        tabWidthPx * animatedIndex +
+                        (tabWidthPx - pillWidthPx) / 2f
+
+                    Box(
                         modifier = Modifier
-                            .size(24.dp)
-                            .graphicsLayer {
-                                translationY = activeLiftPx * iconLiftProgress
-                                scaleX = combinedScale
-                                scaleY = combinedScale
-                            }
+                            .padding(vertical = 4.dp)
+                            .offset(x = with(density) { pillOffsetPx.toDp() })
+                            .width(pillWidth)
+                            .fillMaxHeight()
+                            .shadow(
+                                elevation = 6.dp,
+                                shape = CircleShape,
+                                ambientColor = Color(0xFFB8A0FF),
+                                spotColor = Color(0xFFB8A0FF)
+                            )
+                            .clip(CircleShape)
+                            .background(
+                                brush = Brush.verticalGradient(
+                                    colorStops = arrayOf(
+                                        0.0f to Color(0xFFB8A0FF).copy(alpha = 0.36f),
+                                        0.60f to Color(0xFF8C7BCE).copy(alpha = 0.16f),
+                                        1.0f to Color.Transparent
+                                    )
+                                )
+                            )
+                            .border(1.dp, Color(0xFFD2C2FF).copy(alpha = 0.28f), CircleShape)
                     )
 
-                    Text(
-                        text = item.label,
-                        color = Color(0xFFE6DEFF),
-                        fontSize = 9.5.sp,
-                        lineHeight = 10.sp,
-                        letterSpacing = (-0.2).sp,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
+                    Row(
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 4.dp)
-                            .widthIn(max = tabWidth - 8.dp)
-                            .graphicsLayer {
-                                translationY = activeLiftPx * 0.45f * iconLiftProgress
-                                alpha = labelAlpha
-                                scaleX = labelScale
-                                scaleY = labelScale
+                            .fillMaxSize()
+                            .padding(horizontal = edgeInset),
+                        horizontalArrangement = Arrangement.Start,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        navItems.forEachIndexed { index, item ->
+                            val isSelected = selectedIndex == index
+                            val currentSelected by rememberUpdatedState(selectedIndex)
+                            val bounceScale = remember { Animatable(1f) }
+
+                            LaunchedEffect(index) {
+                                snapshotFlow { currentSelected == index }
+                                    .distinctUntilChanged()
+                                    .drop(1)
+                                    .filter { it }
+                                    .collect {
+                                        bounceScale.snapTo(0.96f)
+                                        bounceScale.animateTo(
+                                            1.04f,
+                                            spring(dampingRatio = 0.62f, stiffness = 540f)
+                                        )
+                                        bounceScale.animateTo(
+                                            1f,
+                                            spring(dampingRatio = 0.76f, stiffness = 420f)
+                                        )
+                                    }
                             }
-                    )
+
+                            val iconTint by animateColorAsState(
+                                if (isSelected) Color(0xFFE6DEFF) else Color(0xFF9298A8),
+                                tween(140, easing = FastOutSlowInEasing),
+                                label = "navIconTint"
+                            )
+                            val selectionScale by animateFloatAsState(
+                                if (isSelected) 1f else 0.92f,
+                                tween(180, easing = FastOutSlowInEasing),
+                                label = "navIconScale"
+                            )
+                            val itemAlpha by animateFloatAsState(
+                                if (isSelected) 1f else 0.88f,
+                                tween(140, easing = FastOutSlowInEasing),
+                                label = "navItemAlpha"
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .alpha(itemAlpha)
+                                    .semantics {
+                                        contentDescription = item.label
+                                        selected = isSelected
+                                        role = Role.Tab
+                                    }
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        onClick = { onDestinationSelected(index) }
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = null,
+                                    tint = iconTint,
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .graphicsLayer {
+                                            val scale = selectionScale * bounceScale.value
+                                            scaleX = scale
+                                            scaleY = scale
+                                        }
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
