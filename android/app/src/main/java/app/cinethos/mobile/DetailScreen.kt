@@ -393,14 +393,195 @@ private val sampleDuneDetail = MediaDetailUiModel(
     initialFavorite = false
 )
 
-internal fun sampleDetailForTitle(title: String): MediaDetailUiModel =
-    sampleDuneDetail.copy(
+/**
+ * Ana sayfa ve Bugün Ne İzlesem alanında kullanılan örnek katalog.
+ * Her öneri kendi temel künyesiyle açılır; Dune detayının yalnızca başlığını
+ * değiştiren yanıltıcı bir ortak ekran kullanılmaz.
+ */
+internal fun sampleDetailForTitle(title: String): MediaDetailUiModel {
+    val base = when (title) {
+        "Mad Max: Fury Road" -> sampleDuneDetail.copy(
+            formatLabel = "Film", year = "2015", primaryGenre = "Aksiyon",
+            durationOrSeasons = "2s", tmdbRating = "7.6", imdbRating = "8.1",
+            tasteMatchPercent = 68, genres = listOf("Aksiyon", "Macera", "Bilim Kurgu"),
+            themes = listOf("Hayatta kalma", "Özgürlük", "Kaos"),
+            directorOrCreator = "George Miller",
+            synopsis = "Çöküşün ardından kaynakların kıtlaştığı bir dünyada Max, Furiosa'nın özgürlük arayışına katılır. Çölün ortasında başlayan kaçış, hayatta kalma mücadelesine dönüşür.",
+            posterTop = Color(0xFFFB7185), posterBottom = Color(0xFF4C0519),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "Arrival" -> sampleDuneDetail.copy(
+            year = "2016", primaryGenre = "Bilim Kurgu", durationOrSeasons = "1s 56dk",
+            tmdbRating = "7.9", imdbRating = "7.9", tasteMatchPercent = 84,
+            genres = listOf("Bilim Kurgu", "Dram", "Gizem"),
+            themes = listOf("Dil", "Zaman", "İletişim"),
+            directorOrCreator = "Denis Villeneuve",
+            synopsis = "Dünyanın farklı noktalarına gizemli uzay araçları indiğinde dilbilimci Louise Banks, ziyaretçilerle iletişim kurmak ve gelişlerinin ardındaki amacı çözmek için görevlendirilir.",
+            posterTop = Color(0xFF8B5CF6), posterBottom = Color(0xFF1E1B4B),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "Prisoners" -> sampleDuneDetail.copy(
+            year = "2013", primaryGenre = "Gerilim", durationOrSeasons = "2s 33dk",
+            tmdbRating = "8.1", imdbRating = "8.2", tasteMatchPercent = 73,
+            genres = listOf("Gerilim", "Suç", "Dram"), themes = listOf("Adalet", "Vicdan", "Kayıp"),
+            directorOrCreator = "Denis Villeneuve",
+            synopsis = "İki küçük kızın kaybolmasının ardından bir baba, soruşturma sonuçsuz kaldıkça kendi adaletini aramaya başlar. Dedektif Loki ise gerçeğe ulaşmak için zamana karşı yarışır.",
+            posterTop = Color(0xFF64748B), posterBottom = Color(0xFF0F172A),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "Whiplash" -> sampleDuneDetail.copy(
+            year = "2014", primaryGenre = "Dram", durationOrSeasons = "1s 47dk",
+            tmdbRating = "8.5", imdbRating = "8.5", tasteMatchPercent = 71,
+            genres = listOf("Dram", "Müzik"), themes = listOf("Tutku", "Mükemmeliyetçilik", "Baskı"),
+            directorOrCreator = "Damien Chazelle",
+            synopsis = "Genç davulcu Andrew, acımasız bir eğitmenin orkestrasına kabul edilir. Başarı tutkusu, ikili arasındaki güç mücadelesini giderek daha yıkıcı bir noktaya taşır.",
+            posterTop = Color(0xFFFBBF24), posterBottom = Color(0xFF78350F),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "The Prestige" -> sampleDuneDetail.copy(
+            year = "2006", primaryGenre = "Gizem", durationOrSeasons = "2s 10dk",
+            tmdbRating = "8.2", imdbRating = "8.5", tasteMatchPercent = 65,
+            genres = listOf("Gizem", "Dram", "Bilim Kurgu"), themes = listOf("Takıntı", "İllüzyon", "Rekabet"),
+            directorOrCreator = "Christopher Nolan",
+            synopsis = "Viktorya dönemi Londra'sında iki sihirbazın rekabeti, giderek tehlikeli bir takıntıya dönüşür. Her yeni gösteri, diğerinin sırrını çözmek için daha büyük bir bedel doğurur.",
+            posterTop = Color(0xFF60A5FA), posterBottom = Color(0xFF172554),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "Parasite" -> sampleDuneDetail.copy(
+            year = "2019", primaryGenre = "Gerilim", durationOrSeasons = "2s 12dk",
+            tmdbRating = "8.5", imdbRating = "8.5", tasteMatchPercent = 79,
+            genres = listOf("Gerilim", "Dram", "Komedi"), themes = listOf("Sınıf", "Eşitsizlik", "Aile"),
+            directorOrCreator = "Bong Joon-ho",
+            synopsis = "İşsiz Kim ailesi, varlıklı Park ailesinin hayatına birer birer dahil olur. Kurulan düzen beklenmedik bir sırla sarsıldığında iki ailenin dünyası geri dönülmez biçimde çarpışır.",
+            posterTop = Color(0xFF10B981), posterBottom = Color(0xFF064E3B),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "Oppenheimer" -> sampleDuneDetail.copy(
+            year = "2023", primaryGenre = "Biyografi / Dram", durationOrSeasons = "3s",
+            tmdbRating = "8.6", imdbRating = "8.3", tasteMatchPercent = 92,
+            genres = listOf("Biyografi", "Dram", "Tarih"), themes = listOf("Bilim", "Sorumluluk", "Güç"),
+            directorOrCreator = "Christopher Nolan",
+            synopsis = "Fizikçi J. Robert Oppenheimer'ın Manhattan Projesi'ndeki rolü ve atom bombasının geliştirilmesinin bilim, siyaset ve kişisel vicdan üzerindeki sonuçları anlatılır.",
+            posterTop = Color(0xFFF59E0B), posterBottom = Color(0xFF451A03),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "Incendies" -> sampleDuneDetail.copy(
+            year = "2010", primaryGenre = "Dram", durationOrSeasons = "2s 11dk",
+            tmdbRating = "8.3", imdbRating = "8.3", tasteMatchPercent = 76,
+            genres = listOf("Dram", "Gizem", "Savaş"), themes = listOf("Aile", "Bellek", "Kimlik"),
+            directorOrCreator = "Denis Villeneuve",
+            synopsis = "Annelerinin vasiyetini yerine getirmek isteyen ikizler, Orta Doğu'daki geçmişine uzanan bir yolculuğa çıkar. Ailelerinin tarihini araştırdıkça kuşaklar boyunca saklanan gerçeklerle yüzleşirler.",
+            posterTop = Color(0xFFEF4444), posterBottom = Color(0xFF450A0A),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "Anatomy of a Fall" -> sampleDuneDetail.copy(
+            year = "2023", primaryGenre = "Gerilim", durationOrSeasons = "2s 31dk",
+            tmdbRating = "7.9", imdbRating = "7.7", tasteMatchPercent = 88,
+            genres = listOf("Gerilim", "Dram", "Suç"), themes = listOf("Gerçek", "Evlilik", "Adalet"),
+            directorOrCreator = "Justine Triet",
+            synopsis = "Bir adamın şüpheli ölümünün ardından eşi cinayetle suçlanır. Duruşma ilerledikçe çiftin ilişkisi, tanıklıklar ve gerçeğin farklı yorumları sorgulanır.",
+            posterTop = Color(0xFFEF4444), posterBottom = Color(0xFF450A0A),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "Interstellar" -> sampleDuneDetail.copy(
+            year = "2014", primaryGenre = "Bilim Kurgu", durationOrSeasons = "2s 49dk",
+            tmdbRating = "8.7", imdbRating = "8.7", tasteMatchPercent = 96,
+            genres = listOf("Bilim Kurgu", "Dram", "Macera"), themes = listOf("Zaman", "Aile", "Keşif"),
+            directorOrCreator = "Christopher Nolan",
+            synopsis = "Dünya yaşanamaz hale gelirken bir grup astronot, insanlık için yeni bir yuva aramak üzere solucan deliğinden geçer. Cooper, keşif yolculuğunda ailesiyle kurduğu bağın sınırlarını sınar.",
+            posterTop = Color(0xFFCBD5E1), posterBottom = Color(0xFF1E293B),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "Ex Machina" -> sampleDuneDetail.copy(
+            year = "2014", primaryGenre = "Bilim Kurgu", durationOrSeasons = "1s 48dk",
+            tmdbRating = "7.7", imdbRating = "7.7", tasteMatchPercent = 81,
+            genres = listOf("Bilim Kurgu", "Dram", "Gizem"), themes = listOf("Yapay zekâ", "Bilinç", "Güven"),
+            directorOrCreator = "Alex Garland",
+            synopsis = "Genç bir programcı, izole bir araştırma merkezinde geliştirilen insansı yapay zekânın değerlendirilmesine katılır. Deney ilerledikçe kimin kimi test ettiği belirsizleşir.",
+            posterTop = Color(0xFF34D399), posterBottom = Color(0xFF064E3B),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "Nightcrawler" -> sampleDuneDetail.copy(
+            year = "2014", primaryGenre = "Gerilim", durationOrSeasons = "1s 57dk",
+            tmdbRating = "7.8", imdbRating = "7.8", tasteMatchPercent = 70,
+            genres = listOf("Gerilim", "Suç", "Dram"), themes = listOf("Hırs", "Medya", "Etik"),
+            directorOrCreator = "Dan Gilroy",
+            synopsis = "Los Angeles gecelerinde suç haberleri görüntüleyen Lou Bloom, televizyon dünyasında yükselmek için giderek daha tehlikeli ve etik dışı yöntemlere başvurur.",
+            posterTop = Color(0xFF0EA5E9), posterBottom = Color(0xFF082F49),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "Severance" -> sampleDuneDetail.copy(
+            formatLabel = "Dizi", year = "2022", primaryGenre = "Gizem", durationOrSeasons = "2 Sezon",
+            tmdbRating = "8.4", imdbRating = "8.7", tasteMatchPercent = 82,
+            genres = listOf("Gizem", "Bilim Kurgu", "Dram"), themes = listOf("Hafıza", "Kimlik", "İş hayatı"),
+            directorOrCreator = "Dan Erickson",
+            synopsis = "Lumon Industries çalışanları, iş ve özel hayat anılarını birbirinden ayıran bir prosedürü kabul eder. Mark ve çalışma arkadaşları, şirketin ardındaki gerçeği araştırdıkça kendi kimliklerini sorgular.",
+            posterTop = Color(0xFF34D399), posterBottom = Color(0xFF064E3B),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "Dark" -> sampleDuneDetail.copy(
+            formatLabel = "Dizi", year = "2017", primaryGenre = "Gizem", durationOrSeasons = "3 Sezon",
+            tmdbRating = "8.4", imdbRating = "8.7", tasteMatchPercent = 91,
+            genres = listOf("Gizem", "Bilim Kurgu", "Dram"), themes = listOf("Zaman", "Kader", "Aile"),
+            directorOrCreator = "Baran bo Odar & Jantje Friese",
+            synopsis = "Küçük bir Alman kasabasında bir çocuğun kaybolması, dört ailenin kuşaklara yayılan sırlarını açığa çıkarır. Zaman döngüleri ve nedensellik, kasabanın geçmişini ve geleceğini birbirine bağlar.",
+            posterTop = Color(0xFF6366F1), posterBottom = Color(0xFF1E1B4B),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "Se7en" -> sampleDuneDetail.copy(
+            year = "1995", primaryGenre = "Gerilim", durationOrSeasons = "2s 7dk",
+            tmdbRating = "8.3", imdbRating = "8.6", tasteMatchPercent = 74,
+            genres = listOf("Gerilim", "Suç", "Gizem"), themes = listOf("Adalet", "Kötülük", "Ahlak"),
+            directorOrCreator = "David Fincher",
+            synopsis = "Emekliliğine günler kalan deneyimli bir dedektif ile genç ortağı, yedi ölümcül günahı temel alan cinayetleri araştırırken şehrin karanlık yüzüyle karşılaşır.",
+            posterTop = Color(0xFF475569), posterBottom = Color(0xFF0F172A),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "There Will Be Blood" -> sampleDuneDetail.copy(
+            year = "2007", primaryGenre = "Dram", durationOrSeasons = "2s 38dk",
+            tmdbRating = "8.1", imdbRating = "8.2", tasteMatchPercent = 69,
+            genres = listOf("Dram"), themes = listOf("Hırs", "İnanç", "Güç"),
+            directorOrCreator = "Paul Thomas Anderson",
+            synopsis = "Hırslı bir petrol arayıcısının servet ve güç kazanma mücadelesi, genç bir vaizle girdiği çatışmayla kişisel bir hesaplaşmaya dönüşür.",
+            posterTop = Color(0xFF92400E), posterBottom = Color(0xFF451A03),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "Knives Out" -> sampleDuneDetail.copy(
+            year = "2019", primaryGenre = "Gizem", durationOrSeasons = "2s 10dk",
+            tmdbRating = "7.9", imdbRating = "7.9", tasteMatchPercent = 77,
+            genres = listOf("Gizem", "Komedi", "Suç"), themes = listOf("Aile", "Sırlar", "Miras"),
+            directorOrCreator = "Rian Johnson",
+            synopsis = "Ünlü bir polisiye yazarının ölümü, birbirinden şüphelenen aile üyelerini dedektif Benoit Blanc'ın soruşturmasının merkezine taşır.",
+            posterTop = Color(0xFF0EA5E9), posterBottom = Color(0xFF172554),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        "Shutter Island" -> sampleDuneDetail.copy(
+            year = "2010", primaryGenre = "Gizem", durationOrSeasons = "2s 18dk",
+            tmdbRating = "8.2", imdbRating = "8.2", tasteMatchPercent = 80,
+            genres = listOf("Gizem", "Gerilim", "Dram"), themes = listOf("Algı", "Bellek", "Gerçek"),
+            directorOrCreator = "Martin Scorsese",
+            synopsis = "Bir dedektif, izole bir adadaki hastaneden kaybolan bir hastayı araştırmak üzere görevlendirilir. Soruşturma derinleştikçe adanın ve kendi algısının güvenilirliği sorgulanır.",
+            posterTop = Color(0xFF64748B), posterBottom = Color(0xFF1E293B),
+            cast = emptyList(), relatedItems = emptyList()
+        )
+        else -> sampleDuneDetail.copy(
+            title = title,
+            cast = emptyList(),
+            relatedItems = emptyList()
+        )
+    }
+    return base.copy(
         title = title,
         initialState = CinethosSharedMediaStateBridge.watchStateFor(
             title,
-            if (title == "Interstellar") DetailWatchState.WATCHED else DetailWatchState.NONE
+            when (title) {
+                "Interstellar" -> DetailWatchState.WATCHED
+                "Dune: Part Two" -> DetailWatchState.WATCHLIST
+                else -> DetailWatchState.NONE
+            }
         )
     )
+}
 
 class CinethosDetailViewModel(
     initialDetail: MediaDetailUiModel = sampleDuneDetail,

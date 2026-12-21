@@ -362,6 +362,10 @@ private fun EmptyHomeScreen() {
                                 onSeeAllContinueWatchingClick = { selectedHomeCollection = HomeCollectionPage.CONTINUE },
                                 onSeeAllUniversesClick = { selectedHomeCollection = HomeCollectionPage.UNIVERSES },
                                 onSeeAllRecentlyAddedClick = { selectedHomeCollection = HomeCollectionPage.RECENT },
+                                onLuckyResultClick = { title ->
+                                    selectedMediaTitle = title
+                                    isSearchOpen = false
+                                },
                                 onMediaClick = { title ->
                                     selectedMediaTitle = title
                                     isSearchOpen = false
