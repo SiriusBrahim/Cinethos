@@ -35,8 +35,8 @@
 
 - Beş ana alt navigasyon hedefi korunur: Ana Sayfa, Keşfet, Zevkim, Kütüphane ve Profil.
 - Arama, üst çubuktan açılır; arama türleri Tümü, Filmler, Diziler, Kişiler ve Listeler olarak ayrılır.
-- İçerik detayından oyuncu keşfine, ilişkili yapıma ve geri dönüşe geçiş bağlanır.
-- Sidebar'daki Seriler ve Evrenler, Oyuncular, İzleme İstatistikleri, İşlem Merkezi, Yedekleme, Ayarlar ve Hakkında bağlantıları ilgili ekranı açar.
+- İçerik detayından İlişki Keşfi'ne, oyuncu detayına, ilişkili yapıma ve geri dönüşe geçiş bağlanır.
+- Sidebar'daki İlişki Keşfi, Seriler ve Evrenler, İzleme İstatistikleri, İşlem Merkezi, Yedekleme, Ayarlar ve Hakkında bağlantıları ilgili ekranı açar.
 - Ana alt navigasyon, ana ekran niteliğindeki yardımcı sayfalarda görünür; İşlem Merkezi, Yedekleme, Ayarlar ve Hakkında gibi ikincil sayfalarda gizlenir.
 - Android geri davranışı açık detay/yardımcı ekranı kapatır.
 
