@@ -56,7 +56,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-private data class HomeMovie(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color,val status:DetailWatchState=DetailWatchState.NONE,val matchPercent:Int?=null,val isSampleMatchPercent:Boolean=true,val posterUrl:String?=null)
+private data class HomeMovie(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color,val status:DetailWatchState=DetailWatchState.NONE,val matchPercent:Int?=null,val isSampleMatchPercent:Boolean=true,val posterUrl:String?=null,val genreTags:Set<String> = emptySet())
 private data class HomeContinue(val title:String,val badge:String,val progress:String,val top:Color,val bottom:Color,val fresh:Boolean=false)
 private data class HomePoster(val title:String,val top:Color,val bottom:Color,val matchPercent:Int?=null,val isSampleMatchPercent:Boolean=true,val posterUrl:String?=null)
 private data class HomeUniverse(val title:String,val subtitle:String,val top:Color,val bottom:Color)
@@ -70,16 +70,16 @@ private val homeFeatured = listOf(
     HomeFeatured("Parasite","2019 • Gerilim","8.5",Color(0xFF10B981),Color(0xFF064E3B))
 )
 private val homeRecommendations = listOf(
-    HomeMovie("Oppenheimer","2023 • Biyografi","8.6",Color(0xFFF59E0B),Color(0xFF451A03),matchPercent=92),
-    HomeMovie("Interstellar","2014 • Bilim Kurgu","8.7",Color(0xFFCBD5E1),Color(0xFF1E293B),DetailWatchState.WATCHED,matchPercent=96),
-    HomeMovie("Blade Runner 2049","2017 • Bilim Kurgu","8.0",Color(0xFFEA580C),Color(0xFF0F766E),matchPercent=88),
-    HomeMovie("Arrival","2016 • Bilim Kurgu","7.9",Color(0xFF8B5CF6),Color(0xFF1E1B4B),matchPercent=84),
-    HomeMovie("Parasite","2019 • Gerilim","8.5",Color(0xFF10B981),Color(0xFF064E3B),matchPercent=79),
-    HomeMovie("Incendies","2010 • Dram","8.3",Color(0xFFEF4444),Color(0xFF450A0A),matchPercent=76),
-    HomeMovie("Prisoners","2013 • Gizem","8.1",Color(0xFF64748B),Color(0xFF0F172A),matchPercent=73),
-    HomeMovie("Whiplash","2014 • Dram","8.5",Color(0xFFFBBF24),Color(0xFF78350F),matchPercent=71),
-    HomeMovie("Mad Max: Fury Road","2015 • Aksiyon","8.1",Color(0xFFFB7185),Color(0xFF4C0519),matchPercent=68),
-    HomeMovie("The Prestige","2006 • Gizem","8.5",Color(0xFF60A5FA),Color(0xFF172554),matchPercent=65)
+    HomeMovie("Oppenheimer","2023 • Biyografi","8.6",Color(0xFFF59E0B),Color(0xFF451A03),matchPercent=92,genreTags=setOf("Biyografi","Dram")),
+    HomeMovie("Interstellar","2014 • Bilim Kurgu","8.7",Color(0xFFCBD5E1),Color(0xFF1E293B),DetailWatchState.WATCHED,matchPercent=96,genreTags=setOf("Bilim Kurgu","Dram","Macera")),
+    HomeMovie("Blade Runner 2049","2017 • Bilim Kurgu","8.0",Color(0xFFEA580C),Color(0xFF0F766E),matchPercent=88,genreTags=setOf("Bilim Kurgu","Dram")),
+    HomeMovie("Arrival","2016 • Bilim Kurgu","7.9",Color(0xFF8B5CF6),Color(0xFF1E1B4B),matchPercent=84,genreTags=setOf("Bilim Kurgu","Dram","Gizem")),
+    HomeMovie("Parasite","2019 • Gerilim","8.5",Color(0xFF10B981),Color(0xFF064E3B),matchPercent=79,genreTags=setOf("Gerilim","Dram","Komedi")),
+    HomeMovie("Incendies","2010 • Dram","8.3",Color(0xFFEF4444),Color(0xFF450A0A),matchPercent=76,genreTags=setOf("Dram","Gizem","Savaş")),
+    HomeMovie("Prisoners","2013 • Gizem","8.1",Color(0xFF64748B),Color(0xFF0F172A),matchPercent=73,genreTags=setOf("Gerilim","Suç","Gizem","Dram")),
+    HomeMovie("Whiplash","2014 • Dram","8.5",Color(0xFFFBBF24),Color(0xFF78350F),matchPercent=71,genreTags=setOf("Dram","Müzik")),
+    HomeMovie("Mad Max: Fury Road","2015 • Aksiyon","8.1",Color(0xFFFB7185),Color(0xFF4C0519),matchPercent=68,genreTags=setOf("Aksiyon","Macera","Bilim Kurgu")),
+    HomeMovie("The Prestige","2006 • Gizem","8.5",Color(0xFF60A5FA),Color(0xFF172554),matchPercent=65,genreTags=setOf("Gizem","Dram","Gerilim"))
 )
 private val homeContinue = listOf(
     HomeContinue("Severance • S1:B4","MDR","4 / 9 Bölüm",Color(0xFF34D399),Color(0xFF064E3B),true),
@@ -593,7 +593,13 @@ fun CinethosHomeScreen(
         }
     }
     var genre by remember { mutableStateOf("Tümü") }
-    val filtered=remember(movies,genre) { if(genre=="Tümü") movies else movies.filter{it.meta.contains(genre,true)}.ifEmpty{movies} }
+    // Tür eşleşmesi başlık metninden değil, her yapımın açık tür etiketlerinden yapılır.
+    // Böylece çoklu türler (ör. Biyografi ve Dram) doğru kategorilerde görünür.
+    val filtered = remember(movies, genre) {
+        if (genre == "Tümü") movies else movies.filter { movie ->
+            movie.genreTags.any { it.equals(genre, ignoreCase = true) }
+        }
+    }
     when {
         isLoading -> CinethosStatusPanel(CinethosStatusKind.LOADING, "Ana sayfa hazırlanıyor", "Sana özel seçkiler ve sinema rafları yükleniyor.", modifier.fillMaxSize().padding(20.dp))
         errorMessage != null -> CinethosStatusPanel(CinethosStatusKind.ERROR, "Ana sayfa yüklenemedi", errorMessage, modifier.fillMaxSize().padding(20.dp), "Yeniden Dene", onRetry)
@@ -647,7 +653,33 @@ fun CinethosHomeScreen(
             }
             item {
                 Spacer(Modifier.height(22.dp)); HomeSectionTitle(if(genre=="Tümü") "Sana Özel" else "Sana Özel • $genre","Tümünü Gör",onSeeAllRecommendedClick); Spacer(Modifier.height(10.dp))
-                LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) { items(filtered){ movie -> HomeMovieCard(movie,onClick={onMediaClick(movie.title)}){status->CinethosSharedMediaStateBridge.onWatchStateChanged(movie.title,status)} } }
+                if (filtered.isEmpty()) {
+                    Box(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(CinethosColors.CardSurface)
+                            .border(1.dp, CinethosColors.CardBorder, RoundedCornerShape(14.dp))
+                            .padding(18.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("$genre türünde öneri bulunamadı", color = CinethosColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.height(6.dp))
+                            Text("Başka bir tür seçebilir veya tüm önerilere dönebilirsin.", color = CinethosColors.TextSecondary, fontSize = 12.sp)
+                            Spacer(Modifier.height(12.dp))
+                            Text("Tüm türleri göster", color = CinethosColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { genre = "Tümü" }.padding(horizontal = 10.dp, vertical = 7.dp))
+                        }
+                    }
+                } else {
+                    LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                        items(filtered, key = { it.title }) { movie ->
+                            HomeMovieCard(movie,onClick={onMediaClick(movie.title)}){status->
+                                CinethosSharedMediaStateBridge.onWatchStateChanged(movie.title,status)
+                            }
+                        }
+                    }
+                }
             }
             item {
                 Spacer(Modifier.height(24.dp)); HomeSectionTitle("Top 10 Trendler"); Spacer(Modifier.height(10.dp))
