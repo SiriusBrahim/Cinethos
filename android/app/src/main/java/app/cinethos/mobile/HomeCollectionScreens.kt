@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -150,7 +151,7 @@ private fun PersonalizedCollection(onMediaClick: (String) -> Unit) {
     val filtered = if (selected == "Tümü") collectionRecommendations else collectionRecommendations.filter { it.meta.contains(selected, true) }
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp)) {
         item {
-            CollectionIntro("ZEWK HARİTANIN İZİNDE", "Seçkiler, izleme geçmişindeki türler ve sevdiğin anlatı biçimleri dikkate alınarak hazırlandı.")
+            CollectionIntro("ZEVK HARİTANIN İZİNDE", "Seçkiler, izleme geçmişindeki türler ve sevdiğin anlatı biçimleri dikkate alınarak hazırlandı.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 filters.forEach { label -> CollectionChip(label, selected == label) { selected = label } }
             }
