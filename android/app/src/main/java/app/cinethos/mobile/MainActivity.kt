@@ -288,7 +288,6 @@ private fun EmptyHomeScreen() {
                         modifier = Modifier.weight(1f)
                     )
                     selectedAuxPage != null -> {
-                        PageTopBar(title = selectedAuxPage!!.title, onBackClick = { selectedAuxPage = null })
                         CinethosAuxiliaryRoute(page = selectedAuxPage!!, onBack = { selectedAuxPage = null }, onMediaClick = { title -> selectedMediaTitle = title }, modifier = Modifier.weight(1f))
                     }
                     selectedHomeCollection != null -> {

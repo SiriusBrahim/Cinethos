@@ -81,6 +81,15 @@ internal fun CinethosAuxiliaryRoute(
 @Composable
 private fun AuxScaffold(title: String, subtitle: String, onBack: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxSize().background(CinethosColors.Background)) {
+        Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("‹", Modifier.clip(CircleShape).clickable(onClick = onBack).padding(horizontal = 10.dp), color = CinethosColors.TextPrimary, fontSize = 34.sp)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, color = CinethosColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, color = CinethosColors.TextSecondary, fontSize = 11.sp)
+            }
+        }
+        HorizontalDivider(color = CinethosColors.Divider)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
     }
 }
