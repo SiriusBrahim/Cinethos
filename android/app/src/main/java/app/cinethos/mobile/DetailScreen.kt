@@ -1382,7 +1382,7 @@ fun CinethosDetailScreen(
             modifier.fillMaxSize().padding(20.dp)
         )
         state.errorMessage != null -> CinethosStatusPanel(
-            CinethosStatusKind.ERROR, "Yapım detayları açılamadı", state.errorMessage,
+            CinethosStatusKind.ERROR, "Yapım detayları açılamadı", state.errorMessage.orEmpty(),
             modifier.fillMaxSize().padding(20.dp), "Yeniden Dene", viewModel::retry
         )
         detail.title.isBlank() -> CinethosStatusPanel(

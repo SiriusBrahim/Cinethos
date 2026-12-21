@@ -475,6 +475,7 @@ private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) 
                 }
             }
             Text("Sonuç görselleri ve gerçek arama kataloğu sonraki entegrasyon aşamasında bağlanacak.", color = CinethosColors.TextSecondary, fontSize = 10.sp)
+            }
         }
     }
 }
