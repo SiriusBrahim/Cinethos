@@ -241,16 +241,18 @@ private fun UniverseCollection(onMediaClick: (String) -> Unit) {
 
 @Composable
 private fun RecentCollection(onMediaClick: (String) -> Unit) {
+    var sortByRating by remember { mutableStateOf(false) }
+    val sortedEntries = if (sortByRating) recentEntries.sortedByDescending { it.rating.toFloatOrNull() ?: 0f } else recentEntries
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp)) {
         item {
             CollectionIntro("ARŞİVE YENİ KATILANLAR", "Yeni eklenen filmleri ve dizileri ilk keşfedenlerden ol.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CollectionChip("Son eklenenler", true) {}
-                CollectionChip("Puanı yüksek", false) {}
+                CollectionChip("Son eklenenler", !sortByRating) { sortByRating = false }
+                CollectionChip("Puanı yüksek", sortByRating) { sortByRating = true }
             }
             Spacer(Modifier.height(14.dp))
         }
-        items(recentEntries.chunked(2)) { pair ->
+        items(sortedEntries.chunked(2)) { pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 pair.forEach { item ->
                     Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(CinethosColors.CardSurface)
