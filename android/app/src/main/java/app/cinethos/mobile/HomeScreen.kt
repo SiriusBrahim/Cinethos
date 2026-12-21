@@ -600,6 +600,12 @@ fun CinethosHomeScreen(
             movie.genreTags.any { it.equals(genre, ignoreCase = true) }
         }
     }
+    // Seçili türde sonuç yoksa, kullanıcıyı boş bırakmamak için diğer türlerden alternatifler sun.
+    val alternativeMovies = remember(movies, genre) {
+        if (genre == "Tümü") emptyList() else movies
+            .filter { movie -> movie.genreTags.none { it.equals(genre, ignoreCase = true) } }
+            .take(6)
+    }
     when {
         isLoading -> CinethosStatusPanel(CinethosStatusKind.LOADING, "Ana sayfa hazırlanıyor", "Sana özel seçkiler ve sinema rafları yükleniyor.", modifier.fillMaxSize().padding(20.dp))
         errorMessage != null -> CinethosStatusPanel(CinethosStatusKind.ERROR, "Ana sayfa yüklenemedi", errorMessage, modifier.fillMaxSize().padding(20.dp), "Yeniden Dene", onRetry)
@@ -654,21 +660,45 @@ fun CinethosHomeScreen(
             item {
                 Spacer(Modifier.height(22.dp)); HomeSectionTitle(if(genre=="Tümü") "Sana Özel" else "Sana Özel • $genre","Tümünü Gör",onSeeAllRecommendedClick); Spacer(Modifier.height(10.dp))
                 if (filtered.isEmpty()) {
-                    Box(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(CinethosColors.CardSurface)
-                            .border(1.dp, CinethosColors.CardBorder, RoundedCornerShape(14.dp))
-                            .padding(18.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("$genre türünde öneri bulunamadı", color = CinethosColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            Spacer(Modifier.height(6.dp))
-                            Text("Başka bir tür seçebilir veya tüm önerilere dönebilirsin.", color = CinethosColors.TextSecondary, fontSize = 12.sp)
-                            Spacer(Modifier.height(12.dp))
-                            Text("Tüm türleri göster", color = CinethosColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { genre = "Tümü" }.padding(horizontal = 10.dp, vertical = 7.dp))
+                    Column {
+                        Box(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(CinethosColors.CardSurface)
+                                .border(1.dp, CinethosColors.CardBorder, RoundedCornerShape(14.dp))
+                                .padding(18.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("$genre türünde öneri bulunamadı", color = CinethosColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Spacer(Modifier.height(6.dp))
+                                Text("Seçtiğin türde şu an uygun bir yapım yok. Aşağıdaki farklı türlerden önerilere göz atabilirsin.", color = CinethosColors.TextSecondary, fontSize = 12.sp)
+                                Spacer(Modifier.height(12.dp))
+                                Text("Tüm türleri göster", color = CinethosColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { genre = "Tümü" }.padding(horizontal = 10.dp, vertical = 7.dp))
+                            }
+                        }
+                        if (alternativeMovies.isNotEmpty()) {
+                            Text(
+                                "Bunlara da göz at",
+                                Modifier.padding(start = 16.dp, top = 4.dp, bottom = 10.dp),
+                                color = CinethosColors.TextPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                items(alternativeMovies, key = { it.title }) { movie ->
+                                    HomeMovieCard(
+                                        movie,
+                                        onClick = { onMediaClick(movie.title) }
+                                    ) { status ->
+                                        CinethosSharedMediaStateBridge.onWatchStateChanged(movie.title, status)
+                                    }
+                                }
+                            }
                         }
                     }
                 } else {
