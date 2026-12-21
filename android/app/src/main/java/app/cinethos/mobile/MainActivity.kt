@@ -212,6 +212,7 @@ private fun EmptyHomeScreen() {
     }
     var isSearchOpen by remember { mutableStateOf(false) }
     var selectedMediaTitle by remember { mutableStateOf<String?>(null) }
+    var selectedHomeCollection by remember { mutableStateOf<HomeCollectionPage?>(null) }
     var selectedAuxPage by remember { mutableStateOf<AuxiliaryPage?>(null) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -226,11 +227,12 @@ private fun EmptyHomeScreen() {
     }
 
     BackHandler(
-        enabled = selectedMediaTitle != null || selectedAuxPage != null || isSearchOpen || drawerState.isOpen
+        enabled = selectedMediaTitle != null || selectedHomeCollection != null || selectedAuxPage != null || isSearchOpen || drawerState.isOpen
     ) {
         when {
             drawerState.isOpen -> scope.launch { drawerState.close() }
             selectedMediaTitle != null -> selectedMediaTitle = null
+            selectedHomeCollection != null -> selectedHomeCollection = null
             selectedAuxPage != null -> selectedAuxPage = null
             isSearchOpen -> isSearchOpen = false
         }
@@ -297,6 +299,13 @@ private fun EmptyHomeScreen() {
                             onMediaClick = { title -> selectedMediaTitle = title },
                             modifier = Modifier.weight(1f)
                         )
+                    } else if (selectedHomeCollection != null) {
+                        CinethosHomeCollectionScreen(
+                            page = selectedHomeCollection!!,
+                            onBack = { selectedHomeCollection = null },
+                            onMediaClick = { title -> selectedMediaTitle = title },
+                            modifier = Modifier.weight(1f)
+                        )
                     } else if (isSearchOpen) {
                         SearchPrototype(
                             onBack = { isSearchOpen = false },
@@ -349,6 +358,10 @@ private fun EmptyHomeScreen() {
                             )
                             else -> CinethosHomeScreen(
                                 onSearchClick = { isSearchOpen = true },
+                                onSeeAllRecommendedClick = { selectedHomeCollection = HomeCollectionPage.PERSONALIZED },
+                                onSeeAllContinueWatchingClick = { selectedHomeCollection = HomeCollectionPage.CONTINUE },
+                                onSeeAllUniversesClick = { selectedHomeCollection = HomeCollectionPage.UNIVERSES },
+                                onSeeAllRecentlyAddedClick = { selectedHomeCollection = HomeCollectionPage.RECENT },
                                 onMediaClick = { title ->
                                     selectedMediaTitle = title
                                     isSearchOpen = false
@@ -364,6 +377,7 @@ private fun EmptyHomeScreen() {
                         onDestinationSelected = {
                             selectedDestination = it
                             selectedAuxPage = null
+                            selectedHomeCollection = null
                             isSearchOpen = false
                             isBottomBarVisible = true
                         },
