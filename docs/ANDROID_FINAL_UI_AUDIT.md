@@ -21,22 +21,20 @@
 | 6 | Kütüphane | `LibraryScreen.kt` | Mevcut |
 | 7 | Profilim | `ProfileScreen.kt` | Mevcut |
 | 8 | İçerik detay | `DetailScreen.kt` | Mevcut; puanlama ve listeye ekleme eylemleri eklendi |
-| 9 | Oyuncu detay | `AuxiliaryScreens.kt / ActorDetail` | Eklendi |
-| 10 | Oyuncu puanlama bottom sheet | `ActorRatingSheet` | Eklendi |
-| 11 | Zevkim | `taste/TasteScreen.kt` | Mevcut |
-| 12 | Seriler ve Evrenler | `AuxiliaryScreens.kt / SeriesOverview, SeriesDetail` | Eklendi |
-| 13 | İzleme istatistikleri | `AuxiliaryScreens.kt / StatisticsPage` | Eklendi |
-| 14 | İşlem merkezi | `AuxiliaryScreens.kt / OperationsPage` | Eklendi |
-| 15 | Yedekleme ve veri senkronizasyonu | `AuxiliaryScreens.kt / BackupPage` | Eklendi |
-| 16 | Ayarlar | `AuxiliaryScreens.kt / SettingsPage` | Eklendi |
-| 17 | Hakkında | `AuxiliaryScreens.kt / AboutPage` | Eklendi |
+| 9 | Zevkim | `taste/TasteScreen.kt` | Mevcut |
+| 10 | Seriler ve Evrenler | `AuxiliaryScreens.kt / SeriesOverview, SeriesDetail` | Eklendi |
+| 11 | İzleme istatistikleri | `AuxiliaryScreens.kt / StatisticsPage` | Eklendi |
+| 12 | İşlem merkezi | `AuxiliaryScreens.kt / OperationsPage` | Eklendi |
+| 13 | Yedekleme ve veri senkronizasyonu | `AuxiliaryScreens.kt / BackupPage` | Eklendi |
+| 14 | Ayarlar | `AuxiliaryScreens.kt / SettingsPage` | Eklendi |
+| 15 | Hakkında | `AuxiliaryScreens.kt / AboutPage` | Eklendi |
 
 ## Gezinme kapsamı
 
 - Beş ana alt navigasyon hedefi korunur: Ana Sayfa, Keşfet, Zevkim, Kütüphane ve Profil.
 - Arama, üst çubuktan açılır; arama türleri Tümü, Filmler, Diziler, Kişiler ve Listeler olarak ayrılır.
-- İçerik detayından İlişki Keşfi'ne, oyuncu detayına, ilişkili yapıma ve geri dönüşe geçiş bağlanır.
-- Sidebar'daki İlişki Keşfi, Seriler ve Evrenler, İzleme İstatistikleri, İşlem Merkezi, Yedekleme, Ayarlar ve Hakkında bağlantıları ilgili ekranı açar.
+- İçerik detayındaki oyuncu/kadro etkileşimleri, bağımsız İlişki Keşfi ekranı kaldırıldığı için şimdilik yeni bir ekrana yönlendirmez.
+- Sidebar'da Seriler ve Evrenler, İzleme İstatistikleri, İşlem Merkezi, Yedekleme, Ayarlar ve Hakkında bağlantıları ilgili ekranı açar. İlişki Keşfi menüden ve uygulama rotalarından kaldırılmıştır.
 - Ana alt navigasyon, ana ekran niteliğindeki yardımcı sayfalarda görünür; İşlem Merkezi, Yedekleme, Ayarlar ve Hakkında gibi ikincil sayfalarda gizlenir.
 - Android geri davranışı açık detay/yardımcı ekranı kapatır.
 
@@ -78,7 +76,7 @@ Tüm veri odaklı ekranlarda kullanılmak üzere ortak `CinethosStatusPanel` ve 
 - **Hata:** Açıklama ve yeniden deneme eylemi.
 - **Görsel yüklenemedi:** Poster/backdrop yükleme sırasında geçici gösterge; hata veya URL yoksa baş harf, sinematik gradyan ve görsel hata etiketi.
 
-Durum desteği eklenen ekranlar: Ana Sayfa, Arama, Keşfet, Zevkim, Kütüphane, Profil, İçerik Detayı ve yardımcı sayfa rotaları. Oyuncu/seri yardımcı detayları da bu rota durum sözleşmesini paylaşır. Kütüphane, Profil, Zevkim ve İçerik Detayı ViewModel durumları yükleniyor/hata/yeniden deneme alanlarını içerir.
+Durum desteği eklenen ekranlar: Ana Sayfa, Arama, Keşfet, Zevkim, Kütüphane, Profil, İçerik Detayı ve yardımcı sayfa rotaları. Seri yardımcı detayları da bu rota durum sözleşmesini paylaşır. Kütüphane, Profil, Zevkim ve İçerik Detayı ViewModel durumları yükleniyor/hata/yeniden deneme alanlarını içerir.
 
 Poster ve backdrop gösterimleri Ana Sayfa, Keşfet, Zevkim, Kütüphane ve İçerik Detayı ekranlarında ortak görsel bileşenine geçirildi. Bu sayede URL boş, ağ beklemede veya görsel hatalı olduğunda boş siyah alan yerine kontrollü tasarım gösterilir.
 
