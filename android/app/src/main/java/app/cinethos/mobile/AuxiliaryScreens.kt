@@ -22,13 +22,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 internal enum class AuxiliaryPage(val title: String) {
-    SERIES("Seriler ve Evrenler"), ACTORS("Oyuncular"), STATS("İzleme İstatistikleri"),
+    SERIES("Seriler ve Evrenler"), STATS("İzleme İstatistikleri"),
     OPERATIONS("İşlem Merkezi"), BACKUP("Yedekleme"), SETTINGS("Ayarlar"), ABOUT("Hakkında");
 
     companion object {
         fun fromSidebarLabel(label: String): AuxiliaryPage? = when (label.lowercase()) {
             "seriler ve evrenler" -> SERIES
-            "oyuncular", "ilişki keşfi" -> ACTORS
             "izleme istatistikleri" -> STATS
             "işlem merkezi" -> OPERATIONS
             "yedekleme" -> BACKUP
@@ -63,16 +62,13 @@ internal fun CinethosAuxiliaryRoute(
         return
     }
     var seriesDetail by remember { mutableStateOf<String?>(null) }
-    var actorDetail by remember { mutableStateOf(false) }
-    BackHandler(enabled = seriesDetail != null || actorDetail) {
-        if (seriesDetail != null) seriesDetail = null else actorDetail = false
+    BackHandler(enabled = seriesDetail != null) {
+        seriesDetail = null
     }
     when {
         seriesDetail != null -> SeriesDetail(seriesDetail!!, { seriesDetail = null }, onMediaClick, modifier)
-        actorDetail -> ActorDetail({ actorDetail = false }, onMediaClick, modifier)
         else -> when (page) {
             AuxiliaryPage.SERIES -> SeriesOverview(onBack, { seriesDetail = it }, modifier)
-            AuxiliaryPage.ACTORS -> ActorsOverview(onBack, { actorDetail = true }, modifier)
             AuxiliaryPage.STATS -> StatisticsPage(onBack, modifier)
             AuxiliaryPage.OPERATIONS -> OperationsPage(onBack, modifier)
             AuxiliaryPage.BACKUP -> BackupPage(onBack, modifier)
@@ -181,90 +177,6 @@ private fun SeriesDetail(title: String, back: () -> Unit, openMedia: (String) ->
                 }
                 Text("›", color = CinethosColors.Accent, fontSize = 22.sp)
             }
-        }
-    }
-}
-
-@Composable
-private fun ActorsOverview(back: () -> Unit, open: () -> Unit, modifier: Modifier) {
-    var query by remember { mutableStateOf("") }
-    val names = listOf("Timothée Chalamet", "Florence Pugh", "Rebecca Ferguson", "Cillian Murphy", "Zendaya")
-    AuxScaffold("İlişki Keşfi", "Ortak filmografiler ve oyuncu ağın", back, modifier) {
-        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("Oyuncu ara…") }, singleLine = true, shape = RoundedCornerShape(13.dp))
-        AuxCard {
-            Text("SİNEMA BAĞLANTILARI", color = CinethosColors.Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            Text("Birlikte izlediğin oyuncuları ve kesişen filmografileri keşfet.", color = CinethosColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Text("Örnek profil verileriyle hazırlanmıştır.", color = CinethosColors.TextSecondary, fontSize = 11.sp)
-        }
-        AuxCard {
-            AuxSection("Kesişen filmografiler")
-            Text("Florence Pugh  ↔  Timothée Chalamet", color = CinethosColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text("2 ortak yapım · Dune evreni ve Little Women", color = CinethosColors.TextSecondary, fontSize = 11.sp)
-            HorizontalDivider(color = CinethosColors.Divider)
-            Text("Cillian Murphy  ↔  Christopher Nolan", color = CinethosColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text("3 ortak yapım · Yönetmen-oyuncu ilişkisi", color = CinethosColors.TextSecondary, fontSize = 11.sp)
-        }
-        names.filter { it.contains(query, true) }.forEachIndexed { index, name ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(CinethosColors.CardSurface).clickable(onClick = open).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(46.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF705C98), Color(0xFF242B3A)))), contentAlignment = Alignment.Center) {
-                    Text(name.split(" ").map { it.take(1) }.take(2).joinToString(""), color = Color.White, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(name, color = CinethosColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text((5 - index).toString() + " yapım · Oyuncu", color = CinethosColors.TextSecondary, fontSize = 11.sp)
-                }
-                Text("›", color = CinethosColors.Accent, fontSize = 22.sp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ActorDetail(back: () -> Unit, openMedia: (String) -> Unit, modifier: Modifier) {
-    var showRating by remember { mutableStateOf(false) }
-    var tab by remember { mutableStateOf("Filmler") }
-    AuxScaffold("Oyuncu Profili", "Oyuncu detayları ve filmografi", back, modifier) {
-        Box(Modifier.fillMaxWidth().height(168.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0xFF68528E), Color(0xFF1B2332)))), contentAlignment = Alignment.BottomStart) {
-            Column(Modifier.padding(16.dp)) {
-                Text("OYUNCU · YÖNETMEN", color = Color(0xFFD2C4FF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text("Florence Pugh", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                Text("3 Ocak 1996 · Oxford, İngiltere", color = Color.White.copy(alpha = .75f), fontSize = 12.sp)
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            AuxMetric("Cinethos puanın", "8.7", "Kişisel değerlendirme", Modifier.weight(1f))
-            AuxMetric("İzlediğin yapım", "8", "Filmografisinden", Modifier.weight(1f))
-        }
-        Button(onClick = { showRating = true }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = CinethosColors.Accent, contentColor = CinethosColors.Background)) { Text("Oyuncuyu puanla") }
-        AuxSection("Hakkında")
-        Text("Florence Pugh, güçlü dramatik performansları ve farklı türlerdeki rolleriyle tanınan İngiliz oyuncudur. Bu biyografi tasarım aşamasında örnek içeriktir.", color = CinethosColors.TextSecondary, fontSize = 13.sp, lineHeight = 20.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Filmler", "Diziler").forEach { AuxChip(it, tab == it) { tab = it } } }
-        (if (tab == "Filmler") listOf("Midsommar", "Little Women", "Oppenheimer", "Dune: Part Two") else listOf("The Little Drummer Girl")).forEach {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CinethosColors.CardSurface).clickable { openMedia(it) }.padding(13.dp)) {
-                Text(it, color = CinethosColors.TextPrimary, modifier = Modifier.weight(1f), fontSize = 13.sp)
-                Text("Detayı aç  ›", color = CinethosColors.Accent, fontSize = 11.sp)
-            }
-        }
-    }
-    if (showRating) ActorRatingSheet { showRating = false }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ActorRatingSheet(onDismiss: () -> Unit) {
-    var rating by remember { mutableFloatStateOf(8f) }
-    var note by remember { mutableStateOf("") }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = CinethosColors.BackgroundElevated, contentColor = CinethosColors.TextPrimary) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-            Text("Florence Pugh'u puanla", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("Performanslarını ve sende bıraktığı etkiyi değerlendir.", color = CinethosColors.TextSecondary, fontSize = 12.sp)
-            Text(rating.toInt().toString() + " / 10", color = CinethosColors.Accent, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-            Slider(rating, { rating = it }, valueRange = 1f..10f, steps = 8)
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { listOf("Etkileyici", "Çok yönlü", "Favorim").forEach { AuxChip(it) } }
-            OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), placeholder = { Text("Kişisel notun (isteğe bağlı)") }, minLines = 2)
-            Button(onClick = onDismiss, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = CinethosColors.Accent, contentColor = CinethosColors.Background)) { Text("Puanı kaydet") }
-            Text("Bu puan örnek arayüz durumudur; kalıcı olarak kaydedilmez.", color = CinethosColors.TextSecondary, fontSize = 10.sp)
         }
     }
 }
