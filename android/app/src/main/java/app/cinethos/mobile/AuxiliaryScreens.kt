@@ -1,5 +1,6 @@
 package app.cinethos.mobile
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,6 +48,9 @@ internal fun CinethosAuxiliaryRoute(
 ) {
     var seriesDetail by remember { mutableStateOf<String?>(null) }
     var actorDetail by remember { mutableStateOf(false) }
+    BackHandler(enabled = seriesDetail != null || actorDetail) {
+        if (seriesDetail != null) seriesDetail = null else actorDetail = false
+    }
     when {
         seriesDetail != null -> SeriesDetail(seriesDetail!!, { seriesDetail = null }, onMediaClick, modifier)
         actorDetail -> ActorDetail({ actorDetail = false }, onMediaClick, modifier)
