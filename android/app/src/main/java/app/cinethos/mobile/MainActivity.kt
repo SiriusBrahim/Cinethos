@@ -279,8 +279,6 @@ private fun EmptyHomeScreen() {
                             )
                         },
                         onBackClick = { selectedMediaTitle = null },
-                        onCastClick = { },
-
                         onRelatedClick = { title -> selectedMediaTitle = title },
                         modifier = Modifier.weight(1f)
                     )
