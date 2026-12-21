@@ -110,16 +110,6 @@ internal fun CinethosHomeCollectionScreen(
 ) {
     Column(modifier.fillMaxWidth().background(CinethosColors.Background)) {
         when (page) {
-                        HomeCollectionPage.PERSONALIZED -> "8 SEÇİM"
-                        HomeCollectionPage.CONTINUE -> "5 YAPIM"
-                        HomeCollectionPage.UNIVERSES -> "4 EVREN"
-                        HomeCollectionPage.RECENT -> "6 YENİ"
-                    },
-                    color = CinethosColors.Accent, fontSize = 9.sp, fontWeight = FontWeight.Bold
-                )
-            }
-        }
-        when (page) {
             HomeCollectionPage.PERSONALIZED -> PersonalizedCollection(onMediaClick)
             HomeCollectionPage.CONTINUE -> ContinueCollection(onMediaClick)
             HomeCollectionPage.UNIVERSES -> UniverseCollection(onMediaClick)
