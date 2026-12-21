@@ -215,7 +215,15 @@ private fun EmptyHomeScreen() {
     var selectedAuxPage by remember { mutableStateOf<AuxiliaryPage?>(null) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    var selectedDrawerItem by remember { mutableStateOf("Zevkim") }
+    val selectedDrawerItem = when (selectedAuxPage) {
+        AuxiliaryPage.SERIES -> "Seriler ve evrenler"
+        AuxiliaryPage.STATS -> "İzleme istatistikleri"
+        AuxiliaryPage.OPERATIONS -> "İşlem merkezi"
+        AuxiliaryPage.BACKUP -> "Yedekleme"
+        AuxiliaryPage.SETTINGS -> "Ayarlar"
+        AuxiliaryPage.ABOUT -> "Hakkında"
+        null -> if (selectedDestination == 4 && selectedMediaTitle == null && !isSearchOpen) "Profil" else ""
+    }
 
     BackHandler(
         enabled = selectedMediaTitle != null || selectedAuxPage != null || isSearchOpen || drawerState.isOpen
@@ -241,7 +249,6 @@ private fun EmptyHomeScreen() {
                 CinethosSidebarContent(
                     selectedItem = selectedDrawerItem,
                     onItemClick = { item ->
-                        selectedDrawerItem = item
                         if (item == "Profil") {
                             selectedDestination = 4
                             selectedAuxPage = null
@@ -272,11 +279,8 @@ private fun EmptyHomeScreen() {
                             )
                         },
                         onBackClick = { selectedMediaTitle = null },
-                        onCastClick = {
-                            selectedMediaTitle = null
-                            selectedDrawerItem = "İlişki Keşfi"
-                            selectedAuxPage = AuxiliaryPage.ACTORS
-                        },
+                        onCastClick = { },
+
                         onRelatedClick = { title -> selectedMediaTitle = title },
                         modifier = Modifier.weight(1f)
                     )
@@ -300,12 +304,7 @@ private fun EmptyHomeScreen() {
                             onBack = { isSearchOpen = false },
                             onResultClick = { title, type ->
                                 isSearchOpen = false
-                                if (type == "Kişiler") {
-                                    selectedDrawerItem = "Oyuncular"
-                                    selectedAuxPage = AuxiliaryPage.ACTORS
-                                } else {
-                                    selectedMediaTitle = title
-                                }
+                                if (type != "Kişiler") selectedMediaTitle = title
                             },
                             modifier = Modifier.weight(1f)
                         )
@@ -327,7 +326,6 @@ private fun EmptyHomeScreen() {
                                     isSearchOpen = false
                                 },
                                 onOpenProfile = {
-                                    selectedDrawerItem = "Profil"
                                     scope.launch { drawerState.open() }
                                 },
                                 modifier = Modifier.weight(1f)
@@ -362,7 +360,7 @@ private fun EmptyHomeScreen() {
                         }
                     }
 
-                    if (selectedAuxPage == null || selectedAuxPage in listOf(AuxiliaryPage.SERIES, AuxiliaryPage.ACTORS, AuxiliaryPage.STATS)) {
+                    if (selectedAuxPage == null || selectedAuxPage in listOf(AuxiliaryPage.SERIES, AuxiliaryPage.STATS)) {
                     BottomBar(
                         selectedIndex = selectedDestination,
                         onDestinationSelected = {
@@ -559,7 +557,7 @@ private fun TopBar(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
 }
 
 
-private val sidebarMainItems = listOf("İlişki Keşfi", "Seriler ve evrenler", "İzleme istatistikleri")
+private val sidebarMainItems = listOf("Seriler ve evrenler", "İzleme istatistikleri")
 private val sidebarBottomItems = listOf("İşlem merkezi", "Yedekleme", "Ayarlar", "Hakkında")
 
 @Composable
