@@ -69,7 +69,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -474,7 +473,7 @@ internal fun RecommendationCard(
                 }
 
                 if (!item.posterUrl.isNullOrBlank()) {
-                    AsyncImage(
+                    CinethosAsyncImage(
                         model = item.posterUrl,
                         contentDescription = "${item.title} posteri",
                         contentScale = ContentScale.Crop,

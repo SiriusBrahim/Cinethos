@@ -1,5 +1,9 @@
 package app.cinethos.mobile.explore
 
+import app.cinethos.mobile.CinethosAsyncImage
+import app.cinethos.mobile.CinethosStatusKind
+import app.cinethos.mobile.CinethosStatusPanel
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
 
 @Composable fun CinethosExploreRoute(
  onMediaClick:(String)->Unit={},onMoreClick:(String)->Unit={},onNavigateToTaste:()->Unit={},

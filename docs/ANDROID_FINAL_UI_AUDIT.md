@@ -67,3 +67,19 @@ Bunlar yeni ekran eksikliği değil; A1 kabul/sağlamlaştırma kontrolüdür:
 ## Kapsam kararı
 
 A1 görsel ekran envanterinde, 17 sayfalık referansa göre ayrı tasarım karşılığı olmayan bir ana ekran kalmamıştır. Bundan sonraki çalışma yeni ekran eklemekten çok, görsel karşılaştırma, durum tasarımları, etkileşim sağlamlaştırma ve cihaz doğrulamasına odaklanmalıdır. Gerçek TMDB, Room/Supabase veri akışı, öneri algoritması ve yedekleme servisi bu görsel aşamaya dahil değildir.
+
+
+## Ortak ekran durumları ve görsel hata yönetimi
+
+Tüm veri odaklı ekranlarda kullanılmak üzere ortak `CinethosStatusPanel` ve `CinethosAsyncImage` bileşenleri eklendi.
+
+- **Yükleniyor:** Markaya uygun yükleme göstergesi ve bağlama özel açıklama.
+- **Boş:** İlgili ekrana göre anlamlı boş durum metni; filtre kaynaklı boşluklarda filtre temizleme eylemi.
+- **Hata:** Açıklama ve yeniden deneme eylemi.
+- **Görsel yüklenemedi:** Poster/backdrop yükleme sırasında geçici gösterge; hata veya URL yoksa baş harf, sinematik gradyan ve görsel hata etiketi.
+
+Durum desteği eklenen ekranlar: Ana Sayfa, Arama, Keşfet, Zevkim, Kütüphane, Profil, İçerik Detayı ve yardımcı sayfa rotaları. Oyuncu/seri yardımcı detayları da bu rota durum sözleşmesini paylaşır. Kütüphane, Profil, Zevkim ve İçerik Detayı ViewModel durumları yükleniyor/hata/yeniden deneme alanlarını içerir.
+
+Poster ve backdrop gösterimleri Ana Sayfa, Keşfet, Zevkim, Kütüphane ve İçerik Detayı ekranlarında ortak görsel bileşenine geçirildi. Bu sayede URL boş, ağ beklemede veya görsel hatalı olduğunda boş siyah alan yerine kontrollü tasarım gösterilir.
+
+**Not:** A1 hâlâ örnek verilerle çalıştığından yükleniyor/hata durumları entegrasyon için hazır UI durumlarıdır; gerçek ağ isteği başlatmaz. Yeniden deneme davranışı mevcut prototip durumunu temizler. Gerçek retry, veri kaynağı bağlandığında ilgili repository çağrısına bağlanacaktır.

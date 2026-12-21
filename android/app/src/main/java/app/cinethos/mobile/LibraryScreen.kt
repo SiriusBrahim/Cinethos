@@ -40,7 +40,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.SubcomposeAsyncImage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -496,11 +495,14 @@ private fun LibraryItemCard(
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.width(88.dp).height(124.dp).clip(RoundedCornerShape(10.dp))) {
-                if (item.posterUrl.isNullOrBlank()) PosterFallbackArt(item, initialLetter)
-                else SubcomposeAsyncImage(
-                    model = item.posterUrl, contentDescription = "${item.title} posteri", contentScale = ContentScale.Crop,
-                    loading = { PosterFallbackArt(item, initialLetter) }, error = { PosterFallbackArt(item, initialLetter) },
-                    modifier = Modifier.fillMaxSize()
+                CinethosAsyncImage(
+                    model = item.posterUrl,
+                    contentDescription = "${item.title} posteri",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    fallbackTitle = item.title,
+                    fallbackTop = item.posterTop,
+                    fallbackBottom = item.posterBottom
                 )
             }
             Column(Modifier.weight(1f).height(124.dp), verticalArrangement = Arrangement.SpaceBetween) {

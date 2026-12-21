@@ -582,7 +582,10 @@ fun CinethosHomeScreen(
     onSeeAllRecentlyAddedClick:()->Unit={},
     modifier:Modifier=Modifier,
     onLuckyResultClick:(String)->Unit = {},
-    onMediaClick: (String) -> Unit = {}
+    onMediaClick: (String) -> Unit = {},
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
+    onRetry: () -> Unit = {}
 ) {
     val sharedWatchStates by CinethosSharedMediaStateBridge.watchStates.collectAsStateWithLifecycle()
     val movies = remember(sharedWatchStates) {
@@ -592,7 +595,12 @@ fun CinethosHomeScreen(
     }
     var genre by remember { mutableStateOf("Tümü") }
     val filtered=remember(movies,genre) { if(genre=="Tümü") movies else movies.filter{it.meta.contains(genre,true)}.ifEmpty{movies} }
-    Column(modifier.fillMaxSize().background(CinethosColors.Background)) {
+    when {
+        isLoading -> CinethosStatusPanel(CinethosStatusKind.LOADING, "Ana sayfa hazırlanıyor", "Sana özel seçkiler ve sinema rafları yükleniyor.", modifier.fillMaxSize().padding(20.dp))
+        errorMessage != null -> CinethosStatusPanel(CinethosStatusKind.ERROR, "Ana sayfa yüklenemedi", errorMessage, modifier.fillMaxSize().padding(20.dp), "Yeniden Dene", onRetry)
+        homeFeatured.isEmpty() && homeContinue.isEmpty() && movies.isEmpty() && homeTrending.isEmpty() && homeUniverses.isEmpty() && homeRecent.isEmpty() ->
+            CinethosStatusPanel(CinethosStatusKind.EMPTY, "Henüz keşfedilecek içerik yok", "Yeni yapımlar eklendiğinde ana sayfan burada dolmaya başlayacak.", modifier.fillMaxSize().padding(20.dp))
+        else -> Column(modifier.fillMaxSize().background(CinethosColors.Background)) {
         LazyColumn(contentPadding=PaddingValues(bottom=28.dp)) {
             item {
                 LazyRow(
@@ -665,6 +673,7 @@ fun CinethosHomeScreen(
                     } }
             }
             item { Spacer(Modifier.height(32.dp)); HomeLuckyDraw(userTopGenre = genre.takeIf { it != "Tümü" }, onLuckyResultClick = onLuckyResultClick); Spacer(Modifier.height(16.dp)) }
+        }
         }
     }
 }

@@ -116,7 +116,8 @@ fun CinethosTasteRoute(
                     ?.title ?: id
                 currentOnMediaClick(title)
             },
-            onOpenProfile = { currentOnOpenProfile() }
+            onOpenProfile = { currentOnOpenProfile() },
+            onRetry = viewModel::retry
         )
     }
 
@@ -181,6 +182,17 @@ fun CinethosTasteScreen(
             contentPadding = PaddingValues(top = 18.dp, bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            when {
+                state.isLoading -> item(key = "taste_loading") {
+                    CinethosStatusPanel(CinethosStatusKind.LOADING, "Zevkin analiz ediliyor", "Sana uygun yapımlar ve eşleşme seviyeleri hazırlanıyor.", Modifier.padding(horizontal = 16.dp))
+                }
+                state.errorMessage != null -> item(key = "taste_error") {
+                    CinethosStatusPanel(CinethosStatusKind.ERROR, "Öneriler yüklenemedi", state.errorMessage, Modifier.padding(horizontal = 16.dp), "Yeniden Dene", actions.onRetry)
+                }
+                state.sampleTitles.isEmpty() -> item(key = "taste_empty") {
+                    CinethosStatusPanel(CinethosStatusKind.EMPTY, "Henüz kişisel önerin yok", "İzleme listene yapımlar ekledikçe Cinethos zevkine uygun öneriler oluşturmaya başlayacak.", Modifier.padding(horizontal = 16.dp))
+                }
+                else -> {
             item(key = "taste_page_header") {
                 Column(
                     modifier = Modifier
@@ -413,6 +425,8 @@ fun CinethosTasteScreen(
                             }
                         }
                     }
+                }
+            }
                 }
             }
         }

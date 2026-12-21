@@ -245,7 +245,9 @@ data class DetailUiState(
     val isFavorite: Boolean,
     val userRating: Float?,
     val cast: List<CastMemberUiModel>,
-    val relatedItems: List<StandardPosterCardUiModel>
+    val relatedItems: List<StandardPosterCardUiModel>,
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
 )
 
 /**
@@ -424,6 +426,9 @@ class CinethosDetailViewModel(
         )
     )
     val uiState: StateFlow<DetailUiState> = _uiState.asStateFlow()
+    fun retry() { _uiState.update { it.copy(isLoading = false, errorMessage = null) } }
+    fun setLoading(loading: Boolean) { _uiState.update { it.copy(isLoading = loading) } }
+    fun setError(message: String?) { _uiState.update { it.copy(errorMessage = message, isLoading = false) } }
 
     fun setWatchState(target: DetailWatchState) {
         _uiState.update { state ->
@@ -1371,12 +1376,27 @@ fun CinethosDetailScreen(
 
     val isCinethosMuted = state.userRating == null && detail.communityCinethosRating.isNullOrBlank()
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .background(DetailColors.Background),
-        contentPadding = PaddingValues(bottom = 36.dp)
-    ) {
+    when {
+        state.isLoading -> CinethosStatusPanel(
+            CinethosStatusKind.LOADING, "Yapım detayları yükleniyor",
+            "Hikâye, oyuncular ve sana özel eşleşme bilgileri hazırlanıyor.",
+            modifier.fillMaxSize().padding(20.dp)
+        )
+        state.errorMessage != null -> CinethosStatusPanel(
+            CinethosStatusKind.ERROR, "Yapım detayları açılamadı", state.errorMessage,
+            modifier.fillMaxSize().padding(20.dp), "Yeniden Dene", viewModel::retry
+        )
+        detail.title.isBlank() -> CinethosStatusPanel(
+            CinethosStatusKind.EMPTY, "Yapım bulunamadı",
+            "Bu içerik artık mevcut değil veya bağlantı geçersiz.",
+            modifier.fillMaxSize().padding(20.dp), "Geri Dön", onBackClick
+        )
+        else -> LazyColumn(
+            modifier = modifier
+                .fillMaxSize()
+                .background(DetailColors.Background),
+            contentPadding = PaddingValues(bottom = 36.dp)
+        ) {
         item(key = "1_backdrop_title") {
             Box(
                 modifier = Modifier
@@ -1721,6 +1741,7 @@ fun CinethosDetailScreen(
                 TechnicalSpecRow(label = "Vizyon Tarihi", value = detail.technicalInfo.releaseDate)
             }
         }
+    }
     }
     if (showRatingSheet) {
         AlertDialog(

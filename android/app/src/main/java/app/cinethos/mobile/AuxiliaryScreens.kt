@@ -44,8 +44,24 @@ internal fun CinethosAuxiliaryRoute(
     page: AuxiliaryPage,
     onBack: () -> Unit,
     onMediaClick: (String) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
+    isEmpty: Boolean = false,
+    onRetry: () -> Unit = {}
 ) {
+    if (isLoading) {
+        CinethosStatusPanel(CinethosStatusKind.LOADING, "${page.title} hazırlanıyor", "Bu bölümün içeriği yükleniyor.", modifier.fillMaxSize().padding(20.dp))
+        return
+    }
+    if (errorMessage != null) {
+        CinethosStatusPanel(CinethosStatusKind.ERROR, "${page.title} açılamadı", errorMessage, modifier.fillMaxSize().padding(20.dp), "Yeniden Dene", onRetry)
+        return
+    }
+    if (isEmpty) {
+        CinethosStatusPanel(CinethosStatusKind.EMPTY, "Henüz içerik yok", "Bu bölümde gösterilecek içerik henüz bulunmuyor.", modifier.fillMaxSize().padding(20.dp))
+        return
+    }
     var seriesDetail by remember { mutableStateOf<String?>(null) }
     var actorDetail by remember { mutableStateOf(false) }
     BackHandler(enabled = seriesDetail != null || actorDetail) {

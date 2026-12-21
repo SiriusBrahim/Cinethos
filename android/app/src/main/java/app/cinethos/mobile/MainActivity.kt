@@ -362,7 +362,7 @@ private fun EmptyHomeScreen() {
 }
 
 @Composable
-private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) -> Unit, modifier: Modifier = Modifier) {
+private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) -> Unit, modifier: Modifier = Modifier, isLoading: Boolean = false, errorMessage: String? = null, onRetry: () -> Unit = {}) {
     var query by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf("Tümü") }
     var sortByRating by remember { mutableStateOf(true) }
@@ -450,15 +450,11 @@ private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) 
                 modifier = Modifier.clickable { sortByRating = !sortByRating }.padding(6.dp))
         }
         Spacer(Modifier.height(13.dp))
-        if (results.isEmpty()) {
-            Box(Modifier.fillMaxWidth().padding(vertical = 38.dp), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("⌕", color = CinethosColors.Accent, fontSize = 38.sp)
-                    Text("Sonuç bulunamadı", color = CinethosColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Farklı bir kelime veya içerik türü deneyebilirsin.", color = CinethosColors.TextSecondary, fontSize = 12.sp)
-                }
-            }
-        } else {
+        when {
+            isLoading -> CinethosStatusPanel(CinethosStatusKind.LOADING, "Aranıyor", "Eşleşen film, dizi ve kişiler bulunuyor.", Modifier.fillMaxWidth().padding(vertical = 12.dp))
+            errorMessage != null -> CinethosStatusPanel(CinethosStatusKind.ERROR, "Arama tamamlanamadı", errorMessage, Modifier.fillMaxWidth().padding(vertical = 12.dp), "Yeniden Dene", onRetry)
+            results.isEmpty() -> CinethosStatusPanel(CinethosStatusKind.EMPTY, "Sonuç bulunamadı", "Farklı bir kelime veya içerik türü deneyebilirsin.", Modifier.fillMaxWidth().padding(vertical = 12.dp))
+            else -> {
             results.chunked(3).forEach { rowItems ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     rowItems.forEach { item ->

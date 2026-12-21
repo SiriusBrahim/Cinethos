@@ -187,7 +187,9 @@ data class TasteUiState(
     val selectedGenre: String? = null,
     val sortBy: TasteSortOrder = TasteSortOrder.MATCH_DESC,
     val hasMore: Boolean = false,
-    val isLoadingMore: Boolean = false
+    val isLoadingMore: Boolean = false,
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
 )
 
 @Immutable
@@ -200,5 +202,6 @@ data class TasteActions(
     val onClearFeedback: () -> Unit = {},
     val onLoadMore: () -> Unit = {},
     val onMediaClick: (String) -> Unit = {},
-    val onOpenProfile: () -> Unit = {}
+    val onOpenProfile: () -> Unit = {},
+    val onRetry: () -> Unit = {}
 )

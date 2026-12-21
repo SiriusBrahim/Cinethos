@@ -156,6 +156,12 @@ class CinethosTasteViewModel : ViewModel() {
         _uiState.update { it.copy(lastAddedFeedback = null) }
     }
 
+    fun retry() { _uiState.update { it.copy(isLoading = false, errorMessage = null) } }
+
+    fun setLoading(loading: Boolean) { _uiState.update { it.copy(isLoading = loading) } }
+
+    fun setError(message: String?) { _uiState.update { it.copy(errorMessage = message, isLoading = false) } }
+
     fun loadMore() {
         val current = _uiState.value
         if (current.isLoadingMore || !current.hasMore) return
