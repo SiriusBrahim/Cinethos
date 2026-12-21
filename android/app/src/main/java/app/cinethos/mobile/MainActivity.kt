@@ -253,7 +253,7 @@ private fun EmptyHomeScreen() {
                         onBackClick = { selectedMediaTitle = null },
                         onCastClick = {
                             selectedMediaTitle = null
-                            selectedDrawerItem = "Oyuncular"
+                            selectedDrawerItem = "İlişki Keşfi"
                             selectedAuxPage = AuxiliaryPage.ACTORS
                         },
                         onRelatedClick = { title -> selectedMediaTitle = title },
@@ -538,7 +538,7 @@ private fun TopBar(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
 }
 
 
-private val sidebarMainItems = listOf("Seriler ve evrenler", "Oyuncular", "İzleme istatistikleri")
+private val sidebarMainItems = listOf("İlişki Keşfi", "Seriler ve evrenler", "İzleme istatistikleri")
 private val sidebarBottomItems = listOf("İşlem merkezi", "Yedekleme", "Ayarlar", "Hakkında")
 
 @Composable

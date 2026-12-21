@@ -173,12 +173,20 @@ private fun SeriesDetail(title: String, back: () -> Unit, openMedia: (String) ->
 private fun ActorsOverview(back: () -> Unit, open: () -> Unit, modifier: Modifier) {
     var query by remember { mutableStateOf("") }
     val names = listOf("Timothée Chalamet", "Florence Pugh", "Rebecca Ferguson", "Cillian Murphy", "Zendaya")
-    AuxScaffold("Oyuncular", "Oyuncu profilleri ve filmografi", back, modifier) {
+    AuxScaffold("İlişki Keşfi", "Ortak filmografiler ve oyuncu ağın", back, modifier) {
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("Oyuncu ara…") }, singleLine = true, shape = RoundedCornerShape(13.dp))
         AuxCard {
             Text("SİNEMA BAĞLANTILARI", color = CinethosColors.Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             Text("Birlikte izlediğin oyuncuları ve kesişen filmografileri keşfet.", color = CinethosColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Text("Örnek profil verileriyle hazırlanmıştır.", color = CinethosColors.TextSecondary, fontSize = 11.sp)
+        }
+        AuxCard {
+            AuxSection("Kesişen filmografiler")
+            Text("Florence Pugh  ↔  Timothée Chalamet", color = CinethosColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("2 ortak yapım · Dune evreni ve Little Women", color = CinethosColors.TextSecondary, fontSize = 11.sp)
+            HorizontalDivider(color = CinethosColors.Divider)
+            Text("Cillian Murphy  ↔  Christopher Nolan", color = CinethosColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("3 ortak yapım · Yönetmen-oyuncu ilişkisi", color = CinethosColors.TextSecondary, fontSize = 11.sp)
         }
         names.filter { it.contains(query, true) }.forEachIndexed { index, name ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(CinethosColors.CardSurface).clickable(onClick = open).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
