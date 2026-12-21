@@ -1,0 +1,149 @@
+# Android UI & Interaction Audit
+
+- **Repository:** `SiriusBrahim/Cinethos`
+- **Branch:** `Android_final`
+- **Audited revision:** `d887f5c767279260c6c27c5c5db67f158b225a56`
+- **Audit date:** 2026-12-22
+- **Scope:** Native Android UI (Kotlin + Jetpack Compose), screen coverage, navigation wiring, visible controls, and prototype state behavior.
+
+> This is a source-code review, not a completed emulator/device-driven UI automation run. A successful debug build confirms compilation, not that every interaction works at runtime. Findings below are based on the audited revision and should be rechecked as fixes land.
+
+## Product scope and constraints
+
+The current phase is **design and interactive prototyping only**. Do not introduce backend, Supabase, TMDB/API integration, production persistence, or real recommendation data as part of these fixes. Use sample data and local/in-memory state to make the UI flows demonstrable. Real data and TMDB integration are planned only after the complete UI design is finished.
+
+The obsolete Relationship Discovery menu/screen was intentionally removed. Any reusable relationship logic belongs in the future recommendation system, not in the visible UI. Actor detail and actor-rating screens were also removed by product decision; their absence is not a design defect.
+
+## Build status
+
+The audited commit `d887f5c767279260c6c27c5c5db67f158b225a56` has a successful GitHub Actions debug build. The `Assemble debug APK` and `Upload debug APK` steps completed and produced the `cinethos-home-debug-apk` artifact.
+
+Workflow: https://github.com/SiriusBrahim/Cinethos/actions/runs/50921233100
+
+This does not replace runtime interaction, accessibility, responsive-layout, or real-device verification.
+
+## Screen inventory
+
+| Screen / surface | Audit result |
+|---|---|
+| App branding / launcher icon | Present |
+| Sidebar | Present |
+| Home | Present; several shelf/result actions are not wired |
+| Explore | Present; several “see all” actions are not wired |
+| Search | Present; people/list result routing is incomplete |
+| Library | Present; state is not fully shared with other screens |
+| Profile | Present but visually/content-wise incomplete versus the design reference |
+| Media detail | Present; some actions remain local prototype state |
+| Taste / Zevkim | Present |
+| Series & Universes | Present; format filters are incomplete |
+| Watch statistics | Present; period selection does not update the displayed sample metrics |
+| Operations center | Present; pause/cancel controls do not manage actual operations |
+| Backup | Present as a UI prototype; no backup service is expected in this design phase |
+| Settings | Present; some rows/toggles are passive or incomplete |
+| About | Present; several information rows are not linked |
+| Actor detail / actor rating | Intentionally removed; not a missing-screen defect |
+
+## Findings by priority
+
+### P0 — Navigation and primary screen flows
+
+#### Home
+- “Sana Özel – Tümünü Gör”, “İzlemeye Devam Et – Tümünü Gör”, “Sinema Evrenleri – Tümünü Gör”, and “Yeni Eklenenler – Tümünü Gör” are connected to empty callbacks in the current wiring.
+- “Bugün Ne İzlesem?” result does not receive the navigation callback needed to open its media detail.
+- When the selected genre has no matches, the current fallback can show the full movie list. This makes the visible results contradict the selected filter.
+
+**Expected design-phase behavior:** each shelf's “see all” action should open a corresponding sample-data listing/filtered view; lucky-draw result should open its detail; an empty filter result should show a proper empty state, not unrelated items.
+
+#### Explore
+- “Daha Fazlası / Tümünü Gör” shelf actions are wired to empty callbacks from the app-level route.
+- Explore filters and card-level interactions exist, but users cannot navigate from every curated shelf to a complete shelf view.
+
+**Expected design-phase behavior:** open a reusable listing view with the selected shelf/filter context and sample items.
+
+#### Search
+- Film and series results can navigate to media detail.
+- Person results currently close search without opening a destination.
+- List results are routed to media detail instead of a list-detail view.
+- The “En uyumlu” sort choice does not implement a distinct match-based sort; other choices currently fall back to alphabetical behavior.
+
+**Expected design-phase behavior:** add lightweight person/list result destinations or clearly designed placeholders, and make each sort option behave according to its label using sample data.
+
+### P1 — State consistency and incomplete screen behavior
+
+#### Library and shared media state
+- Library status changes/removals are held in its own ViewModel state.
+- Home/detail use a separate shared media-state bridge.
+- Therefore, status changes made in Library may not be reflected consistently in Home and Detail.
+
+**Expected design-phase behavior:** use one in-memory shared sample-state source across Home, Explore, Library, and Detail. This is UI prototype state only; do not add database/backend persistence now.
+
+#### Media detail
+- Watch status, rating, and favorites have local/prototype interactions.
+- “Listeye Ekle” currently changes visible local state rather than demonstrating a complete shared list update.
+- Actor favorite changes are not propagated into a shared sample state.
+- Actor cards should respect the product decision to avoid opening removed actor-detail/rating screens.
+
+#### Series & Universes
+- Movie/series format filters update selection state but do not consistently filter the displayed items; the completed filter is the one with actual filtering behavior.
+
+#### Watch statistics
+- Period selection changes the selected period but the displayed sample metrics do not change with it.
+
+#### Profile
+The current screen primarily presents taste summary and watch statistics. The design reference calls for a fuller personal profile experience. Missing/underrepresented areas:
+- Profile avatar and username.
+- Personal cinema bio/description.
+- Favorite media.
+- Recent reviews.
+- Activity/highlight cards.
+- Access to profile settings.
+
+Complete this screen using sample content and visual states only.
+
+### P2 — Secondary controls and prototype affordances
+
+#### Operations center
+- Pause/cancel controls do not manage an actual in-memory operation lifecycle.
+
+#### Backup
+- Backup action currently opens an informational dialog rather than demonstrating a coherent preview/result flow.
+- Backup settings are prototype-only. No real backup service should be added in this phase.
+
+#### Settings
+- Some settings are passive, including poster-quality and data/privacy-related rows.
+- Controls should either change visible local sample preferences or be styled as clearly unavailable/future options.
+
+#### About
+- License, privacy, terms, and feedback rows are not all connected to destinations.
+- Use in-app informational placeholder pages/dialogs where appropriate; do not introduce external service dependencies.
+
+## Additional visual/runtime checks still required
+
+These were not conclusively verified by source inspection alone:
+- Detail-screen bottom navigation visibility versus the design reference.
+- Search keyboard behavior and focus/clear interactions.
+- Small screens, large font/display scaling, and long localized titles.
+- Scroll interactions with the collapsing/compact bottom navigation.
+- Touch target sizes, accessibility labels, and TalkBack traversal.
+- Actual device/emulator execution of every menu, dialog, dropdown, and navigation path.
+
+## Recommended remediation order
+
+1. Complete the Profile screen design with sample data.
+2. Wire Home “see all” actions and lucky-draw result navigation; correct empty-filter behavior.
+3. Complete Explore shelf navigation to sample listing views.
+4. Complete Search person/list routing and implement truthful sample sorting.
+5. Unify in-memory media/watch/favorite state across Home, Explore, Library, and Detail.
+6. Make Series & Universes filters and statistics period selection update displayed sample data.
+7. Complete Operations, Backup, Settings, and About prototype interactions or clearly mark future-only options.
+8. Run emulator/device UI verification, accessibility checks, and responsive-layout review; record results separately.
+
+## Definition of done for this design phase
+
+- Every visible actionable control either performs a coherent sample-data/local UI action or is clearly presented as unavailable/future functionality.
+- Navigation never silently closes or routes to an unrelated screen.
+- Filters and sort labels match the displayed results.
+- Shared media state stays consistent across all relevant screens during the app session.
+- Empty, loading, error, and image-fallback states are visually covered where applicable.
+- The design reference's screen inventory is accounted for, with intentional product removals documented.
+- No backend, TMDB, Supabase, or production persistence is introduced before the UI design phase is complete.
