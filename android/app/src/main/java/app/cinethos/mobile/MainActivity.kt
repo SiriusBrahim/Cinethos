@@ -891,17 +891,17 @@ private fun BottomBar(
             modifier = Modifier
                 .width(animatedSurfaceWidth)
                 .height(barHeight)
-                .shadow(8.dp, outerShape)
+                .shadow(3.dp, outerShape)
                 .clip(outerShape)
                 .background(
                     brush = Brush.verticalGradient(
                         listOf(
-                            Color(0xFF1C2332).copy(alpha = 0.68f),
-                            Color(0xFF121722).copy(alpha = 0.56f)
+                            Color(0xFF171D2A).copy(alpha = 0.96f),
+                            Color(0xFF10151F).copy(alpha = 0.96f)
                         )
                     )
                 )
-                .border(1.dp, Color(0xFF3A4358), outerShape)
+                .border(1.dp, Color(0xFF30394B), outerShape)
                 .then(
                     if (!isVisible) {
                         Modifier
@@ -931,7 +931,7 @@ private fun BottomBar(
                         imageVector = navItems[selectedIndex].icon,
                         contentDescription = if (isVisible) null else navItems[selectedIndex].label,
                         tint = Color(0xFFE6DEFF),
-                        modifier = Modifier.size(38.dp)
+                        modifier = Modifier.size(29.dp)
                     )
                 }
             }
@@ -957,22 +957,22 @@ private fun BottomBar(
                             .width(pillWidth)
                             .fillMaxHeight()
                             .shadow(
-                                elevation = 6.dp,
+                                elevation = 1.dp,
                                 shape = CircleShape,
-                                ambientColor = Color(0xFFB8A0FF),
-                                spotColor = Color(0xFFB8A0FF)
+                                ambientColor = Color(0xFFB8A0FF).copy(alpha = 0.18f),
+                                spotColor = Color(0xFFB8A0FF).copy(alpha = 0.18f)
                             )
                             .clip(CircleShape)
                             .background(
                                 brush = Brush.verticalGradient(
                                     colorStops = arrayOf(
-                                        0.0f to Color(0xFFB8A0FF).copy(alpha = 0.36f),
-                                        0.60f to Color(0xFF8C7BCE).copy(alpha = 0.16f),
+                                        0.0f to Color(0xFFB8A0FF).copy(alpha = 0.22f),
+                                        0.60f to Color(0xFF8C7BCE).copy(alpha = 0.10f),
                                         1.0f to Color.Transparent
                                     )
                                 )
                             )
-                            .border(1.dp, Color(0xFFD2C2FF).copy(alpha = 0.28f), CircleShape)
+                            .border(1.dp, Color(0xFFD2C2FF).copy(alpha = 0.18f), CircleShape)
                     )
 
                     Row(
@@ -1043,7 +1043,7 @@ private fun BottomBar(
                                     contentDescription = null,
                                     tint = iconTint,
                                     modifier = Modifier
-                                        .size(38.dp)
+                                        .size(if (isSelected) 31.dp else 27.dp)
                                         .graphicsLayer {
                                             val scale = selectionScale * bounceScale.value
                                             scaleX = scale

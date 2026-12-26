@@ -266,11 +266,11 @@ private fun HomeRankCard(
     Box(Modifier.width(174.dp).height(204.dp)) {
         Text(
             "$rank",
-            Modifier.align(Alignment.BottomStart).width(76.dp),
+            Modifier.align(Alignment.BottomStart).width(96.dp),
             fontSize = 64.sp,
             fontWeight = FontWeight.Black,
             color = CinethosColors.Accent.copy(.18f),
-            letterSpacing = (-4).sp,
+            letterSpacing = (-2).sp,
             maxLines = 1,
             softWrap = false
         )
@@ -469,103 +469,172 @@ private fun HomeLuckyDraw(
         current.render(genreOverride = userTopGenre)
     }
 
+    val posterPalette = homeRecommendations.firstOrNull { it.title == current.title }
+    val posterTop = posterPalette?.top ?: when (current.genre) {
+        "Bilim Kurgu" -> Color(0xFF64748B)
+        "Gerilim" -> Color(0xFF7F1D1D)
+        "Gizem" -> Color(0xFF4C1D95)
+        "Dram" -> Color(0xFF92400E)
+        else -> Color(0xFF334155)
+    }
+    val posterBottom = posterPalette?.bottom ?: Color(0xFF0A0C12)
+
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(CinethosColors.SurfaceRaised, CinethosColors.CardSurface)
-                )
-            )
-            .border(1.dp, CinethosColors.CardBorder, RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brush.verticalGradient(listOf(CinethosColors.SurfaceRaised, CinethosColors.CardSurface)))
+            .border(1.dp, CinethosColors.CardBorder, RoundedCornerShape(20.dp))
             .padding(16.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Box(
                 Modifier
-                    .size(34.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
                     .background(CinethosColors.Accent.copy(alpha = .14f))
                     .border(1.dp, CinethosColors.Accent.copy(alpha = .28f), CircleShape),
                 contentAlignment = Alignment.Center
-            ) {
-                HomeSparkleIcon(size = 19.dp)
-            }
+            ) { HomeSparkleIcon(size = 19.dp) }
             Column {
                 Text("Bugün Ne İzlesem?", color = CinethosColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("CINETHOS AI", color = CinethosColors.Accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                Text("CINETHOS AI  ·  SANA ÖZEL SEÇİM", color = CinethosColors.Accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
             }
         }
 
         Spacer(Modifier.height(16.dp))
 
         Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable { onLuckyResultClick(current.title) },
-            horizontalArrangement = Arrangement.Start,
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.Top
         ) {
-            HomeSparkleIcon(
-                Modifier.padding(top = 3.dp),
-                tint = CinethosColors.Accent,
-                size = 17.dp
-            )
-            Spacer(Modifier.width(10.dp))
-            Column(
+            Box(
                 Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 14.dp))
-                    .background(CinethosColors.Background.copy(alpha = .72f))
-                    .border(
-                        1.dp,
-                        CinethosColors.CardBorder,
-                        RoundedCornerShape(topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 14.dp)
-                    )
-                    .padding(14.dp)
+                    .width(104.dp)
+                    .height(148.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Brush.verticalGradient(listOf(posterTop, posterBottom)))
+                    .border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(12.dp))
+                    .clickable { onLuckyResultClick(current.title) }
             ) {
-                Text("Senin için düşündüm…", color = CinethosColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(7.dp))
+                Canvas(Modifier.fillMaxSize()) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(Color.White.copy(alpha = .24f), Color.Transparent),
+                            center = Offset(size.width * .72f, size.height * .28f),
+                            radius = size.width * .82f
+                        ),
+                        radius = size.width * .82f,
+                        center = Offset(size.width * .72f, size.height * .28f)
+                    )
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = .78f)),
+                            startY = size.height * .35f,
+                            endY = size.height
+                        )
+                    )
+                }
+                Text(
+                    "CINETHOS",
+                    Modifier.align(Alignment.TopStart).padding(8.dp),
+                    color = Color.White.copy(alpha = .76f),
+                    fontSize = 7.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.1.sp
+                )
+                Column(Modifier.align(Alignment.BottomStart).padding(9.dp)) {
+                    Text(
+                        current.genre.uppercase(),
+                        color = Color.White.copy(alpha = .78f),
+                        fontSize = 7.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = .5.sp,
+                        maxLines = 1
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        current.title,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Column(Modifier.weight(1f)) {
+                Text("BUGÜNÜN SEÇİMİ", color = CinethosColors.TextTertiary, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .9.sp)
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    current.title,
+                    color = CinethosColors.TextPrimary,
+                    fontSize = 17.sp,
+                    lineHeight = 21.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(5.dp))
+                Text(current.genre, color = CinethosColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(9.dp))
                 Crossfade(
                     targetState = renderedText,
-                    animationSpec = tween(400),
-                    label = "conversationFade"
+                    animationSpec = tween(350),
+                    label = "luckyReasonFade"
                 ) { text ->
-                    Text(text = text, color = CinethosColors.TextPrimary, fontSize = 14.sp, lineHeight = 21.sp)
+                    Text(
+                        text = text,
+                        color = CinethosColors.TextSecondary,
+                        fontSize = 11.sp,
+                        lineHeight = 16.sp,
+                        maxLines = 5,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.height(11.dp))
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(CinethosColors.Accent)
+                        .clickable { onLuckyResultClick(current.title) }
+                        .padding(horizontal = 11.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text("Detayları Gör", color = CinethosColors.Background, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = CinethosColors.Background, modifier = Modifier.size(13.dp))
                 }
             }
         }
 
-        Spacer(Modifier.height(14.dp))
-
+        Spacer(Modifier.height(15.dp))
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Bir öneri daha", color = CinethosColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text("Başka bir öneri", color = CinethosColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.width(8.dp))
             Box(
                 Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(CinethosColors.Accent)
-                    .clickable {
-                        conversationIndex = (conversationIndex + 1) % recommendations.size
-                    }
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                    .background(CinethosColors.Accent.copy(alpha = .14f))
+                    .border(1.dp, CinethosColors.Accent.copy(alpha = .35f), RoundedCornerShape(10.dp))
+                    .clickable { conversationIndex = (conversationIndex + 1) % recommendations.size }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    HomeSparkleIcon(tint = CinethosColors.Background, size = 15.dp)
-                    Text("Yeniden öner", color = CinethosColors.Background, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    HomeSparkleIcon(tint = CinethosColors.Accent, size = 14.dp)
+                    Text("Yeniden öner", color = CinethosColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
