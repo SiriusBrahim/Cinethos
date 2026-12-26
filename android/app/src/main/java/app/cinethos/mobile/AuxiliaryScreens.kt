@@ -397,35 +397,7 @@ private fun ToggleRow(title: String, description: String, checked: Boolean, chan
 
 @Composable
 private fun SettingsPage(back: () -> Unit, modifier: Modifier) {
-    var dark by remember { mutableStateOf(true) }
-    var reminders by remember { mutableStateOf(true) }
-    var recs by remember { mutableStateOf(true) }
-    var summary by remember { mutableStateOf(false) }
-    var language by remember { mutableStateOf("Türkçe") }
-    AuxScaffold("Ayarlar", "Cinethos deneyimini düzenle", back, modifier) {
-        AuxSection("Görünüm ve deneyim")
-        AuxCard {
-            ToggleRow("Koyu tema", "Sinematik koyu görünüm", dark) { dark = it }
-            HorizontalDivider(color = CinethosColors.Divider)
-            Text("Uygulama dili", color = CinethosColors.TextPrimary, fontSize = 13.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Türkçe", "English").forEach { AuxChip(it, language == it) { language = it } } }
-            Text("Poster kalitesi", color = CinethosColors.TextPrimary, fontSize = 13.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { AuxChip("Standart", true); AuxChip("Yüksek") }
-        }
-        AuxSection("Bildirimler")
-        AuxCard {
-            ToggleRow("İzleme hatırlatıcıları", "Planladığın yapımlar için", reminders) { reminders = it }
-            HorizontalDivider(color = CinethosColors.Divider)
-            ToggleRow("Öneri güncellemeleri", "Yeni kişisel seçkiler", recs) { recs = it }
-            HorizontalDivider(color = CinethosColors.Divider)
-            ToggleRow("Haftalık zevk özeti", "İzleme alışkanlıklarının özeti", summary) { summary = it }
-        }
-        AuxSection("Veri ve gizlilik")
-        listOf("Veri arşivini dışa aktar", "Önbelleği temizle", "Gizlilik politikası", "Kullanım koşulları").forEach {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CinethosColors.CardSurface).padding(14.dp)) { Text(it, color = CinethosColors.TextPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f)); Text("›", color = CinethosColors.TextSecondary) }
-        }
-        Text("Tercihler prototipte kalıcı kaydedilmez.", color = CinethosColors.TextSecondary, fontSize = 10.sp)
-    }
+    CinethosSettingsFlow(back = back, modifier = modifier)
 }
 
 @Composable

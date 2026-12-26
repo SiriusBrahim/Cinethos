@@ -1,0 +1,291 @@
+package app.cinethos.mobile
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private enum class SettingsThemeMode(val label: String, val subtitle: String) {
+    DARK("Koyu", "Mevcut Cinethos görünümü"), LIGHT("Açık", "Alternatif görünüm")
+}
+private enum class SettingsSubRoute { MAIN, PROFILE, CONNECTIONS, SECURITY, PRIVACY, DATA, PERMISSIONS }
+private enum class SettingsPicker { NONE, LANGUAGE, POSTER, DIVERSITY }
+
+@Immutable
+private data class SettingsPalette(
+    val isDark: Boolean,
+    val background: Color, val elevated: Color, val card: Color, val surface: Color,
+    val accent: Color, val neon: Color, val success: Color, val warning: Color,
+    val primary: Color, val secondary: Color, val border: Color
+)
+
+private fun settingsPalette(mode: SettingsThemeMode, oled: Boolean): SettingsPalette =
+    if (mode == SettingsThemeMode.DARK) SettingsPalette(
+        true, if (oled) Color.Black else Color(0xFF0A0C12),
+        if (oled) Color(0xFF080A0F) else Color(0xFF121722),
+        if (oled) Color(0xFF0D1017) else Color(0xFF141824),
+        if (oled) Color(0xFF151924) else Color(0xFF1C2332),
+        Color(0xFFB8A0FF), Color(0xFFC4B0FF), Color(0xFF4ADE80), Color(0xFFF59E0B),
+        Color(0xFFF4F3F8), Color(0xFF9298A8), if (oled) Color(0xFF1F2533) else Color(0xFF232B3E)
+    ) else SettingsPalette(
+        false, Color(0xFFF4F5F9), Color.White, Color.White, Color(0xFFEAECEF),
+        Color(0xFF6B4EFF), Color(0xFF5638E8), Color(0xFF15803D), Color(0xFFB45309),
+        Color(0xFF121622), Color(0xFF5C6375), Color(0xFFD8DCE6)
+    )
+
+private val LocalCinethosSettingsPalette = staticCompositionLocalOf {
+    settingsPalette(SettingsThemeMode.DARK, false)
+}
+
+private data class SettingsService(val id: String, val name: String, val description: String, val enabled: Boolean)
+private data class SettingsSession(val id: String, val device: String, val meta: String, val current: Boolean)
+
+@Composable
+internal fun CinethosSettingsFlow(back: () -> Unit, modifier: Modifier = Modifier) {
+    var route by remember { mutableStateOf(SettingsSubRoute.MAIN) }
+    var theme by remember { mutableStateOf(SettingsThemeMode.DARK) }
+    var oled by remember { mutableStateOf(false) }
+    var language by remember { mutableStateOf("Türkçe") }
+    var poster by remember { mutableStateOf("Yüksek") }
+    var reminders by remember { mutableStateOf(true) }
+    var alerts by remember { mutableStateOf(true) }
+    var digest by remember { mutableStateOf(true) }
+    var trailers by remember { mutableStateOf(true) }
+    var previewAudio by remember { mutableStateOf(false) }
+    var diversity by remember { mutableStateOf("Dengeli") }
+    var name by remember { mutableStateOf("Örnek İzleyici") }
+    var handle by remember { mutableStateOf("@ornek_profil") }
+    var bio by remember { mutableStateOf("Prototip profil özeti — gerçek hesap verisi bağlı değil.") }
+    var services by remember { mutableStateOf(listOf(
+        SettingsService("cloud", "Bulut Eşitleme", "Görsel önizleme — bağlantı aktif değil", true),
+        SettingsService("letterboxd", "Letterboxd", "Görsel önizleme — bağlantı aktif değil", false),
+        SettingsService("tmdb", "TMDB", "Görsel önizleme — bağlantı aktif değil", true)
+    )) }
+    var appLock by remember { mutableStateOf(false) }
+    val sessions = remember { listOf(SettingsSession("s1", "Mevcut cihaz (Örnek)", "Salt okunur prototip kaydı", true), SettingsSession("s2", "Diğer oturum (Örnek)", "Salt okunur prototip kaydı", false)) }
+    var personalized by remember { mutableStateOf(true) }
+    var semantic by remember { mutableStateOf(true) }
+    var backgroundNetwork by remember { mutableStateOf(true) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    val palette = settingsPalette(theme, oled)
+
+    if (!LocalInspectionMode.current) BackHandler(route != SettingsSubRoute.MAIN) { route = SettingsSubRoute.MAIN }
+
+    CompositionLocalProvider(LocalCinethosSettingsPalette provides palette) {
+        MaterialTheme(
+            colorScheme = if (palette.isDark) darkColorScheme(primary = palette.accent, background = palette.background, surface = palette.elevated, onPrimary = palette.background, onBackground = palette.primary, onSurface = palette.primary)
+            else lightColorScheme(primary = palette.accent, background = palette.background, surface = palette.elevated, onPrimary = Color.White, onBackground = palette.primary, onSurface = palette.primary)
+        ) {
+            Surface(modifier.fillMaxSize(), color = palette.background) {
+                AnimatedContent(route, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) }, label = "SettingsNavigation") { page ->
+                    when (page) {
+                        SettingsSubRoute.MAIN -> SettingsMain(
+                            theme, oled, language, poster, reminders, alerts, digest, trailers, previewAudio, diversity,
+                            onTheme = { theme = it }, onOled = { oled = it }, onLanguage = { language = it; notice = "Seçilen dil: $it. Gerçek yerelleştirme henüz bağlı değil; yalnızca seçim önizlemesidir." },
+                            onPoster = { poster = it }, onReminders = { reminders = it }, onAlerts = { alerts = it }, onDigest = { digest = it },
+                            onTrailers = { trailers = it }, onAudio = { previewAudio = it }, onDiversity = { diversity = it },
+                            onNavigate = { route = it }, back = back
+                        )
+                        SettingsSubRoute.PROFILE -> SettingsProfile(name, handle, bio, { route = SettingsSubRoute.MAIN }, { n, h, b -> name=n; handle=h; bio=b; notice="Temsilî profil önizlemesi güncellendi (gerçek hesap kaydı yok)." })
+                        SettingsSubRoute.CONNECTIONS -> SettingsConnections(services, { route = SettingsSubRoute.MAIN }) { id -> services = services.map { if (it.id == id) it.copy(enabled = !it.enabled) else it } }
+                        SettingsSubRoute.SECURITY -> SettingsSecurity(appLock, sessions, { route = SettingsSubRoute.MAIN }, { appLock = it }) { notice = it }
+                        SettingsSubRoute.PRIVACY -> SettingsSimplePage("Gizlilik politikası", "Taslak ekran — doğrulanmış metin değil", { route = SettingsSubRoute.MAIN }) {
+                            SettingsBadge("Taslak")
+                            SettingsBody("Cinethos'un nihai gizlilik politikası henüz yayınlanmamıştır. Veri saklama, eşitleme ve hesap yönetimi esasları veri mimarisi kesinleştiğinde bu ekrana eklenecektir.")
+                        }
+                        SettingsSubRoute.DATA -> SettingsSimplePage("Kişisel verilerin kullanımı", "Bağımsız öneri ve analiz tercihleri", { route = SettingsSubRoute.MAIN }) {
+                            SettingsSwitch("Kişiselleştirilmiş öneriler", "İzleme geçmişi, puan ve tür sinyalleri", personalized, { personalized = it })
+                            SettingsDivider()
+                            SettingsSwitch("Semantik zevk analizi", "Tema ve anlatı benzerliği sinyalleri (bağımsız anahtar)", semantic, { semantic = it })
+                        }
+                        SettingsSubRoute.PERMISSIONS -> SettingsSimplePage("İzin ve bildirim tercihleri", "Sistem izinleri ve uygulama içi tercihler", { route = SettingsSubRoute.MAIN }) {
+                            SettingsSection("GERÇEK SİSTEM İZİNLERİ (ÖRNEK DURUM)", Icons.Rounded.Lock)
+                            SettingsBody("Sistem bildirim izni\nÖrnek durum: Android sistem sorgusu bağlı değil\n\nDosya ve depolama erişimi\nGerekli olduğunda sistem izin ekranına yönlendirilir")
+                            SettingsSection("UYGULAMA İÇİ TERCİH", Icons.Rounded.Settings)
+                            SettingsSwitch("Arka plan ağ erişimi", "Uygulama içi tercih (Android sistem izni değildir)", backgroundNetwork, { backgroundNetwork = it })
+                            Button(onClick = { notice = "Cihaz uygulama ayarları (Settings.ACTION_APPLICATION_DETAILS_SETTINGS) bu kancaya bağlanacaktır." }, modifier = Modifier.fillMaxWidth()) { Text("Cihaz ayarlarını aç") }
+                        }
+                    }
+                }
+                notice?.let { message ->
+                    AlertDialog(onDismissRequest = { notice = null }, title = { Text("Bilgi") }, text = { Text(message) }, confirmButton = { TextButton(onClick = { notice = null }) { Text("Tamam") } })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsMain(
+    theme: SettingsThemeMode, oled: Boolean, language: String, poster: String, reminders: Boolean, alerts: Boolean, digest: Boolean,
+    trailers: Boolean, audio: Boolean, diversity: String,
+    onTheme: (SettingsThemeMode)->Unit, onOled:(Boolean)->Unit, onLanguage:(String)->Unit, onPoster:(String)->Unit,
+    onReminders:(Boolean)->Unit, onAlerts:(Boolean)->Unit, onDigest:(Boolean)->Unit, onTrailers:(Boolean)->Unit, onAudio:(Boolean)->Unit,
+    onDiversity:(String)->Unit, onNavigate:(SettingsSubRoute)->Unit, back:()->Unit
+) {
+    val p = LocalCinethosSettingsPalette.current
+    var picker by remember { mutableStateOf(SettingsPicker.NONE) }
+    LazyColumn(Modifier.fillMaxSize().background(p.background), contentPadding = PaddingValues(top=18.dp,bottom=32.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        item { SettingsTopBar("Ayarlar","Cinethos hesap ve deneyim tercihleri",back,Modifier.padding(horizontal=16.dp)) }
+        item { SettingsSection("HESAP VE GÜVENLİK",Icons.Rounded.Person,Modifier.padding(horizontal=16.dp)) }
+        item { SettingsGroup(Modifier.padding(horizontal=16.dp)) {
+            SettingsAction("Profil bilgileri","Temsilî profil verisi (prototip)",null) { onNavigate(SettingsSubRoute.PROFILE) }; SettingsDivider()
+            SettingsAction("Hesap bağlantısı","Görsel önizleme — gerçek bağlantı yok","Önizleme") { onNavigate(SettingsSubRoute.CONNECTIONS) }; SettingsDivider()
+            SettingsAction("Güvenlik ve oturum","Prototip kilit önizlemesi ve oturum listesi",null) { onNavigate(SettingsSubRoute.SECURITY) }
+        } }
+        item { SettingsSection("GÖRÜNÜM VE DENEYİM",Icons.Rounded.Settings,Modifier.padding(horizontal=16.dp)) }
+        item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,10.dp) {
+            Text("Tema",color=p.primary,fontSize=14.sp,fontWeight=FontWeight.Bold); Text("Uygulamanın görünümünü belirle.",color=p.secondary,fontSize=11.sp)
+            Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) { SettingsThemeCard(SettingsThemeMode.DARK,theme==SettingsThemeMode.DARK,{onTheme(SettingsThemeMode.DARK)},Modifier.weight(1f)); SettingsThemeCard(SettingsThemeMode.LIGHT,theme==SettingsThemeMode.LIGHT,{onTheme(SettingsThemeMode.LIGHT)},Modifier.weight(1f)) }
+            AnimatedVisibility(theme==SettingsThemeMode.DARK,enter=expandVertically()+fadeIn(),exit=shrinkVertically()+fadeOut()) { Column(verticalArrangement=Arrangement.spacedBy(8.dp)) { SettingsDivider(); SettingsSwitch("OLED saf siyah","Koyu temada tam siyah arka plan (seçim korunur)",oled,onOled) } }
+        } }
+        item { SettingsGroup(Modifier.padding(horizontal=16.dp)) { SettingsAction("Uygulama dili","Gerçek yerelleştirme bağlı değil (önizleme)",language) { picker=SettingsPicker.LANGUAGE } } }
+        item { SettingsGroup(Modifier.padding(horizontal=16.dp)) { SettingsAction("Poster kalitesi","Görsel yükleme kalitesi",poster) { picker=SettingsPicker.POSTER } } }
+        item { SettingsSection("BİLDİRİMLER",Icons.Rounded.Notifications,Modifier.padding(horizontal=16.dp)) }
+        item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,12.dp) {
+            SettingsSwitch("İzleme hatırlatıcıları",if(reminders)"Açık" else "Kapalı",reminders,onReminders); SettingsDivider()
+            SettingsSwitch("Yeni öneri bildirimleri",if(alerts)"Açık" else "Kapalı",alerts,onAlerts); SettingsDivider()
+            SettingsSwitch("Haftalık zevk özeti",if(digest)"Açık" else "Kapalı",digest,onDigest)
+        } }
+        item { SettingsSection("OYNATMA VE KEŞİF",Icons.Rounded.PlayArrow,Modifier.padding(horizontal=16.dp)) }
+        item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,12.dp) {
+            SettingsSwitch("Fragman otomatik oynatma","İçerik detaylarında fragmanları otomatik başlatır",trailers,onTrailers); SettingsDivider()
+            SettingsSwitch("Önizleme sesi","Otomatik önizlemelerde sesi açar",audio,onAudio)
+        } }
+        item { SettingsGroup(Modifier.padding(horizontal=16.dp)) { SettingsAction("Öneri çeşitliliği","Benzer içerikler ile yeni keşifler arasındaki denge",diversity) { picker=SettingsPicker.DIVERSITY } } }
+        item { SettingsSection("GİZLİLİK VE VERİ TERCİHLERİ",Icons.Rounded.Lock,Modifier.padding(horizontal=16.dp)) }
+        item { SettingsGroup(Modifier.padding(horizontal=16.dp)) {
+            SettingsAction("Kişisel verilerin kullanımı","Kişiselleştirme ve semantik zevk analizi",null) { onNavigate(SettingsSubRoute.DATA) }; SettingsDivider()
+            SettingsAction("Gizlilik politikası","Taslak ekran (doğrulanmış metin değil)","Taslak") { onNavigate(SettingsSubRoute.PRIVACY) }; SettingsDivider()
+            SettingsAction("İzin ve bildirim tercihleri","Sistem izinleri ve uygulama içi tercihler",null) { onNavigate(SettingsSubRoute.PERMISSIONS) }
+        } }
+        item { Text("Prototip arayüz: Tercihler henüz kalıcı depoya bağlanmamıştır. Uygulama bilgileri Hakkında'da, yedekleme/önbellek İşlem Merkezi'ndedir.",color=p.secondary,fontSize=10.sp,modifier=Modifier.padding(horizontal=16.dp,vertical=4.dp)) }
+    }
+    val options = when(picker) { SettingsPicker.LANGUAGE -> listOf("Türkçe","English"); SettingsPicker.POSTER -> listOf("Standart","Yüksek"); SettingsPicker.DIVERSITY -> listOf("Benzer","Dengeli","Keşif"); else -> emptyList() }
+    if (picker != SettingsPicker.NONE) SettingsPickerDialog(
+        when(picker) { SettingsPicker.LANGUAGE -> "Uygulama dili (önizleme)"; SettingsPicker.POSTER -> "Poster kalitesi"; else -> "Öneri çeşitliliği" },
+        options, when(picker) { SettingsPicker.LANGUAGE -> language; SettingsPicker.POSTER -> poster; else -> diversity },
+        { value -> when(picker) { SettingsPicker.LANGUAGE -> onLanguage(value); SettingsPicker.POSTER -> onPoster(value); SettingsPicker.DIVERSITY -> onDiversity(value); else -> Unit }; picker=SettingsPicker.NONE },
+        { picker=SettingsPicker.NONE }
+    )
+}
+
+@Composable private fun SettingsProfile(name:String,handle:String,bio:String,back:()->Unit,save:(String,String,String)->Unit) {
+    val p=LocalCinethosSettingsPalette.current
+    var n by remember(name){mutableStateOf(name)}; var h by remember(handle){mutableStateOf(handle)}; var b by remember(bio){mutableStateOf(bio)}
+    LazyColumn(Modifier.fillMaxSize().background(p.background),contentPadding=PaddingValues(top=18.dp,bottom=32.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        item { SettingsTopBar("Profil bilgileri","Temsilî profil durumu",back,Modifier.padding(horizontal=16.dp)) }
+        item { SettingsGroup(Modifier.padding(horizontal=16.dp),16.dp,8.dp) { SettingsBadge("Temsilî prototip veri"); Box(Modifier.size(64.dp).clip(CircleShape).background(Brush.linearGradient(listOf(p.accent,Color(0xFF49327F)))),contentAlignment=Alignment.Center){Text(n.trim().take(1).uppercase().ifEmpty{"Ö"},color=Color.White,fontSize=26.sp,fontWeight=FontWeight.ExtraBold)}; Text(n.ifBlank{"Örnek İzleyici"},color=p.primary,fontWeight=FontWeight.Bold); Text(h,color=p.secondary,fontSize=12.sp) } }
+        item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,12.dp) {
+            OutlinedTextField(n,{n=it},label={Text("Görünen ad (örnek)")},singleLine=true,modifier=Modifier.fillMaxWidth())
+            OutlinedTextField(h,{h=it},label={Text("Tanıtıcı (örnek)")},singleLine=true,modifier=Modifier.fillMaxWidth())
+            OutlinedTextField(b,{b=it},label={Text("Not")},minLines=2,maxLines=3,modifier=Modifier.fillMaxWidth())
+            Button(onClick={save(n.trim(),h.trim(),b.trim())},modifier=Modifier.fillMaxWidth()){Text("Önizlemeyi güncelle")}
+        } }
+    }
+}
+@Composable private fun SettingsConnections(services:List<SettingsService>,back:()->Unit,toggle:(String)->Unit) {
+    LazyColumn(Modifier.fillMaxSize().background(LocalCinethosSettingsPalette.current.background),contentPadding=PaddingValues(top=18.dp,bottom=32.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        item { SettingsTopBar("Hesap bağlantısı","Görsel önizleme — gerçek bağlantı yok",back,Modifier.padding(horizontal=16.dp)) }
+        item { Row(Modifier.padding(horizontal=16.dp)){SettingsBadge("Prototip / gerçek hesap bağlantısı yok")} }
+        items(services,key={it.id}) { service -> SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp) {
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)){SettingsTitle(service.name);SettingsBody(service.description)}
+                TextButton(onClick={ {toggle(service.id)} }) { Text(if(service.enabled)"Önizleme: Açık" else "Önizleme: Kapalı") }
+            }
+        } }
+    }
+}
+@Composable private fun SettingsSecurity(locked:Boolean,sessions:List<SettingsSession>,back:()->Unit,toggle:(Boolean)->Unit,info:(String)->Unit) {
+    LazyColumn(Modifier.fillMaxSize().background(LocalCinethosSettingsPalette.current.background),contentPadding=PaddingValues(top=18.dp,bottom=32.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        item { SettingsTopBar("Güvenlik ve oturum","Prototip görünümü — aktif güvenlik işlemi yok",back,Modifier.padding(horizontal=16.dp)) }
+        item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,12.dp) { SettingsBadge(); SettingsSwitch("Uygulama kilidi (önizleme)","Gerçek biyometrik/PIN kilidi bağlı değil",locked,toggle) } }
+        item { SettingsSection("AKTİF OTURUMLAR (ÖRNEK)",Icons.Rounded.Lock,Modifier.padding(horizontal=16.dp)) }
+        items(sessions,key={it.id}) { session -> SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp) { Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){SettingsTitle(session.device);SettingsBody(session.meta)};if(session.current)Text("Bu cihaz",color=LocalCinethosSettingsPalette.current.success,fontSize=11.sp,fontWeight=FontWeight.Bold)} } }
+        item { TextButton(onClick={info("Oturum sonlandırma işlemi gerçek oturum yönetimi olmadığından bu aşamada devre dışıdır (prototip).")},modifier=Modifier.padding(horizontal=16.dp)){Text("Diğer oturumları kapat (prototip · bağlı değil)")} }
+    }
+}
+@Composable private fun SettingsSimplePage(title:String,subtitle:String,back:()->Unit,content:@Composable ColumnScope.()->Unit) {
+    LazyColumn(Modifier.fillMaxSize().background(LocalCinethosSettingsPalette.current.background),contentPadding=PaddingValues(top=18.dp,bottom=32.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        item { SettingsTopBar(title,subtitle,back,Modifier.padding(horizontal=16.dp)) }
+        item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,12.dp,content) }
+    }
+}
+
+@Composable private fun SettingsThemeCard(mode:SettingsThemeMode,selected:Boolean,onClick:()->Unit,modifier:Modifier=Modifier) {
+    val p=LocalCinethosSettingsPalette.current; val dark=mode==SettingsThemeMode.DARK
+    Column(modifier.clip(RoundedCornerShape(13.dp)).background(if(selected)p.accent.copy(alpha=.08f) else p.surface.copy(alpha=.55f)).border(if(selected)1.5.dp else 1.dp,if(selected)p.accent else p.border,RoundedCornerShape(13.dp)).clickable(onClick=onClick).padding(9.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(8.dp)).background(if(dark)Color(0xFF0A0C12) else Color(0xFFF4F5F8)).padding(7.dp),verticalArrangement=Arrangement.SpaceBetween) {
+                Box(Modifier.width(30.dp).height(4.dp).clip(CircleShape).background(p.accent))
+                Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){Box(Modifier.width(20.dp).height(26.dp).clip(RoundedCornerShape(4.dp)).background(if(dark)Color(0xFF191F2E) else Color.White));Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Box(Modifier.width(38.dp).height(6.dp).clip(RoundedCornerShape(2.dp)).background(if(dark)Color(0xFF191F2E) else Color.White));Box(Modifier.width(26.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(p.secondary.copy(alpha=.35f)))}}
+            }
+            if(selected) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(18.dp).clip(CircleShape).background(p.accent),contentAlignment=Alignment.Center){Icon(Icons.Rounded.Check,"Seçili",tint=if(p.isDark)Color(0xFF0A0C12) else Color.White,modifier=Modifier.size(12.dp))}
+        }
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){SettingsTitle(mode.label);if(selected)Text("Seçili",color=p.neon,fontSize=10.sp,fontWeight=FontWeight.Bold)}
+        Text(mode.subtitle,color=p.secondary,fontSize=10.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+    }
+}
+@Composable private fun SettingsPickerDialog(title:String,options:List<String>,selected:String,onSelect:(String)->Unit,onDismiss:()->Unit) {
+    val p=LocalCinethosSettingsPalette.current
+    AlertDialog(onDismissRequest=onDismiss,containerColor=p.card,title={Text(title,color=p.primary,fontWeight=FontWeight.Bold)},text={Column(verticalArrangement=Arrangement.spacedBy(4.dp)){options.forEach{option->val chosen=option==selected;Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if(chosen)p.accent.copy(alpha=.14f) else Color.Transparent).clickable{onSelect(option)}.padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text(option,color=if(chosen)p.neon else p.primary,fontWeight=if(chosen)FontWeight.Bold else FontWeight.Medium);if(chosen)Icon(Icons.Rounded.Check,null,tint=p.accent)}}}},confirmButton={TextButton(onClick=onDismiss){Text("Kapat")}})
+}
+@Composable private fun SettingsTopBar(title:String,subtitle:String,back:()->Unit,modifier:Modifier=Modifier) {
+    val p=LocalCinethosSettingsPalette.current
+    Column(modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(p.card).border(1.dp,p.border,RoundedCornerShape(12.dp)).clickable(onClick=back),contentAlignment=Alignment.Center){Icon(Icons.AutoMirrored.Rounded.ArrowBack,"Geri",tint=p.primary,modifier=Modifier.size(18.dp))};Column(Modifier.weight(1f)){Text(title,color=p.primary,fontSize=22.sp,fontWeight=FontWeight.ExtraBold,maxLines=1,overflow=TextOverflow.Ellipsis);Text(subtitle,color=p.secondary,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis)}};HorizontalDivider(color=p.border.copy(alpha=.7f))}
+}
+@Composable private fun SettingsSection(title:String,icon:ImageVector,modifier:Modifier=Modifier) {
+    val p=LocalCinethosSettingsPalette.current
+    Row(modifier.padding(top=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){Icon(icon,null,tint=p.neon,modifier=Modifier.size(14.dp));Text(title,color=p.primary,fontSize=12.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=.5.sp)}
+}
+@Composable private fun SettingsGroup(modifier:Modifier=Modifier,padding: androidx.compose.ui.unit.Dp=0.dp,spacing: androidx.compose.ui.unit.Dp=0.dp,content:@Composable ColumnScope.()->Unit) {
+    val p=LocalCinethosSettingsPalette.current
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(p.card).border(1.dp,p.border,RoundedCornerShape(15.dp)).padding(padding),verticalArrangement=Arrangement.spacedBy(spacing),content=content)
+}
+@Composable private fun SettingsAction(title:String,subtitle:String,value:String?,click:()->Unit) {
+    val p=LocalCinethosSettingsPalette.current
+    Row(Modifier.fillMaxWidth().heightIn(min=58.dp).clickable(onClick=click).padding(horizontal=14.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)){SettingsTitle(title);SettingsBody(subtitle)};if(value!=null)Text(value,color=p.neon,fontSize=12.sp,fontWeight=FontWeight.SemiBold);Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight,null,tint=p.accent,modifier=Modifier.size(18.dp))}
+}
+@Composable private fun SettingsSwitch(title:String,subtitle:String,checked:Boolean,change:(Boolean)->Unit) {
+    val p=LocalCinethosSettingsPalette.current
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)){SettingsTitle(title);SettingsBody(subtitle)};Switch(checked,change,colors=SwitchDefaults.colors(checkedThumbColor=if(p.isDark)Color(0xFF0A0C12) else Color.White,checkedTrackColor=p.accent,uncheckedThumbColor=p.secondary,uncheckedTrackColor=p.surface))}
+}
+@Composable private fun SettingsDivider(){HorizontalDivider(color=LocalCinethosSettingsPalette.current.border.copy(alpha=.7f))}
+@Composable private fun SettingsTitle(text:String){Text(text,color=LocalCinethosSettingsPalette.current.primary,fontSize=13.sp,fontWeight=FontWeight.SemiBold)}
+@Composable private fun SettingsBody(text:String){Text(text,color=LocalCinethosSettingsPalette.current.secondary,fontSize=11.sp,lineHeight=17.sp)}
+@Composable private fun SettingsBadge(text:String="Prototip / bağlı değil"){val p=LocalCinethosSettingsPalette.current;Box(Modifier.clip(RoundedCornerShape(40.dp)).background(p.warning.copy(alpha=.14f)).border(1.dp,p.warning.copy(alpha=.45f),RoundedCornerShape(40.dp)).padding(horizontal=9.dp,vertical=3.dp)){Text(text,color=p.warning,fontSize=10.sp,fontWeight=FontWeight.Bold)}}
