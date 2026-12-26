@@ -66,7 +66,12 @@ internal fun CinethosAuxiliaryRoute(
         seriesDetail = null
     }
     when {
-        seriesDetail != null -> SeriesDetail(seriesDetail!!, { seriesDetail = null }, onMediaClick, modifier)
+        seriesDetail != null -> CinethosSeriesDetailScreen(
+            state = seriesDetailUi(seriesDetail!!),
+            onBack = { seriesDetail = null },
+            onEntryClick = onMediaClick,
+            modifier = modifier
+        )
         else -> when (page) {
             AuxiliaryPage.SERIES -> SeriesOverview(onBack, { seriesDetail = it }, modifier)
             AuxiliaryPage.STATS -> StatisticsPage(onBack, modifier)
@@ -270,86 +275,6 @@ private fun SeriesOverview(back: () -> Unit, open: (String) -> Unit, modifier: M
                         Text("→", color = CinethosColors.Accent, fontSize = 18.sp)
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SeriesDetail(title: String, back: () -> Unit, openMedia: (String) -> Unit, modifier: Modifier) {
-    val entries = remember(title) {
-        when (title) {
-            "Dune Evreni" -> listOf(
-                SeriesPreviewEntry("Dune", "Film", "2021", true),
-                SeriesPreviewEntry("Dune: Part Two", "Film", "2024", true),
-                SeriesPreviewEntry("Dune: Prophecy", "Dizi", "2024", false),
-                SeriesPreviewEntry("Dune: Messiah", "Film", "2026", false)
-            )
-            "Yüzüklerin Efendisi" -> listOf(
-                SeriesPreviewEntry("Yüzük Kardeşliği", "Film", "2001", true),
-                SeriesPreviewEntry("İki Kule", "Film", "2002", true),
-                SeriesPreviewEntry("Kralın Dönüşü", "Film", "2003", true),
-                SeriesPreviewEntry("Güç Yüzükleri", "Dizi", "2022", false)
-            )
-            "Star Wars" -> listOf(
-                SeriesPreviewEntry("Rogue One", "Film", "2016", true),
-                SeriesPreviewEntry("Andor", "Dizi", "2022", true),
-                SeriesPreviewEntry("A New Hope", "Film", "1977", true),
-                SeriesPreviewEntry("The Mandalorian", "Dizi", "2019", false),
-                SeriesPreviewEntry("Ahsoka", "Dizi", "2023", false)
-            )
-            else -> listOf(
-                SeriesPreviewEntry("Batman Begins", "Film", "2005", true),
-                SeriesPreviewEntry("The Dark Knight", "Film", "2008", true),
-                SeriesPreviewEntry("The Dark Knight Rises", "Film", "2012", true)
-            )
-        }
-    }
-    val watchedCount = entries.count { it.watched }
-
-    AuxScaffold(title, "Önerilen izleme sırası · ${watchedCount}/${entries.size} tamamlandı", back, modifier) {
-        Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(CinethosColors.CardSurface)
-                .border(1.dp, CinethosColors.CardBorder, RoundedCornerShape(15.dp)).padding(15.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text("EVREN REHBERİ", color = CinethosColors.Accent, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .8.sp)
-            Text("Hikâyeyi yayın ve kronoloji sırasıyla deneyimle.", color = CinethosColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text("Bu koleksiyondaki yapımları önerilen sırayla takip edebilirsin.", color = CinethosColors.TextSecondary, fontSize = 11.sp)
-            LinearProgressIndicator(
-                progress = { if (entries.isEmpty()) 0f else watchedCount.toFloat() / entries.size },
-                modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
-                color = CinethosColors.Accent,
-                trackColor = CinethosColors.Surface
-            )
-        }
-
-        entries.forEachIndexed { index, entry ->
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CinethosColors.CardSurface)
-                    .border(1.dp, CinethosColors.CardBorder, RoundedCornerShape(14.dp))
-                    .clickable { openMedia(entry.title) }
-                    .padding(horizontal = 12.dp, vertical = 13.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    Modifier.size(32.dp).clip(CircleShape).background(CinethosColors.Accent.copy(alpha = .16f))
-                        .border(1.dp, CinethosColors.Accent.copy(alpha = .42f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("${index + 1}", color = CinethosColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(entry.title, color = CinethosColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Text("${entry.format} · ${entry.year}", color = CinethosColors.TextSecondary, fontSize = 11.sp)
-                }
-                Text(
-                    if (entry.watched) "İzlendi" else "İzlenecek",
-                    color = if (entry.watched) CinethosColors.Accent else CinethosColors.TextSecondary,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
             }
         }
     }

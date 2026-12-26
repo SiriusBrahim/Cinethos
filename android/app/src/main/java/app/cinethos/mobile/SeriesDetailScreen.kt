@@ -1,0 +1,207 @@
+package app.cinethos.mobile
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.MovieCreation
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private enum class SeriesOrderMode(val label: String) {
+    RELEASE("Yayın Sırası"), CHRONOLOGICAL("Kronolojik Sıra")
+}
+private enum class SeriesEntryFormat(val label: String) { MOVIE("Film"), TV("Dizi") }
+private enum class SeriesEntryStatus(val label: String) { WATCHED("İzlendi"), WATCHING("İzleniyor"), PLANNED("İzlenecek") }
+
+private data class SeriesDetailEntryUi(
+    val id: String, val title: String, val year: String,
+    val releaseOrder: Int, val chronologicalOrder: Int,
+    val format: SeriesEntryFormat, val status: SeriesEntryStatus
+)
+private data class SeriesDetailUi(
+    val title: String, val tagline: String, val bannerTop: Color,
+    val bannerBottom: Color, val entries: List<SeriesDetailEntryUi>
+) {
+    val totalCount get() = entries.size
+    val watchedCount get() = entries.count { it.status == SeriesEntryStatus.WATCHED }
+}
+
+internal fun seriesDetailUi(title: String): SeriesDetailUi {
+    val entries = when (title) {
+        "Dune Evreni" -> listOf(
+            SeriesDetailEntryUi("dune_1", "Dune", "2021", 1, 2, SeriesEntryFormat.MOVIE, SeriesEntryStatus.WATCHED),
+            SeriesDetailEntryUi("dune_2", "Dune: Part Two", "2024", 2, 3, SeriesEntryFormat.MOVIE, SeriesEntryStatus.WATCHED),
+            SeriesDetailEntryUi("dune_3", "Dune: Prophecy", "2024", 3, 1, SeriesEntryFormat.TV, SeriesEntryStatus.WATCHING),
+            SeriesDetailEntryUi("dune_4", "Dune: Messiah (Planlanan)", "2026", 4, 4, SeriesEntryFormat.MOVIE, SeriesEntryStatus.PLANNED)
+        )
+        "Yüzüklerin Efendisi" -> listOf(
+            SeriesDetailEntryUi("lotr_1", "Yüzük Kardeşliği", "2001", 1, 1, SeriesEntryFormat.MOVIE, SeriesEntryStatus.WATCHED),
+            SeriesDetailEntryUi("lotr_2", "İki Kule", "2002", 2, 2, SeriesEntryFormat.MOVIE, SeriesEntryStatus.WATCHED),
+            SeriesDetailEntryUi("lotr_3", "Kralın Dönüşü", "2003", 3, 3, SeriesEntryFormat.MOVIE, SeriesEntryStatus.WATCHED),
+            SeriesDetailEntryUi("lotr_4", "Güç Yüzükleri", "2022", 4, 4, SeriesEntryFormat.TV, SeriesEntryStatus.PLANNED)
+        )
+        "Star Wars" -> listOf(
+            SeriesDetailEntryUi("sw_1", "Rogue One", "2016", 1, 2, SeriesEntryFormat.MOVIE, SeriesEntryStatus.WATCHED),
+            SeriesDetailEntryUi("sw_2", "Andor", "2022", 2, 1, SeriesEntryFormat.TV, SeriesEntryStatus.WATCHED),
+            SeriesDetailEntryUi("sw_3", "A New Hope", "1977", 3, 3, SeriesEntryFormat.MOVIE, SeriesEntryStatus.WATCHED),
+            SeriesDetailEntryUi("sw_4", "The Mandalorian", "2019", 4, 4, SeriesEntryFormat.TV, SeriesEntryStatus.PLANNED),
+            SeriesDetailEntryUi("sw_5", "Ahsoka", "2023", 5, 5, SeriesEntryFormat.TV, SeriesEntryStatus.PLANNED)
+        )
+        else -> listOf(
+            SeriesDetailEntryUi("bat_1", "Batman Begins", "2005", 1, 1, SeriesEntryFormat.MOVIE, SeriesEntryStatus.WATCHED),
+            SeriesDetailEntryUi("bat_2", "The Dark Knight", "2008", 2, 2, SeriesEntryFormat.MOVIE, SeriesEntryStatus.WATCHED),
+            SeriesDetailEntryUi("bat_3", "The Dark Knight Rises", "2012", 3, 3, SeriesEntryFormat.MOVIE, SeriesEntryStatus.WATCHED)
+        )
+    }
+    return SeriesDetailUi(
+        title, when (title) {
+            "Dune Evreni" -> "Arrakis'in politik dengeleri ve kehanet hattı."
+            "Yüzüklerin Efendisi" -> "Orta Dünya'nın yolculuğu ve güç mücadelesi."
+            "Star Wars" -> "Galaktik Cumhuriyet'ten Yeni Çağ'a uzanan hikâye."
+            else -> "Gotham'ın karanlık koruyucusunun hikâyesi."
+        },
+        when (title) {
+            "Dune Evreni" -> Color(0xFF8F5D2C)
+            "Yüzüklerin Efendisi" -> Color(0xFF6B4B24)
+            "Star Wars" -> Color(0xFF28436B)
+            else -> Color(0xFF7A341C)
+        },
+        when (title) {
+            "Dune Evreni" -> Color(0xFF1F1610)
+            "Yüzüklerin Efendisi" -> Color(0xFF17131A)
+            "Star Wars" -> Color(0xFF0E131D)
+            else -> Color(0xFF13131A)
+        }, entries
+    )
+}
+
+@Composable
+internal fun CinethosSeriesDetailScreen(
+    state: SeriesDetailUi, onBack: () -> Unit,
+    onEntryClick: (String) -> Unit, modifier: Modifier = Modifier
+) {
+    var orderMode by remember(state.title) { mutableStateOf(SeriesOrderMode.RELEASE) }
+    val ordered = remember(state.entries, orderMode) {
+        when (orderMode) {
+            SeriesOrderMode.RELEASE -> state.entries.sortedBy { it.releaseOrder }
+            SeriesOrderMode.CHRONOLOGICAL -> state.entries.sortedBy { it.chronologicalOrder }
+        }
+    }
+    val p = CinethosColors
+    LazyColumn(
+        modifier = modifier.fillMaxSize().background(p.Background),
+        contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item(key = "detail_top") {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(p.CardSurface)
+                            .border(1.dp, p.CardBorder, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Geri", tint = p.TextPrimary, modifier = Modifier.size(18.dp))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(state.title, color = p.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Önerilen izleme sırası · ${state.watchedCount}/${state.totalCount} tamamlandı", color = p.TextSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                HorizontalDivider(color = p.Divider.copy(alpha = .7f))
+            }
+        }
+        item(key = "detail_hero") {
+            Box(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(172.dp).clip(RoundedCornerShape(16.dp))
+                    .background(Brush.verticalGradient(listOf(state.bannerTop.copy(alpha = .75f), state.bannerBottom)))
+                    .border(1.dp, p.CardBorder, RoundedCornerShape(16.dp))
+            ) {
+                Text(state.title.take(1).uppercase(), color = Color.White.copy(alpha = .14f), fontSize = 72.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 28.dp))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .5f to p.Background.copy(alpha = .25f), 1f to p.Background.copy(alpha = .9f))))
+                Text(state.tagline, color = p.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(14.dp))
+            }
+        }
+        item(key = "detail_order") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SeriesOrderMode.entries.forEach { mode ->
+                    val selected = mode == orderMode
+                    Box(
+                        Modifier.weight(1f).heightIn(min = 42.dp).clip(RoundedCornerShape(40.dp))
+                            .background(if (selected) p.Accent.copy(alpha = .16f) else p.Surface)
+                            .border(1.dp, if (selected) p.Accent.copy(alpha = .65f) else p.CardBorder, RoundedCornerShape(40.dp))
+                            .clickable { orderMode = mode }.padding(horizontal = 12.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(mode.label, color = if (selected) p.Accent else p.TextSecondary, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                    }
+                }
+            }
+        }
+        item(key = "detail_list_title") {
+            Text("İZLEME SIRASI", color = p.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .5.sp, modifier = Modifier.padding(horizontal = 16.dp))
+        }
+        itemsIndexed(ordered, key = { _, entry -> entry.id }) { index, entry ->
+            SeriesDetailEntryCard(index + 1, entry, state.bannerTop, state.bannerBottom, { onEntryClick(entry.title) }, Modifier.padding(horizontal = 16.dp))
+        }
+    }
+}
+
+@Composable
+private fun SeriesDetailEntryCard(
+    step: Int, entry: SeriesDetailEntryUi, top: Color, bottom: Color,
+    onClick: () -> Unit, modifier: Modifier = Modifier
+) {
+    val p = CinethosColors
+    val statusIcon = when (entry.status) {
+        SeriesEntryStatus.WATCHED -> Icons.Rounded.CheckCircle
+        SeriesEntryStatus.WATCHING -> Icons.Rounded.PlayCircle
+        SeriesEntryStatus.PLANNED -> Icons.Rounded.Schedule
+    }
+    val formatIcon = when (entry.format) {
+        SeriesEntryFormat.MOVIE -> Icons.Rounded.MovieCreation
+        SeriesEntryFormat.TV -> Icons.Rounded.AutoAwesome
+    }
+    Box(modifier.fillMaxWidth().height(94.dp).clip(RoundedCornerShape(15.dp)).background(p.CardSurface).border(1.dp, p.CardBorder, RoundedCornerShape(15.dp)).clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to p.CardSurface, .45f to bottom.copy(alpha = .88f), 1f to top.copy(alpha = .72f))))
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to p.CardSurface.copy(alpha = .98f), .44f to p.CardSurface.copy(alpha = .84f), .74f to bottom.copy(alpha = .34f), .92f to top.copy(alpha = .14f), 1f to p.CardSurface.copy(alpha = .56f))))
+        Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+            Box(Modifier.size(30.dp).clip(CircleShape).background(p.Surface).border(1.dp, p.CardBorder, CircleShape), contentAlignment = Alignment.Center) {
+                Text(step.toString(), color = p.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(entry.title, color = p.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(formatIcon, null, tint = p.TextSecondary, modifier = Modifier.size(12.dp))
+                        Text("${entry.format.label} · ${entry.year}", color = p.TextSecondary, fontSize = 11.sp)
+                    }
+                    Row(Modifier.clip(RoundedCornerShape(999.dp)).background(p.Surface).padding(horizontal = 7.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Icon(statusIcon, entry.status.label, tint = p.TextSecondary, modifier = Modifier.size(11.dp))
+                        Text(entry.status.label, color = p.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+        }
+    }
+}
