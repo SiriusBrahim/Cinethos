@@ -220,7 +220,6 @@ private fun EmptyHomeScreen() {
         AuxiliaryPage.SERIES -> "Seriler ve evrenler"
         AuxiliaryPage.STATS -> "İzleme istatistikleri"
         AuxiliaryPage.OPERATIONS -> "İşlem merkezi"
-        AuxiliaryPage.BACKUP -> "Yedekleme"
         AuxiliaryPage.SETTINGS -> "Ayarlar"
         AuxiliaryPage.ABOUT -> "Hakkında"
         null -> if (selectedDestination == 4 && selectedMediaTitle == null && !isSearchOpen) "Profil" else ""
@@ -514,7 +513,7 @@ private fun TopBar(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
 
 
 private val sidebarMainItems = listOf("Seriler ve evrenler", "İzleme istatistikleri")
-private val sidebarBottomItems = listOf("İşlem merkezi", "Yedekleme", "Ayarlar", "Hakkında")
+private val sidebarBottomItems = listOf("İşlem merkezi", "Ayarlar", "Hakkında")
 
 @Composable
 private fun CinethosSidebarContent(selectedItem: String, onItemClick: (String) -> Unit, modifier: Modifier = Modifier) {

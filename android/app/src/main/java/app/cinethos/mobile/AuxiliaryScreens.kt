@@ -30,7 +30,6 @@ internal enum class AuxiliaryPage(val title: String) {
     SERIES("Seriler ve Evrenler"),
     STATS("İzleme İstatistikleri"),
     OPERATIONS("İşlem Merkezi"),
-    BACKUP("Yedekleme"),
     SETTINGS("Ayarlar"),
     ABOUT("Hakkında");
 
@@ -39,7 +38,6 @@ internal enum class AuxiliaryPage(val title: String) {
             "seriler ve evrenler" -> SERIES
             "izleme istatistikleri" -> STATS
             "işlem merkezi" -> OPERATIONS
-            "yedekleme" -> BACKUP
             "ayarlar" -> SETTINGS
             "hakkında" -> ABOUT
             else -> null
@@ -140,7 +138,6 @@ internal fun CinethosAuxiliaryRoute(
                 )
                 AuxiliaryPage.STATS -> StatisticsPage(back = onBack, modifier = Modifier)
                 AuxiliaryPage.OPERATIONS -> CinethosOperationsCenter(onExitToApp = onBack)
-                AuxiliaryPage.BACKUP -> BackupPage(back = onBack, modifier = Modifier)
                 AuxiliaryPage.SETTINGS -> SettingsPage(back = onBack, modifier = Modifier)
                 AuxiliaryPage.ABOUT -> AboutPage(back = onBack, modifier = Modifier)
             }
@@ -385,39 +382,6 @@ private fun StatisticsPage(back: () -> Unit, modifier: Modifier) {
         }
         AuxCard { AuxSection("Öne çıkan yönetmenler"); listOf("Denis Villeneuve", "Christopher Nolan", "Bong Joon-ho").forEachIndexed { i, n -> Text((i + 1).toString() + ".  " + n, color = CinethosColors.TextPrimary, fontSize = 13.sp) } }
     }
-}
-
-@Composable
-private fun BackupPage(back: () -> Unit, modifier: Modifier) {
-    var auto by remember { mutableStateOf(true) }
-    var wifi by remember { mutableStateOf(true) }
-    var frequency by remember { mutableStateOf("Haftalık") }
-    var info by remember { mutableStateOf<String?>(null) }
-    AuxScaffold("Yedekleme", "Verilerini koru ve arşivini taşı", back, modifier) {
-        AuxCard {
-            Text("Yerel arşiv", color = CinethosColors.TextSecondary, fontSize = 11.sp)
-            Text("Son yedekleme bulunamadı", color = CinethosColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Text("Yedekleme servisi henüz bağlı değil.", color = CinethosColors.TextSecondary, fontSize = 11.sp)
-            Button(onClick = { info = "Senkronizasyon servisi sonraki aşamada bağlanacak." }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = CinethosColors.Accent, contentColor = CinethosColors.Background)) { Text("Şimdi senkronize et") }
-        }
-        AuxSection("Otomatik yedekleme")
-        AuxCard {
-            ToggleRow("Otomatik bulut yedekleme", "Yedekleme servisi bağlandığında kullanılır.", auto) { auto = it }
-            HorizontalDivider(color = CinethosColors.Divider)
-            ToggleRow("Yalnızca Wi-Fi", "Mobil veri kullanımını önler.", wifi) { wifi = it }
-            Text("Yedekleme sıklığı", color = CinethosColors.TextPrimary, fontSize = 13.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Günlük", "Haftalık", "Aylık").forEach { AuxChip(it, frequency == it) { frequency = it } } }
-        }
-        AuxSection("Arşiv ve aktarım")
-        listOf("JSON olarak dışa aktar", "CSV olarak dışa aktar", "Yedekten geri yükle", "Letterboxd verisi içe aktar").forEach {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CinethosColors.CardSurface).clickable { info = it + " işlemi sonraki aşamada etkinleştirilecek." }.padding(14.dp)) {
-                Text(it, color = CinethosColors.TextPrimary, modifier = Modifier.weight(1f), fontSize = 13.sp)
-                Text("›", color = CinethosColors.Accent, fontSize = 22.sp)
-            }
-        }
-        Text("Geri yükleme ve içe aktarma etkinleştirildiğinde önizleme ve onay sunulacaktır.", color = CinethosColors.TextSecondary, fontSize = 10.sp)
-    }
-    info?.let { AlertDialog(onDismissRequest = { info = null }, title = { Text("Bilgi") }, text = { Text(it) }, confirmButton = { TextButton(onClick = { info = null }) { Text("Tamam") } }) }
 }
 
 @Composable
