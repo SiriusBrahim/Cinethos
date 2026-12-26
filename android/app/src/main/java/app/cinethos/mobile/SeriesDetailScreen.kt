@@ -27,18 +27,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private enum class SeriesOrderMode(val label: String) {
+internal enum class SeriesOrderMode(val label: String) {
     RELEASE("Yayın Sırası"), CHRONOLOGICAL("Kronolojik Sıra")
 }
-private enum class SeriesEntryFormat(val label: String) { MOVIE("Film"), TV("Dizi") }
-private enum class SeriesEntryStatus(val label: String) { WATCHED("İzlendi"), WATCHING("İzleniyor"), PLANNED("İzlenecek") }
+internal enum class SeriesEntryFormat(val label: String) { MOVIE("Film"), TV("Dizi") }
+internal enum class SeriesEntryStatus(val label: String) { WATCHED("İzlendi"), WATCHING("İzleniyor"), PLANNED("İzlenecek") }
 
-private data class SeriesDetailEntryUi(
+internal data class SeriesDetailEntryUi(
     val id: String, val title: String, val year: String,
     val releaseOrder: Int, val chronologicalOrder: Int,
     val format: SeriesEntryFormat, val status: SeriesEntryStatus
 )
-private data class SeriesDetailUi(
+internal data class SeriesDetailUi(
     val title: String, val tagline: String, val bannerTop: Color,
     val bannerBottom: Color, val entries: List<SeriesDetailEntryUi>
 ) {
