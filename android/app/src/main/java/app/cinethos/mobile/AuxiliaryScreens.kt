@@ -139,7 +139,7 @@ internal fun CinethosAuxiliaryRoute(
                     modifier = Modifier
                 )
                 AuxiliaryPage.STATS -> StatisticsPage(back = onBack, modifier = Modifier)
-                AuxiliaryPage.OPERATIONS -> OperationsPage(back = onBack, modifier = Modifier)
+                AuxiliaryPage.OPERATIONS -> CinethosOperationsCenter(onExitToApp = onBack)
                 AuxiliaryPage.BACKUP -> BackupPage(back = onBack, modifier = Modifier)
                 AuxiliaryPage.SETTINGS -> SettingsPage(back = onBack, modifier = Modifier)
                 AuxiliaryPage.ABOUT -> AboutPage(back = onBack, modifier = Modifier)
@@ -384,24 +384,6 @@ private fun StatisticsPage(back: () -> Unit, modifier: Modifier) {
             }
         }
         AuxCard { AuxSection("Öne çıkan yönetmenler"); listOf("Denis Villeneuve", "Christopher Nolan", "Bong Joon-ho").forEachIndexed { i, n -> Text((i + 1).toString() + ".  " + n, color = CinethosColors.TextPrimary, fontSize = 13.sp) } }
-    }
-}
-
-@Composable
-private fun OperationsPage(back: () -> Unit, modifier: Modifier) {
-    AuxScaffold("İşlem Merkezi", "Arka plan işlemlerinin durumu", back, modifier) {
-        AuxCard {
-            Text("DEVAM EDEN İŞLEM", color = CinethosColors.Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            Text("Kütüphane dışa aktarımı", color = CinethosColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text("Örnek işlem · 128 / 200 kayıt hazırlanıyor", color = CinethosColors.TextSecondary, fontSize = 11.sp)
-            LinearProgressIndicator(progress = { .64f }, Modifier.fillMaxWidth(), color = CinethosColors.Accent, trackColor = CinethosColors.Surface)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { AuxChip("Duraklat"); Spacer(Modifier.width(8.dp)); AuxChip("İptal") }
-        }
-        AuxSection("Son işlemler")
-        listOf("Yedek dosyası oluşturuldu" to "Tamamlandı · Bugün", "Katalog önbelleği yenilendi" to "Tamamlandı · Dün", "Önceki içe aktarma" to "İptal edildi · 18 Ara").forEach {
-            AuxCard { Text(it.first, color = CinethosColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold); Text(it.second, color = CinethosColors.TextSecondary, fontSize = 11.sp) }
-        }
-        Text("İşlem durumları örnektir; arka planda gerçek bir görev çalıştırılmaz.", color = CinethosColors.TextSecondary, fontSize = 10.sp)
     }
 }
 
