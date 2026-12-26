@@ -1,6 +1,11 @@
 package app.cinethos.mobile
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,11 +27,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 internal enum class AuxiliaryPage(val title: String) {
-    SERIES("Seriler ve Evrenler"), STATS("İzleme İstatistikleri"),
-    OPERATIONS("İşlem Merkezi"), BACKUP("Yedekleme"), SETTINGS("Ayarlar"), ABOUT("Hakkında");
+    SERIES("Seriler ve Evrenler"),
+    STATS("İzleme İstatistikleri"),
+    OPERATIONS("İşlem Merkezi"),
+    BACKUP("Yedekleme"),
+    SETTINGS("Ayarlar"),
+    ABOUT("Hakkında");
 
     companion object {
-        fun fromSidebarLabel(label: String): AuxiliaryPage? = when (label.lowercase()) {
+        fun fromSidebarLabel(label: String): AuxiliaryPage? = when (label.trim().lowercase()) {
             "seriler ve evrenler" -> SERIES
             "izleme istatistikleri" -> STATS
             "işlem merkezi" -> OPERATIONS
@@ -36,6 +45,15 @@ internal enum class AuxiliaryPage(val title: String) {
             else -> null
         }
     }
+}
+
+@Immutable
+internal data class AuxRouteState(
+    val activePage: AuxiliaryPage,
+    val selectedUniverseId: String? = null
+) {
+    val isInSeriesDetail: Boolean
+        get() = activePage == AuxiliaryPage.SERIES && selectedUniverseId != null
 }
 
 @Composable
@@ -50,35 +68,82 @@ internal fun CinethosAuxiliaryRoute(
     onRetry: () -> Unit = {}
 ) {
     if (isLoading) {
-        CinethosStatusPanel(CinethosStatusKind.LOADING, "${page.title} hazırlanıyor", "Bu bölümün içeriği yükleniyor.", modifier.fillMaxSize().padding(20.dp))
-        return
-    }
-    if (errorMessage != null) {
-        CinethosStatusPanel(CinethosStatusKind.ERROR, "${page.title} açılamadı", errorMessage, modifier.fillMaxSize().padding(20.dp), "Yeniden Dene", onRetry)
-        return
-    }
-    if (isEmpty) {
-        CinethosStatusPanel(CinethosStatusKind.EMPTY, "Henüz içerik yok", "Bu bölümde gösterilecek içerik henüz bulunmuyor.", modifier.fillMaxSize().padding(20.dp))
-        return
-    }
-    var seriesDetail by remember { mutableStateOf<String?>(null) }
-    BackHandler(enabled = seriesDetail != null) {
-        seriesDetail = null
-    }
-    when {
-        seriesDetail != null -> CinethosSeriesDetailScreen(
-            state = seriesDetailUi(seriesDetail!!),
-            onBack = { seriesDetail = null },
-            onEntryClick = onMediaClick,
-            modifier = modifier
+        CinethosStatusPanel(
+            CinethosStatusKind.LOADING,
+            "${page.title} hazırlanıyor",
+            "Bu bölümün içeriği yükleniyor.",
+            modifier.fillMaxSize().background(Color(0xFF0A0C12)).padding(20.dp)
         )
-        else -> when (page) {
-            AuxiliaryPage.SERIES -> SeriesOverview(onBack, { seriesDetail = it }, modifier)
-            AuxiliaryPage.STATS -> StatisticsPage(onBack, modifier)
-            AuxiliaryPage.OPERATIONS -> OperationsPage(onBack, modifier)
-            AuxiliaryPage.BACKUP -> BackupPage(onBack, modifier)
-            AuxiliaryPage.SETTINGS -> SettingsPage(onBack, modifier)
-            AuxiliaryPage.ABOUT -> AboutPage(onBack, modifier)
+        return
+    }
+
+    if (errorMessage != null) {
+        CinethosStatusPanel(
+            CinethosStatusKind.ERROR,
+            "${page.title} açılamadı",
+            errorMessage,
+            modifier.fillMaxSize().background(Color(0xFF0A0C12)).padding(20.dp),
+            "Yeniden Dene",
+            onRetry
+        )
+        return
+    }
+
+    if (isEmpty) {
+        CinethosStatusPanel(
+            CinethosStatusKind.EMPTY,
+            "Henüz içerik yok",
+            "Bu bölümde gösterilecek içerik henüz bulunmuyor.",
+            modifier.fillMaxSize().background(Color(0xFF0A0C12)).padding(20.dp)
+        )
+        return
+    }
+
+    var routeState by remember(page) {
+        mutableStateOf(AuxRouteState(activePage = page))
+    }
+
+    BackHandler(enabled = routeState.isInSeriesDetail) {
+        routeState = routeState.copy(selectedUniverseId = null)
+    }
+
+    AnimatedContent(
+        targetState = routeState,
+        transitionSpec = {
+            fadeIn(animationSpec = tween(220)) togetherWith
+                fadeOut(animationSpec = tween(180))
+        },
+        label = "CinethosAuxiliaryTransition",
+        modifier = modifier.fillMaxSize().background(Color(0xFF0A0C12))
+    ) { current ->
+        when {
+            current.isInSeriesDetail -> {
+                val universeTitle = current.selectedUniverseId.orEmpty()
+                val detailState = remember(universeTitle) {
+                    seriesDetailUi(universeTitle)
+                }
+                CinethosSeriesDetailScreen(
+                    state = detailState,
+                    onBack = { routeState = routeState.copy(selectedUniverseId = null) },
+                    onEntryClick = onMediaClick,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            else -> when (current.activePage) {
+                AuxiliaryPage.SERIES -> SeriesOverview(
+                    back = onBack,
+                    open = { universeTitle ->
+                        routeState = routeState.copy(selectedUniverseId = universeTitle)
+                    },
+                    modifier = Modifier
+                )
+                AuxiliaryPage.STATS -> StatisticsPage(back = onBack, modifier = Modifier)
+                AuxiliaryPage.OPERATIONS -> OperationsPage(back = onBack, modifier = Modifier)
+                AuxiliaryPage.BACKUP -> BackupPage(back = onBack, modifier = Modifier)
+                AuxiliaryPage.SETTINGS -> SettingsPage(back = onBack, modifier = Modifier)
+                AuxiliaryPage.ABOUT -> AboutPage(back = onBack, modifier = Modifier)
+            }
         }
     }
 }
