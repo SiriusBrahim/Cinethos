@@ -2,6 +2,11 @@ package app.cinethos.mobile
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -48,6 +53,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -104,6 +112,10 @@ enum class OpsSection(
     SYNC("Senkronizasyon", "Yerel / uzak veri eşitleme ve çakışmalar", "1 Çakışma"),
     BACKUP("Veri Aktarımı ve Yedekleme", "Dışa/içe aktarma ve arşiv doğrulama", "Hazır"),
     SYSTEM("Sistem ve Önbellek", "Önbellek, geçmiş ve modül sağlığı", "Sağlıklı")
+}
+
+enum class ExportFileFormat(val label: String, val extension: String) {
+    JSON("JSON", ".json"), CSV("CSV", ".csv")
 }
 
 enum class TaskState(val label: String) {
@@ -171,7 +183,17 @@ data class OpsCenterUiState(
     val remoteRecordCount: Int = 245,
     val pendingConflicts: Int = 1,
     val lastSyncLabel: String = "Bugün · 21:40",
-    val lastBackupLabel: String = "Son yedek: 2 gün önce (JSON)",
+    val lastBackupLabel: String = "2 gün önce (JSON)",
+    val archiveSizeLabel: String = "4.8 MB",
+    val archiveVerified: Boolean = true,
+    val autoBackup: Boolean = true,
+    val wifiOnly: Boolean = true,
+    val backupFrequency: String = "Haftalık",
+    val backupHistory: List<OpsHistoryRecord> = listOf(
+        OpsHistoryRecord("b1", "JSON yedeği oluşturuldu", "2 gün önce · 248 kayıt", true),
+        OpsHistoryRecord("b2", "Arşiv bütünlük doğrulaması", "2 gün önce · Başarılı", true),
+        OpsHistoryRecord("b3", "CSV dışa aktarma", "12 Ara · 240 kayıt", true)
+    ),
     val cacheSizeLabel: String = "142 MB",
     val moduleHealth: List<ModuleHealthItem> = listOf(
         ModuleHealthItem("Görev Kuyruğu", "Çalışıyor", true),
@@ -286,10 +308,24 @@ fun CinethosOperationsCenter(
             )
 
             OpsSection.BACKUP -> DataTransferBackupScreen(
-                lastBackupLabel = state.lastBackupLabel,
+                state = state,
                 onBack = { activeSection = OpsSection.HUB },
+                onCreateBackup = {
+                    val record = OpsHistoryRecord("b_\${state.backupHistory.size + 1}", "Yeni yerel yedek oluşturuldu", "Az önce · \${state.localRecordCount} kayıt", true)
+                    state = state.copy(lastBackupLabel = "Az önce (JSON)", archiveVerified = true, backupHistory = listOf(record) + state.backupHistory)
+                    infoMessage = "Örnek yerel yedek güncellendi (gerçek dosya yazımı yapılmadı)."
+                },
+                onToggleAutoBackup = { state = state.copy(autoBackup = it) },
+                onToggleWifiOnly = { state = state.copy(wifiOnly = it) },
+                onSelectFrequency = { state = state.copy(backupFrequency = it) },
+                onExportFormat = { format ->
+                    val record = OpsHistoryRecord("exp_\${state.backupHistory.size + 1}", "\${format.label} dışa aktarımı başlatıldı", "Az önce · \${state.localRecordCount} kayıt", true)
+                    state = state.copy(backupHistory = listOf(record) + state.backupHistory)
+                    infoMessage = "\${format.label} (\${format.extension}) dışa aktarma önizlemesi başlatıldı."
+                },
                 onAction = { label ->
-                    infoMessage = "$label işlemi başlatıldı (prototip modu)."
+                    if (label == "Arşiv doğrulama çalıştır") state = state.copy(archiveVerified = true)
+                    infoMessage = "$label işlemi için örnek önizleme/onay akışı tetiklendi."
                 }
             )
 
@@ -706,54 +742,127 @@ private fun SynchronizationScreen(
 
 @Composable
 private fun DataTransferBackupScreen(
-    lastBackupLabel: String,
-    onBack: () -> Unit,
+    state: OpsCenterUiState, onBack: () -> Unit, onCreateBackup: () -> Unit,
+    onToggleAutoBackup: (Boolean) -> Unit, onToggleWifiOnly: (Boolean) -> Unit,
+    onSelectFrequency: (String) -> Unit, onExportFormat: (ExportFileFormat) -> Unit,
     onAction: (String) -> Unit
 ) {
     val palette = LocalOpsCenterPalette.current
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().background(palette.background),
+    var exportExpanded by remember { mutableStateOf(false) }
+    LazyColumn(Modifier.fillMaxSize().background(palette.background),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { OpsTopBar("Veri Aktarımı ve Yedekleme", "Yerel arşiv, tercihler, aktarım ve doğrulama", onBack, Modifier.padding(horizontal = 16.dp)) }
         item {
-            OpsTopBar("Veri Aktarımı ve Yedekleme", "Dışa/içe aktarma ve arşiv doğrulama", onBack, Modifier.padding(horizontal = 16.dp))
-        }
-        item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(palette.cardSurface)
-                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(14.dp))
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text("ARŞİV DURUMU", color = palette.accent, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-                Text(lastBackupLabel, color = palette.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Button(
-                    onClick = { onAction("Yedek oluşturma") },
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.background)
-                ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(15.dp))
+                .background(palette.cardSurface).border(1.dp, palette.borderSubtle, RoundedCornerShape(15.dp)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("YEREL ARŞİV DURUMU", color = palette.accent, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(if (state.archiveVerified) "Doğrulandı" else "Doğrulama bekliyor",
+                        color = if (state.archiveVerified) palette.successGreen else palette.warningOrange, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OpsMiniStat("Son Yedek", state.lastBackupLabel, Modifier.weight(1.25f))
+                    OpsMiniStat("Boyut", state.archiveSizeLabel, Modifier.weight(.85f))
+                    OpsMiniStat("Kayıt", "\${state.localRecordCount}", Modifier.weight(.85f))
+                }
+                Button(onClick = onCreateBackup, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.background)) {
                     Text("Yeni yedek oluştur", fontWeight = FontWeight.Bold)
                 }
             }
         }
-        item { OpsSectionHeader("AKTARIM VE DOĞRULAMA", Modifier.padding(horizontal = 16.dp)) }
-        items(
-            listOf(
-                "JSON olarak dışa aktar",
-                "CSV olarak dışa aktar",
-                "Dosyadan içe aktar",
-                "Yedekten geri yükle",
-                "Arşiv doğrulama çalıştır"
-            )
-        ) { item ->
-            OpsListActionRow(item, Modifier.padding(horizontal = 16.dp)) { onAction(item) }
+        item { OpsSectionHeader("OTOMATİK YEDEKLEME TERCİHLERİ", Modifier.padding(horizontal = 16.dp)) }
+        item {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(15.dp))
+                .background(palette.cardSurface).border(1.dp, palette.borderSubtle, RoundedCornerShape(15.dp)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OpsSwitchRow("Otomatik yedekleme", "Yedekleme servisi bağlandığında devreye girer.", state.autoBackup, onToggleAutoBackup)
+                HorizontalDivider(color = palette.borderSubtle.copy(alpha = .7f))
+                OpsSwitchRow("Yalnızca Wi-Fi", "Mobil veri kullanımını sınırlar.", state.wifiOnly, onToggleWifiOnly)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Yedekleme sıklığı", color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Günlük", "Haftalık", "Aylık").forEach { freq ->
+                            val selected = state.backupFrequency == freq
+                            Box(Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(40.dp))
+                                .background(if (selected) palette.accent.copy(alpha = .16f) else palette.surface)
+                                .border(1.dp, if (selected) palette.accent.copy(alpha = .65f) else palette.borderSubtle, RoundedCornerShape(40.dp))
+                                .clickable { onSelectFrequency(freq) }.padding(horizontal = 13.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
+                                Text(freq, color = if (selected) palette.neonCore else palette.textSecondary, fontSize = 12.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                            }
+                        }
+                    }
+                }
+            }
         }
+        item { OpsSectionHeader("AKTARIM, GERİ YÜKLEME VE DOĞRULAMA", Modifier.padding(horizontal = 16.dp)) }
+        item {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp))
+                .background(palette.cardSurface).border(1.dp, if (exportExpanded) palette.accent.copy(alpha = .55f) else palette.borderSubtle, RoundedCornerShape(14.dp))) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable { exportExpanded = !exportExpanded }
+                    .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Verileri Dışa Aktar", color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Dosya türünü seçerek aktarımı başlat", color = palette.textSecondary, fontSize = 11.sp)
+                    }
+                    Icon(if (exportExpanded) Icons.Rounded.KeyboardArrowDown else Icons.AutoMirrored.Rounded.KeyboardArrowRight, null,
+                        tint = palette.accent, modifier = Modifier.size(20.dp))
+                }
+                AnimatedVisibility(exportExpanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HorizontalDivider(color = palette.borderSubtle.copy(alpha = .7f))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ExportFileFormat.entries.forEach { format ->
+                                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(palette.surface)
+                                    .border(1.dp, palette.accent.copy(alpha = .35f), RoundedCornerShape(12.dp))
+                                    .clickable { exportExpanded = false; onExportFormat(format) }.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(format.label, color = palette.neonCore, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text("\${format.extension} · Aktarımı başlat", color = palette.textSecondary, fontSize = 10.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        items(listOf("Dosyadan içe aktar", "Letterboxd verisi içe aktar", "Yedekten geri yükle", "Arşiv doğrulama çalıştır")) { action ->
+            OpsListActionRow(action, Modifier.padding(horizontal = 16.dp)) { onAction(action) }
+        }
+        item { OpsSectionHeader("YEDEKLEME VE AKTARIM GEÇMİŞİ", Modifier.padding(horizontal = 16.dp)) }
+        items(state.backupHistory, key = { it.id }) { record ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(12.dp)).background(palette.cardSurface)
+                .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(if (record.isSuccess) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline, null,
+                    tint = if (record.isSuccess) palette.successGreen else palette.errorRed, modifier = Modifier.size(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(record.title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(record.timestamp, color = palette.textSecondary, fontSize = 11.sp)
+                }
+            }
+        }
+        item {
+            Text("Örnek arayüz: Gerçek dosya oluşturma, bulut yedekleme veya geri yükleme yapılmaz; onay/önizleme akışı sonraki aşamada bağlanacaktır.",
+                color = palette.textSecondary, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        }
+    }
+}
+
+@Composable
+private fun OpsSwitchRow(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val palette = LocalOpsCenterPalette.current
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = palette.textSecondary, fontSize = 11.sp)
+        }
+        Switch(checked, onCheckedChange, colors = SwitchDefaults.colors(checkedThumbColor = palette.background,
+            checkedTrackColor = palette.accent, uncheckedThumbColor = palette.textSecondary, uncheckedTrackColor = palette.surface))
     }
 }
 
