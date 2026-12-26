@@ -402,25 +402,7 @@ private fun SettingsPage(back: () -> Unit, modifier: Modifier) {
 
 @Composable
 private fun AboutPage(back: () -> Unit, modifier: Modifier) {
-    AuxScaffold("Hakkında", "Cinethos uygulaması", back, modifier) {
-        AuxCard {
-            Column(Modifier.fillMaxWidth().padding(vertical = 15.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(72.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(CinethosColors.Accent, Color(0xFF49327F)))), contentAlignment = Alignment.Center) {
-                    Text("C", color = Color.White, fontSize = 43.sp, fontWeight = FontWeight.Bold)
-                }
-                Text("Cinethos", color = CinethosColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text("Kişisel sinema evrenin", color = CinethosColors.TextSecondary, fontSize = 12.sp)
-                AuxChip("Tasarım sürümü · 0.1")
-            }
-        }
-        AuxSection("Uygulama bilgileri")
-        listOf("Sürüm" to "0.1.0 · Tasarım prototipi", "Platform" to "Android · Kotlin · Jetpack Compose", "Katalog" to "Örnek içerik verileri").forEach {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(it.first, color = CinethosColors.TextSecondary, fontSize = 12.sp); Text(it.second, color = CinethosColors.TextPrimary, fontSize = 12.sp) }
-        }
-        AuxSection("Bilgi ve destek")
-        listOf("Açık kaynak lisansları", "Gizlilik politikası", "Kullanım koşulları", "Geri bildirim gönder").forEach {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CinethosColors.CardSurface).padding(14.dp)) { Text(it, color = CinethosColors.TextPrimary, modifier = Modifier.weight(1f), fontSize = 13.sp); Text("›", color = CinethosColors.TextSecondary) }
-        }
-        Text("Sürüm, lisans ve veri kaynağı bilgileri yayın öncesinde gerçek uygulama metadata'sıyla eşleştirilmelidir.", color = CinethosColors.TextSecondary, fontSize = 10.sp)
+    app.cinethos.mobile.about.CinethosAboutTheme {
+        app.cinethos.mobile.about.CinethosAboutFlow(onExitToApp = back)
     }
 }

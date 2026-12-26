@@ -550,7 +550,7 @@ private fun CinethosSidebarContent(selectedItem: String, onItemClick: (String) -
 }
 
 @Composable
-private fun CinethosBrandMark(
+internal fun CinethosBrandMark(
     modifier: Modifier = Modifier,
     size: androidx.compose.ui.unit.Dp = 42.dp
 ) {
