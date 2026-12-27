@@ -156,7 +156,7 @@ internal fun CinethosSeriesDetailScreen(
                 SeriesOrderMode.entries.forEach { mode ->
                     val selected = mode == orderMode
                     Box(
-                        Modifier.weight(1f).heightIn(min = 42.dp).clip(RoundedCornerShape(40.dp))
+                        Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(40.dp))
                             .background(if (selected) p.Accent.copy(alpha = .16f) else p.Surface)
                             .border(1.dp, if (selected) p.Accent.copy(alpha = .65f) else p.CardBorder, RoundedCornerShape(40.dp))
                             .clickable { orderMode = mode }.padding(horizontal = 12.dp, vertical = 8.dp),
