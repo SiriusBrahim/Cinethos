@@ -465,9 +465,13 @@ private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) 
         Triple("Christopher Nolan", "Yönetmen · Kişi", "Kişiler"),
         Triple("Nolan Seçkisi", "12 yapım · Liste", "Listeler")
     )
+    val genreSuggestions = mapOf(
+        "Bilim Kurgu" to setOf("Interstellar", "Dune: Part Two", "Severance", "Dark"),
+        "Gerilim" to setOf("Severance", "Dark")
+    )
     val filteredResults = sampleResults.filter {
         (selectedType == "Tümü" || it.third == selectedType) &&
-            (query.isBlank() || it.first.contains(query, ignoreCase = true) || it.second.contains(query, ignoreCase = true))
+            (query.isBlank() || it.first.contains(query, ignoreCase = true) || it.second.contains(query, ignoreCase = true) || genreSuggestions[query.trim()]?.contains(it.first) == true)
     }
     val matchScores = mapOf(
         "Oppenheimer" to 98, "Interstellar" to 96, "Dune: Part Two" to 94,
