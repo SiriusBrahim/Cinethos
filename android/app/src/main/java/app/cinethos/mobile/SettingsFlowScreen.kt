@@ -160,9 +160,16 @@ internal fun CinethosSettingsFlow(
                     when (page) {
                         SettingsSubRoute.MAIN -> SettingsMain(
                             theme, oled, language, poster, reminders, alerts, digest, trailers, previewAudio, diversity,
-                            onTheme = { theme = it }, onOled = { oled = it }, onLanguage = { language = it; notice = "Seçilen dil: $it. Gerçek yerelleştirme henüz bağlı değil; yalnızca seçim önizlemesidir." },
-                            onPoster = { poster = it }, onReminders = { reminders = it }, onAlerts = { alerts = it }, onDigest = { digest = it },
-                            onTrailers = { trailers = it }, onAudio = { previewAudio = it }, onDiversity = { diversity = it },
+                            onTheme = { theme = it; preferences.edit().putString("theme", it.name).apply() },
+                            onOled = { oled = it; preferences.edit().putBoolean("oled", it).apply() },
+                            onLanguage = { language = it; preferences.edit().putString("language", it).apply(); notice = "Dil tercihin kaydedildi. Uygulamanın tüm metinlerinin çevrilmesi henüz tamamlanmadı." },
+                            onPoster = { poster = it; preferences.edit().putString("poster", it).apply() },
+                            onReminders = { reminders = it; preferences.edit().putBoolean("reminders", it).apply() },
+                            onAlerts = { alerts = it; preferences.edit().putBoolean("alerts", it).apply() },
+                            onDigest = { digest = it; preferences.edit().putBoolean("digest", it).apply() },
+                            onTrailers = { trailers = it; preferences.edit().putBoolean("trailers", it).apply() },
+                            onAudio = { previewAudio = it; preferences.edit().putBoolean("preview_audio", it).apply() },
+                            onDiversity = { diversity = it; preferences.edit().putString("diversity", it).apply() },
                             onNavigate = { route = it }, back = back
                         )
                         SettingsSubRoute.PROFILE -> SettingsProfile(name, handle, bio, { route = SettingsSubRoute.MAIN }) { n, h, b ->
@@ -179,16 +186,34 @@ internal fun CinethosSettingsFlow(
                             SettingsBody("Cinethos'un nihai gizlilik politikası henüz yayınlanmamıştır. Veri saklama, eşitleme ve hesap yönetimi esasları veri mimarisi kesinleştiğinde bu ekrana eklenecektir.")
                         }
                         SettingsSubRoute.DATA -> SettingsSimplePage("Kişisel verilerin kullanımı", "Bağımsız öneri ve analiz tercihleri", { route = SettingsSubRoute.MAIN }) {
-                            SettingsSwitch("Kişiselleştirilmiş öneriler", "İzleme geçmişi, puan ve tür sinyalleri", personalized, { personalized = it })
+                            SettingsSwitch("Kişiselleştirilmiş öneriler", "Tercih kaydedilir; öneri motoruna bağlantı aşamalı yapılacak", personalized, { personalized = it; preferences.edit().putBoolean("personalized", it).apply() })
                             SettingsDivider()
-                            SettingsSwitch("Semantik zevk analizi", "Tema ve anlatı benzerliği sinyalleri (bağımsız anahtar)", semantic, { semantic = it })
+                            SettingsSwitch("Semantik zevk analizi", "Tercih kaydedilir; analiz motoruna bağlantı henüz yok", semantic, { semantic = it; preferences.edit().putBoolean("semantic", it).apply() })
                         }
-                        SettingsSubRoute.PERMISSIONS -> SettingsSimplePage("İzin ve bildirim tercihleri", "Sistem izinleri ve uygulama içi tercihler", { route = SettingsSubRoute.MAIN }) {
-                            SettingsSection("GERÇEK SİSTEM İZİNLERİ (ÖRNEK DURUM)", Icons.Rounded.Lock)
-                            SettingsBody("Sistem bildirim izni\nÖrnek durum: Android sistem sorgusu bağlı değil\n\nDosya ve depolama erişimi\nGerekli olduğunda sistem izin ekranına yönlendirilir")
+                        SettingsSubRoute.PERMISSIONS -> SettingsSimplePage("İzin ve bildirim tercihleri", "Android izin durumu ve uygulama tercihleri", { route = SettingsSubRoute.MAIN }) {
+                            SettingsSection("ANDROID SİSTEM İZNİ", Icons.Rounded.Lock)
+                            SettingsSwitch(
+                                "Bildirim izni",
+                                if (notificationEnabled) "Android tarafından izin verildi" else "Android bildirim izni kapalı",
+                                notificationEnabled,
+                                { requested ->
+                                    if (!requested) {
+                                        context.openNotificationSettings()
+                                    } else if (Build.VERSION.SDK_INT >= 33) {
+                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        context.openNotificationSettings()
+                                    }
+                                }
+                            )
+                            SettingsBody("Bu anahtar gerçek Android bildirim izninin durumunu gösterir. Uygulama içi hatırlatıcı tercihleri ayrıca yönetilir.")
+                            SettingsDivider()
                             SettingsSection("UYGULAMA İÇİ TERCİH", Icons.Rounded.Settings)
-                            SettingsSwitch("Arka plan ağ erişimi", "Uygulama içi tercih (Android sistem izni değildir)", backgroundNetwork, { backgroundNetwork = it })
-                            Button(onClick = { notice = "Cihaz uygulama ayarları (Settings.ACTION_APPLICATION_DETAILS_SETTINGS) bu kancaya bağlanacaktır." }, modifier = Modifier.fillMaxWidth()) { Text("Cihaz ayarlarını aç") }
+                            SettingsSwitch("Arka plan ağ erişimi tercihi", "Kaydedilen tercih; Android ağ trafiğini kısıtlamaz", backgroundNetwork, { backgroundNetwork = it; preferences.edit().putBoolean("background_network", it).apply() })
+                            Button(onClick = {
+                                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+                                context.startActivity(intent)
+                            }, modifier = Modifier.fillMaxWidth()) { Text("Android uygulama ayarlarını aç") }
                         }
                     }
                 }
@@ -244,7 +269,7 @@ private fun SettingsMain(
             SettingsAction("Gizlilik politikası","Taslak ekran (doğrulanmış metin değil)","Taslak") { onNavigate(SettingsSubRoute.PRIVACY) }; SettingsDivider()
             SettingsAction("İzin ve bildirim tercihleri","Sistem izinleri ve uygulama içi tercihler",null) { onNavigate(SettingsSubRoute.PERMISSIONS) }
         } }
-        item { Text("Prototip arayüz: Tercihler henüz kalıcı depoya bağlanmamıştır. Uygulama bilgileri Hakkında'da, yedekleme/önbellek İşlem Merkezi'ndedir.",color=p.secondary,fontSize=10.sp,modifier=Modifier.padding(horizontal=16.dp,vertical=4.dp)) }
+        item { Text("Tercihler bu cihazda kalıcı saklanır. Bazı seçenekler ilgili özellik altyapısı tamamlandığında etkin davranış kazanacaktır. Uygulama bilgileri Hakkında'da, yedekleme/önbellek İşlem Merkezi'ndedir.",color=p.secondary,fontSize=10.sp,modifier=Modifier.padding(horizontal=16.dp,vertical=4.dp)) }
     }
     val options = when(picker) { SettingsPicker.LANGUAGE -> listOf("Türkçe","English"); SettingsPicker.POSTER -> listOf("Standart","Yüksek"); SettingsPicker.DIVERSITY -> listOf("Benzer","Dengeli","Keşif"); else -> emptyList() }
     if (picker != SettingsPicker.NONE) SettingsPickerDialog(
