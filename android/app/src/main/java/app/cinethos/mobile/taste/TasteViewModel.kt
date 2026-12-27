@@ -1,5 +1,7 @@
 package app.cinethos.mobile.taste
 
+import app.cinethos.mobile.CinethosSharedMediaStateBridge
+import app.cinethos.mobile.DetailWatchState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -136,6 +138,14 @@ class CinethosTasteViewModel : ViewModel() {
             state.copy(
                 savedMediaIds = updated,
                 lastAddedFeedback = if (addedNow) "İzleme listene eklendi" else null
+            )
+        }
+        val title = (SampleTasteData.sampleTitles + SampleTasteData.extraPageTitles)
+            .firstOrNull { it.id == mediaId }?.title
+        if (title != null) {
+            CinethosSharedMediaStateBridge.onWatchStateChanged(
+                title,
+                if (addedNow) DetailWatchState.WATCHLIST else DetailWatchState.NONE
             )
         }
         if (addedNow) {
