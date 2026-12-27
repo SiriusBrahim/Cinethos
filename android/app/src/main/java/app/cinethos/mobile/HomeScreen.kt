@@ -302,8 +302,8 @@ private fun HomeGenreChip(genre:String,selected:Boolean,onClick:()->Unit) {
 }
 
 @Composable
-private fun HomeUniverseCard(item:HomeUniverse) {
-    Box(Modifier.width(228.dp).height(92.dp).clip(RoundedCornerShape(12.dp)).background(Brush.horizontalGradient(listOf(item.top,item.bottom))).border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(12.dp)).padding(12.dp)) {
+private fun HomeUniverseCard(item:HomeUniverse, onClick: () -> Unit) {
+    Box(Modifier.width(228.dp).height(92.dp).clip(RoundedCornerShape(12.dp)).background(Brush.horizontalGradient(listOf(item.top,item.bottom))).border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(12.dp)) {
         Column(Modifier.align(Alignment.BottomStart)) { Text(item.title,color=Color.White,fontSize=15.sp,fontWeight=FontWeight.Bold); Text(item.subtitle,color=Color.White.copy(.78f),fontSize=11.sp) }
     }
 }
@@ -789,7 +789,7 @@ fun CinethosHomeScreen(
             }
             item {
                 Spacer(Modifier.height(24.dp)); HomeSectionTitle("Sinema Evrenleri","Tümünü Gör",onSeeAllUniversesClick); Spacer(Modifier.height(10.dp))
-                LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) { items(homeUniverses){HomeUniverseCard(it)} }
+                LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) { items(homeUniverses){HomeUniverseCard(it,onSeeAllUniversesClick)} }
             }
             item {
                 Spacer(Modifier.height(24.dp)); HomeSectionTitle("Yeni Eklenenler","Tümünü Gör",onSeeAllRecentlyAddedClick); Spacer(Modifier.height(10.dp))
