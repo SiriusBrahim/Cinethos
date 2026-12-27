@@ -175,7 +175,7 @@ internal fun CinethosSeriesDetailScreen(
                 listOf("Tümü", "Film", "Dizi").forEach { format ->
                     val selected = formatFilter == format
                     Box(
-                        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(40.dp))
+                        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(40.dp))
                             .background(if (selected) p.Accent.copy(alpha = .16f) else p.Surface)
                             .border(1.dp, if (selected) p.Accent.copy(alpha = .65f) else p.CardBorder, RoundedCornerShape(40.dp))
                             .clickable { formatFilter = format }
