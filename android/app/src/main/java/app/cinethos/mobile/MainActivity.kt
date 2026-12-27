@@ -111,7 +111,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableUpdatedState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -208,8 +209,8 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun EmptyHomeScreen() {
-    var selectedDestination by remember { mutableIntStateOf(0) }
-    var isBottomBarVisible by remember { mutableStateOf(true) }
+    var selectedDestination by rememberSaveable { mutableIntStateOf(0) }
+    var isBottomBarVisible by rememberSaveable { mutableStateOf(true) }
     val bottomBarScrollThreshold = with(LocalDensity.current) { 6.dp.toPx() }
     val bottomBarScrollConnection = remember(bottomBarScrollThreshold) {
         object : NestedScrollConnection {
@@ -227,15 +228,15 @@ private fun EmptyHomeScreen() {
             }
         }
     }
-    var isSearchOpen by remember { mutableStateOf(false) }
-    var selectedMediaTitle by remember { mutableStateOf<String?>(null) }
+    var isSearchOpen by rememberSaveable { mutableStateOf(false) }
+    var selectedMediaTitle by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedHomeCollection by remember { mutableStateOf<HomeCollectionPage?>(null) }
     var selectedExploreShelf by remember { mutableStateOf<ExploreCuratedShelf?>(null) }
     var selectedSearchDestination by remember { mutableStateOf<SearchDestination?>(null) }
-    var selectedAuxPage by remember { mutableStateOf<AuxiliaryPage?>(null) }
-    var profileDisplayName by remember { mutableStateOf("Sinema Tutkunu") }
-    var profileHandle by remember { mutableStateOf("@cinema.tutkunu") }
-    var profileBio by remember { mutableStateOf("Atmosferi güçlü hikâyeler, zihin açan bilim kurgu ve unutulmaz karakterler.") }
+    var selectedAuxPage by rememberSaveable { mutableStateOf<AuxiliaryPage?>(null) }
+    var profileDisplayName by rememberSaveable { mutableStateOf("Sinema Tutkunu") }
+    var profileHandle by rememberSaveable { mutableStateOf("@cinema.tutkunu") }
+    var profileBio by rememberSaveable { mutableStateOf("Atmosferi güçlü hikâyeler, zihin açan bilim kurgu ve unutulmaz karakterler.") }
     // +1: yeni sidebar sayfası sağdan girer; -1: geri dönüş soldan gelir.
     var pageTransitionDirection by remember { mutableIntStateOf(1) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -451,9 +452,9 @@ private fun EmptyHomeScreen() {
 
 @Composable
 private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) -> Unit, modifier: Modifier = Modifier, isLoading: Boolean = false, errorMessage: String? = null, onRetry: () -> Unit = {}) {
-    var query by remember { mutableStateOf("") }
-    var selectedType by remember { mutableStateOf("Tümü") }
-    var sortByRating by remember { mutableStateOf(true) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var selectedType by rememberSaveable { mutableStateOf("Tümü") }
+    var sortByRating by rememberSaveable { mutableStateOf(true) }
     val types = listOf("Tümü", "Filmler", "Diziler", "Kişiler", "Listeler")
     val sampleResults = listOf(
         Triple("Oppenheimer", "2023 · Film", "Filmler"),
