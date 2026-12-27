@@ -1212,7 +1212,7 @@ private fun ActionHierarchyRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(44.dp)
+                    .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(primaryBg)
                     .border(1.dp, primaryBorder, RoundedCornerShape(12.dp))
@@ -1257,7 +1257,7 @@ private fun ActionHierarchyRow(
 
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(48.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(if (isFavorite) DetailColors.Accent.copy(alpha = 0.16f) else DetailColors.CardSurface)
                 .border(
