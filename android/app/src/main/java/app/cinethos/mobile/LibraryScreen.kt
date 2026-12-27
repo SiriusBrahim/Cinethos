@@ -166,7 +166,16 @@ class CinethosLibraryViewModel : ViewModel() {
         _uiState.update { if (it.sortBy == sortOrder) it else it.copy(sortBy = sortOrder) }
     }
     fun changeItemStatus(mediaId: String, newStatus: LibraryWatchStatus) {
+        val title = _uiState.value.items.firstOrNull { it.id == mediaId }?.title
         _uiState.update { state -> state.copy(items = state.items.map { if (it.id == mediaId) it.copy(status = newStatus) else it }) }
+        if (title != null) {
+            val sharedStatus = when (newStatus) {
+                LibraryWatchStatus.PLANNED -> DetailWatchState.WATCHLIST
+                LibraryWatchStatus.WATCHING -> DetailWatchState.WATCHING
+                LibraryWatchStatus.WATCHED -> DetailWatchState.WATCHED
+            }
+            CinethosSharedMediaStateBridge.onWatchStateChanged(title, sharedStatus)
+        }
     }
     fun removeItem(mediaId: String) {
         _uiState.update { state -> state.copy(items = state.items.filterNot { it.id == mediaId }) }
@@ -188,6 +197,19 @@ fun CinethosLibraryRoute(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val sharedWatchStates by CinethosSharedMediaStateBridge.watchStates.collectAsStateWithLifecycle()
+    val synchronizedState = remember(state, sharedWatchStates) {
+        state.copy(items = state.items.map { item ->
+            val sharedStatus = sharedWatchStates[item.title]
+            val status = when (sharedStatus) {
+                DetailWatchState.WATCHLIST -> LibraryWatchStatus.PLANNED
+                DetailWatchState.WATCHING -> LibraryWatchStatus.WATCHING
+                DetailWatchState.WATCHED -> LibraryWatchStatus.WATCHED
+                else -> item.status
+            }
+            item.copy(status = status)
+        })
+    }
     val currentOnMediaClick by rememberUpdatedState(onMediaClick)
     val currentOnOpenTasteExplore by rememberUpdatedState(onOpenTasteExplore)
     val actions = remember(viewModel) {
@@ -203,7 +225,7 @@ fun CinethosLibraryRoute(
             onRetry = viewModel::retry
         )
     }
-    CinethosLibraryScreen(state, actions, modifier)
+    CinethosLibraryScreen(synchronizedState, actions, modifier)
 }
 
 @Composable
