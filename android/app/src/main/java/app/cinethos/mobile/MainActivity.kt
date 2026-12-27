@@ -9,6 +9,7 @@ import app.cinethos.mobile.CinethosProfileRoute
 
 import android.os.Bundle
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -206,7 +207,8 @@ class MainActivity : ComponentActivity() {
 private fun EmptyHomeScreen() {
     var selectedDestination by remember { mutableIntStateOf(0) }
     var isBottomBarVisible by remember { mutableStateOf(true) }
-    val bottomBarScrollConnection = remember {
+    val bottomBarScrollThreshold = with(LocalDensity.current) { 6.dp.toPx() }
+    val bottomBarScrollConnection = remember(bottomBarScrollThreshold) {
         object : NestedScrollConnection {
             override fun onPostScroll(
                 consumed: androidx.compose.ui.geometry.Offset,
@@ -215,8 +217,8 @@ private fun EmptyHomeScreen() {
             ): androidx.compose.ui.geometry.Offset {
                 val verticalDelta = consumed.y
                 when {
-                    verticalDelta < -6f -> isBottomBarVisible = false
-                    verticalDelta > 6f -> isBottomBarVisible = true
+                    verticalDelta < -bottomBarScrollThreshold -> isBottomBarVisible = false
+                    verticalDelta > bottomBarScrollThreshold -> isBottomBarVisible = true
                 }
                 return androidx.compose.ui.geometry.Offset.Zero
             }
@@ -329,7 +331,6 @@ private fun EmptyHomeScreen() {
                     Column(Modifier.fillMaxSize()) {
                         when {
                             selectedMediaTitle != null -> {
-                                PageTopBar(title = selectedMediaTitle!!, onBackClick = { selectedMediaTitle = null })
                                 val mediaTitle = selectedMediaTitle!!
                                 CinethosDetailScreen(
                                     viewModel = remember(mediaTitle) { CinethosDetailViewModel(initialDetail = sampleDetailForTitle(mediaTitle), sharedBridge = CinethosSharedMediaStateBridge) },
@@ -426,7 +427,9 @@ private fun EmptyHomeScreen() {
                         }
                     }
                 }
-                BottomBar(
+                val isPrimaryNavigation = selectedMediaTitle == null && selectedSearchDestination == null && selectedExploreShelf == null && selectedHomeCollection == null && selectedAuxPage == null && !isSearchOpen
+                AnimatedVisibility(visible = isPrimaryNavigation) {
+                    BottomBar(
                     selectedIndex = selectedDestination,
                     onDestinationSelected = {
                         selectedDestination = it; selectedMediaTitle = null; selectedSearchDestination = null; selectedAuxPage = null; selectedHomeCollection = null; selectedExploreShelf = null; isSearchOpen = false; isBottomBarVisible = true
@@ -436,7 +439,8 @@ private fun EmptyHomeScreen() {
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp)
-                )
+                    )
+                }
             }
         }
     )
