@@ -6,6 +6,7 @@ import app.cinethos.mobile.CinethosStatusPanel
 import app.cinethos.mobile.CinethosPosterCard
 import app.cinethos.mobile.StandardPosterCardUiModel
 import app.cinethos.mobile.DetailWatchState
+import app.cinethos.mobile.CinethosSharedMediaStateBridge
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,9 +48,28 @@ import androidx.lifecycle.viewmodel.compose.viewModel
  modifier:Modifier=Modifier,vm:CinethosExploreViewModel=viewModel()
 ){
  val s by vm.uiState.collectAsStateWithLifecycle()
- CinethosExploreScreen(s,vm.moods(),vm.genres(),
+ val sharedWatchStates by CinethosSharedMediaStateBridge.watchStates.collectAsStateWithLifecycle()
+ val itemsById = remember(s.allShelves, s.filteredPersonalItems) {
+  (s.allShelves.flatMap { it.items } + s.filteredPersonalItems).distinctBy { it.id }.associateBy { it.id }
+ }
+ val synchronizedState = remember(s, sharedWatchStates) {
+  val sharedById = itemsById.mapNotNull { (id, item) ->
+   sharedWatchStates[item.title]?.let { id to ExploreWatchState.valueOf(it.name) }
+  }.toMap()
+  s.copy(watchStatuses = s.watchStatuses + sharedById)
+ }
+ CinethosExploreScreen(synchronizedState,vm.moods(),vm.genres(),
   ExploreFilterActions(vm::selectAllFormats,vm::toggleFormat,vm::selectAllMoods,vm::toggleMood,vm::selectAllGenres,vm::toggleGenre,vm::clearAllFilters),
-  ExploreItemActions(onMediaClick,vm::updateItemWatchState,onMoreClick,onNavigateToTaste,vm::retry),modifier)
+  ExploreItemActions(
+   onMediaClick,
+   { id, status ->
+    vm.updateItemWatchState(id, status)
+    itemsById[id]?.let { item ->
+     CinethosSharedMediaStateBridge.onWatchStateChanged(item.title, DetailWatchState.valueOf(status.name))
+    }
+   },
+   onMoreClick,onNavigateToTaste,vm::retry
+  ),modifier)
 }
 @Composable fun CinethosExploreScreen(
  state:ExploreUiState,moods:List<ExploreMoodPreset>,genres:List<String>,
