@@ -2,6 +2,8 @@ package app.cinethos.mobile.taste
 
 import app.cinethos.mobile.CinethosStatusKind
 import app.cinethos.mobile.CinethosStatusPanel
+import app.cinethos.mobile.CinethosSharedMediaStateBridge
+import app.cinethos.mobile.DetailWatchState
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -97,6 +99,15 @@ fun CinethosTasteRoute(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val sharedWatchStates by CinethosSharedMediaStateBridge.watchStates.collectAsStateWithLifecycle()
+    val synchronizedState = remember(state, sharedWatchStates) {
+        val allTitles = SampleTasteData.sampleTitles + SampleTasteData.extraPageTitles
+        val synchronizedSavedIds = allTitles.filter { item ->
+            sharedWatchStates[item.title]?.let { it == DetailWatchState.WATCHLIST }
+                ?: (item.id in state.savedMediaIds)
+        }.map { it.id }.toSet()
+        state.copy(savedMediaIds = synchronizedSavedIds)
+    }
     val currentOnMediaClick by rememberUpdatedState(onMediaClick)
     val currentExternalToggle by rememberUpdatedState(onToggleWatchlist)
     val currentOnOpenProfile by rememberUpdatedState(onOpenProfile)
@@ -125,7 +136,7 @@ fun CinethosTasteRoute(
     }
 
     CinethosTasteScreen(
-        state = state,
+        state = synchronizedState,
         actions = actions,
         modifier = modifier
     )
