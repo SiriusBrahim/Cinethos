@@ -61,11 +61,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
   LazyRow(Modifier.fillMaxWidth().padding(vertical=10.dp),contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
    item{Icon(Icons.Rounded.FilterList,"Filtreler",tint=p.accent,modifier=Modifier.padding(8.dp))}
    item{FilterPill("FORMAT",if(state.selectedFormats.isEmpty())"Tümü" else state.selectedFormats.joinToString{it.label},p.groupFormatTitle,state.selectedFormats.isNotEmpty()){expanded=if(expanded=="f")null else "f"}
-    DropdownMenu(expanded=="f",{expanded=null},containerColor=p.surface){FilterChoice("Tümü",state.selectedFormats.isEmpty()){filters.selectAllFormats();expanded=null};ExploreFormatFilter.entries.forEach{v->FilterChoice(v.label,v in state.selectedFormats){filters.toggleFormat(v);expanded=null}}}}
+    DropdownMenu(expanded=="f",{expanded=null},containerColor=p.surface){FilterChoice("Tümü",state.selectedFormats.isEmpty()){filters.selectAllFormats()};ExploreFormatFilter.entries.forEach{v->FilterChoice(v.label,v in state.selectedFormats){filters.toggleFormat(v)}};FilterChoice("Uygula",false){expanded=null}}}
    item{FilterPill("RUH HÂLİ",if(state.selectedMoodIds.isEmpty())"Tümü" else "${state.selectedMoodIds.size} seçili",p.groupMoodTitle,state.selectedMoodIds.isNotEmpty()){expanded=if(expanded=="m")null else "m"}
-    DropdownMenu(expanded=="m",{expanded=null},containerColor=p.surface){FilterChoice("Tümü",state.selectedMoodIds.isEmpty()){filters.selectAllMoods();expanded=null};moods.forEach{v->FilterChoice(v.label,v.id in state.selectedMoodIds){filters.toggleMood(v.id);expanded=null}}}}
+    DropdownMenu(expanded=="m",{expanded=null},containerColor=p.surface){FilterChoice("Tümü",state.selectedMoodIds.isEmpty()){filters.selectAllMoods()};moods.forEach{v->FilterChoice(v.label,v.id in state.selectedMoodIds){filters.toggleMood(v.id)}};FilterChoice("Uygula",false){expanded=null}}}
    item{FilterPill("TÜR",if(state.selectedGenres.isEmpty())"Tümü" else "${state.selectedGenres.size} seçili",p.groupGenreTitle,state.selectedGenres.isNotEmpty()){expanded=if(expanded=="g")null else "g"}
-    DropdownMenu(expanded=="g",{expanded=null},containerColor=p.surface){FilterChoice("Tümü",state.selectedGenres.isEmpty()){filters.selectAllGenres();expanded=null};genres.forEach{v->FilterChoice(v,v in state.selectedGenres){filters.toggleGenre(v);expanded=null}}}}
+    DropdownMenu(expanded=="g",{expanded=null},containerColor=p.surface){FilterChoice("Tümü",state.selectedGenres.isEmpty()){filters.selectAllGenres()};genres.forEach{v->FilterChoice(v,v in state.selectedGenres){filters.toggleGenre(v)}};FilterChoice("Uygula",false){expanded=null}}}
    if(state.activeFilterCount>0)item{Text("Temizle (${state.activeFilterCount})",Modifier.clip(RoundedCornerShape(10.dp)).clickable{filters.clearAll()}.background(p.cardSurface).padding(10.dp),color=p.accent,fontSize=12.sp)}
   }
   HorizontalDivider(color=p.borderSubtle)
@@ -112,7 +112,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
    posterTop = item.posterTop,
    posterBottom = item.posterBottom,
    tasteMatchPercent = item.tasteMatchPercent,
-   isSampleMatchPercent = false,
+   isSampleMatchPercent = true,
    status = DetailWatchState.valueOf(status.name),
    contextLabel = (if (item.format == ExploreFormatFilter.MOVIE) "Film" else "Dizi") + if (item.isPartOfCollection) " • Evren" else ""
   ),
