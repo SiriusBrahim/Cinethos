@@ -1,6 +1,8 @@
 package app.cinethos.mobile
 
 import app.cinethos.mobile.explore.CinethosExploreRoute
+import app.cinethos.mobile.explore.ExploreCuratedShelf
+import app.cinethos.mobile.explore.ExploreShelfListScreen
 import app.cinethos.mobile.taste.CinethosTasteRoute
 import app.cinethos.mobile.CinethosLibraryRoute
 import app.cinethos.mobile.CinethosProfileRoute
@@ -224,6 +226,7 @@ private fun EmptyHomeScreen() {
     var isSearchOpen by remember { mutableStateOf(false) }
     var selectedMediaTitle by remember { mutableStateOf<String?>(null) }
     var selectedHomeCollection by remember { mutableStateOf<HomeCollectionPage?>(null) }
+    var selectedExploreShelf by remember { mutableStateOf<ExploreCuratedShelf?>(null) }
     var selectedAuxPage by remember { mutableStateOf<AuxiliaryPage?>(null) }
     // +1: yeni sidebar sayfası sağdan girer; -1: geri dönüş soldan gelir.
     var pageTransitionDirection by remember { mutableIntStateOf(1) }
@@ -239,11 +242,12 @@ private fun EmptyHomeScreen() {
     }
 
     BackHandler(
-        enabled = selectedMediaTitle != null || selectedHomeCollection != null || selectedAuxPage != null || isSearchOpen || drawerState.isOpen
+        enabled = selectedMediaTitle != null || selectedExploreShelf != null || selectedHomeCollection != null || selectedAuxPage != null || isSearchOpen || drawerState.isOpen
     ) {
         when {
             drawerState.isOpen -> scope.launch { drawerState.close() }
             selectedMediaTitle != null -> selectedMediaTitle = null
+            selectedExploreShelf != null -> selectedExploreShelf = null
             selectedHomeCollection != null -> selectedHomeCollection = null
             selectedAuxPage != null -> {
                 pageTransitionDirection = -1
@@ -344,6 +348,15 @@ private fun EmptyHomeScreen() {
                                     modifier = Modifier.weight(1f)
                                 )
                             }
+                            selectedExploreShelf != null -> {
+                                PageTopBar(title = selectedExploreShelf!!.title, onBackClick = { selectedExploreShelf = null })
+                                ExploreShelfListScreen(
+                                    shelf = selectedExploreShelf!!,
+                                    onMediaClick = { id -> selectedMediaTitle = id },
+                                    onMore = { selectedExploreShelf = null; selectedDestination = 2 },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                             selectedHomeCollection != null -> {
                                 PageTopBar(title = selectedHomeCollection!!.title, onBackClick = { selectedHomeCollection = null })
                                 CinethosHomeCollectionScreen(page = selectedHomeCollection!!, onBack = { selectedHomeCollection = null }, onMediaClick = { title -> selectedMediaTitle = title }, modifier = Modifier.weight(1f))
@@ -351,7 +364,7 @@ private fun EmptyHomeScreen() {
                             else -> {
                                 TopBar(onMenuClick = { scope.launch { drawerState.open() } }, onSearchClick = { isSearchOpen = true })
                                 when (selectedDestination) {
-                                    1 -> CinethosExploreRoute(onMediaClick = { mediaId -> selectedMediaTitle = mediaId; isSearchOpen = false }, onMoreClick = { }, onNavigateToTaste = { selectedDestination = 2 }, modifier = Modifier.weight(1f))
+                                    1 -> CinethosExploreRoute(onMediaClick = { mediaId -> selectedMediaTitle = mediaId; isSearchOpen = false }, onMoreClick = { shelf -> selectedExploreShelf = shelf }, onNavigateToTaste = { selectedDestination = 2 }, modifier = Modifier.weight(1f))
                                     2 -> CinethosTasteRoute(onMediaClick = { mediaId -> selectedMediaTitle = mediaId; isSearchOpen = false }, onOpenProfile = { scope.launch { drawerState.open() } }, modifier = Modifier.weight(1f))
                                     3 -> CinethosLibraryRoute(
                                         onMediaClick = { mediaId -> selectedMediaTitle = when (mediaId) { "lib_1" -> "Dune: Part Two"; "lib_2" -> "Severance"; "lib_3" -> "Arrival"; "lib_4" -> "Dark"; "lib_5" -> "Incendies"; "lib_6" -> "Blade Runner 2049"; else -> mediaId }; isSearchOpen = false },
@@ -376,7 +389,7 @@ private fun EmptyHomeScreen() {
                 BottomBar(
                     selectedIndex = selectedDestination,
                     onDestinationSelected = {
-                        selectedDestination = it; selectedMediaTitle = null; selectedAuxPage = null; selectedHomeCollection = null; isSearchOpen = false; isBottomBarVisible = true
+                        selectedDestination = it; selectedMediaTitle = null; selectedAuxPage = null; selectedHomeCollection = null; selectedExploreShelf = null; isSearchOpen = false; isBottomBarVisible = true
                     },
                     isVisible = isBottomBarVisible, onCompactClick = { isBottomBarVisible = true },
                     modifier = Modifier
