@@ -669,7 +669,7 @@ private fun CinethosWordmark(compact: Boolean = false) {
 @Composable
 private fun PageTopBar(title: String, onBackClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBackClick, modifier = Modifier.size(44.dp)) {
+        IconButton(onClick = onBackClick, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Filled.ArrowBack, contentDescription = "Geri", tint = CinethosColors.TextPrimary, modifier = Modifier.size(22.dp))
         }
         Text(title, color = CinethosColors.TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.35).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
