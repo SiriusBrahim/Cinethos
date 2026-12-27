@@ -114,7 +114,7 @@ object PosterCardSpecs {
     val PosterHeight = 166.dp
     val OuterCorner = 14.dp
     val InnerCorner = 10.dp
-    val ActionButtonSize = 28.dp
+    val ActionButtonSize = 48.dp
 }
 
 object CastCardSpecs {
@@ -1355,7 +1355,7 @@ fun CinethosPosterCard(
                     Text(
                         text = if (item.isSampleMatchPercent) "%$matchPercent ~" else "%$matchPercent",
                         color = matchColor,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false
@@ -1376,7 +1376,7 @@ fun CinethosPosterCard(
                     Text(
                         text = "${item.tmdbRating} ★",
                         color = Color(0xFFFCD34D),
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false
@@ -1386,7 +1386,7 @@ fun CinethosPosterCard(
 
             item.contextLabel?.let { label ->
                 Box(Modifier.align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.68f)).padding(horizontal = 6.dp, vertical = 3.dp)) {
-                    Text(label, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
             Box(
@@ -1407,7 +1407,7 @@ fun CinethosPosterCard(
                         imageVector = statusIcon,
                         contentDescription = "Durum Değiştir",
                         tint = if (item.status == DetailWatchState.NONE) Color.White else DetailColors.Accent,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(28.dp)
                     )
                 }
 
@@ -1538,8 +1538,8 @@ private fun CastMemberCard(
             Text(
                 text = member.role,
                 color = DetailColors.TextSecondary,
-                fontSize = 10.sp,
-                lineHeight = 12.sp,
+                fontSize = 11.sp,
+                lineHeight = 13.sp,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 softWrap = false,
