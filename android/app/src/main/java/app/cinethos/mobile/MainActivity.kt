@@ -23,6 +23,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.alpha
@@ -123,6 +124,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -478,15 +480,17 @@ private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) 
         filteredResults.sortedBy { it.first.lowercase(java.util.Locale.forLanguageTag("tr-TR")) }
     }
 
+    val columnCount = if (LocalConfiguration.current.screenWidthDp < 360) 2 else 3
     Column(
         modifier = modifier
             .fillMaxWidth()
             .background(CinethosColors.Background)
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Filled.ArrowBack, contentDescription = "Geri", tint = CinethosColors.Accent)
             }
         }
@@ -500,8 +504,7 @@ private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) 
             leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = CinethosColors.Accent) },
             trailingIcon = {
                 if (query.isNotEmpty()) {
-                    Text("×", color = CinethosColors.TextSecondary, fontSize = 22.sp,
-                        modifier = Modifier.clickable { query = "" }.padding(horizontal = 12.dp))
+                    Box(Modifier.size(48.dp).clickable { query = "" }, contentAlignment = Alignment.Center) { Text("×", color = CinethosColors.TextSecondary, fontSize = 22.sp) }
                 }
             },
             shape = RoundedCornerShape(15.dp)
@@ -522,7 +525,7 @@ private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) 
         }
         Spacer(Modifier.height(20.dp))
         if (query.isBlank() && selectedType == "Tümü") {
-            Text("SON ARAMALAR", color = CinethosColors.TextTertiary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            Text("ÖNERİLER", color = CinethosColors.TextTertiary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
             Spacer(Modifier.height(9.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Bilim Kurgu", "Gerilim", "Christopher Nolan").forEach { suggestion ->
@@ -538,7 +541,7 @@ private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) 
                 Text(if (query.isBlank()) "ÖNE ÇIKAN SONUÇLAR" else "ARAMA SONUÇLARI", color = CinethosColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Text(results.size.toString() + " örnek sonuç", color = CinethosColors.TextSecondary, fontSize = 11.sp)
             }
-            Text(if (sortByRating) "En uyumlu ↓" else "Alfabetik ↓", color = CinethosColors.Accent, fontSize = 11.sp,
+            Text(if (sortByRating) "En uyumlu ↓" else "Alfabetik ↑", color = CinethosColors.Accent, fontSize = 11.sp,
                 modifier = Modifier.clickable { sortByRating = !sortByRating }.padding(6.dp))
         }
         Spacer(Modifier.height(13.dp))
@@ -547,7 +550,7 @@ private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) 
             errorMessage != null -> CinethosStatusPanel(CinethosStatusKind.ERROR, "Arama tamamlanamadı", errorMessage, Modifier.fillMaxWidth().padding(vertical = 12.dp), "Yeniden Dene", onRetry)
             results.isEmpty() -> CinethosStatusPanel(CinethosStatusKind.EMPTY, "Sonuç bulunamadı", "Farklı bir kelime veya içerik türü deneyebilirsin.", Modifier.fillMaxWidth().padding(vertical = 12.dp))
             else -> {
-            results.chunked(3).forEach { rowItems ->
+            results.chunked(columnCount).forEach { rowItems ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     rowItems.forEach { item ->
                         Column(Modifier.weight(1f).clickable { onResultClick(item.first, item.third) }.padding(bottom = 12.dp)) {
@@ -563,7 +566,7 @@ private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) 
                             Text(item.second, color = CinethosColors.TextSecondary, fontSize = 10.sp, maxLines = 1)
                         }
                     }
-                    repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                    repeat(columnCount - rowItems.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
             Text("Sonuç görselleri ve gerçek arama kataloğu sonraki entegrasyon aşamasında bağlanacak.", color = CinethosColors.TextSecondary, fontSize = 10.sp)
