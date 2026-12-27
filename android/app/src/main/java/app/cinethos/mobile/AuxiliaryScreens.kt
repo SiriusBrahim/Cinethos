@@ -439,7 +439,7 @@ private fun StatisticsPage(back: () -> Unit, modifier: Modifier) {
             Text(stats.chartDescription, color = CinethosColors.TextSecondary, fontSize = 11.sp)
             Row(
                 Modifier.fillMaxWidth().height(158.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.SpaceEvenly),
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.Bottom
             ) {
                 stats.chartValues.forEachIndexed { index, value ->
