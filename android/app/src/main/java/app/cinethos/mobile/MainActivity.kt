@@ -23,7 +23,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
@@ -343,14 +342,6 @@ private fun EmptyHomeScreen() {
                                 SearchResultDetailScreen(
                                     destination = destination,
                                     onMediaClick = { title -> selectedMediaTitle = title },
-                                    profileDisplayName = profileDisplayName,
-                                    profileHandle = profileHandle,
-                                    profileBio = profileBio,
-                                    onProfilePreviewUpdated = { name, handle, bio ->
-                                        profileDisplayName = name
-                                        profileHandle = handle
-                                        profileBio = bio
-                                    },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -614,7 +605,7 @@ private fun SearchResultDetailScreen(
                         Text(title, color = CinethosColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         Text("Film ayrıntısını aç", color = CinethosColors.TextSecondary, fontSize = 11.sp)
                     }
-                    Icon(Icons.Filled.ArrowBack, contentDescription = null, tint = CinethosColors.TextTertiary, modifier = Modifier.size(16.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Aç", tint = CinethosColors.TextTertiary, modifier = Modifier.size(16.dp))
                 }
                 Spacer(Modifier.height(8.dp))
             }
