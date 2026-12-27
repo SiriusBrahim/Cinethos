@@ -297,7 +297,7 @@ private fun SeriesOverview(back: () -> Unit, open: (String) -> Unit, modifier: M
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text("KOLEKSİYON YOLCULUĞUN", color = CinethosColors.Accent, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .8.sp)
+            Text("KOLEKSİYON YOLCULUĞUN", color = CinethosColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .8.sp)
             Text("${universes.size} evren keşfediyorsun", color = CinethosColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
             Text("${completedCount} evren tamamlandı · Bağlantılı yapımları sırayla takip et.", color = CinethosColors.TextSecondary, fontSize = 12.sp)
         }
@@ -335,7 +335,7 @@ private fun SeriesOverview(back: () -> Unit, open: (String) -> Unit, modifier: M
                         ) {
                             Text("CINETHOS COLLECTION", color = Color(0xFFD2C4FF), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
                             Text(universe.title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                            Text("${universe.watchedCount} / ${universe.totalCount} yapım · ${universe.tagline}", color = Color.White.copy(alpha = .78f), fontSize = 10.sp, maxLines = 2)
+                            Text("${universe.watchedCount} / ${universe.totalCount} yapım · ${universe.tagline}", color = Color.White.copy(alpha = .78f), fontSize = 11.sp, maxLines = 2)
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -449,7 +449,7 @@ private fun StatisticsPage(back: () -> Unit, modifier: Modifier) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Bottom
                     ) {
-                        Text(value.toString(), color = CinethosColors.TextSecondary, fontSize = 9.sp)
+                        Text(value.toString(), color = CinethosColors.TextSecondary, fontSize = 11.sp)
                         Spacer(Modifier.height(4.dp))
                         Box(
                             Modifier
@@ -474,7 +474,7 @@ private fun StatisticsPage(back: () -> Unit, modifier: Modifier) {
             Text(
                 "Gösterilen değerler prototip için örnek verilerdir.",
                 color = CinethosColors.TextSecondary,
-                fontSize = 10.sp
+                fontSize = 11.sp
             )
         }
 
@@ -520,7 +520,7 @@ private fun ToggleRow(title: String, description: String, checked: Boolean, chan
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, color = CinethosColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text(description, color = CinethosColors.TextSecondary, fontSize = 10.sp)
+            Text(description, color = CinethosColors.TextSecondary, fontSize = 11.sp)
         }
         Switch(checked, change, colors = SwitchDefaults.colors(checkedThumbColor = CinethosColors.Background, checkedTrackColor = CinethosColors.Accent))
     }
