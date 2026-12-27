@@ -313,7 +313,7 @@ fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = Libra
                 CinethosStatusPanel(CinethosStatusKind.EMPTY, title, subtitle, Modifier.padding(horizontal = 16.dp), if (hasAnyFilterActive) "Filtreleri Temizle" else null, if (hasAnyFilterActive) ({ actions.onSelectStatus(LibraryStatusFilter.ALL); actions.onSelectFormat(LibraryMediaFormat.ALL); actions.onSelectGenre(null) }) else null)
             }
             else -> items(visibleItems, key = { it.id }) { item ->
-                LibraryItemCard(item, onClick = { actions.onMediaClick(item.id) }, onChangeStatus = { actions.onChangeItemStatus(item.id, it) }, onRequestRemove = { pendingRemoveItem = item }, modifier = Modifier.padding(horizontal = 16.dp))
+                LibraryItemCard(item, onClick = { actions.onMediaClick(item.title) }, onChangeStatus = { actions.onChangeItemStatus(item.id, it) }, onRequestRemove = { pendingRemoveItem = item }, modifier = Modifier.padding(horizontal = 16.dp))
             }
         }
     }
