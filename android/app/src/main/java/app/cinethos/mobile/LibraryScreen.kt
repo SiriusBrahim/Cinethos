@@ -280,7 +280,7 @@ fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = Libra
                     val selected = filter == state.selectedStatus
                     val count = statusCounts[filter] ?: 0
                     Row(
-                        Modifier.clip(RoundedCornerShape(10.dp))
+                        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
                             .background(if (selected) palette.accent.copy(alpha = 0.18f) else palette.cardSurface.copy(alpha = 0.65f))
                             .border(1.dp, if (selected) palette.accent.copy(alpha = 0.75f) else palette.borderSubtle, RoundedCornerShape(10.dp))
                             .clickable { actions.onSelectStatus(filter) }.padding(horizontal = 11.dp, vertical = 7.dp),
@@ -411,7 +411,7 @@ private fun LibraryCountFilterAndSortRow(
                     onSelectGenre(if (label == "Tümü") null else label)
                 }
             }
-            FilterDropdown("Sırala", sortBy.label, false, sortExpanded, { sortExpanded = it }, LibrarySortOrder.entries.map { it.label }, p) { label ->
+            FilterDropdown("Sırala", sortBy.label, sortBy != LibrarySortOrder.RECENT, sortExpanded, { sortExpanded = it }, LibrarySortOrder.entries.map { it.label }, p) { label ->
                 onSelectSort(LibrarySortOrder.entries.first { it.label == label })
             }
         }
