@@ -1,5 +1,19 @@
 package app.cinethos.mobile
 
+import android.Manifest
+import android.app.NotificationManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -39,6 +53,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+private const val SETTINGS_PREFS_NAME = "cinethos_settings"
+private fun android.content.Context.settingsPrefs() =
+    getSharedPreferences(SETTINGS_PREFS_NAME, android.content.Context.MODE_PRIVATE)
+
+private fun android.content.Context.areNotificationsAllowed(): Boolean {
+    if (Build.VERSION.SDK_INT >= 33) {
+        return checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    }
+    if (Build.VERSION.SDK_INT >= 24) {
+        return getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+    }
+    return true
+}
 
 private enum class SettingsThemeMode(val label: String, val subtitle: String) {
     DARK("Koyu", "Mevcut Cinethos görünümü"), LIGHT("Açık", "Alternatif görünüm")
@@ -183,12 +211,12 @@ private fun SettingsMain(
         } }
         item { SettingsSection("GÖRÜNÜM VE DENEYİM",Icons.Rounded.Settings,Modifier.padding(horizontal=16.dp)) }
         item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,10.dp) {
-            Text("Tema",color=p.primary,fontSize=14.sp,fontWeight=FontWeight.Bold); Text("Uygulamanın görünümünü belirle.",color=p.secondary,fontSize=11.sp)
+            Text("Tema",color=p.primary,fontSize=14.sp,fontWeight=FontWeight.Bold); Text("Ayarlar ekranının görünümünü belirler; diğer ekranların tema uyarlaması henüz tamamlanmadı.",color=p.secondary,fontSize=11.sp)
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) { SettingsThemeCard(SettingsThemeMode.DARK,theme==SettingsThemeMode.DARK,{onTheme(SettingsThemeMode.DARK)},Modifier.weight(1f)); SettingsThemeCard(SettingsThemeMode.LIGHT,theme==SettingsThemeMode.LIGHT,{onTheme(SettingsThemeMode.LIGHT)},Modifier.weight(1f)) }
             AnimatedVisibility(theme==SettingsThemeMode.DARK,enter=expandVertically()+fadeIn(),exit=shrinkVertically()+fadeOut()) { Column(verticalArrangement=Arrangement.spacedBy(8.dp)) { SettingsDivider(); SettingsSwitch("OLED saf siyah","Koyu temada tam siyah arka plan (seçim korunur)",oled,onOled) } }
         } }
-        item { SettingsGroup(Modifier.padding(horizontal=16.dp)) { SettingsAction("Uygulama dili","Gerçek yerelleştirme bağlı değil (önizleme)",language) { picker=SettingsPicker.LANGUAGE } } }
-        item { SettingsGroup(Modifier.padding(horizontal=16.dp)) { SettingsAction("Poster kalitesi","Görsel yükleme kalitesi",poster) { picker=SettingsPicker.POSTER } } }
+        item { SettingsGroup(Modifier.padding(horizontal=16.dp)) { SettingsAction("Uygulama dili","Tercih kaydedilir; tam yerelleştirme henüz bağlı değil",language) { picker=SettingsPicker.LANGUAGE } } }
+        item { SettingsGroup(Modifier.padding(horizontal=16.dp)) { SettingsAction("Poster kalitesi","Tercih kaydedilir; görsel yükleyiciye henüz bağlı değil",poster) { picker=SettingsPicker.POSTER } } }
         item { SettingsSection("BİLDİRİMLER",Icons.Rounded.Notifications,Modifier.padding(horizontal=16.dp)) }
         item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,12.dp) {
             SettingsSwitch("İzleme hatırlatıcıları",if(reminders)"Açık" else "Kapalı",reminders,onReminders); SettingsDivider()
@@ -200,7 +228,7 @@ private fun SettingsMain(
             SettingsSwitch("Fragman otomatik oynatma","İçerik detaylarında fragmanları otomatik başlatır",trailers,onTrailers); SettingsDivider()
             SettingsSwitch("Önizleme sesi","Otomatik önizlemelerde sesi açar",audio,onAudio)
         } }
-        item { SettingsGroup(Modifier.padding(horizontal=16.dp)) { SettingsAction("Öneri çeşitliliği","Benzer içerikler ile yeni keşifler arasındaki denge",diversity) { picker=SettingsPicker.DIVERSITY } } }
+        item { SettingsGroup(Modifier.padding(horizontal=16.dp)) { SettingsAction("Öneri çeşitliliği","Tercih kaydedilir; öneri motoruna henüz bağlı değil",diversity) { picker=SettingsPicker.DIVERSITY } } }
         item { SettingsSection("GİZLİLİK VE VERİ TERCİHLERİ",Icons.Rounded.Lock,Modifier.padding(horizontal=16.dp)) }
         item { SettingsGroup(Modifier.padding(horizontal=16.dp)) {
             SettingsAction("Kişisel verilerin kullanımı","Kişiselleştirme ve semantik zevk analizi",null) { onNavigate(SettingsSubRoute.DATA) }; SettingsDivider()
