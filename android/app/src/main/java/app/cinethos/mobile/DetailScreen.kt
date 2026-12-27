@@ -259,6 +259,8 @@ data class DetailUiState(
 interface SharedMediaStateBridge {
     fun watchStateFor(title: String, fallback: DetailWatchState = DetailWatchState.NONE): DetailWatchState = fallback
     fun onWatchStateChanged(title: String, state: DetailWatchState) {}
+    fun favoriteFor(title: String, fallback: Boolean = false): Boolean = fallback
+    fun castFavoriteFor(memberName: String, fallback: Boolean = false): Boolean = fallback
     fun onFavoriteChanged(title: String, isFavorite: Boolean) {}
     fun onCastFavoriteChanged(memberName: String, isFavorite: Boolean) {}
     fun onUserRatingChanged(title: String, rating: Float?) {}
@@ -268,12 +270,28 @@ interface SharedMediaStateBridge {
 object CinethosSharedMediaStateBridge : SharedMediaStateBridge {
     private val _watchStates = MutableStateFlow<Map<String, DetailWatchState>>(emptyMap())
     val watchStates: StateFlow<Map<String, DetailWatchState>> = _watchStates.asStateFlow()
+    private val _favoriteStates = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    private val _castFavoriteStates = MutableStateFlow<Map<String, Boolean>>(emptyMap())
 
     override fun watchStateFor(title: String, fallback: DetailWatchState): DetailWatchState =
         _watchStates.value[title] ?: fallback
 
+    override fun favoriteFor(title: String, fallback: Boolean): Boolean =
+        _favoriteStates.value[title] ?: fallback
+
+    override fun castFavoriteFor(memberName: String, fallback: Boolean): Boolean =
+        _castFavoriteStates.value[memberName] ?: fallback
+
     override fun onWatchStateChanged(title: String, state: DetailWatchState) {
         _watchStates.update { current -> current + (title to state) }
+    }
+
+    override fun onFavoriteChanged(title: String, isFavorite: Boolean) {
+        _favoriteStates.update { current -> current + (title to isFavorite) }
+    }
+
+    override fun onCastFavoriteChanged(memberName: String, isFavorite: Boolean) {
+        _castFavoriteStates.update { current -> current + (memberName to isFavorite) }
     }
 }
 
@@ -634,9 +652,11 @@ class CinethosDetailViewModel(
                 cast = initialDetail.cast
             ),
             watchState = sharedBridge?.watchStateFor(initialDetail.title, initialDetail.initialState) ?: initialDetail.initialState,
-            isFavorite = initialDetail.initialFavorite,
+            isFavorite = sharedBridge?.favoriteFor(initialDetail.title, initialDetail.initialFavorite) ?: initialDetail.initialFavorite,
             userRating = initialDetail.userRating,
-            cast = initialDetail.cast,
+            cast = initialDetail.cast.map { member ->
+                member.copy(isFavorite = sharedBridge?.castFavoriteFor(member.name, member.isFavorite) ?: member.isFavorite)
+            },
             relatedItems = initialDetail.relatedItems.map { item -> item.copy(status = sharedBridge?.watchStateFor(item.title, item.status) ?: item.status) }
         )
     )
