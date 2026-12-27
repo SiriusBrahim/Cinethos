@@ -47,7 +47,7 @@ enum class ExploreListSource { TMDB,CURATED,TOP_GENRE_SLOT }
 @Immutable data class ExploreUiState(
  val selectedFormats:Set<ExploreFormatFilter> = emptySet(),val selectedMoodIds:Set<String> = emptySet(),
  val selectedGenres:Set<String> = emptySet(),val watchStatuses:Map<String,ExploreWatchState> = emptyMap(),
- val filteredPersonalItems:List<ExploreMediaItem> = emptyList(),val filteredShelves:List<ExploreCuratedShelf> = emptyList(),
+ val filteredPersonalItems:List<ExploreMediaItem> = emptyList(),val allShelves:List<ExploreCuratedShelf> = emptyList(),val filteredShelves:List<ExploreCuratedShelf> = emptyList(),
  val activeFilterCount:Int=0,val isLoading:Boolean=false,val errorMessage:String?=null
 )
 data class ExploreFilterActions(
@@ -57,5 +57,5 @@ data class ExploreFilterActions(
 )
 data class ExploreItemActions(
  val onMediaClick:(String)->Unit={},val onStatusChange:(String,ExploreWatchState)->Unit={_,_->},
- val onMoreClick:(String)->Unit={},val onNavigateToTaste:()->Unit={},val onRetry:()->Unit={}
+ val onMoreClick:(ExploreCuratedShelf)->Unit={},val onNavigateToTaste:()->Unit={},val onRetry:()->Unit={}
 )
