@@ -76,7 +76,14 @@ private data class SettingsService(val id: String, val name: String, val descrip
 private data class SettingsSession(val id: String, val device: String, val meta: String, val current: Boolean)
 
 @Composable
-internal fun CinethosSettingsFlow(back: () -> Unit, modifier: Modifier = Modifier) {
+internal fun CinethosSettingsFlow(
+    back: () -> Unit,
+    profileDisplayName: String,
+    profileHandle: String,
+    profileBio: String,
+    onProfilePreviewUpdated: (String, String, String) -> Unit,
+    modifier: Modifier = Modifier
+) {
     var route by remember { mutableStateOf(SettingsSubRoute.MAIN) }
     var theme by remember { mutableStateOf(SettingsThemeMode.DARK) }
     var oled by remember { mutableStateOf(false) }
@@ -88,9 +95,9 @@ internal fun CinethosSettingsFlow(back: () -> Unit, modifier: Modifier = Modifie
     var trailers by remember { mutableStateOf(true) }
     var previewAudio by remember { mutableStateOf(false) }
     var diversity by remember { mutableStateOf("Dengeli") }
-    var name by remember { mutableStateOf("Örnek İzleyici") }
-    var handle by remember { mutableStateOf("@ornek_profil") }
-    var bio by remember { mutableStateOf("Prototip profil özeti — gerçek hesap verisi bağlı değil.") }
+    var name by remember(profileDisplayName) { mutableStateOf(profileDisplayName) }
+    var handle by remember(profileHandle) { mutableStateOf(profileHandle) }
+    var bio by remember(profileBio) { mutableStateOf(profileBio) }
     var services by remember { mutableStateOf(listOf(
         SettingsService("cloud", "Bulut Eşitleme", "Görsel önizleme — bağlantı aktif değil", true),
         SettingsService("letterboxd", "Letterboxd", "Görsel önizleme — bağlantı aktif değil", false),
@@ -121,7 +128,13 @@ internal fun CinethosSettingsFlow(back: () -> Unit, modifier: Modifier = Modifie
                             onTrailers = { trailers = it }, onAudio = { previewAudio = it }, onDiversity = { diversity = it },
                             onNavigate = { route = it }, back = back
                         )
-                        SettingsSubRoute.PROFILE -> SettingsProfile(name, handle, bio, { route = SettingsSubRoute.MAIN }, { n, h, b -> name=n; handle=h; bio=b; notice="Temsilî profil önizlemesi güncellendi (gerçek hesap kaydı yok)." })
+                        SettingsSubRoute.PROFILE -> SettingsProfile(name, handle, bio, { route = SettingsSubRoute.MAIN }) { n, h, b ->
+                            name = n
+                            handle = h
+                            bio = b
+                            onProfilePreviewUpdated(n, h, b)
+                            notice = "Profil önizlemesi güncellendi. Bu bilgiler yalnızca prototip oturumu boyunca geçerlidir; gerçek hesap kaydı yapılmadı."
+                        }
                         SettingsSubRoute.CONNECTIONS -> SettingsConnections(services, { route = SettingsSubRoute.MAIN }) { id -> services = services.map { if (it.id == id) it.copy(enabled = !it.enabled) else it } }
                         SettingsSubRoute.SECURITY -> SettingsSecurity(appLock, sessions, { route = SettingsSubRoute.MAIN }, { appLock = it }) { notice = it }
                         SettingsSubRoute.PRIVACY -> SettingsSimplePage("Gizlilik politikası", "Taslak ekran — doğrulanmış metin değil", { route = SettingsSubRoute.MAIN }) {
@@ -215,7 +228,15 @@ private fun SettingsMain(
             OutlinedTextField(n,{n=it},label={Text("Görünen ad (örnek)")},singleLine=true,modifier=Modifier.fillMaxWidth())
             OutlinedTextField(h,{h=it},label={Text("Tanıtıcı (örnek)")},singleLine=true,modifier=Modifier.fillMaxWidth())
             OutlinedTextField(b,{b=it},label={Text("Not")},minLines=2,maxLines=3,modifier=Modifier.fillMaxWidth())
-            Button(onClick={save(n.trim(),h.trim(),b.trim())},modifier=Modifier.fillMaxWidth()){Text("Önizlemeyi güncelle")}
+            Text("Bu bilgiler yalnızca uygulama içindeki temsilî profil önizlemesini değiştirir; hesap oluşturmaz veya kalıcı olarak kaydetmez.", color=p.secondary, fontSize=10.sp, lineHeight=15.sp)
+            Button(
+                onClick = {
+                    val cleanHandle = h.trim().replace(" ", "").let { if (it.startsWith("@")) it else "@$it" }
+                    save(n.trim(), cleanHandle, b.trim())
+                },
+                enabled = n.isNotBlank() && h.trim().removePrefix("@").isNotBlank(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Önizlemeyi güncelle") }
         } }
     }
 }
