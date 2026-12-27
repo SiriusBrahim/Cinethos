@@ -82,7 +82,8 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
@@ -152,14 +153,18 @@ internal object CinethosColors {
     val CInnerLine = Color(0xFF4C1D95)
 }
 
-private data class NavItem(val label: String, val icon: ImageVector)
+private data class NavItem(
+    val label: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+)
 
 private val navItems = listOf(
-    NavItem("Anasayfa", Icons.Outlined.Home),
-    NavItem("Keşfet", Icons.Outlined.Explore),
-    NavItem("Zevkim", Icons.Outlined.AutoAwesome),
-    NavItem("Kütüphane", Icons.Outlined.BookmarkBorder),
-    NavItem("Profil", Icons.Outlined.AccountCircle)
+    NavItem("Anasayfa", Icons.Filled.Home, Icons.Outlined.Home),
+    NavItem("Keşfet", Icons.Filled.Explore, Icons.Outlined.Explore),
+    NavItem("Zevkim", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
+    NavItem("Kütüphane", Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder),
+    NavItem("Profil", Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle)
 )
 
 class MainActivity : ComponentActivity() {
@@ -322,7 +327,10 @@ private fun EmptyHomeScreen() {
                         selectedDestination = it; selectedMediaTitle = null; selectedAuxPage = null; selectedHomeCollection = null; isSearchOpen = false; isBottomBarVisible = true
                     },
                     isVisible = isBottomBarVisible, onCompactClick = { isBottomBarVisible = true },
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 34.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp)
                 )
             }
         }
@@ -850,23 +858,24 @@ private fun BottomBar(
     onCompactClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val safeSelectedIndex = selectedIndex.coerceIn(navItems.indices)
     val outerShape = CircleShape
-    val density = LocalDensity.current
+    val barHeight = 56.dp
+    val compactSize = 56.dp
+    val edgeInset = 6.dp
 
-    // The layout footprint never changes: only the visible capsule contracts.
-    val barHeight = 48.dp
-    val compactWidth = 56.dp
     val visibilityProgress by animateFloatAsState(
         targetValue = if (isVisible) 1f else 0f,
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
         label = "bottomBarVisibility"
     )
     val animatedIndex by animateFloatAsState(
-        targetValue = selectedIndex.toFloat(),
-        animationSpec = spring(dampingRatio = 0.9f, stiffness = 380f),
+        targetValue = safeSelectedIndex.toFloat(),
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = 400f),
         label = "activePillPosition"
     )
 
+    // Layout footprint remains stable while only the visible surface contracts.
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
@@ -874,33 +883,50 @@ private fun BottomBar(
         contentAlignment = Alignment.CenterStart
     ) {
         val fullWidth = maxWidth
-        val surfaceWidth = if (isVisible) fullWidth else compactWidth
+        val surfaceWidth = if (isVisible) fullWidth else compactSize
         val animatedSurfaceWidth by animateDpAsState(
             targetValue = surfaceWidth,
-            animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f),
+            animationSpec = spring(dampingRatio = 0.84f, stiffness = 420f),
             label = "bottomBarSurfaceWidth"
         )
-        val edgeInset = 5.dp
+
         val usableWidth = (fullWidth - edgeInset * 2).coerceAtLeast(1.dp)
         val tabWidth = usableWidth / navItems.size
-        val pillWidth = (tabWidth - 6.dp).coerceAtLeast(28.dp)
-        val pillOffsetX = edgeInset + tabWidth * animatedIndex + (tabWidth - pillWidth) / 2
+        val pillWidth = (tabWidth - 4.dp).coerceAtLeast(36.dp)
+        val pillOffsetX = edgeInset +
+            tabWidth * animatedIndex +
+            (tabWidth - pillWidth) / 2
 
         Box(
             modifier = Modifier
                 .width(animatedSurfaceWidth)
                 .height(barHeight)
-                .shadow(3.dp, outerShape)
+                .shadow(
+                    elevation = 16.dp,
+                    shape = outerShape,
+                    ambientColor = Color.Black.copy(alpha = 0.65f),
+                    spotColor = CinethosColors.Accent.copy(alpha = 0.22f)
+                )
                 .clip(outerShape)
                 .background(
                     brush = Brush.verticalGradient(
                         listOf(
-                            Color(0xFF171D2A).copy(alpha = 0.96f),
-                            Color(0xFF10151F).copy(alpha = 0.96f)
+                            Color(0xFF1A202E).copy(alpha = 0.90f),
+                            Color(0xFF10141D).copy(alpha = 0.94f)
                         )
                     )
                 )
-                .border(1.dp, Color(0xFF30394B), outerShape)
+                .border(
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.14f),
+                            CinethosColors.CardBorder.copy(alpha = 0.35f),
+                            Color.Black.copy(alpha = 0.25f)
+                        )
+                    ),
+                    shape = outerShape
+                )
                 .then(
                     if (!isVisible) {
                         Modifier
@@ -910,7 +936,8 @@ private fun BottomBar(
                                 onClick = onCompactClick
                             )
                             .semantics {
-                                contentDescription = "Alt gezinmeyi genişlet, seçili sekme: ${navItems[selectedIndex].label}"
+                                contentDescription =
+                                    "Alt gezinmeyi genişlet, seçili sekme: ${navItems[safeSelectedIndex].label}"
                                 role = Role.Tab
                                 selected = true
                             }
@@ -918,7 +945,7 @@ private fun BottomBar(
                 ),
             contentAlignment = Alignment.CenterStart
         ) {
-            // Compact Instagram-like state: the last selected destination remains visible.
+            // Compact mode: a true 56.dp circle with a centered 23.dp selected icon.
             if (visibilityProgress < 1f) {
                 Box(
                     modifier = Modifier
@@ -926,52 +953,56 @@ private fun BottomBar(
                         .graphicsLayer { alpha = 1f - visibilityProgress },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = navItems[selectedIndex].icon,
-                        contentDescription = if (isVisible) null else navItems[selectedIndex].label,
-                        tint = Color(0xFFE6DEFF),
-                        modifier = Modifier.size(29.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(CinethosColors.Accent.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = navItems[safeSelectedIndex].selectedIcon,
+                            contentDescription = if (isVisible) null else navItems[safeSelectedIndex].label,
+                            tint = CinethosColors.Accent,
+                            modifier = Modifier.size(23.dp)
+                        )
+                    }
                 }
             }
 
+            // Expanded glass capsule.
             if (visibilityProgress > 0f) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer { alpha = visibilityProgress }
                 ) {
-                    val totalWidthPx = with(density) { fullWidth.toPx() }
-                    val edgeInsetPx = with(density) { edgeInset.toPx() }
-                    val tabWidthPx = (totalWidthPx - 2f * edgeInsetPx) / navItems.size
-                    val pillWidthPx = with(density) { pillWidth.toPx() }
-                    val pillOffsetPx = edgeInsetPx +
-                        tabWidthPx * animatedIndex +
-                        (tabWidthPx - pillWidthPx) / 2f
-
+                    // All measurements stay in Dp; this avoids redundant pixel conversions.
                     Box(
                         modifier = Modifier
-                            .padding(vertical = 4.dp)
-                            .offset(x = with(density) { pillOffsetPx.toDp() })
+                            .offset(x = pillOffsetX)
+                            .padding(vertical = 6.dp)
                             .width(pillWidth)
-                            .fillMaxHeight()
-                            .shadow(
-                                elevation = 1.dp,
-                                shape = CircleShape,
-                                ambientColor = Color(0xFFB8A0FF).copy(alpha = 0.18f),
-                                spotColor = Color(0xFFB8A0FF).copy(alpha = 0.18f)
-                            )
+                            .height(44.dp)
                             .clip(CircleShape)
                             .background(
                                 brush = Brush.verticalGradient(
-                                    colorStops = arrayOf(
-                                        0.0f to Color(0xFFB8A0FF).copy(alpha = 0.22f),
-                                        0.60f to Color(0xFF8C7BCE).copy(alpha = 0.10f),
-                                        1.0f to Color.Transparent
+                                    listOf(
+                                        CinethosColors.Accent.copy(alpha = 0.22f),
+                                        CinethosColors.AccentMuted.copy(alpha = 0.10f)
                                     )
                                 )
                             )
-                            .border(1.dp, Color(0xFFD2C2FF).copy(alpha = 0.18f), CircleShape)
+                            .border(
+                                width = 1.dp,
+                                brush = Brush.verticalGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = 0.20f),
+                                        CinethosColors.Accent.copy(alpha = 0.08f)
+                                    )
+                                ),
+                                shape = CircleShape
+                            )
                     )
 
                     Row(
@@ -982,8 +1013,8 @@ private fun BottomBar(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         navItems.forEachIndexed { index, item ->
-                            val isSelected = selectedIndex == index
-                            val currentSelected by rememberUpdatedState(selectedIndex)
+                            val isSelected = safeSelectedIndex == index
+                            val currentSelected by rememberUpdatedState(safeSelectedIndex)
                             val bounceScale = remember { Animatable(1f) }
 
                             LaunchedEffect(index) {
@@ -992,39 +1023,37 @@ private fun BottomBar(
                                     .drop(1)
                                     .filter { it }
                                     .collect {
-                                        bounceScale.snapTo(0.96f)
+                                        bounceScale.snapTo(0.90f)
                                         bounceScale.animateTo(
-                                            1.04f,
-                                            spring(dampingRatio = 0.62f, stiffness = 540f)
+                                            1.08f,
+                                            spring(dampingRatio = 0.58f, stiffness = 520f)
                                         )
                                         bounceScale.animateTo(
                                             1f,
-                                            spring(dampingRatio = 0.76f, stiffness = 420f)
+                                            spring(dampingRatio = 0.72f, stiffness = 400f)
                                         )
                                     }
                             }
 
                             val iconTint by animateColorAsState(
-                                if (isSelected) Color(0xFFE6DEFF) else Color(0xFF9298A8),
-                                tween(140, easing = FastOutSlowInEasing),
+                                targetValue = if (isSelected) {
+                                    Color(0xFFEDE7FF)
+                                } else {
+                                    Color(0xFF7D8597)
+                                },
+                                animationSpec = tween(160, easing = FastOutSlowInEasing),
                                 label = "navIconTint"
                             )
                             val selectionScale by animateFloatAsState(
-                                if (isSelected) 1f else 0.92f,
-                                tween(180, easing = FastOutSlowInEasing),
+                                targetValue = if (isSelected) 1.06f else 0.96f,
+                                animationSpec = tween(180, easing = FastOutSlowInEasing),
                                 label = "navIconScale"
-                            )
-                            val itemAlpha by animateFloatAsState(
-                                if (isSelected) 1f else 0.88f,
-                                tween(140, easing = FastOutSlowInEasing),
-                                label = "navItemAlpha"
                             )
 
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
-                                    .alpha(itemAlpha)
                                     .semantics {
                                         contentDescription = item.label
                                         selected = isSelected
@@ -1037,18 +1066,36 @@ private fun BottomBar(
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = item.icon,
-                                    contentDescription = null,
-                                    tint = iconTint,
-                                    modifier = Modifier
-                                        .size(if (isSelected) 31.dp else 27.dp)
-                                        .graphicsLayer {
-                                            val scale = selectionScale * bounceScale.value
-                                            scaleX = scale
-                                            scaleY = scale
-                                        }
-                                )
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (isSelected) {
+                                            item.selectedIcon
+                                        } else {
+                                            item.unselectedIcon
+                                        },
+                                        contentDescription = null,
+                                        tint = iconTint,
+                                        modifier = Modifier
+                                            .size(22.dp)
+                                            .graphicsLayer {
+                                                val scale = selectionScale * bounceScale.value
+                                                scaleX = scale
+                                                scaleY = scale
+                                            }
+                                    )
+                                    if (isSelected) {
+                                        Spacer(Modifier.height(3.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .size(3.5.dp)
+                                                .clip(CircleShape)
+                                                .background(CinethosColors.Accent)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
