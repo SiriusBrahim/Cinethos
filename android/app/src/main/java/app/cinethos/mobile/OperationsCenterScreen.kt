@@ -309,7 +309,7 @@ fun CinethosOperationsCenter(
                 state = state,
                 onBack = { activeSection = OpsSection.HUB },
                 onCreateBackup = {
-                    val record = OpsHistoryRecord("b_\${state.backupHistory.size + 1}", "Yeni yerel yedek oluşturuldu", "Az önce · \${state.localRecordCount} kayıt", true)
+                    val record = OpsHistoryRecord("b_${java.util.UUID.randomUUID()}", "Yeni yerel yedek oluşturuldu", "Az önce · ${state.localRecordCount} kayıt", true)
                     state = state.copy(lastBackupLabel = "Az önce (JSON)", archiveVerified = true, backupHistory = listOf(record) + state.backupHistory)
                     infoMessage = "Örnek yerel yedek güncellendi (gerçek dosya yazımı yapılmadı)."
                 },
@@ -317,9 +317,9 @@ fun CinethosOperationsCenter(
                 onToggleWifiOnly = { state = state.copy(wifiOnly = it) },
                 onSelectFrequency = { state = state.copy(backupFrequency = it) },
                 onExportFormat = { format ->
-                    val record = OpsHistoryRecord("exp_\${state.backupHistory.size + 1}", "\${format.label} dışa aktarımı başlatıldı", "Az önce · \${state.localRecordCount} kayıt", true)
+                    val record = OpsHistoryRecord("exp_${java.util.UUID.randomUUID()}", "${format.label} dışa aktarımı başlatıldı", "Az önce · ${state.localRecordCount} kayıt", true)
                     state = state.copy(backupHistory = listOf(record) + state.backupHistory)
-                    infoMessage = "\${format.label} (\${format.extension}) dışa aktarma önizlemesi başlatıldı."
+                    infoMessage = "${format.label} (${format.extension}) dışa aktarma önizlemesi başlatıldı."
                 },
                 onAction = { label ->
                     if (label == "Arşiv doğrulama çalıştır") state = state.copy(archiveVerified = true)
@@ -763,7 +763,7 @@ private fun DataTransferBackupScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OpsMiniStat("Son Yedek", state.lastBackupLabel, Modifier.weight(1.25f))
                     OpsMiniStat("Boyut", state.archiveSizeLabel, Modifier.weight(.85f))
-                    OpsMiniStat("Kayıt", "\${state.localRecordCount}", Modifier.weight(.85f))
+                    OpsMiniStat("Kayıt", "${state.localRecordCount}", Modifier.weight(.85f))
                 }
                 Button(onClick = onCreateBackup, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.background)) {
@@ -820,7 +820,7 @@ private fun DataTransferBackupScreen(
                                     .clickable { exportExpanded = false; onExportFormat(format) }.padding(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(format.label, color = palette.neonCore, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                    Text("\${format.extension} · Aktarımı başlat", color = palette.textSecondary, fontSize = 10.sp)
+                                    Text("${format.extension} · Aktarımı başlat", color = palette.textSecondary, fontSize = 10.sp)
                                 }
                             }
                         }
