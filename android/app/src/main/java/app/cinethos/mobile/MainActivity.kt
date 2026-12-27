@@ -402,7 +402,7 @@ private fun EmptyHomeScreen() {
                                     1 -> CinethosExploreRoute(onMediaClick = { mediaId -> selectedMediaTitle = mediaId; isSearchOpen = false }, onMoreClick = { shelf -> selectedExploreShelf = shelf }, onNavigateToTaste = { selectedDestination = 2 }, modifier = Modifier.weight(1f))
                                     2 -> CinethosTasteRoute(onMediaClick = { mediaId -> selectedMediaTitle = mediaId; isSearchOpen = false }, onOpenProfile = { scope.launch { drawerState.open() } }, modifier = Modifier.weight(1f))
                                     3 -> CinethosLibraryRoute(
-                                        onMediaClick = { mediaId -> selectedMediaTitle = when (mediaId) { "lib_1" -> "Dune: Part Two"; "lib_2" -> "Severance"; "lib_3" -> "Arrival"; "lib_4" -> "Dark"; "lib_5" -> "Incendies"; "lib_6" -> "Blade Runner 2049"; else -> mediaId }; isSearchOpen = false },
+                                        onMediaClick = { mediaTitle -> selectedMediaTitle = mediaTitle; isSearchOpen = false },
                                         onOpenTasteExplore = { selectedDestination = 2 }, modifier = Modifier.weight(1f)
                                     )
                                     4 -> CinethosProfileRoute(
