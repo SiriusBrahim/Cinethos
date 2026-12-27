@@ -459,8 +459,6 @@ private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) 
             IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
                 Icon(Icons.Filled.ArrowBack, contentDescription = "Geri", tint = CinethosColors.Accent)
             }
-            Spacer(Modifier.width(8.dp))
-            Text("Ara", color = CinethosColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(16.dp))
         OutlinedTextField(
