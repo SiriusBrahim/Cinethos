@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -93,12 +95,12 @@ private val universeEntries = listOf(
 )
 
 private val recentEntries = listOf(
-    CollectionMedia("Anatomy of a Fall", "2023 • Dram / Gizem", "7.9", 88, Color(0xFFEF4444), Color(0xFF450A0A), "Arşive eklendi • Bugün"),
-    CollectionMedia("Killers of the Flower Moon", "2023 • Suç / Dram", "7.7", 84, Color(0xFF92400E), Color(0xFF451A03), "Arşive eklendi • Dün"),
-    CollectionMedia("The Holdovers", "2023 • Komedi / Dram", "7.9", 82, Color(0xFF10B981), Color(0xFF064E3B), "Arşive eklendi • 2 gün önce"),
-    CollectionMedia("American Fiction", "2023 • Komedi", "7.6", 79, Color(0xFF3B82F6), Color(0xFF1E3A8A), "Arşive eklendi • 3 gün önce"),
-    CollectionMedia("Poor Things", "2023 • Fantastik", "7.8", 78, Color(0xFF8B5CF6), Color(0xFF1E1B4B), "Arşive eklendi • 4 gün önce"),
-    CollectionMedia("Past Lives", "2023 • Romantik Dram", "7.8", 77, Color(0xFF0F766E), Color(0xFF042F2E), "Arşive eklendi • 5 gün önce")
+    CollectionMedia("Anatomy of a Fall", "2023 • Dram / Gizem", "7.9", 88, Color(0xFFEF4444), Color(0xFF450A0A), "Örnek arşiv kaydı"),
+    CollectionMedia("Killers of the Flower Moon", "2023 • Suç / Dram", "7.7", 84, Color(0xFF92400E), Color(0xFF451A03), "Örnek arşiv kaydı"),
+    CollectionMedia("The Holdovers", "2023 • Komedi / Dram", "7.9", 82, Color(0xFF10B981), Color(0xFF064E3B), "Örnek arşiv kaydı"),
+    CollectionMedia("American Fiction", "2023 • Komedi", "7.6", 79, Color(0xFF3B82F6), Color(0xFF1E3A8A), "Örnek arşiv kaydı"),
+    CollectionMedia("Poor Things", "2023 • Fantastik", "7.8", 78, Color(0xFF8B5CF6), Color(0xFF1E1B4B), "Örnek arşiv kaydı"),
+    CollectionMedia("Past Lives", "2023 • Romantik Dram", "7.8", 77, Color(0xFF0F766E), Color(0xFF042F2E), "Örnek arşiv kaydı")
 )
 
 @Composable
@@ -126,7 +128,7 @@ private fun PersonalizedCollection(onMediaClick: (String) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp)) {
         item {
             CollectionIntro("ZEVK HARİTANIN İZİNDE", "Seçkiler, izleme geçmişindeki türler ve sevdiğin anlatı biçimleri dikkate alınarak hazırlandı.")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 filters.forEach { label -> CollectionChip(label, selected == label) { selected = label } }
             }
             Spacer(Modifier.height(16.dp))
@@ -134,7 +136,7 @@ private fun PersonalizedCollection(onMediaClick: (String) -> Unit) {
         if (filtered.isEmpty()) {
             item { CollectionEmpty("Bu türde henüz öneri yok", "Başka bir tür seçerek kişisel seçkini keşfedebilirsin.") }
         } else {
-            items(filtered) { item -> CollectionMediaRow(item, "％${item.match}", item.note, { onMediaClick(item.title) }) }
+            items(filtered) { item -> CollectionMediaRow(item, "%${item.match}", item.note, { onMediaClick(item.title) }) }
         }
     }
 }
