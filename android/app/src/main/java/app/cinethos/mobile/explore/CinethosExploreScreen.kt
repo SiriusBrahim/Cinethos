@@ -1,0 +1,178 @@
+package app.cinethos.mobile.explore
+
+import app.cinethos.mobile.CinethosAsyncImage
+import app.cinethos.mobile.CinethosStatusKind
+import app.cinethos.mobile.CinethosStatusPanel
+import app.cinethos.mobile.CinethosPosterCard
+import app.cinethos.mobile.StandardPosterCardUiModel
+import app.cinethos.mobile.DetailWatchState
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.FilterList
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+
+@Composable fun CinethosExploreRoute(
+ onMediaClick:(String)->Unit={},onMoreClick:(ExploreCuratedShelf)->Unit={},onNavigateToTaste:()->Unit={},
+ modifier:Modifier=Modifier,vm:CinethosExploreViewModel=viewModel()
+){
+ val s by vm.uiState.collectAsStateWithLifecycle()
+ CinethosExploreScreen(s,vm.moods(),vm.genres(),
+  ExploreFilterActions(vm::selectAllFormats,vm::toggleFormat,vm::selectAllMoods,vm::toggleMood,vm::selectAllGenres,vm::toggleGenre,vm::clearAllFilters),
+  ExploreItemActions(onMediaClick,vm::updateItemWatchState,onMoreClick,onNavigateToTaste,vm::retry),modifier)
+}
+@Composable fun CinethosExploreScreen(
+ state:ExploreUiState,moods:List<ExploreMoodPreset>,genres:List<String>,
+ filters:ExploreFilterActions=ExploreFilterActions(),actions:ExploreItemActions=ExploreItemActions(),modifier:Modifier=Modifier
+){
+ val p=LocalExplorePalette.current
+ Column(modifier.fillMaxSize().background(p.background)){
+  var expanded by remember{mutableStateOf<String?>(null)}
+  LazyRow(Modifier.fillMaxWidth().padding(vertical=10.dp),contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
+   item{Icon(Icons.Rounded.FilterList,"Filtreler",tint=p.accent,modifier=Modifier.padding(8.dp))}
+   item{FilterPill("FORMAT",if(state.selectedFormats.isEmpty())"Tümü" else state.selectedFormats.joinToString{it.label},p.groupFormatTitle,state.selectedFormats.isNotEmpty()){expanded=if(expanded=="f")null else "f"}
+    DropdownMenu(expanded=="f",{expanded=null},containerColor=p.surface){FilterChoice("Tümü",state.selectedFormats.isEmpty()){filters.selectAllFormats();expanded=null};ExploreFormatFilter.entries.forEach{v->FilterChoice(v.label,v in state.selectedFormats){filters.toggleFormat(v);expanded=null}}}}
+   item{FilterPill("RUH HÂLİ",if(state.selectedMoodIds.isEmpty())"Tümü" else "${state.selectedMoodIds.size} seçili",p.groupMoodTitle,state.selectedMoodIds.isNotEmpty()){expanded=if(expanded=="m")null else "m"}
+    DropdownMenu(expanded=="m",{expanded=null},containerColor=p.surface){FilterChoice("Tümü",state.selectedMoodIds.isEmpty()){filters.selectAllMoods();expanded=null};moods.forEach{v->FilterChoice(v.label,v.id in state.selectedMoodIds){filters.toggleMood(v.id);expanded=null}}}}
+   item{FilterPill("TÜR",if(state.selectedGenres.isEmpty())"Tümü" else "${state.selectedGenres.size} seçili",p.groupGenreTitle,state.selectedGenres.isNotEmpty()){expanded=if(expanded=="g")null else "g"}
+    DropdownMenu(expanded=="g",{expanded=null},containerColor=p.surface){FilterChoice("Tümü",state.selectedGenres.isEmpty()){filters.selectAllGenres();expanded=null};genres.forEach{v->FilterChoice(v,v in state.selectedGenres){filters.toggleGenre(v);expanded=null}}}}
+   if(state.activeFilterCount>0)item{Text("Temizle (${state.activeFilterCount})",Modifier.clip(RoundedCornerShape(10.dp)).clickable{filters.clearAll()}.background(p.cardSurface).padding(10.dp),color=p.accent,fontSize=12.sp)}
+  }
+  HorizontalDivider(color=p.borderSubtle)
+  when{
+   state.isLoading->CinethosStatusPanel(CinethosStatusKind.LOADING,"Keşif akışı hazırlanıyor","Sana uygun raflar ve yapımlar yükleniyor.",Modifier.fillMaxWidth().padding(20.dp))
+   state.errorMessage!=null->CinethosStatusPanel(CinethosStatusKind.ERROR,"Keşif akışı yüklenemedi",state.errorMessage,Modifier.fillMaxWidth().padding(20.dp),"Yeniden Dene",actions.onRetry)
+   state.filteredPersonalItems.isEmpty()&&state.filteredShelves.isEmpty()->CinethosStatusPanel(CinethosStatusKind.EMPTY,"Burada henüz bir şey yok","Farklı bir format, ruh hâli veya tür seçebilir ya da filtreleri sıfırlayabilirsin.",Modifier.fillMaxWidth().padding(20.dp),"Filtreleri Temizle",filters.clearAll)
+   else->LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(top=12.dp,bottom=28.dp)){
+    item{ExploreSectionHeader("Sana Özel Keşif"){state.allShelves.firstOrNull{it.id=="personal_recommendations"}?.let(actions.onMoreClick)};Spacer(Modifier.height(10.dp))
+     if(state.filteredPersonalItems.isEmpty())Text("Kişisel önerilerde bu filtreye uyan içerik yok, aşağıdaki raflara göz atabilirsin.",Modifier.padding(horizontal=16.dp),color=p.textSecondary,fontSize=12.sp)
+     else LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){items(state.filteredPersonalItems,key={"personal_${it.id}"}){v->ExplorePoster(v,state.watchStatuses[v.id]?:ExploreWatchState.NONE,{actions.onMediaClick(v.id)},{actions.onStatusChange(v.id,it)})}}
+    }
+    items(state.filteredShelves,key = { it.id }){shelf->Spacer(Modifier.height(24.dp));ExploreSectionHeader(shelf.title){state.allShelves.firstOrNull{it.id==shelf.id}?.let(actions.onMoreClick)};Spacer(Modifier.height(10.dp))
+     LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){items(shelf.items,key = { "${shelf.id}_${it.id}" }){v->ExplorePoster(v,state.watchStatuses[v.id]?:ExploreWatchState.NONE,{actions.onMediaClick(v.id)},{actions.onStatusChange(v.id,it)})}}
+    }
+   }
+  }
+ }
+}
+@Composable private fun FilterPill(title:String,value:String,color:Color,active:Boolean,onClick:()->Unit){
+ val p=LocalExplorePalette.current
+ Row(Modifier.clip(RoundedCornerShape(12.dp)).background(if(active)p.accent.copy(.16f) else p.cardSurface).border(1.dp,if(active)p.accent else p.borderSubtle,RoundedCornerShape(12.dp)).clickable(onClick=onClick).padding(horizontal=10.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
+  Text(title,color=color,fontSize=11.sp,fontWeight=FontWeight.ExtraBold,maxLines=1);Text(value,color=p.textPrimary,fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis);Icon(Icons.Rounded.KeyboardArrowDown,null,tint=p.textSecondary,modifier=Modifier.size(16.dp))
+ }
+}
+@Composable private fun FilterChoice(label:String,selected:Boolean,onClick:()->Unit){
+ val p=LocalExplorePalette.current
+ DropdownMenuItem(text={Text(label,color=if(selected)p.neonCore else p.textPrimary,fontSize=13.sp,fontWeight=if(selected)FontWeight.Bold else FontWeight.Normal)},onClick=onClick)
+}
+@Composable private fun ExploreSectionHeader(title:String,onClick:()->Unit){
+ val p=LocalExplorePalette.current
+ Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+  Text(title,color=p.textPrimary,fontSize=18.sp,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
+  Text("Tümünü Gör  ›",Modifier.clickable(onClick=onClick).padding(6.dp),color=p.accent,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+ }
+}
+@Composable private fun ExplorePoster(item: ExploreMediaItem, status: ExploreWatchState, onClick: () -> Unit, onStatus: (ExploreWatchState) -> Unit) {
+ CinethosPosterCard(
+  item = StandardPosterCardUiModel(
+   title = item.title,
+   meta = item.year.toString() + " • " + item.compactGenresText,
+   tmdbRating = item.tmdbRating,
+   posterUrl = item.posterUrl,
+   posterTop = item.posterTop,
+   posterBottom = item.posterBottom,
+   tasteMatchPercent = item.tasteMatchPercent,
+   isSampleMatchPercent = false,
+   status = DetailWatchState.valueOf(status.name),
+   contextLabel = (if (item.format == ExploreFormatFilter.MOVIE) "Film" else "Dizi") + if (item.isPartOfCollection) " • Evren" else ""
+  ),
+  onClick = onClick,
+  onStatusChange = { onStatus(ExploreWatchState.valueOf(it.name)) }
+ )
+}
+
+@Composable private fun ExploreStatus(message:String,title:String,error:Boolean,onAction:()->Unit){
+ val p=LocalExplorePalette.current
+ Column(Modifier.fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(16.dp)).background(p.cardSurface).border(1.dp,p.borderSubtle,RoundedCornerShape(16.dp)).padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)){
+  Icon(if(error)Icons.Rounded.ErrorOutline else Icons.Rounded.SearchOff,null,tint=if(error)p.matchExperiment else p.accent,modifier=Modifier.size(36.dp))
+  Text(title,color=p.textPrimary,fontSize=15.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center);Text(message,color=p.textSecondary,fontSize=12.sp,textAlign=TextAlign.Center)
+  Text(if(error)"Yeniden Dene" else "Tümünü Gör (Filtreleri Temizle)",Modifier.clip(RoundedCornerShape(10.dp)).background(p.accent.copy(.18f)).clickable(onClick=onAction).padding(12.dp),color=p.accent,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+ }
+}
+
+
+@Composable
+fun ExploreShelfListScreen(
+    shelf: ExploreCuratedShelf,
+    onMediaClick: (String) -> Unit,
+    onMore: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalExplorePalette.current
+    var localWatchStatuses by remember(shelf.id) { mutableStateOf<Map<String, ExploreWatchState>>(emptyMap()) }
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = modifier.fillMaxSize().background(palette.background),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 28.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item(span = { GridItemSpan(2) }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(shelf.title, color = palette.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Bu seçki için bir araya getirilen ${shelf.items.size} yapım.", color = palette.textSecondary, fontSize = 12.sp)
+            }
+        }
+        items(shelf.items, key = { "shelf_${shelf.id}_${it.id}" }) { item ->
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                ExplorePoster(item, localWatchStatuses[item.id] ?: ExploreWatchState.NONE, { onMediaClick(item.id) }, { next -> localWatchStatuses = if (next == ExploreWatchState.NONE) localWatchStatuses - item.id else localWatchStatuses + (item.id to next) })
+            }
+        }
+        item(span = { GridItemSpan(2) }) {
+            Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                Row(
+                    Modifier.clip(RoundedCornerShape(14.dp))
+                        .background(Brush.horizontalGradient(listOf(palette.accent.copy(alpha = 0.24f), palette.neonCore.copy(alpha = 0.12f))))
+                        .border(1.dp, palette.accent.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                        .clickable(onClick = onMore)
+                        .padding(horizontal = 24.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Daha Fazlası", color = palette.neonCore, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("→", color = palette.neonCore, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
