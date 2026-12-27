@@ -717,7 +717,7 @@ private val sidebarBottomItems = listOf("İşlem merkezi", "Ayarlar", "Hakkında
 
 @Composable
 private fun CinethosSidebarContent(selectedItem: String, profileDisplayName: String, profileHandle: String, onItemClick: (String) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxHeight().fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 16.dp)) {
+    Column(modifier.fillMaxHeight().fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
