@@ -195,11 +195,14 @@ fun CinethosProfileRoute(
     viewModel: CinethosProfileViewModel = viewModel(),
     onMediaClick: (String) -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    profileDisplayName: String = "Sinema Tutkunu",
+    profileUsername: String = "@cinema.tutkunu",
+    profileBio: String = "Atmosferi güçlü hikâyeler, zihin açan bilim kurgu ve unutulmaz karakterler.",
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     CinethosProfileScreen(
-        state = state,
+        state = state.copy(displayName = profileDisplayName, username = profileUsername, bio = profileBio),
         onRetry = viewModel::retry,
         onMediaClick = onMediaClick,
         onOpenSettings = onOpenSettings,
@@ -350,8 +353,12 @@ private fun ProfileIdentityCard(
                     .border(2.dp, palette.neonCore.copy(alpha = 0.7f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.AccountCircle, contentDescription = "Profil fotoğrafı yer tutucusu",
-                    tint = Color.White, modifier = Modifier.size(48.dp))
+                Text(
+                    text = state.displayName.trim().firstOrNull()?.uppercase() ?: "C",
+                    color = Color.White,
+                    fontSize = 27.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(state.displayName, color = palette.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
