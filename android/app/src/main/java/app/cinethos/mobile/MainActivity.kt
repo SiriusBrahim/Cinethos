@@ -388,7 +388,14 @@ private fun EmptyHomeScreen() {
                                         onMediaClick = { mediaId -> selectedMediaTitle = when (mediaId) { "lib_1" -> "Dune: Part Two"; "lib_2" -> "Severance"; "lib_3" -> "Arrival"; "lib_4" -> "Dark"; "lib_5" -> "Incendies"; "lib_6" -> "Blade Runner 2049"; else -> mediaId }; isSearchOpen = false },
                                         onOpenTasteExplore = { selectedDestination = 2 }, modifier = Modifier.weight(1f)
                                     )
-                                    4 -> CinethosProfileRoute(modifier = Modifier.weight(1f))
+                                    4 -> CinethosProfileRoute(
+                                        onMediaClick = { title -> selectedMediaTitle = title },
+                                        onOpenSettings = {
+                                            pageTransitionDirection = 1
+                                            selectedAuxPage = AuxiliaryPage.SETTINGS
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
                                     else -> CinethosHomeScreen(
                                         onSearchClick = { isSearchOpen = true },
                                         onSeeAllRecommendedClick = { selectedHomeCollection = HomeCollectionPage.PERSONALIZED },
