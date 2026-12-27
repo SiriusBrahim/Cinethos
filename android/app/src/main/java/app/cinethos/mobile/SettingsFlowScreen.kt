@@ -121,17 +121,20 @@ internal fun CinethosSettingsFlow(
     onProfilePreviewUpdated: (String, String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val preferences = remember(context) { context.settingsPrefs() }
+    val lifecycleOwner = LocalLifecycleOwner.current
     var route by remember { mutableStateOf(SettingsSubRoute.MAIN) }
-    var theme by remember { mutableStateOf(SettingsThemeMode.DARK) }
-    var oled by remember { mutableStateOf(false) }
-    var language by remember { mutableStateOf("Türkçe") }
-    var poster by remember { mutableStateOf("Yüksek") }
-    var reminders by remember { mutableStateOf(true) }
-    var alerts by remember { mutableStateOf(true) }
-    var digest by remember { mutableStateOf(true) }
-    var trailers by remember { mutableStateOf(true) }
-    var previewAudio by remember { mutableStateOf(false) }
-    var diversity by remember { mutableStateOf("Dengeli") }
+    var theme by remember { mutableStateOf(if (preferences.getString("theme", "DARK") == "LIGHT") SettingsThemeMode.LIGHT else SettingsThemeMode.DARK) }
+    var oled by remember { mutableStateOf(preferences.getBoolean("oled", false)) }
+    var language by remember { mutableStateOf(preferences.getString("language", "Türkçe") ?: "Türkçe") }
+    var poster by remember { mutableStateOf(preferences.getString("poster", "Yüksek") ?: "Yüksek") }
+    var reminders by remember { mutableStateOf(preferences.getBoolean("reminders", true)) }
+    var alerts by remember { mutableStateOf(preferences.getBoolean("alerts", true)) }
+    var digest by remember { mutableStateOf(preferences.getBoolean("digest", true)) }
+    var trailers by remember { mutableStateOf(preferences.getBoolean("trailers", true)) }
+    var previewAudio by remember { mutableStateOf(preferences.getBoolean("preview_audio", false)) }
+    var diversity by remember { mutableStateOf(preferences.getString("diversity", "Dengeli") ?: "Dengeli") }
     var name by remember(profileDisplayName) { mutableStateOf(profileDisplayName) }
     var handle by remember(profileHandle) { mutableStateOf(profileHandle) }
     var bio by remember(profileBio) { mutableStateOf(profileBio) }
@@ -142,10 +145,24 @@ internal fun CinethosSettingsFlow(
     )) }
     var appLock by remember { mutableStateOf(false) }
     val sessions = remember { listOf(SettingsSession("s1", "Mevcut cihaz (Örnek)", "Salt okunur prototip kaydı", true), SettingsSession("s2", "Diğer oturum (Örnek)", "Salt okunur prototip kaydı", false)) }
-    var personalized by remember { mutableStateOf(true) }
-    var semantic by remember { mutableStateOf(true) }
-    var backgroundNetwork by remember { mutableStateOf(true) }
+    var personalized by remember { mutableStateOf(preferences.getBoolean("personalized", true)) }
+    var semantic by remember { mutableStateOf(preferences.getBoolean("semantic", true)) }
+    var backgroundNetwork by remember { mutableStateOf(preferences.getBoolean("background_network", true)) }
+    var notificationEnabled by remember { mutableStateOf(context.areNotificationsAllowed()) }
     var notice by remember { mutableStateOf<String?>(null) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        notificationEnabled = context.areNotificationsAllowed()
+        if (!granted) notice = "Bildirim izni verilmedi. İzni daha sonra cihaz ayarlarından açabilirsin."
+    }
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) notificationEnabled = context.areNotificationsAllowed()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val palette = settingsPalette(theme, oled)
 
     if (!LocalInspectionMode.current) BackHandler(route != SettingsSubRoute.MAIN) { route = SettingsSubRoute.MAIN }
