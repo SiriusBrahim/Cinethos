@@ -190,6 +190,7 @@ private fun AuxCard(modifier: Modifier = Modifier, content: @Composable ColumnSc
 private fun AuxChip(text: String, selected: Boolean = false, onClick: (() -> Unit)? = null) {
     Box(Modifier.clip(RoundedCornerShape(40.dp)).background(if (selected) CinethosColors.Accent.copy(alpha = .16f) else CinethosColors.Surface)
         .border(1.dp, if (selected) CinethosColors.Accent.copy(alpha = .5f) else CinethosColors.CardBorder, RoundedCornerShape(40.dp))
+        .heightIn(min = 48.dp)
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 12.dp, vertical = 8.dp)) {
         Text(text, color = if (selected) CinethosColors.Accent else CinethosColors.TextSecondary, fontSize = 12.sp)
     }
@@ -200,7 +201,7 @@ private fun AuxMetric(title: String, value: String, sub: String, modifier: Modif
     AuxCard(modifier) {
         Text(value, color = CinethosColors.TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.Bold)
         Text(title, color = CinethosColors.TextSecondary, fontSize = 12.sp)
-        Text(sub, color = CinethosColors.Accent, fontSize = 10.sp)
+        Text(sub, color = CinethosColors.Accent, fontSize = 11.sp)
     }
 }
 
@@ -332,7 +333,7 @@ private fun SeriesOverview(back: () -> Unit, open: (String) -> Unit, modifier: M
                             Modifier.align(Alignment.CenterStart).fillMaxWidth(.84f).padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text("CINETHOS COLLECTION", color = Color(0xFFD2C4FF), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+                            Text("CINETHOS COLLECTION", color = Color(0xFFD2C4FF), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
                             Text(universe.title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                             Text("${universe.watchedCount} / ${universe.totalCount} yapım · ${universe.tagline}", color = Color.White.copy(alpha = .78f), fontSize = 10.sp, maxLines = 2)
                         }
