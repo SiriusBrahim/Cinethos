@@ -2,6 +2,7 @@ package app.cinethos.mobile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,10 +16,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.MovieCreation
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.HorizontalDivider
@@ -83,7 +89,21 @@ data class MonthlyWatchStat(
 )
 
 @Immutable
+data class ProfileFavoriteMedia(val title: String, val subtitle: String, val matchPercent: Int)
+@Immutable
+data class ProfileReview(val title: String, val rating: Int, val excerpt: String, val dateLabel: String)
+@Immutable
+data class ProfileActivity(val title: String, val description: String, val dateLabel: String)
+
+@Immutable
 data class ProfileUiState(
+    val displayName: String = "Sinema Tutkunu",
+    val username: String = "@cinema.tutkunu",
+    val bio: String = "Atmosferi güçlü hikâyeler, zihin açan bilim kurgu ve unutulmaz karakterler.",
+    val joinedLabel: String = "Aralık 2026’dan beri Cinethos’ta",
+    val favoriteMedia: List<ProfileFavoriteMedia> = emptyList(),
+    val recentReviews: List<ProfileReview> = emptyList(),
+    val activityHighlights: List<ProfileActivity> = emptyList(),
     val personaTitle: String = "Bilim Kurgu Odaklı Atmosfer Kâşifi",
     val personaSummary: String = "Yoğun atmosfer, katmanlı gizem ve yüksek görsel kurgu öne çıkıyor.",
     val signatureScore: Int = 83,
@@ -102,6 +122,19 @@ data class ProfileUiState(
 )
 
 private object SampleProfileData {
+    val favorites = listOf(
+        ProfileFavoriteMedia("Interstellar", "2014 · Film", 98),
+        ProfileFavoriteMedia("Arrival", "2016 · Film", 96),
+        ProfileFavoriteMedia("Dark", "2017 · Dizi", 94)
+    )
+    val reviews = listOf(
+        ProfileReview("Dune: Part Two", 9, "Görsel anlatımı ve ses tasarımıyla uzun süre etkisinden çıkamadığım bir deneyim.", "2 gün önce"),
+        ProfileReview("Arrival", 10, "Bilim kurguyu duygusal ve düşünsel açıdan kusursuz bir dengede buluşturuyor.", "1 hafta önce")
+    )
+    val activities = listOf(
+        ProfileActivity("Yeni bir kilometre taşı", "40 yapımı tamamladın. Sinema arşivin büyümeye devam ediyor.", "Bu hafta"),
+        ProfileActivity("Zevk profilin güncellendi", "Bilim Kurgu ve Gizem türleri öne çıkıyor.", "Son güncelleme")
+    )
     val traits = listOf(
         TasteTraitItem("Atmosfer & Görsel Ton", 94),
         TasteTraitItem("Gizem & Gerilim Kurgu", 86),
@@ -120,6 +153,9 @@ private object SampleProfileData {
         MonthlyWatchStat(2026, 12, "Ara", 22.5f)
     )
     val previewState = ProfileUiState(
+        favoriteMedia = favorites,
+        recentReviews = reviews,
+        activityHighlights = activities,
         tasteTraits = traits,
         genreStats = genres,
         monthlyStats = monthly
@@ -140,6 +176,9 @@ private fun formatHoursTr(hours: Float): String {
 class CinethosProfileViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(
         ProfileUiState(
+            favoriteMedia = SampleProfileData.favorites,
+            recentReviews = SampleProfileData.reviews,
+            activityHighlights = SampleProfileData.activities,
             tasteTraits = SampleProfileData.traits,
             genreStats = SampleProfileData.genres,
             monthlyStats = SampleProfileData.monthly
@@ -154,14 +193,28 @@ class CinethosProfileViewModel : ViewModel() {
 @Composable
 fun CinethosProfileRoute(
     viewModel: CinethosProfileViewModel = viewModel(),
+    onMediaClick: (String) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    CinethosProfileScreen(state = state, onRetry = viewModel::retry, modifier = modifier)
+    CinethosProfileScreen(
+        state = state,
+        onRetry = viewModel::retry,
+        onMediaClick = onMediaClick,
+        onOpenSettings = onOpenSettings,
+        modifier = modifier
+    )
 }
 
 @Composable
-fun CinethosProfileScreen(state: ProfileUiState, onRetry: () -> Unit = {}, modifier: Modifier = Modifier) {
+fun CinethosProfileScreen(
+    state: ProfileUiState,
+    onRetry: () -> Unit = {},
+    onMediaClick: (String) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
     val palette = LocalProfilePalette.current
     val maxGenreCount = remember(state.genreStats) {
         state.genreStats.maxOfOrNull { it.count.coerceAtLeast(0) } ?: 0
@@ -190,6 +243,7 @@ fun CinethosProfileScreen(state: ProfileUiState, onRetry: () -> Unit = {}, modif
                 CinethosStatusPanel(CinethosStatusKind.ERROR, "Profil açılamadı", state.errorMessage, Modifier.padding(horizontal = 16.dp), "Yeniden Dene", onRetry)
             }
             state.tasteTraits.isEmpty() && state.genreStats.isEmpty() && state.monthlyStats.isEmpty() &&
+                state.favoriteMedia.isEmpty() && state.recentReviews.isEmpty() && state.activityHighlights.isEmpty() &&
                 state.completedCount == 0 && state.totalWatchHours <= 0f -> item(key = "profile_empty") {
                 CinethosStatusPanel(CinethosStatusKind.EMPTY, "Profilin henüz oluşmadı", "İzlediğin yapımları ve puanlarını ekledikçe sinema zevkin burada görünmeye başlayacak.", Modifier.padding(horizontal = 16.dp))
             }
@@ -207,6 +261,28 @@ fun CinethosProfileScreen(state: ProfileUiState, onRetry: () -> Unit = {}, modif
                     "Zevk profilin ve izleme istatistiklerin.",
                     color = palette.textSecondary, fontSize = 12.sp
                 )
+            }
+        }
+        item(key = "profile_identity_card") {
+            ProfileIdentityCard(state, onOpenSettings, Modifier.padding(horizontal = 16.dp))
+        }
+        if (state.favoriteMedia.isNotEmpty()) {
+            item(key = "profile_favorites") {
+                ProfileFavoritesSection(
+                    state.favoriteMedia,
+                    onMediaClick,
+                    Modifier.padding(horizontal = 16.dp)
+                )
+            }
+        }
+        if (state.recentReviews.isNotEmpty()) {
+            item(key = "profile_reviews") {
+                ProfileReviewsSection(state.recentReviews, Modifier.padding(horizontal = 16.dp))
+            }
+        }
+        if (state.activityHighlights.isNotEmpty()) {
+            item(key = "profile_activity") {
+                ProfileActivitySection(state.activityHighlights, Modifier.padding(horizontal = 16.dp))
             }
         }
         item(key = "profile_taste_card") {
@@ -249,6 +325,147 @@ fun CinethosProfileScreen(state: ProfileUiState, onRetry: () -> Unit = {}, modif
                 )
             }
         }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileIdentityCard(
+    state: ProfileUiState,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalProfilePalette.current
+    Column(
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
+            .background(Brush.linearGradient(listOf(palette.accent.copy(alpha = 0.16f), palette.cardSurface, palette.cardSurface)))
+            .border(1.dp, palette.borderSubtle, RoundedCornerShape(17.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+            Box(
+                Modifier.size(66.dp).clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(palette.accent, Color(0xFF5E4A91))))
+                    .border(2.dp, palette.neonCore.copy(alpha = 0.7f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.AccountCircle, contentDescription = "Profil fotoğrafı yer tutucusu",
+                    tint = Color.White, modifier = Modifier.size(48.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(state.displayName, color = palette.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(state.username, color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text(state.joinedLabel, color = palette.textSecondary, fontSize = 10.sp)
+            }
+            androidx.compose.material3.IconButton(onClick = onOpenSettings) {
+                Icon(Icons.Rounded.Settings, contentDescription = "Profil ayarlarını aç", tint = palette.textSecondary)
+            }
+        }
+        Text(state.bio, color = palette.textSecondary, fontSize = 12.sp, lineHeight = 17.sp)
+        HorizontalDivider(color = palette.borderSubtle)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            ProfileIdentityMetric(state.completedCount.coerceAtLeast(0).toString(), "Tamamlanan")
+            ProfileIdentityMetric(state.favoriteMedia.size.toString(), "Favori")
+            ProfileIdentityMetric(state.recentReviews.size.toString(), "Yorum")
+        }
+    }
+}
+
+@Composable
+private fun ProfileIdentityMetric(value: String, label: String) {
+    val palette = LocalProfilePalette.current
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(value, color = palette.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        Text(label, color = palette.textSecondary, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun ProfileSectionHeading(title: String, subtitle: String? = null) {
+    val palette = LocalProfilePalette.current
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(title, color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.55.sp)
+        if (subtitle != null) Text(subtitle, color = palette.textSecondary, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun ProfileFavoritesSection(
+    favorites: List<ProfileFavoriteMedia>,
+    onMediaClick: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalProfilePalette.current
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        ProfileSectionHeading("FAVORİ YAPIMLAR", "Sık sık dönüp izlemek isteyeceğin seçkiler")
+        favorites.forEach { media ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(palette.cardSurface)
+                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                    .clickable { onMediaClick(media.title) }.padding(11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(11.dp)
+            ) {
+                Box(Modifier.size(width = 48.dp, height = 62.dp).clip(RoundedCornerShape(8.dp))
+                    .background(Brush.linearGradient(listOf(palette.accent.copy(alpha = 0.65f), Color(0xFF20283A)))),
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Favorite, contentDescription = null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(19.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(media.title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(media.subtitle, color = palette.textSecondary, fontSize = 10.sp)
+                }
+                Text("%${media.matchPercent.coerceIn(0, 100)}", color = palette.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileReviewsSection(reviews: List<ProfileReview>, modifier: Modifier = Modifier) {
+    val palette = LocalProfilePalette.current
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        ProfileSectionHeading("SON DEĞERLENDİRMELER", "Paylaştığın son sinema notları")
+        reviews.forEach { review ->
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(palette.cardSurface)
+                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp)).padding(13.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(review.title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Icon(Icons.Rounded.Star, contentDescription = null, tint = palette.accent, modifier = Modifier.size(13.dp))
+                        Text("${review.rating.coerceIn(0, 10)}/10", color = palette.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Text(review.excerpt, color = palette.textSecondary, fontSize = 11.sp, lineHeight = 16.sp)
+                Text(review.dateLabel, color = palette.textSecondary.copy(alpha = 0.75f), fontSize = 9.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileActivitySection(activities: List<ProfileActivity>, modifier: Modifier = Modifier) {
+    val palette = LocalProfilePalette.current
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        ProfileSectionHeading("AKTİVİTE & ÖNE ÇIKANLAR", "Profilindeki son gelişmeler")
+        activities.forEach { activity ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(palette.backgroundElevated)
+                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp)).padding(13.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top
+            ) {
+                Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(palette.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = palette.accent, modifier = Modifier.size(17.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(activity.title, color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(activity.description, color = palette.textSecondary, fontSize = 10.sp, lineHeight = 15.sp)
+                    Text(activity.dateLabel, color = palette.accent, fontSize = 9.sp)
+                }
             }
         }
     }
