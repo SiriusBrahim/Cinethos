@@ -435,6 +435,27 @@ data class LuckyRecommendation(
     }
 }
 
+private val luckyRecommendationGenreTags = mapOf(
+    "Mad Max: Fury Road" to setOf("Aksiyon", "Macera", "Bilim Kurgu"),
+    "Arrival" to setOf("Bilim Kurgu", "Dram", "Gizem"),
+    "Prisoners" to setOf("Gerilim", "Suç", "Gizem", "Dram"),
+    "Whiplash" to setOf("Dram", "Müzik"),
+    "The Prestige" to setOf("Gizem", "Dram", "Gerilim"),
+    "Parasite" to setOf("Dram", "Gerilim", "Komedi"),
+    "Oppenheimer" to setOf("Dram", "Biyografi"),
+    "Incendies" to setOf("Dram", "Gizem", "Savaş"),
+    "Anatomy of a Fall" to setOf("Gerilim", "Dram", "Gizem"),
+    "Interstellar" to setOf("Bilim Kurgu", "Dram", "Macera"),
+    "Ex Machina" to setOf("Bilim Kurgu", "Gerilim", "Dram"),
+    "Nightcrawler" to setOf("Gerilim", "Suç", "Dram"),
+    "Severance" to setOf("Gizem", "Bilim Kurgu", "Gerilim"),
+    "Dark" to setOf("Gizem", "Bilim Kurgu", "Dram"),
+    "Se7en" to setOf("Gerilim", "Suç", "Gizem"),
+    "There Will Be Blood" to setOf("Dram"),
+    "Knives Out" to setOf("Gizem", "Komedi", "Suç"),
+    "Shutter Island" to setOf("Gizem", "Gerilim", "Dram")
+)
+
 val luckyRecommendations: List<LuckyRecommendation> = listOf(
     LuckyRecommendation("Mad Max: Fury Road", "Bilim Kurgu", "biraz daha tempolu bir film önermek istiyorum", "Senin için hoşuna gidecek bir şey bulalım. {genre} ilgini düşününce bugün yine aynı türden gitmek yerine {reason}. {title} tam aradığın enerji olabilir."),
     LuckyRecommendation("Arrival", "Bilim Kurgu", "türün daha gizemli tarafına geçelim", "Bugün sana bir film önereceğim. {genre} sevdiğini biliyorum; ama bu kez {reason}. {title}, hem düşündüren hem de etkisi uzun süre kalan bir seçim."),
@@ -461,9 +482,14 @@ private fun HomeLuckyDraw(
     userTopGenre: String? = null,
     onLuckyResultClick: (String) -> Unit = {}
 ) {
-    val recommendations = remember { luckyRecommendations }
-    var conversationIndex by remember { mutableIntStateOf(0) }
-    val current = recommendations[conversationIndex]
+    val recommendations = remember(userTopGenre) {
+        if (userTopGenre.isNullOrBlank()) luckyRecommendations
+        else luckyRecommendations.filter { recommendation ->
+            userTopGenre in (luckyRecommendationGenreTags[recommendation.title] ?: setOf(recommendation.genre))
+        }.ifEmpty { luckyRecommendations }
+    }
+    var conversationIndex by remember(userTopGenre) { mutableIntStateOf(0) }
+    val current = recommendations[conversationIndex % recommendations.size]
 
     val renderedText = remember(current) { current.render() }
 
@@ -702,8 +728,8 @@ fun CinethosHomeScreen(
                     LazyRow(contentPadding=PaddingValues(start=16.dp,end=54.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                         items(homeContinue){ item ->
                             HomeContinueCard(item) {
+                                // Devam kartı yalnızca ayrıntıyı açar; izleme durumu kullanıcı eylemi olmadan değişmez.
                                 val mediaTitle = item.title.substringBefore(" • ")
-                                CinethosSharedMediaStateBridge.onWatchStateChanged(mediaTitle,DetailWatchState.WATCHING)
                                 onMediaClick(mediaTitle)
                             }
                         }
