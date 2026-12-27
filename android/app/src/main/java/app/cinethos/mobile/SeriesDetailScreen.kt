@@ -101,12 +101,21 @@ internal fun CinethosSeriesDetailScreen(
     onEntryClick: (String) -> Unit, modifier: Modifier = Modifier
 ) {
     var orderMode by remember(state.title) { mutableStateOf(SeriesOrderMode.RELEASE) }
-    val ordered = remember(state.entries, orderMode) {
-        when (orderMode) {
-            SeriesOrderMode.RELEASE -> state.entries.sortedBy { it.releaseOrder }
-            SeriesOrderMode.CHRONOLOGICAL -> state.entries.sortedBy { it.chronologicalOrder }
+    var formatFilter by remember(state.title) { mutableStateOf<String>("Tümü") }
+    val filteredEntries = remember(state.entries, formatFilter) {
+        when (formatFilter) {
+            "Film" -> state.entries.filter { it.format == SeriesEntryFormat.MOVIE }
+            "Dizi" -> state.entries.filter { it.format == SeriesEntryFormat.TV }
+            else -> state.entries
         }
     }
+    val ordered = remember(filteredEntries, orderMode) {
+        when (orderMode) {
+            SeriesOrderMode.RELEASE -> filteredEntries.sortedBy { it.releaseOrder }
+            SeriesOrderMode.CHRONOLOGICAL -> filteredEntries.sortedBy { it.chronologicalOrder }
+        }
+    }
+    val visibleWatchedCount = ordered.count { it.status == SeriesEntryStatus.WATCHED }
     val p = CinethosColors
     LazyColumn(
         modifier = modifier.fillMaxSize().background(p.Background),
@@ -125,7 +134,7 @@ internal fun CinethosSeriesDetailScreen(
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(state.title, color = p.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Önerilen izleme sırası · ${state.watchedCount}/${state.totalCount} tamamlandı", color = p.TextSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Önerilen izleme sırası · ${visibleWatchedCount}/${ordered.size} tamamlandı", color = p.TextSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 HorizontalDivider(color = p.Divider.copy(alpha = .7f))
@@ -158,8 +167,28 @@ internal fun CinethosSeriesDetailScreen(
                 }
             }
         }
+        item(key = "detail_format_filter") {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf("Tümü", "Film", "Dizi").forEach { format ->
+                    val selected = formatFilter == format
+                    Box(
+                        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(40.dp))
+                            .background(if (selected) p.Accent.copy(alpha = .16f) else p.Surface)
+                            .border(1.dp, if (selected) p.Accent.copy(alpha = .65f) else p.CardBorder, RoundedCornerShape(40.dp))
+                            .clickable { formatFilter = format }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(format, color = if (selected) p.Accent else p.TextSecondary, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                    }
+                }
+            }
+        }
         item(key = "detail_list_title") {
-            Text("İZLEME SIRASI", color = p.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .5.sp, modifier = Modifier.padding(horizontal = 16.dp))
+            Text("İZLEME SIRASI · ${ordered.size} YAPIM", color = p.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .5.sp, modifier = Modifier.padding(horizontal = 16.dp))
         }
         itemsIndexed(ordered, key = { _, entry -> entry.id }) { index, entry ->
             SeriesDetailEntryCard(index + 1, entry, state.bannerTop, state.bannerBottom, { onEntryClick(entry.title) }, Modifier.padding(horizontal = 16.dp))
