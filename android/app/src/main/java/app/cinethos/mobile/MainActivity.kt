@@ -229,6 +229,9 @@ private fun EmptyHomeScreen() {
     var selectedExploreShelf by remember { mutableStateOf<ExploreCuratedShelf?>(null) }
     var selectedSearchDestination by remember { mutableStateOf<SearchDestination?>(null) }
     var selectedAuxPage by remember { mutableStateOf<AuxiliaryPage?>(null) }
+    var profileDisplayName by remember { mutableStateOf("Sinema Tutkunu") }
+    var profileHandle by remember { mutableStateOf("@cinema.tutkunu") }
+    var profileBio by remember { mutableStateOf("Atmosferi güçlü hikâyeler, zihin açan bilim kurgu ve unutulmaz karakterler.") }
     // +1: yeni sidebar sayfası sağdan girer; -1: geri dönüş soldan gelir.
     var pageTransitionDirection by remember { mutableIntStateOf(1) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -340,6 +343,14 @@ private fun EmptyHomeScreen() {
                                 SearchResultDetailScreen(
                                     destination = destination,
                                     onMediaClick = { title -> selectedMediaTitle = title },
+                                    profileDisplayName = profileDisplayName,
+                                    profileHandle = profileHandle,
+                                    profileBio = profileBio,
+                                    onProfilePreviewUpdated = { name, handle, bio ->
+                                        profileDisplayName = name
+                                        profileHandle = handle
+                                        profileBio = bio
+                                    },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -390,6 +401,9 @@ private fun EmptyHomeScreen() {
                                     )
                                     4 -> CinethosProfileRoute(
                                         onMediaClick = { title -> selectedMediaTitle = title },
+                                        profileDisplayName = profileDisplayName,
+                                        profileUsername = profileHandle,
+                                        profileBio = profileBio,
                                         onOpenSettings = {
                                             pageTransitionDirection = 1
                                             selectedAuxPage = AuxiliaryPage.SETTINGS
