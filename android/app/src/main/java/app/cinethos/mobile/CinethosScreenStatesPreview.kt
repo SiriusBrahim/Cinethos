@@ -47,8 +47,7 @@ private fun CinethosStatusStatesPreview() {
                 "Dune: Part Two",
                 Modifier.fillMaxWidth().size(width = 150.dp, height = 180.dp),
                 Color(0xFF51436E),
-                Color(0xFF151B29),
-                true
+                Color(0xFF151B29)
             )
         }
     }
