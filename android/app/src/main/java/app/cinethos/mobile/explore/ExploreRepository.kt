@@ -59,11 +59,38 @@ class SampleExploreDataSource:ExploreRepository {
    m("tmdb_215720","Constellation",ExploreFormatFilter.SERIES,"2024","Bilim Kurgu",listOf("Bilim Kurgu","Gizem","Gerilim"),setOf("mind_bending","atmospheric"),"6.9",0xFF1D4ED8,0xFF090D16,65),
    m("tmdb_300668","Annihilation",ExploreFormatFilter.MOVIE,"2018","Bilim Kurgu",listOf("Bilim Kurgu","Gizem"),setOf("atmospheric","mind_bending"),"6.8",0xFF7E22CE,0xFF064E3B,73),
    m("tmdb_65334","The Night Of",ExploreFormatFilter.SERIES,"2016","Gizem",listOf("Gizem","Dram"),setOf("atmospheric"),"8.1",0xFF334155,0xFF090D16,70))
-  return listOf(
+  val extraItems=listOf(
+   m("tmdb_286217","The Martian",ExploreFormatFilter.MOVIE,"2015","Bilim Kurgu",listOf("Bilim Kurgu","Macera","Dram"),setOf("atmospheric"),"8.0",0xFFB45309,0xFF1C1917,78),
+   m("tmdb_62","2001: A Space Odyssey",ExploreFormatFilter.MOVIE,"1968","Bilim Kurgu",listOf("Bilim Kurgu","Gizem"),setOf("mind_bending","atmospheric"),"8.1",0xFF334155,0xFF090D16,89),
+   m("tmdb_17431","Moon",ExploreFormatFilter.MOVIE,"2009","Bilim Kurgu",listOf("Bilim Kurgu","Dram","Gizem"),setOf("atmospheric","mind_bending"),"7.6",0xFF64748B,0xFF0F172A,83),
+   m("tmdb_686","Contact",ExploreFormatFilter.MOVIE,"1997","Bilim Kurgu",listOf("Bilim Kurgu","Dram"),setOf("atmospheric"),"7.4",0xFF1D4ED8,0xFF090D16,76),
+   m("tmdb_127532","The Expanse",ExploreFormatFilter.SERIES,"2015","Bilim Kurgu",listOf("Bilim Kurgu","Dram","Gizem"),setOf("atmospheric","high_tension"),"8.1",0xFF0F766E,0xFF090D16,86),
+   m("tmdb_69327","The OA",ExploreFormatFilter.SERIES,"2016","Gizem",listOf("Gizem","Bilim Kurgu","Dram"),setOf("mind_bending","atmospheric"),"7.7",0xFF6D28D9,0xFF1E1B4B,81),
+   m("tmdb_31011","Mr. Nobody",ExploreFormatFilter.MOVIE,"2009","Dram",listOf("Dram","Bilim Kurgu","Romantik"),setOf("mind_bending","atmospheric"),"7.8",0xFF7E22CE,0xFF1E1B4B,82),
+   m("tmdb_75656","Source Code",ExploreFormatFilter.MOVIE,"2011","Bilim Kurgu",listOf("Bilim Kurgu","Gerilim"),setOf("mind_bending","high_tension"),"7.3",0xFF2563EB,0xFF0F172A,75),
+   m("tmdb_755","Enemy",ExploreFormatFilter.MOVIE,"2013","Gerilim",listOf("Gerilim","Gizem","Dram"),setOf("mind_bending","atmospheric"),"6.9",0xFF854D0E,0xFF1C1917,80),
+   m("tmdb_680","Pulp Fiction",ExploreFormatFilter.MOVIE,"1994","Dram",listOf("Dram","Gerilim","Suç"),setOf("high_tension"),"8.5",0xFFB91C1C,0xFF450A0A,73),
+   m("tmdb_807","Se7en",ExploreFormatFilter.MOVIE,"1995","Gerilim",listOf("Gerilim","Gizem","Suç"),setOf("high_tension","atmospheric"),"8.3",0xFF475569,0xFF090D16,85),
+   m("tmdb_1949","Zodiac",ExploreFormatFilter.MOVIE,"2007","Gizem",listOf("Gizem","Gerilim","Dram"),setOf("atmospheric","mind_bending"),"7.5",0xFF52525B,0xFF18181B,84),
+   m("tmdb_113","The Game",ExploreFormatFilter.MOVIE,"1997","Gerilim",listOf("Gerilim","Gizem"),setOf("mind_bending","high_tension"),"7.7",0xFF1E3A8A,0xFF090D16,79),
+   m("tmdb_15472","The Girl with the Dragon Tattoo",ExploreFormatFilter.MOVIE,"2011","Gizem",listOf("Gizem","Gerilim","Dram"),setOf("high_tension","atmospheric"),"7.4",0xFF334155,0xFF090D16,77),
+   m("tmdb_4962431","Memories of Murder",ExploreFormatFilter.MOVIE,"2003","Gizem",listOf("Gizem","Gerilim","Dram"),setOf("atmospheric","high_tension"),"8.1",0xFF78350F,0xFF1C1917,88),
+   m("tmdb_4962432","The Handmaiden",ExploreFormatFilter.MOVIE,"2016","Dram",listOf("Dram","Gerilim","Romantik"),setOf("atmospheric","mind_bending"),"8.1",0xFF9D174D,0xFF1F1235,79),
+   m("tmdb_530915","The Banshees of Inisherin",ExploreFormatFilter.MOVIE,"2022","Dram",listOf("Dram","Komedi"),setOf("atmospheric"),"7.5",0xFF166534,0xFF052E16,72),
+   m("tmdb_550","Fight Club",ExploreFormatFilter.MOVIE,"1999","Dram",listOf("Dram","Gerilim"),setOf("mind_bending","high_tension"),"8.4",0xFF9A3412,0xFF1C1917,86),
+   m("tmdb_242582","Nightcrawler",ExploreFormatFilter.MOVIE,"2014","Gerilim",listOf("Gerilim","Dram","Suç"),setOf("high_tension","atmospheric"),"7.7",0xFF713F12,0xFF090D16,82),
+   m("tmdb_77338","The Truman Show",ExploreFormatFilter.MOVIE,"1998","Dram",listOf("Dram","Komedi","Bilim Kurgu"),setOf("mind_bending","atmospheric"),"8.1",0xFF0F766E,0xFF090D16,80)
+  )
+  val shelfList=listOf(
    ExploreCuratedShelf("top_genre_1","Top 1 Türün: ${top[0]} Seçkisi",ExploreListSource.TOP_GENRE_SLOT,1,listOf(a,b,c,c2)),
    ExploreCuratedShelf("top_genre_2","Top 2 Türün: ${top.getOrElse(1){"Dram"}} Seçkisi",ExploreListSource.TOP_GENRE_SLOT,2,listOf(d,e,e2,e3)),
    ExploreCuratedShelf("top_genre_3","Top 3 Türün: ${top.getOrElse(2){"Gizem"}} Seçkisi",ExploreListSource.TOP_GENRE_SLOT,3,listOf(f,g,f2,g2)),
    ExploreCuratedShelf("tmdb_trending","TMDB Trend & Popüler",ExploreListSource.TMDB,items=trending),
    ExploreCuratedShelf("curated_atmosphere","Cinethos: Atmosfer & Sinematografi",ExploreListSource.CURATED,items=curated))
+  return shelfList.map { shelf ->
+   val primaryGenre=shelf.items.firstOrNull()?.primaryGenre
+   val related=extraItems.sortedBy { if (it.primaryGenre==primaryGenre || primaryGenre in it.genres) 0 else 1 }.take(16)
+   shelf.copy(items=(shelf.items+related).distinctBy { it.id }.take(20))
+  }
  }
 }
