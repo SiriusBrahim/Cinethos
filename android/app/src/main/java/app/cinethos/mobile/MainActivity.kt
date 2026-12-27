@@ -334,15 +334,6 @@ private fun EmptyHomeScreen() {
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                            isSearchOpen -> SearchPrototype(
-                                onBack = { isSearchOpen = false },
-                                onResultClick = { title, type ->
-                                    isSearchOpen = false
-                                    if (type == "Filmler" || type == "Diziler") selectedMediaTitle = title
-                                    else selectedSearchDestination = SearchDestination(title, type)
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
                             selectedSearchDestination != null -> {
                                 val destination = selectedSearchDestination!!
                                 PageTopBar(title = destination.title, onBackClick = { selectedSearchDestination = null })
@@ -352,6 +343,18 @@ private fun EmptyHomeScreen() {
                                     modifier = Modifier.weight(1f)
                                 )
                             }
+                            isSearchOpen -> SearchPrototype(
+                                onBack = { isSearchOpen = false },
+                                onResultClick = { title, type ->
+                                    if (type == "Filmler" || type == "Diziler") {
+                                        isSearchOpen = false
+                                        selectedMediaTitle = title
+                                    } else {
+                                        selectedSearchDestination = SearchDestination(title, type)
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
                             animatedAuxPage != null -> {
                                 CinethosAuxiliaryRoute(
                                     page = animatedAuxPage,
