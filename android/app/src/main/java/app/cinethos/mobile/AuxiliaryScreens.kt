@@ -353,45 +353,160 @@ private fun SeriesOverview(back: () -> Unit, open: (String) -> Unit, modifier: M
     }
 }
 
+private data class StatisticsPeriodData(
+    val completed: Int,
+    val watchHours: String,
+    val averageRating: String,
+    val longestStreak: Int,
+    val chartTitle: String,
+    val chartDescription: String,
+    val chartLabels: List<String>,
+    val chartValues: List<Int>,
+    val genres: List<Pair<String, Int>>,
+    val directors: List<String>
+)
+
+private fun statisticsForPeriod(period: String): StatisticsPeriodData = when (period) {
+    "Son 30 gün" -> StatisticsPeriodData(
+        completed = 8,
+        watchHours = "31,5",
+        averageRating = "8,4",
+        longestStreak = 4,
+        chartTitle = "Haftalık izleme",
+        chartDescription = "Son 30 gündeki tamamlanan yapımlar · Haftalara göre",
+        chartLabels = listOf("1–7", "8–14", "15–21", "22–30"),
+        chartValues = listOf(2, 1, 3, 2),
+        genres = listOf("Bilim Kurgu" to 88, "Gerilim" to 63, "Gizem" to 50, "Dram" to 25),
+        directors = listOf("Denis Villeneuve", "Alex Garland", "David Fincher")
+    )
+    "Tümü" -> StatisticsPeriodData(
+        completed = 126,
+        watchHours = "462",
+        averageRating = "8,2",
+        longestStreak = 12,
+        chartTitle = "Yıllara göre izleme",
+        chartDescription = "Tüm zamanlarda tamamladığın yapım sayısı",
+        chartLabels = listOf("2021", "2022", "2023", "2024", "2025", "2026"),
+        chartValues = listOf(8, 12, 17, 19, 28, 42),
+        genres = listOf("Bilim Kurgu" to 82, "Gerilim" to 68, "Dram" to 54, "Gizem" to 47),
+        directors = listOf("Christopher Nolan", "Denis Villeneuve", "Bong Joon-ho")
+    )
+    else -> StatisticsPeriodData(
+        completed = 42,
+        watchHours = "148,5",
+        averageRating = "8,1",
+        longestStreak = 6,
+        chartTitle = "Aylık izleme",
+        chartDescription = "2026 yılında tamamladığın yapım sayısı · Aylara göre",
+        chartLabels = listOf("O", "Ş", "M", "N", "M", "H", "T", "A", "E", "E", "K", "A"),
+        chartValues = listOf(2, 3, 4, 2, 5, 3, 4, 2, 4, 5, 4, 4),
+        genres = listOf("Bilim Kurgu" to 82, "Gerilim" to 58, "Dram" to 43, "Gizem" to 31),
+        directors = listOf("Denis Villeneuve", "Christopher Nolan", "Bong Joon-ho")
+    )
+}
+
 @Composable
 private fun StatisticsPage(back: () -> Unit, modifier: Modifier) {
     var period by remember { mutableStateOf("Bu yıl") }
+    val stats = remember(period) { statisticsForPeriod(period) }
+    val maxBar = stats.chartValues.maxOrNull()?.coerceAtLeast(1) ?: 1
+
     AuxScaffold("İzleme İstatistikleri", "Kişisel sinema alışkanlıkların", back, modifier) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Son 30 gün", "Bu yıl", "Tümü").forEach { AuxChip(it, period == it) { period = it } } }
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf("Son 30 gün", "Bu yıl", "Tümü").forEach {
+                AuxChip(it, period == it) { period = it }
+            }
+        }
+
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AuxMetric("Tamamlanan", "42", "Yapım", Modifier.weight(1f))
-            AuxMetric("İzleme süresi", "148,5", "Saat", Modifier.weight(1f))
+            AuxMetric("Tamamlanan", stats.completed.toString(), "Yapım", Modifier.weight(1f))
+            AuxMetric("İzleme süresi", stats.watchHours, "Saat", Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AuxMetric("Ortalama puan", "8,1", "10 üzerinden", Modifier.weight(1f))
-            AuxMetric("En uzun seri", "6", "Gün", Modifier.weight(1f))
+            AuxMetric("Ortalama puan", stats.averageRating, "10 üzerinden", Modifier.weight(1f))
+            AuxMetric("En uzun seri", stats.longestStreak.toString(), "Gün", Modifier.weight(1f))
         }
+
         AuxCard {
-            Text("Aylık izleme", color = CinethosColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Text("Ay bazında tamamladığın yapım sayısı", color = CinethosColors.TextSecondary, fontSize = 11.sp)
-            val bars = listOf(3, 5, 2, 7, 4, 8, 6)
-            Row(Modifier.fillMaxWidth().height(142.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
-                bars.forEachIndexed { i, value ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                        Box(Modifier.width(22.dp).height((value * 13 + 10).dp).clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp)).background(if (i == 5) CinethosColors.Accent else CinethosColors.Accent.copy(alpha = .35f)))
-                        Spacer(Modifier.height(5.dp))
-                        Text(listOf("O", "Ş", "M", "N", "M", "H", "T")[i], color = CinethosColors.TextSecondary, fontSize = 10.sp)
+            Text(stats.chartTitle, color = CinethosColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(stats.chartDescription, color = CinethosColors.TextSecondary, fontSize = 11.sp)
+            Row(
+                Modifier.fillMaxWidth().height(158.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.SpaceEvenly),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                stats.chartValues.forEachIndexed { index, value ->
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom
+                    ) {
+                        Text(value.toString(), color = CinethosColors.TextSecondary, fontSize = 9.sp)
+                        Spacer(Modifier.height(4.dp))
+                        Box(
+                            Modifier
+                                .fillMaxWidth(if (stats.chartValues.size > 8) .72f else .56f)
+                                .height((18 + (value.toFloat() / maxBar * 76)).dp)
+                                .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
+                                .background(
+                                    if (value == maxBar) CinethosColors.Accent
+                                    else CinethosColors.Accent.copy(alpha = .38f)
+                                )
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            stats.chartLabels[index],
+                            color = CinethosColors.TextSecondary,
+                            fontSize = if (stats.chartLabels.size > 8) 8.sp else 9.sp,
+                            maxLines = 1
+                        )
                     }
                 }
             }
-            Text("Grafik örnek verilerle gösterilmektedir.", color = CinethosColors.TextSecondary, fontSize = 10.sp)
+            Text(
+                "Gösterilen değerler prototip için örnek verilerdir.",
+                color = CinethosColors.TextSecondary,
+                fontSize = 10.sp
+            )
         }
+
         AuxCard {
             AuxSection("En çok izlediğin türler")
-            listOf("Bilim Kurgu" to .82f, "Gerilim" to .58f, "Dram" to .43f, "Gizem" to .31f).forEach { item ->
+            stats.genres.forEach { genre ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.first, color = CinethosColors.TextSecondary, fontSize = 11.sp, modifier = Modifier.width(90.dp))
-                    LinearProgressIndicator(progress = { item.second }, modifier = Modifier.weight(1f).height(6.dp), color = CinethosColors.Accent, trackColor = CinethosColors.Surface)
-                    Text((item.second * 100).toInt().toString() + "%", color = CinethosColors.TextPrimary, fontSize = 11.sp)
+                    Text(
+                        genre.first,
+                        color = CinethosColors.TextSecondary,
+                        fontSize = 11.sp,
+                        modifier = Modifier.width(90.dp)
+                    )
+                    LinearProgressIndicator(
+                        progress = { genre.second / 100f },
+                        modifier = Modifier.weight(1f).height(6.dp),
+                        color = CinethosColors.Accent,
+                        trackColor = CinethosColors.Surface
+                    )
+                    Text(
+                        "${genre.second}%",
+                        color = CinethosColors.TextPrimary,
+                        fontSize = 11.sp
+                    )
                 }
             }
         }
-        AuxCard { AuxSection("Öne çıkan yönetmenler"); listOf("Denis Villeneuve", "Christopher Nolan", "Bong Joon-ho").forEachIndexed { i, n -> Text((i + 1).toString() + ".  " + n, color = CinethosColors.TextPrimary, fontSize = 13.sp) } }
+        AuxCard {
+            AuxSection("Öne çıkan yönetmenler")
+            stats.directors.forEachIndexed { index, director ->
+                Text(
+                    "${index + 1}.  $director",
+                    color = CinethosColors.TextPrimary,
+                    fontSize = 13.sp
+                )
+            }
+        }
     }
 }
 
