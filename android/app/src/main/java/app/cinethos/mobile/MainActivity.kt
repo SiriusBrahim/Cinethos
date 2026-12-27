@@ -26,6 +26,10 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -73,6 +77,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -452,7 +457,14 @@ private fun EmptyHomeScreen() {
 }
 
 @Composable
-private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) -> Unit, modifier: Modifier = Modifier, isLoading: Boolean = false, errorMessage: String? = null, onRetry: () -> Unit = {}) {
+private fun SearchPrototype(
+    onBack: () -> Unit,
+    onResultClick: (String, String) -> Unit,
+    modifier: Modifier = Modifier,
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
+    onRetry: () -> Unit = {}
+) {
     var query by rememberSaveable { mutableStateOf("") }
     var selectedType by rememberSaveable { mutableStateOf("Tümü") }
     var sortByRating by rememberSaveable { mutableStateOf(true) }
@@ -473,7 +485,9 @@ private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) 
     )
     val filteredResults = sampleResults.filter {
         (selectedType == "Tümü" || it.third == selectedType) &&
-            (query.isBlank() || it.first.contains(query, ignoreCase = true) || it.second.contains(query, ignoreCase = true) || genreSuggestions[query.trim()]?.contains(it.first) == true)
+            (query.isBlank() || it.first.contains(query, ignoreCase = true) ||
+                it.second.contains(query, ignoreCase = true) ||
+                genreSuggestions[query.trim()]?.contains(it.first) == true)
     }
     val matchScores = mapOf(
         "Oppenheimer" to 98, "Interstellar" to 96, "Dune: Part Two" to 94,
@@ -486,111 +500,153 @@ private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) 
         filteredResults.sortedBy { it.first.lowercase(java.util.Locale.forLanguageTag("tr-TR")) }
     }
 
-    val columnCount = if (LocalConfiguration.current.screenWidthDp < 360) 2 else 3
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(CinethosColors.Background)
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 14.dp)
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 112.dp),
+        modifier = modifier.fillMaxWidth().background(CinethosColors.Background).imePadding(),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Geri", tint = CinethosColors.Accent)
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            placeholder = { Text("Film, dizi, oyuncu veya liste ara", color = CinethosColors.TextTertiary) },
-            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = CinethosColors.Accent) },
-            trailingIcon = {
-                if (query.isNotEmpty()) {
-                    Box(Modifier.size(48.dp).clickable { query = "" }, contentAlignment = Alignment.Center) { Text("×", color = CinethosColors.TextSecondary, fontSize = 22.sp) }
-                }
-            },
-            shape = RoundedCornerShape(15.dp)
-        )
-        Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            types.forEach { type ->
-                Box(
-                    Modifier.clip(RoundedCornerShape(30.dp))
-                        .background(if (selectedType == type) CinethosColors.Accent.copy(alpha = .16f) else CinethosColors.Surface)
-                        .border(1.dp, if (selectedType == type) CinethosColors.Accent.copy(alpha = .55f) else CinethosColors.CardBorder, RoundedCornerShape(30.dp))
-                        .clickable { selectedType = type }
-                        .padding(horizontal = 13.dp, vertical = 8.dp)
-                ) {
-                    Text(type, color = if (selectedType == type) CinethosColors.Accent else CinethosColors.TextSecondary, fontSize = 12.sp)
-                }
-            }
-        }
-        Spacer(Modifier.height(20.dp))
-        if (query.isBlank() && selectedType == "Tümü") {
-            Text("ÖNERİLER", color = CinethosColors.TextTertiary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-            Spacer(Modifier.height(9.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Bilim Kurgu", "Gerilim", "Christopher Nolan").forEach { suggestion ->
-                    Box(Modifier.clip(RoundedCornerShape(30.dp)).background(CinethosColors.Surface).clickable { query = suggestion }.padding(horizontal = 11.dp, vertical = 8.dp)) {
-                        Text(suggestion, color = CinethosColors.TextSecondary, fontSize = 11.sp)
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "Geri", tint = CinethosColors.Accent)
                     }
                 }
-            }
-            Spacer(Modifier.height(22.dp))
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(if (query.isBlank()) "ÖNE ÇIKAN SONUÇLAR" else "ARAMA SONUÇLARI", color = CinethosColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text(results.size.toString() + " örnek sonuç", color = CinethosColors.TextSecondary, fontSize = 11.sp)
-            }
-            Text(if (sortByRating) "En uyumlu ↓" else "Alfabetik ↑", color = CinethosColors.Accent, fontSize = 11.sp,
-                modifier = Modifier.clickable { sortByRating = !sortByRating }.padding(6.dp))
-        }
-        Spacer(Modifier.height(13.dp))
-        when {
-            isLoading -> CinethosStatusPanel(CinethosStatusKind.LOADING, "Aranıyor", "Eşleşen film, dizi ve kişiler bulunuyor.", Modifier.fillMaxWidth().padding(vertical = 12.dp))
-            errorMessage != null -> CinethosStatusPanel(CinethosStatusKind.ERROR, "Arama tamamlanamadı", errorMessage, Modifier.fillMaxWidth().padding(vertical = 12.dp), "Yeniden Dene", onRetry)
-            results.isEmpty() -> CinethosStatusPanel(CinethosStatusKind.EMPTY, "Sonuç bulunamadı", "Farklı bir kelime veya içerik türü deneyebilirsin.", Modifier.fillMaxWidth().padding(vertical = 12.dp))
-            else -> {
-            results.chunked(columnCount).forEach { rowItems ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    rowItems.forEach { item ->
-                        val isPersonResult = item.third == "Kişiler"
-                        Column(
-                            Modifier.weight(1f).clickable { onResultClick(item.first, item.third) }.padding(bottom = 12.dp),
-                            horizontalAlignment = if (isPersonResult) Alignment.CenterHorizontally else Alignment.Start
-                        ) {
-                            Box(
-                                Modifier.then(if (isPersonResult) Modifier.size(88.dp).clip(CircleShape) else Modifier.fillMaxWidth().height(145.dp).clip(RoundedCornerShape(11.dp)))
-                                    .background(Brush.linearGradient(listOf(Color(0xFF51436E), Color(0xFF1A2231), Color(0xFF11151E)))),
-                                contentAlignment = if (isPersonResult) Alignment.Center else Alignment.BottomStart
-                            ) {
-                                Text(
-                                    if (isPersonResult) item.first.split(" ").mapNotNull { it.firstOrNull()?.uppercaseChar() }.take(2).joinToString("") else "CINETHOS",
-                                    color = Color.White.copy(alpha = .85f),
-                                    fontSize = if (isPersonResult) 24.sp else 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = if (isPersonResult) Modifier else Modifier.padding(8.dp)
-                                )
+                Spacer(Modifier.height(16.dp))
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text("Film, dizi, oyuncu veya liste ara", color = CinethosColors.TextTertiary) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = CinethosColors.Accent) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            Box(Modifier.size(48.dp).clickable { query = "" }, contentAlignment = Alignment.Center) {
+                                Text("×", color = CinethosColors.TextSecondary, fontSize = 22.sp)
                             }
-                            Spacer(Modifier.height(6.dp))
-                            Text(item.first, color = CinethosColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
-                            Text(item.second, color = CinethosColors.TextSecondary, fontSize = 10.sp, maxLines = 1)
+                        }
+                    },
+                    shape = RoundedCornerShape(15.dp)
+                )
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    types.forEach { type ->
+                        Box(
+                            Modifier.clip(RoundedCornerShape(30.dp))
+                                .background(if (selectedType == type) CinethosColors.Accent.copy(alpha = .16f) else CinethosColors.Surface)
+                                .border(1.dp, if (selectedType == type) CinethosColors.Accent.copy(alpha = .55f) else CinethosColors.CardBorder, RoundedCornerShape(30.dp))
+                                .heightIn(min = 48.dp)
+                                .clickable { selectedType = type }
+                                .padding(horizontal = 13.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(type, color = if (selectedType == type) CinethosColors.Accent else CinethosColors.TextSecondary, fontSize = 12.sp)
                         }
                     }
-                    repeat(columnCount - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                }
+                Spacer(Modifier.height(20.dp))
+                if (query.isBlank() && selectedType == "Tümü") {
+                    Text("ÖNERİLER", color = CinethosColors.TextTertiary, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Spacer(Modifier.height(9.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Bilim Kurgu", "Gerilim", "Christopher Nolan").forEach { suggestion ->
+                            Box(
+                                Modifier.clip(RoundedCornerShape(30.dp))
+                                    .background(CinethosColors.Surface)
+                                    .heightIn(min = 48.dp)
+                                    .clickable { query = suggestion }
+                                    .padding(horizontal = 11.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(suggestion, color = CinethosColors.TextSecondary, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(22.dp))
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (query.isBlank()) "ÖNE ÇIKAN SONUÇLAR" else "ARAMA SONUÇLARI",
+                            color = CinethosColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold
+                        )
+                        Text("${results.size} örnek sonuç", color = CinethosColors.TextSecondary, fontSize = 11.sp)
+                    }
+                    Text(
+                        if (sortByRating) "En uyumlu ↓" else "Alfabetik ↑",
+                        color = CinethosColors.Accent, fontSize = 12.sp,
+                        modifier = Modifier.heightIn(min = 48.dp).clickable { sortByRating = !sortByRating }.padding(horizontal = 8.dp, vertical = 12.dp)
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+            }
+        }
+
+        when {
+            isLoading -> item(span = { GridItemSpan(maxLineSpan) }) {
+                CinethosStatusPanel(
+                    CinethosStatusKind.LOADING, "Aranıyor",
+                    "Eşleşen film, dizi ve kişiler bulunuyor.",
+                    Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                )
+            }
+            errorMessage != null -> item(span = { GridItemSpan(maxLineSpan) }) {
+                CinethosStatusPanel(
+                    CinethosStatusKind.ERROR, "Arama tamamlanamadı", errorMessage,
+                    Modifier.fillMaxWidth().padding(vertical = 12.dp), "Yeniden Dene", onRetry
+                )
+            }
+            results.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) {
+                CinethosStatusPanel(
+                    CinethosStatusKind.EMPTY, "Sonuç bulunamadı",
+                    "Farklı bir kelime veya içerik türü deneyebilirsin.",
+                    Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                )
+            }
+            else -> items(results, key = { it.first }) { item ->
+                val isPersonResult = item.third == "Kişiler"
+                Column(
+                    Modifier.fillMaxWidth().clickable { onResultClick(item.first, item.third) }.padding(bottom = 8.dp),
+                    horizontalAlignment = if (isPersonResult) Alignment.CenterHorizontally else Alignment.Start
+                ) {
+                    Box(
+                        Modifier.then(
+                            if (isPersonResult) Modifier.size(88.dp).clip(CircleShape)
+                            else Modifier.fillMaxWidth().height(145.dp).clip(RoundedCornerShape(11.dp))
+                        ).background(Brush.linearGradient(listOf(Color(0xFF51436E), Color(0xFF1A2231), Color(0xFF11151E)))),
+                        contentAlignment = if (isPersonResult) Alignment.Center else Alignment.BottomStart
+                    ) {
+                        Text(
+                            if (isPersonResult) item.first.split(" ").mapNotNull { it.firstOrNull()?.uppercaseChar() }.take(2).joinToString("")
+                            else "CINETHOS",
+                            color = Color.White.copy(alpha = .85f),
+                            fontSize = if (isPersonResult) 24.sp else 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = if (isPersonResult) Modifier else Modifier.padding(8.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(item.first, color = CinethosColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                    Text(item.second, color = CinethosColors.TextSecondary, fontSize = 11.sp, maxLines = 2)
                 }
             }
-            Text("Sonuç görselleri ve gerçek arama kataloğu sonraki entegrasyon aşamasında bağlanacak.", color = CinethosColors.TextSecondary, fontSize = 10.sp)
-            }
+        }
+
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Text(
+                "Sonuç görselleri ve gerçek arama kataloğu sonraki entegrasyon aşamasında bağlanacak.",
+                color = CinethosColors.TextSecondary, fontSize = 11.sp,
+                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+            )
         }
     }
 }
-
 
 private data class SearchDestination(val title: String, val type: String)
 
