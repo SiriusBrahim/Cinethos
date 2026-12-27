@@ -693,7 +693,7 @@ private val sidebarMainItems = listOf("Seriler ve evrenler", "İzleme istatistik
 private val sidebarBottomItems = listOf("İşlem merkezi", "Ayarlar", "Hakkında")
 
 @Composable
-private fun CinethosSidebarContent(selectedItem: String, onItemClick: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun CinethosSidebarContent(selectedItem: String, profileDisplayName: String, profileHandle: String, onItemClick: (String) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxHeight().fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -706,9 +706,9 @@ private fun CinethosSidebarContent(selectedItem: String, onItemClick: (String) -
         }
         Spacer(Modifier.height(24.dp))
         DrawerProfileCard(
-            userName = "Ahmet Yılmaz",
+            userName = profileDisplayName,
             archiveSubtitle = "Sinema Arşivi",
-            levelSummary = "Cinephile · 142 izlenen",
+            levelSummary = profileHandle,
             isSelected = selectedItem == "Profil",
             onClick = { onItemClick("Profil") }
         )
