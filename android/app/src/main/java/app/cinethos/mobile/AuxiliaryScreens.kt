@@ -34,7 +34,7 @@ internal enum class AuxiliaryPage(val title: String) {
     ABOUT("Hakkında");
 
     companion object {
-        fun fromSidebarLabel(label: String): AuxiliaryPage? = when (label.trim().lowercase()) {
+        fun fromSidebarLabel(label: String): AuxiliaryPage? = when (label.trim().lowercase(java.util.Locale.forLanguageTag("tr-TR"))) {
             "seriler ve evrenler" -> SERIES
             "izleme istatistikleri" -> STATS
             "işlem merkezi" -> OPERATIONS
