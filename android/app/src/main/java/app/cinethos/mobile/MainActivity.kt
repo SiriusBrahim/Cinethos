@@ -273,6 +273,8 @@ private fun EmptyHomeScreen() {
             ) {
                 CinethosSidebarContent(
                     selectedItem = selectedDrawerItem,
+                    profileDisplayName = profileDisplayName,
+                    profileHandle = profileHandle,
                     onItemClick = { item ->
                         if (item == "Profil") {
                             selectedDestination = 4
@@ -365,6 +367,14 @@ private fun EmptyHomeScreen() {
                                         selectedAuxPage = null
                                     },
                                     onMediaClick = { title -> selectedMediaTitle = title },
+                                    profileDisplayName = profileDisplayName,
+                                    profileHandle = profileHandle,
+                                    profileBio = profileBio,
+                                    onProfilePreviewUpdated = { name, handle, bio ->
+                                        profileDisplayName = name
+                                        profileHandle = handle
+                                        profileBio = bio
+                                    },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
