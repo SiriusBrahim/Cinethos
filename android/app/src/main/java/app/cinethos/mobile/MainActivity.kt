@@ -557,13 +557,23 @@ private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) 
             results.chunked(columnCount).forEach { rowItems ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     rowItems.forEach { item ->
-                        Column(Modifier.weight(1f).clickable { onResultClick(item.first, item.third) }.padding(bottom = 12.dp)) {
+                        val isPersonResult = item.third == "Kişiler"
+                        Column(
+                            Modifier.weight(1f).clickable { onResultClick(item.first, item.third) }.padding(bottom = 12.dp),
+                            horizontalAlignment = if (isPersonResult) Alignment.CenterHorizontally else Alignment.Start
+                        ) {
                             Box(
-                                Modifier.fillMaxWidth().height(145.dp).clip(RoundedCornerShape(11.dp))
+                                Modifier.then(if (isPersonResult) Modifier.size(88.dp).clip(CircleShape) else Modifier.fillMaxWidth().height(145.dp).clip(RoundedCornerShape(11.dp)))
                                     .background(Brush.linearGradient(listOf(Color(0xFF51436E), Color(0xFF1A2231), Color(0xFF11151E)))),
-                                contentAlignment = Alignment.BottomStart
+                                contentAlignment = if (isPersonResult) Alignment.Center else Alignment.BottomStart
                             ) {
-                                Text(if (item.third == "Kişiler") "C" else "CINETHOS", color = Color.White.copy(alpha = .75f), fontSize = 9.sp, modifier = Modifier.padding(8.dp))
+                                Text(
+                                    if (isPersonResult) item.first.split(" ").mapNotNull { it.firstOrNull()?.uppercaseChar() }.take(2).joinToString("") else "CINETHOS",
+                                    color = Color.White.copy(alpha = .85f),
+                                    fontSize = if (isPersonResult) 24.sp else 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = if (isPersonResult) Modifier else Modifier.padding(8.dp)
+                                )
                             }
                             Spacer(Modifier.height(6.dp))
                             Text(item.first, color = CinethosColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
