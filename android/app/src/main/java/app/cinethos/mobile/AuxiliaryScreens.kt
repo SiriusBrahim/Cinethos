@@ -398,7 +398,7 @@ private fun statisticsForPeriod(period: String): StatisticsPeriodData = when (pe
         longestStreak = 6,
         chartTitle = "Aylık izleme",
         chartDescription = "2026 yılında tamamladığın yapım sayısı · Aylara göre",
-        chartLabels = listOf("O", "Ş", "M", "N", "M", "H", "T", "A", "E", "E", "K", "A"),
+        chartLabels = listOf("Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"),
         chartValues = listOf(2, 3, 4, 2, 5, 3, 4, 2, 4, 5, 4, 4),
         genres = listOf("Bilim Kurgu" to 82, "Gerilim" to 58, "Dram" to 43, "Gizem" to 31),
         directors = listOf("Denis Villeneuve", "Christopher Nolan", "Bong Joon-ho")
@@ -460,7 +460,7 @@ private fun StatisticsPage(back: () -> Unit, modifier: Modifier) {
                         Text(
                             stats.chartLabels[index],
                             color = CinethosColors.TextSecondary,
-                            fontSize = if (stats.chartLabels.size > 8) 8.sp else 9.sp,
+                            fontSize = 11.sp,
                             maxLines = 1
                         )
                     }
