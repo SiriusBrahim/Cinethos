@@ -68,6 +68,15 @@ private fun android.content.Context.areNotificationsAllowed(): Boolean {
     return true
 }
 
+private fun android.content.Context.openNotificationSettings() {
+    val intent = if (Build.VERSION.SDK_INT >= 26) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+    } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+    }
+    startActivity(intent)
+}
+
 private enum class SettingsThemeMode(val label: String, val subtitle: String) {
     DARK("Koyu", "Mevcut Cinethos görünümü"), LIGHT("Açık", "Alternatif görünüm")
 }
@@ -219,14 +228,14 @@ private fun SettingsMain(
         item { SettingsGroup(Modifier.padding(horizontal=16.dp)) { SettingsAction("Poster kalitesi","Tercih kaydedilir; görsel yükleyiciye henüz bağlı değil",poster) { picker=SettingsPicker.POSTER } } }
         item { SettingsSection("BİLDİRİMLER",Icons.Rounded.Notifications,Modifier.padding(horizontal=16.dp)) }
         item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,12.dp) {
-            SettingsSwitch("İzleme hatırlatıcıları",if(reminders)"Açık" else "Kapalı",reminders,onReminders); SettingsDivider()
-            SettingsSwitch("Yeni öneri bildirimleri",if(alerts)"Açık" else "Kapalı",alerts,onAlerts); SettingsDivider()
-            SettingsSwitch("Haftalık zevk özeti",if(digest)"Açık" else "Kapalı",digest,onDigest)
+            SettingsSwitch("İzleme hatırlatıcıları",if(reminders)"Tercih açık" else "Tercih kapalı",reminders,onReminders); SettingsBody("Tercih kalıcı kaydedilir; zamanlanmış hatırlatıcı altyapısı henüz bağlı değil."); SettingsDivider()
+            SettingsSwitch("Yeni öneri bildirimleri",if(alerts)"Tercih açık" else "Tercih kapalı",alerts,onAlerts); SettingsBody("Tercih kalıcı kaydedilir; öneri bildirimi gönderimi henüz bağlı değil."); SettingsDivider()
+            SettingsSwitch("Haftalık zevk özeti",if(digest)"Tercih açık" else "Tercih kapalı",digest,onDigest); SettingsBody("Tercih kalıcı kaydedilir; haftalık özet zamanlayıcısı henüz bağlı değil.")
         } }
         item { SettingsSection("OYNATMA VE KEŞİF",Icons.Rounded.PlayArrow,Modifier.padding(horizontal=16.dp)) }
         item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,12.dp) {
-            SettingsSwitch("Fragman otomatik oynatma","İçerik detaylarında fragmanları otomatik başlatır",trailers,onTrailers); SettingsDivider()
-            SettingsSwitch("Önizleme sesi","Otomatik önizlemelerde sesi açar",audio,onAudio)
+            SettingsSwitch("Fragman otomatik oynatma","Tercih kaydedilir; fragman oynatıcısına henüz bağlı değil",trailers,onTrailers); SettingsDivider()
+            SettingsSwitch("Önizleme sesi","Tercih kaydedilir; önizleme oynatıcısına henüz bağlı değil",audio,onAudio)
         } }
         item { SettingsGroup(Modifier.padding(horizontal=16.dp)) { SettingsAction("Öneri çeşitliliği","Tercih kaydedilir; öneri motoruna henüz bağlı değil",diversity) { picker=SettingsPicker.DIVERSITY } } }
         item { SettingsSection("GİZLİLİK VE VERİ TERCİHLERİ",Icons.Rounded.Lock,Modifier.padding(horizontal=16.dp)) }
