@@ -227,6 +227,7 @@ private fun EmptyHomeScreen() {
     var selectedMediaTitle by remember { mutableStateOf<String?>(null) }
     var selectedHomeCollection by remember { mutableStateOf<HomeCollectionPage?>(null) }
     var selectedExploreShelf by remember { mutableStateOf<ExploreCuratedShelf?>(null) }
+    var selectedSearchDestination by remember { mutableStateOf<SearchDestination?>(null) }
     var selectedAuxPage by remember { mutableStateOf<AuxiliaryPage?>(null) }
     // +1: yeni sidebar sayfası sağdan girer; -1: geri dönüş soldan gelir.
     var pageTransitionDirection by remember { mutableIntStateOf(1) }
@@ -242,11 +243,12 @@ private fun EmptyHomeScreen() {
     }
 
     BackHandler(
-        enabled = selectedMediaTitle != null || selectedExploreShelf != null || selectedHomeCollection != null || selectedAuxPage != null || isSearchOpen || drawerState.isOpen
+        enabled = selectedMediaTitle != null || selectedSearchDestination != null || selectedExploreShelf != null || selectedHomeCollection != null || selectedAuxPage != null || isSearchOpen || drawerState.isOpen
     ) {
         when {
             drawerState.isOpen -> scope.launch { drawerState.close() }
             selectedMediaTitle != null -> selectedMediaTitle = null
+            selectedSearchDestination != null -> selectedSearchDestination = null
             selectedExploreShelf != null -> selectedExploreShelf = null
             selectedHomeCollection != null -> selectedHomeCollection = null
             selectedAuxPage != null -> {
@@ -334,9 +336,22 @@ private fun EmptyHomeScreen() {
                             }
                             isSearchOpen -> SearchPrototype(
                                 onBack = { isSearchOpen = false },
-                                onResultClick = { title, type -> isSearchOpen = false; if (type != "Kişiler") selectedMediaTitle = title },
+                                onResultClick = { title, type ->
+                                    isSearchOpen = false
+                                    if (type == "Filmler" || type == "Diziler") selectedMediaTitle = title
+                                    else selectedSearchDestination = SearchDestination(title, type)
+                                },
                                 modifier = Modifier.weight(1f)
                             )
+                            selectedSearchDestination != null -> {
+                                val destination = selectedSearchDestination!!
+                                PageTopBar(title = destination.title, onBackClick = { selectedSearchDestination = null })
+                                SearchResultDetailScreen(
+                                    destination = destination,
+                                    onMediaClick = { title -> selectedMediaTitle = title },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                             animatedAuxPage != null -> {
                                 CinethosAuxiliaryRoute(
                                     page = animatedAuxPage,
@@ -389,7 +404,7 @@ private fun EmptyHomeScreen() {
                 BottomBar(
                     selectedIndex = selectedDestination,
                     onDestinationSelected = {
-                        selectedDestination = it; selectedMediaTitle = null; selectedAuxPage = null; selectedHomeCollection = null; selectedExploreShelf = null; isSearchOpen = false; isBottomBarVisible = true
+                        selectedDestination = it; selectedMediaTitle = null; selectedSearchDestination = null; selectedAuxPage = null; selectedHomeCollection = null; selectedExploreShelf = null; isSearchOpen = false; isBottomBarVisible = true
                     },
                     isVisible = isBottomBarVisible, onCompactClick = { isBottomBarVisible = true },
                     modifier = Modifier
@@ -422,8 +437,16 @@ private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) 
         (selectedType == "Tümü" || it.third == selectedType) &&
             (query.isBlank() || it.first.contains(query, ignoreCase = true) || it.second.contains(query, ignoreCase = true))
     }
-
-    val results = if (sortByRating) filteredResults else filteredResults.sortedBy { it.first }
+    val matchScores = mapOf(
+        "Oppenheimer" to 98, "Interstellar" to 96, "Dune: Part Two" to 94,
+        "Severance" to 93, "Dark" to 91, "Florence Pugh" to 88,
+        "Christopher Nolan" to 97, "Nolan Seçkisi" to 95
+    )
+    val results = if (sortByRating) {
+        filteredResults.sortedByDescending { matchScores[it.first] ?: 0 }
+    } else {
+        filteredResults.sortedBy { it.first.lowercase(java.util.Locale.forLanguageTag("tr-TR")) }
+    }
 
     Column(
         modifier = modifier
@@ -518,6 +541,64 @@ private fun SearchPrototype(onBack: () -> Unit, onResultClick: (String, String) 
             Text("Sonuç görselleri ve gerçek arama kataloğu sonraki entegrasyon aşamasında bağlanacak.", color = CinethosColors.TextSecondary, fontSize = 10.sp)
             }
         }
+    }
+}
+
+
+private data class SearchDestination(val title: String, val type: String)
+
+@Composable
+private fun SearchResultDetailScreen(
+    destination: SearchDestination,
+    onMediaClick: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isPerson = destination.type == "Kişiler"
+    val description = when (destination.title) {
+        "Florence Pugh" -> "Oyuncu · Öne çıkan yapımlar"
+        "Christopher Nolan" -> "Yönetmen · Film seçkisi"
+        "Nolan Seçkisi" -> "Christopher Nolan filmlerinden örnek liste"
+        else -> if (isPerson) "Kişi profili · Örnek içerik" else "Kullanıcı listesi · Örnek içerik"
+    }
+    val media = when (destination.title) {
+        "Florence Pugh" -> listOf("Midsommar", "Little Women", "Oppenheimer")
+        "Christopher Nolan" -> listOf("Oppenheimer", "Interstellar", "Inception", "The Prestige", "Dunkirk")
+        "Nolan Seçkisi" -> listOf("Oppenheimer", "Interstellar", "Inception", "The Prestige", "Dunkirk", "Memento")
+        else -> emptyList()
+    }
+    Column(
+        modifier = modifier.fillMaxSize().background(CinethosColors.Background)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp)
+    ) {
+        Text(description, color = CinethosColors.TextSecondary, fontSize = 12.sp)
+        Spacer(Modifier.height(18.dp))
+        Text(if (isPerson) "ÖNE ÇIKAN YAPIMLAR" else "LİSTEDEKİ YAPIMLAR",
+            color = CinethosColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        if (media.isEmpty()) {
+            CinethosStatusPanel(CinethosStatusKind.EMPTY, "İçerik bulunamadı",
+                "Bu örnek hedef için henüz gösterilecek yapım yok.", Modifier.fillMaxWidth())
+        } else {
+            media.forEachIndexed { index, title ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .background(CinethosColors.CardSurface).clickable { onMediaClick(title) }
+                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text((index + 1).toString(), color = CinethosColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(title, color = CinethosColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Film ayrıntısını aç", color = CinethosColors.TextSecondary, fontSize = 11.sp)
+                    }
+                    Icon(Icons.Filled.ArrowBack, contentDescription = null, tint = CinethosColors.TextTertiary, modifier = Modifier.size(16.dp))
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+        Text("Bu ekran tasarım aşamasında örnek verilerle çalışır; kişi bilgileri ve liste kataloğu daha sonra bağlanacak.",
+            color = CinethosColors.TextTertiary, fontSize = 10.sp, modifier = Modifier.padding(top = 14.dp, bottom = 20.dp))
     }
 }
 
