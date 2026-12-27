@@ -567,6 +567,17 @@ internal fun sampleDetailForTitle(title: String): MediaDetailUiModel {
         )
         else -> sampleDuneDetail.copy(
             title = title,
+            primaryGenre = "",
+            year = "",
+            durationOrSeasons = "",
+            tmdbRating = "",
+            imdbRating = null,
+            tasteMatchPercent = 0,
+            isSampleMatchPercent = false,
+            genres = emptyList(),
+            themes = emptyList(),
+            directorOrCreator = "",
+            synopsis = "Bu yapımın bilgisi henüz yok.",
             cast = emptyList(),
             relatedItems = emptyList()
         )
@@ -590,7 +601,7 @@ internal fun sampleDetailForTitle(title: String): MediaDetailUiModel {
         "There Will Be Blood" -> TechnicalInfoUiModel("ABD", "İngilizce", "Ghoulardi Film Company", "26 Aralık 2007")
         "Knives Out" -> TechnicalInfoUiModel("ABD", "İngilizce", "MRC", "27 Kasım 2019")
         "Shutter Island" -> TechnicalInfoUiModel("ABD", "İngilizce", "Phoenix Pictures", "19 Şubat 2010")
-        else -> sampleDuneDetail.technicalInfo
+        else -> TechnicalInfoUiModel("—", "—", "—", "—")
     }
     return base.copy(
         title = title,
