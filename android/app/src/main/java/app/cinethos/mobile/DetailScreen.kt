@@ -1764,7 +1764,7 @@ fun CinethosDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(
-                    modifier = Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(11.dp))
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(11.dp))
                         .background(DetailColors.CardSurface).border(1.dp, DetailColors.BorderSubtle, RoundedCornerShape(11.dp))
                         .clickable { showRatingSheet = true },
                     contentAlignment = Alignment.Center
@@ -1773,7 +1773,7 @@ fun CinethosDetailScreen(
                 }
                 Box(modifier = Modifier.weight(1f)) {
                     Box(
-                        modifier = Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(11.dp))
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(11.dp))
                             .background(DetailColors.CardSurface).border(1.dp, DetailColors.BorderSubtle, RoundedCornerShape(11.dp))
                             .clickable { showListMenu = true },
                         contentAlignment = Alignment.Center
