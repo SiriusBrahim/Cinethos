@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BrokenImage
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.MovieCreation
 import androidx.compose.material.icons.rounded.SearchOff
@@ -95,14 +94,11 @@ internal fun CinethosAsyncImage(
             modifier = modifier,
             contentScale = contentScale,
             loading = {
-                Box(
-                    modifier = Modifier.fillMaxSize().background(Brush.linearGradient(listOf(fallbackTop.copy(alpha = 0.55f), fallbackBottom))),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(22.dp), color = CinethosColors.Accent.copy(alpha = 0.85f), strokeWidth = 2.dp)
-                }
+                CinethosImageFallback(fallbackTitle, Modifier.fillMaxSize(), fallbackTop, fallbackBottom)
             },
-            error = { CinethosImageFallback(fallbackTitle, Modifier.fillMaxSize(), fallbackTop, fallbackBottom, true) }
+            error = {
+                CinethosImageFallback(fallbackTitle, Modifier.fillMaxSize(), fallbackTop, fallbackBottom)
+            }
         )
     }
 }
@@ -112,25 +108,24 @@ internal fun CinethosImageFallback(
     title: String,
     modifier: Modifier = Modifier,
     top: Color = Color(0xFF51436E),
-    bottom: Color = Color(0xFF151B29),
-    isError: Boolean = false
+    bottom: Color = Color(0xFF151B29)
 ) {
-    Box(modifier = modifier.background(Brush.linearGradient(listOf(top, bottom))), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(8.dp)) {
-            Icon(
-                if (isError) Icons.Rounded.BrokenImage else Icons.Rounded.MovieCreation,
-                contentDescription = if (isError) "Görsel yüklenemedi" else "Görsel hazırlanıyor",
-                tint = Color.White.copy(alpha = 0.55f),
-                modifier = Modifier.size(23.dp)
+    val initials = title.split(" ")
+        .filter { it.isNotBlank() }
+        .take(2)
+        .joinToString("") { it.first().uppercase() }
+
+    Box(
+        modifier = modifier.background(Brush.linearGradient(listOf(top, bottom))),
+        contentAlignment = Alignment.Center
+    ) {
+        if (initials.isNotBlank()) {
+            Text(
+                text = initials,
+                color = Color.White.copy(alpha = 0.82f),
+                fontSize = 24.sp,
+                fontWeight = FontWeight.ExtraBold
             )
-            if (title.isNotBlank()) {
-                Text(title.take(1).uppercase(), color = Color.White.copy(alpha = 0.72f), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                Text(
-                    if (isError) "Görsel açılamadı" else title,
-                    color = Color.White.copy(alpha = 0.66f), fontSize = 9.sp, maxLines = 2,
-                    overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
-                )
-            }
         }
     }
 }
