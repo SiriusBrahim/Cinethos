@@ -59,6 +59,10 @@ internal fun CinethosAuxiliaryRoute(
     page: AuxiliaryPage,
     onBack: () -> Unit,
     onMediaClick: (String) -> Unit = {},
+    profileDisplayName: String = "Sinema Tutkunu",
+    profileHandle: String = "@cinema.tutkunu",
+    profileBio: String = "Atmosferi güçlü hikâyeler, zihin açan bilim kurgu ve unutulmaz karakterler.",
+    onProfilePreviewUpdated: (String, String, String) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier,
     isLoading: Boolean = false,
     errorMessage: String? = null,
@@ -138,7 +142,14 @@ internal fun CinethosAuxiliaryRoute(
                 )
                 AuxiliaryPage.STATS -> StatisticsPage(back = onBack, modifier = Modifier)
                 AuxiliaryPage.OPERATIONS -> CinethosOperationsCenter(onExitToApp = onBack)
-                AuxiliaryPage.SETTINGS -> SettingsPage(back = onBack, modifier = Modifier)
+                AuxiliaryPage.SETTINGS -> SettingsPage(
+                    back = onBack,
+                    profileDisplayName = profileDisplayName,
+                    profileHandle = profileHandle,
+                    profileBio = profileBio,
+                    onProfilePreviewUpdated = onProfilePreviewUpdated,
+                    modifier = Modifier
+                )
                 AuxiliaryPage.ABOUT -> AboutPage(back = onBack, modifier = Modifier)
             }
         }
@@ -396,8 +407,22 @@ private fun ToggleRow(title: String, description: String, checked: Boolean, chan
 }
 
 @Composable
-private fun SettingsPage(back: () -> Unit, modifier: Modifier) {
-    CinethosSettingsFlow(back = back, modifier = modifier)
+private fun SettingsPage(
+    back: () -> Unit,
+    profileDisplayName: String,
+    profileHandle: String,
+    profileBio: String,
+    onProfilePreviewUpdated: (String, String, String) -> Unit,
+    modifier: Modifier
+) {
+    CinethosSettingsFlow(
+        back = back,
+        profileDisplayName = profileDisplayName,
+        profileHandle = profileHandle,
+        profileBio = profileBio,
+        onProfilePreviewUpdated = onProfilePreviewUpdated,
+        modifier = modifier
+    )
 }
 
 @Composable
