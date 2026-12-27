@@ -388,7 +388,7 @@ fun CinethosTasteScreen(
                     RecommendationCard(
                         item = titleItem,
                         isSaved = isSaved,
-                        onClick = { actions.onMediaClick(titleItem.id) },
+                        onClick = { actions.onMediaClick(titleItem.title) },
                         onMatchBadgeClick = { inspectedItem = titleItem },
                         onToggleWatchlist = { actions.onToggleWatchlist(titleItem.id) },
                         modifier = Modifier.padding(horizontal = 16.dp)
