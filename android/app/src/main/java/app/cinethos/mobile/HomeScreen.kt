@@ -208,7 +208,7 @@ private fun HomeHero(item:HomeFeatured,onDetails:()->Unit,onSave:()->Unit) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowForward,null,tint=CinethosColors.Background,modifier=Modifier.size(16.dp))
                 }
                 Box(
-                    Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(CinethosColors.CardSurface)
+                    Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(CinethosColors.CardSurface)
                         .border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(10.dp)).clickable(onClick=onSave),
                     contentAlignment=Alignment.Center
                 ) { Icon(Icons.Outlined.BookmarkBorder,"Listeye ekle",tint=CinethosColors.TextPrimary) }
@@ -221,10 +221,10 @@ private fun HomeHero(item:HomeFeatured,onDetails:()->Unit,onSave:()->Unit) {
 private fun HomeContinueCard(item:HomeContinue,onClick:()->Unit) {
     Column(Modifier.width(164.dp).clip(RoundedCornerShape(12.dp)).background(CinethosColors.CardSurface).border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(12.dp)).clickable(onClick=onClick).padding(8.dp)) {
         Box(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(6.dp)).background(Brush.verticalGradient(listOf(item.top,item.bottom)))) {
-            if(item.fresh) Text("YENİ",Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(5.dp)).background(CinethosColors.Accent).padding(horizontal=5.dp,vertical=2.dp),color=CinethosColors.Background,fontSize=8.sp,fontWeight=FontWeight.ExtraBold)
+            if(item.fresh) Text("YENİ",Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(5.dp)).background(CinethosColors.Accent).padding(horizontal=5.dp,vertical=2.dp),color=CinethosColors.Background,fontSize=10.sp,fontWeight=FontWeight.ExtraBold)
             Row(Modifier.align(Alignment.BottomStart).padding(8.dp),verticalAlignment=Alignment.CenterVertically) {
                 Icon(Icons.Rounded.PlayArrow,null,tint=Color.White,modifier=Modifier.size(14.dp)); Spacer(Modifier.width(4.dp))
-                Text(item.badge,color=Color.White,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                Text(item.badge,color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
             }
         }
         Spacer(Modifier.height(8.dp)); Text(item.title,color=CinethosColors.TextPrimary,fontSize=12.sp,fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis)
@@ -568,7 +568,7 @@ private fun HomeLuckyDraw(
                     "CINETHOS",
                     Modifier.align(Alignment.TopStart).padding(8.dp),
                     color = Color.White.copy(alpha = .76f),
-                    fontSize = 7.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.1.sp
                 )
@@ -595,7 +595,7 @@ private fun HomeLuckyDraw(
             }
 
             Column(Modifier.weight(1f)) {
-                Text("BUGÜNÜN SEÇİMİ", color = CinethosColors.TextTertiary, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .9.sp)
+                Text("BUGÜNÜN SEÇİMİ", color = CinethosColors.TextTertiary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .9.sp)
                 Spacer(Modifier.height(5.dp))
                 Text(
                     current.title,
@@ -736,7 +736,7 @@ fun CinethosHomeScreen(
                     }
                     Box(
                         Modifier.align(Alignment.CenterEnd).padding(end=8.dp)
-                            .size(34.dp).clip(CircleShape)
+                            .size(48.dp).clip(CircleShape)
                             .background(CinethosColors.SurfaceRaised.copy(alpha=0.94f))
                             .border(1.dp,CinethosColors.CardBorder,CircleShape)
                             .clickable(onClick=onSeeAllContinueWatchingClick),
