@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -155,7 +156,7 @@ private fun ContinueCollection(onMediaClick: (String) -> Unit) {
                 CollectionArtwork(item.title, item.top, item.bottom, Modifier.width(104.dp).height(126.dp))
                 Spacer(Modifier.width(13.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(item.detail.uppercase(), color = CinethosColors.Accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text(item.detail.uppercase(), color = CinethosColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     Spacer(Modifier.height(5.dp))
                     Text(item.title, color = CinethosColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2)
                     Spacer(Modifier.height(5.dp))
@@ -166,7 +167,7 @@ private fun ContinueCollection(onMediaClick: (String) -> Unit) {
                             Box(Modifier.fillMaxWidth(item.progress / 100f).height(5.dp).clip(CircleShape).background(CinethosColors.Accent))
                         }
                         Spacer(Modifier.width(8.dp))
-                        Text("%${item.progress}", color = CinethosColors.Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("%${item.progress}", color = CinethosColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -192,7 +193,7 @@ private fun UniverseCollection(onMediaClick: (String) -> Unit) {
                         Text(item.subtitle, color = Color.White.copy(.78f), fontSize = 10.sp)
                     }
                     Box(Modifier.align(Alignment.TopEnd).padding(12.dp).clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(.25f)).padding(horizontal = 9.dp, vertical = 5.dp)) {
-                        Text("%${item.progress} TAMAMLANDI", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        Text("%${item.progress} TAMAMLANDI", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 Column(Modifier.padding(14.dp)) {
@@ -200,7 +201,7 @@ private fun UniverseCollection(onMediaClick: (String) -> Unit) {
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         item.titles.forEach { title ->
-                            Box(Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(8.dp)).background(CinethosColors.Surface).clickable { onMediaClick(title) }.padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
+                            Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).background(CinethosColors.Surface).clickable { onMediaClick(title) }.padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
                                 Text(title, color = CinethosColors.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                         }
@@ -299,7 +300,7 @@ private fun CollectionArtwork(title: String, top: Color, bottom: Color, modifier
 private fun CollectionChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(Modifier.clip(RoundedCornerShape(22.dp)).background(if (selected) CinethosColors.Accent.copy(.16f) else CinethosColors.Surface)
         .border(1.dp, if (selected) CinethosColors.Accent.copy(.55f) else CinethosColors.CardBorder, RoundedCornerShape(22.dp))
-        .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        .heightIn(min = 48.dp).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp)) {
         Text(label, color = if (selected) CinethosColors.Accent else CinethosColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Medium)
     }
 }
