@@ -11,6 +11,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -39,7 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable fun CinethosExploreRoute(
- onMediaClick:(String)->Unit={},onMoreClick:(String)->Unit={},onNavigateToTaste:()->Unit={},
+ onMediaClick:(String)->Unit={},onMoreClick:(ExploreCuratedShelf)->Unit={},onNavigateToTaste:()->Unit={},
  modifier:Modifier=Modifier,vm:CinethosExploreViewModel=viewModel()
 ){
  val s by vm.uiState.collectAsStateWithLifecycle()
@@ -74,7 +77,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
      if(state.filteredPersonalItems.isEmpty())Text("Kişisel önerilerde bu filtreye uyan içerik yok, aşağıdaki raflara göz atabilirsin.",Modifier.padding(horizontal=16.dp),color=p.textSecondary,fontSize=12.sp)
      else LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){items(state.filteredPersonalItems,key={"personal_${it.id}"}){v->ExplorePoster(v,state.watchStatuses[v.id]?:ExploreWatchState.NONE,{actions.onMediaClick(v.id)},{actions.onStatusChange(v.id,it)})}}
     }
-    items(state.filteredShelves,key = { it.id }){shelf->Spacer(Modifier.height(24.dp));ExploreSectionHeader(shelf.title){actions.onMoreClick(shelf.id)};Spacer(Modifier.height(10.dp))
+    items(state.filteredShelves,key = { it.id }){shelf->Spacer(Modifier.height(24.dp));ExploreSectionHeader(shelf.title){state.allShelves.firstOrNull{it.id==shelf.id}?.let(actions.onMoreClick)};Spacer(Modifier.height(10.dp))
      LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){items(shelf.items,key = { "${shelf.id}_${it.id}" }){v->ExplorePoster(v,state.watchStatuses[v.id]?:ExploreWatchState.NONE,{actions.onMediaClick(v.id)},{actions.onStatusChange(v.id,it)})}}
     }
    }
@@ -124,4 +127,50 @@ import androidx.lifecycle.viewmodel.compose.viewModel
   Text(title,color=p.textPrimary,fontSize=15.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center);Text(message,color=p.textSecondary,fontSize=12.sp,textAlign=TextAlign.Center)
   Text(if(error)"Yeniden Dene" else "Tümünü Gör (Filtreleri Temizle)",Modifier.clip(RoundedCornerShape(10.dp)).background(p.accent.copy(.18f)).clickable(onClick=onAction).padding(12.dp),color=p.accent,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
  }
+}
+
+
+@Composable
+fun ExploreShelfListScreen(
+    shelf: ExploreCuratedShelf,
+    onMediaClick: (String) -> Unit,
+    onMore: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalExplorePalette.current
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = modifier.fillMaxSize().background(palette.background),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 28.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item(span = { GridItemSpan(2) }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(shelf.title, color = palette.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Bu seçki için bir araya getirilen ${shelf.items.size} yapım.", color = palette.textSecondary, fontSize = 12.sp)
+            }
+        }
+        items(shelf.items, key = { "shelf_${shelf.id}_${it.id}" }) { item ->
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                ExplorePoster(item, ExploreWatchState.NONE, { onMediaClick(item.id) }, {})
+            }
+        }
+        item(span = { GridItemSpan(2) }) {
+            Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                Row(
+                    Modifier.clip(RoundedCornerShape(14.dp))
+                        .background(Brush.horizontalGradient(listOf(palette.accent.copy(alpha = 0.24f), palette.neonCore.copy(alpha = 0.12f))))
+                        .border(1.dp, palette.accent.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                        .clickable(onClick = onMore)
+                        .padding(horizontal = 24.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Daha Fazlası", color = palette.neonCore, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("→", color = palette.neonCore, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
 }
