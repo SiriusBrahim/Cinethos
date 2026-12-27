@@ -62,7 +62,7 @@ private data class HomePoster(val title:String,val top:Color,val bottom:Color,va
 private data class HomeUniverse(val title:String,val subtitle:String,val top:Color,val bottom:Color)
 private data class HomeRecent(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color,val matchPercent:Int?=null,val isSampleMatchPercent:Boolean=true,val posterUrl:String?=null)
 private data class HomeFeatured(val title:String,val meta:String,val rating:String,val top:Color,val bottom:Color,val backdropUrl:String?=null)
-private val homeGenres = listOf("Tümü","Aksiyon","Bilim Kurgu","Dram","Gerilim","Komedi","Korku","Belgesel")
+private val homeGenres by lazy { listOf("Tümü") + homeRecommendations.flatMap { it.genreTags }.distinct().sorted() }
 private val homeFeatured = listOf(
     HomeFeatured("Dune: Part Two","2024 • Bilim Kurgu","8.9",Color(0xFFD97706),Color(0xFF451A03)),
     HomeFeatured("Oppenheimer","2023 • Biyografi / Dram","8.6",Color(0xFFF59E0B),Color(0xFF451A03)),
@@ -465,9 +465,7 @@ private fun HomeLuckyDraw(
     var conversationIndex by remember { mutableIntStateOf(0) }
     val current = recommendations[conversationIndex]
 
-    val renderedText = remember(current, userTopGenre) {
-        current.render(genreOverride = userTopGenre)
-    }
+    val renderedText = remember(current) { current.render() }
 
     val posterPalette = homeRecommendations.firstOrNull { it.title == current.title }
     val posterTop = posterPalette?.top ?: when (current.genre) {
@@ -502,7 +500,7 @@ private fun HomeLuckyDraw(
             ) { HomeSparkleIcon(size = 19.dp) }
             Column {
                 Text("Bugün Ne İzlesem?", color = CinethosColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("CINETHOS AI  ·  SANA ÖZEL SEÇİM", color = CinethosColors.Accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+                Text("EDİTÖR SEÇİMİ  ·  ÖRNEK", color = CinethosColors.Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
             }
         }
 
