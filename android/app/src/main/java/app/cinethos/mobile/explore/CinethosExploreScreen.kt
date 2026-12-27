@@ -74,7 +74,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
    state.errorMessage!=null->CinethosStatusPanel(CinethosStatusKind.ERROR,"Keşif akışı yüklenemedi",state.errorMessage,Modifier.fillMaxWidth().padding(20.dp),"Yeniden Dene",actions.onRetry)
    state.filteredPersonalItems.isEmpty()&&state.filteredShelves.isEmpty()->CinethosStatusPanel(CinethosStatusKind.EMPTY,"Burada henüz bir şey yok","Farklı bir format, ruh hâli veya tür seçebilir ya da filtreleri sıfırlayabilirsin.",Modifier.fillMaxWidth().padding(20.dp),"Filtreleri Temizle",filters.clearAll)
    else->LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(top=12.dp,bottom=28.dp)){
-    item{ExploreSectionHeader("Sana Özel Keşif",actions.onNavigateToTaste);Spacer(Modifier.height(10.dp))
+    item{ExploreSectionHeader("Sana Özel Keşif"){state.allShelves.firstOrNull{it.id=="personal_recommendations"}?.let(actions.onMoreClick)};Spacer(Modifier.height(10.dp))
      if(state.filteredPersonalItems.isEmpty())Text("Kişisel önerilerde bu filtreye uyan içerik yok, aşağıdaki raflara göz atabilirsin.",Modifier.padding(horizontal=16.dp),color=p.textSecondary,fontSize=12.sp)
      else LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){items(state.filteredPersonalItems,key={"personal_${it.id}"}){v->ExplorePoster(v,state.watchStatuses[v.id]?:ExploreWatchState.NONE,{actions.onMediaClick(v.id)},{actions.onStatusChange(v.id,it)})}}
     }
@@ -139,6 +139,7 @@ fun ExploreShelfListScreen(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalExplorePalette.current
+    var localWatchStatuses by remember(shelf.id) { mutableStateOf<Map<String, ExploreWatchState>>(emptyMap()) }
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = modifier.fillMaxSize().background(palette.background),
@@ -154,7 +155,7 @@ fun ExploreShelfListScreen(
         }
         items(shelf.items, key = { "shelf_${shelf.id}_${it.id}" }) { item ->
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                ExplorePoster(item, ExploreWatchState.NONE, { onMediaClick(item.id) }, {})
+                ExplorePoster(item, localWatchStatuses[item.id] ?: ExploreWatchState.NONE, { onMediaClick(item.id) }, { next -> localWatchStatuses = if (next == ExploreWatchState.NONE) localWatchStatuses - item.id else localWatchStatuses + (item.id to next) })
             }
         }
         item(span = { GridItemSpan(2) }) {
