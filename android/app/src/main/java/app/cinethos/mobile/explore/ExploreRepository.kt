@@ -89,7 +89,7 @@ class SampleExploreDataSource:ExploreRepository {
    ExploreCuratedShelf("curated_atmosphere","Cinethos: Atmosfer & Sinematografi",ExploreListSource.CURATED,items=curated))
   return shelfList.map { shelf ->
    val primaryGenre=shelf.items.firstOrNull()?.primaryGenre
-   val related=extraItems.sortedBy { if (it.primaryGenre==primaryGenre || primaryGenre in it.genres) 0 else 1 }.take(16)
+   val related=extraItems.sortedBy { if (primaryGenre != null && (it.primaryGenre==primaryGenre || primaryGenre in it.genres)) 0 else 1 }.take(16)
    shelf.copy(items=(shelf.items+related).distinctBy { it.id }.take(20))
   }
  }
