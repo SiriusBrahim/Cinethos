@@ -146,9 +146,9 @@ private fun HomeSectionTitle(title:String, action:String?=null, onAction:()->Uni
 
 
 @Composable
-private fun HomeHero(item:HomeFeatured,onDetails:()->Unit,onSave:()->Unit) {
+private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave:()->Unit) {
     Box(
-        Modifier.fillMaxWidth().height(296.dp).clickable(onClick=onDetails)
+        Modifier.fillMaxWidth().heightIn(min = 296.dp, max = 420.dp).clickable(onClick=onDetails)
             .background(Brush.verticalGradient(listOf(item.top,item.bottom,CinethosColors.Background)))
     ) {
         Canvas(Modifier.fillMaxSize()) {
@@ -193,7 +193,7 @@ private fun HomeHero(item:HomeFeatured,onDetails:()->Unit,onSave:()->Unit) {
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal=16.dp,vertical=14.dp)) {
             Text("ÖNE ÇIKAN YAPIM",color=CinethosColors.Accent,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.1.sp)
             Spacer(Modifier.height(4.dp))
-            Text(item.title,color=CinethosColors.TextPrimary,fontSize=28.sp,fontWeight=FontWeight.Bold,letterSpacing=(-.5).sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+            Text(item.title,color=CinethosColors.TextPrimary,fontSize=28.sp,fontWeight=FontWeight.Bold,letterSpacing=(-.5).sp,maxLines=2,overflow=TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
             Text("${item.meta} • ${item.rating} ★",color=CinethosColors.TextTertiary,fontSize=13.sp)
             Spacer(Modifier.height(14.dp))
@@ -211,7 +211,7 @@ private fun HomeHero(item:HomeFeatured,onDetails:()->Unit,onSave:()->Unit) {
                     Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(CinethosColors.CardSurface)
                         .border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(10.dp)).clickable(onClick=onSave),
                     contentAlignment=Alignment.Center
-                ) { Icon(Icons.Outlined.BookmarkBorder,"Listeye ekle",tint=CinethosColors.TextPrimary) }
+                ) { Icon(if (isSaved) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,if (isSaved) "İzlenecekler listesinden çıkar" else "İzlenecekler listesine ekle",tint=if (isSaved) CinethosColors.Accent else CinethosColors.TextPrimary) }
             }
         }
     }
@@ -717,7 +717,7 @@ fun CinethosHomeScreen(
                                 .clip(RoundedCornerShape(20.dp))
                                 .border(1.dp,CinethosColors.CardBorder,RoundedCornerShape(20.dp))
                         ) {
-                            HomeHero(featured,onDetails={onMediaClick(featured.title)},onSave={CinethosSharedMediaStateBridge.onWatchStateChanged(featured.title,DetailWatchState.WATCHLIST)})
+                            HomeHero(featured,isSaved=sharedWatchStates[featured.title] == DetailWatchState.WATCHLIST,onDetails={onMediaClick(featured.title)},onSave={CinethosSharedMediaStateBridge.onWatchStateChanged(featured.title,if (sharedWatchStates[featured.title] == DetailWatchState.WATCHLIST) DetailWatchState.NONE else DetailWatchState.WATCHLIST)})
                         }
                     }
                 }
