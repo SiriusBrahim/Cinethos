@@ -43,16 +43,17 @@ internal fun CinethosStatusPanel(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null
 ) {
+    val palette = LocalCinethosPalette.current
     val icon = when (kind) {
         CinethosStatusKind.LOADING -> Icons.Rounded.MovieCreation
         CinethosStatusKind.EMPTY -> Icons.Rounded.SearchOff
         CinethosStatusKind.ERROR -> Icons.Rounded.ErrorOutline
     }
-    val accent = if (kind == CinethosStatusKind.ERROR) Color(0xFFE69A9A) else CinethosColors.Accent
+    val accent = when (kind) { CinethosStatusKind.ERROR -> palette.error; CinethosStatusKind.EMPTY -> palette.accentMuted; CinethosStatusKind.LOADING -> palette.accent }
     Column(
         modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(CinethosColors.CardSurface)
-            .border(1.dp, CinethosColors.CardBorder, RoundedCornerShape(18.dp))
+            .background(palette.cardSurface)
+            .border(1.dp, palette.divider, RoundedCornerShape(18.dp))
             .padding(horizontal = 22.dp, vertical = 26.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(9.dp)
@@ -67,8 +68,8 @@ internal fun CinethosStatusPanel(
                 Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(27.dp))
             }
         }
-        Text(title, color = CinethosColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        Text(message, color = CinethosColors.TextSecondary, fontSize = 12.sp, lineHeight = 18.sp, textAlign = TextAlign.Center)
+        Text(title, color = palette.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text(message, color = palette.textSecondary, fontSize = 12.sp, lineHeight = 18.sp, textAlign = TextAlign.Center)
         if (!actionLabel.isNullOrBlank() && onAction != null) {
             TextButton(onClick = onAction) { Text(actionLabel, color = accent, fontWeight = FontWeight.SemiBold) }
         }
