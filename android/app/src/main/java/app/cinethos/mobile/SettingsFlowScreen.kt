@@ -104,7 +104,7 @@ private fun settingsPalette(palette: CinethosPalette): SettingsPalette = Setting
 )
 
 private val LocalCinethosSettingsPalette = staticCompositionLocalOf {
-    settingsPalette(SettingsThemeMode.DARK, false)
+    settingsPalette(resolveCinethosPalette(CinethosThemeSettings(), systemIsDark = true))
 }
 
 private data class SettingsService(val id: String, val name: String, val description: String, val enabled: Boolean)
