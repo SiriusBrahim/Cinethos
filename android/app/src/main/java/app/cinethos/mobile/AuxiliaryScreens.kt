@@ -90,7 +90,7 @@ internal fun CinethosAuxiliaryRoute(
             CinethosStatusKind.ERROR,
             "${page.title} açılamadı",
             errorMessage,
-            modifier.fillMaxSize().background(Color(0xFF0A0C12)).padding(20.dp),
+            modifier.fillMaxSize().background(activePalette.background).padding(20.dp),
             "Yeniden Dene",
             onRetry
         )
@@ -102,7 +102,7 @@ internal fun CinethosAuxiliaryRoute(
             CinethosStatusKind.EMPTY,
             "Henüz içerik yok",
             "Bu bölümde gösterilecek içerik henüz bulunmuyor.",
-            modifier.fillMaxSize().background(Color(0xFF0A0C12)).padding(20.dp)
+            modifier.fillMaxSize().background(activePalette.background).padding(20.dp)
         )
         return
     }
@@ -122,7 +122,7 @@ internal fun CinethosAuxiliaryRoute(
                 fadeOut(animationSpec = tween(180))
         },
         label = "CinethosAuxiliaryTransition",
-        modifier = modifier.fillMaxSize().background(Color(0xFF0A0C12))
+        modifier = modifier.fillMaxSize().background(activePalette.background)
     ) { current ->
         when {
             current.isInSeriesDetail -> {
