@@ -116,9 +116,9 @@ internal fun CinethosSeriesDetailScreen(
         }
     }
     val visibleWatchedCount = ordered.count { it.status == SeriesEntryStatus.WATCHED }
-    val p = CinethosColors
+    val p = LocalCinethosPalette.current
     LazyColumn(
-        modifier = modifier.fillMaxSize().background(p.Background),
+        modifier = modifier.fillMaxSize().background(p.background),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -126,29 +126,29 @@ internal fun CinethosSeriesDetailScreen(
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
-                        Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(p.CardSurface)
-                            .border(1.dp, p.CardBorder, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
+                        Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(p.cardSurface)
+                            .border(1.dp, p.divider, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Geri", tint = p.TextPrimary, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Geri", tint = p.textPrimary, modifier = Modifier.size(18.dp))
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(state.title, color = p.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Önerilen izleme sırası · ${visibleWatchedCount}/${ordered.size} tamamlandı", color = p.TextSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(state.title, color = p.textPrimary, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Önerilen izleme sırası · ${visibleWatchedCount}/${ordered.size} tamamlandı", color = p.textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                HorizontalDivider(color = p.Divider.copy(alpha = .7f))
+                HorizontalDivider(color = p.divider.copy(alpha = .7f))
             }
         }
         item(key = "detail_hero") {
             Box(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(172.dp).clip(RoundedCornerShape(16.dp))
                     .background(Brush.verticalGradient(listOf(state.bannerTop.copy(alpha = .75f), state.bannerBottom)))
-                    .border(1.dp, p.CardBorder, RoundedCornerShape(16.dp))
+                    .border(1.dp, p.divider, RoundedCornerShape(16.dp))
             ) {
                 Text(state.title.take(1).uppercase(), color = Color.White.copy(alpha = .14f), fontSize = 72.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 28.dp))
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .5f to p.Background.copy(alpha = .25f), 1f to p.Background.copy(alpha = .9f))))
-                Text(state.tagline, color = p.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(14.dp))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .5f to p.background.copy(alpha = .25f), 1f to p.background.copy(alpha = .9f))))
+                Text(state.tagline, color = p.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(14.dp))
             }
         }
         item(key = "detail_order") {
@@ -157,12 +157,12 @@ internal fun CinethosSeriesDetailScreen(
                     val selected = mode == orderMode
                     Box(
                         Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(40.dp))
-                            .background(if (selected) p.Accent.copy(alpha = .16f) else p.Surface)
-                            .border(1.dp, if (selected) p.Accent.copy(alpha = .65f) else p.CardBorder, RoundedCornerShape(40.dp))
+                            .background(if (selected) p.accent.copy(alpha = .16f) else p.surface)
+                            .border(1.dp, if (selected) p.accent.copy(alpha = .65f) else p.divider, RoundedCornerShape(40.dp))
                             .clickable { orderMode = mode }.padding(horizontal = 12.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(mode.label, color = if (selected) p.Accent else p.TextSecondary, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                        Text(mode.label, color = if (selected) p.accent else p.textSecondary, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
                     }
                 }
             }
@@ -176,19 +176,19 @@ internal fun CinethosSeriesDetailScreen(
                     val selected = formatFilter == format
                     Box(
                         Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(40.dp))
-                            .background(if (selected) p.Accent.copy(alpha = .16f) else p.Surface)
-                            .border(1.dp, if (selected) p.Accent.copy(alpha = .65f) else p.CardBorder, RoundedCornerShape(40.dp))
+                            .background(if (selected) p.accent.copy(alpha = .16f) else p.surface)
+                            .border(1.dp, if (selected) p.accent.copy(alpha = .65f) else p.divider, RoundedCornerShape(40.dp))
                             .clickable { formatFilter = format }
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(format, color = if (selected) p.Accent else p.TextSecondary, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                        Text(format, color = if (selected) p.accent else p.textSecondary, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                     }
                 }
             }
         }
         item(key = "detail_list_title") {
-            Text("İZLEME SIRASI · ${ordered.size} YAPIM", color = p.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .5.sp, modifier = Modifier.padding(horizontal = 16.dp))
+            Text("İZLEME SIRASI · ${ordered.size} YAPIM", color = p.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .5.sp, modifier = Modifier.padding(horizontal = 16.dp))
         }
         itemsIndexed(ordered, key = { _, entry -> entry.id }) { index, entry ->
             SeriesDetailEntryCard(index + 1, entry, state.bannerTop, state.bannerBottom, { onEntryClick(entry.title) }, Modifier.padding(horizontal = 16.dp))
@@ -201,7 +201,7 @@ private fun SeriesDetailEntryCard(
     step: Int, entry: SeriesDetailEntryUi, top: Color, bottom: Color,
     onClick: () -> Unit, modifier: Modifier = Modifier
 ) {
-    val p = CinethosColors
+    val p = LocalCinethosPalette.current
     val statusIcon = when (entry.status) {
         SeriesEntryStatus.WATCHED -> Icons.Rounded.CheckCircle
         SeriesEntryStatus.WATCHING -> Icons.Rounded.PlayCircle
@@ -211,23 +211,23 @@ private fun SeriesDetailEntryCard(
         SeriesEntryFormat.MOVIE -> Icons.Rounded.MovieCreation
         SeriesEntryFormat.TV -> Icons.Rounded.AutoAwesome
     }
-    Box(modifier.fillMaxWidth().height(94.dp).clip(RoundedCornerShape(15.dp)).background(p.CardSurface).border(1.dp, p.CardBorder, RoundedCornerShape(15.dp)).clickable(onClick = onClick)) {
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to p.CardSurface, .45f to bottom.copy(alpha = .88f), 1f to top.copy(alpha = .72f))))
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to p.CardSurface.copy(alpha = .98f), .44f to p.CardSurface.copy(alpha = .84f), .74f to bottom.copy(alpha = .34f), .92f to top.copy(alpha = .14f), 1f to p.CardSurface.copy(alpha = .56f))))
+    Box(modifier.fillMaxWidth().height(94.dp).clip(RoundedCornerShape(15.dp)).background(p.cardSurface).border(1.dp, p.divider, RoundedCornerShape(15.dp)).clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to p.cardSurface, .45f to bottom.copy(alpha = .88f), 1f to top.copy(alpha = .72f))))
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to p.cardSurface.copy(alpha = .98f), .44f to p.cardSurface.copy(alpha = .84f), .74f to bottom.copy(alpha = .34f), .92f to top.copy(alpha = .14f), 1f to p.cardSurface.copy(alpha = .56f))))
         Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-            Box(Modifier.size(30.dp).clip(CircleShape).background(p.Surface).border(1.dp, p.CardBorder, CircleShape), contentAlignment = Alignment.Center) {
-                Text(step.toString(), color = p.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+            Box(Modifier.size(30.dp).clip(CircleShape).background(p.surface).border(1.dp, p.divider, CircleShape), contentAlignment = Alignment.Center) {
+                Text(step.toString(), color = p.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(entry.title, color = p.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(entry.title, color = p.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(formatIcon, null, tint = p.TextSecondary, modifier = Modifier.size(12.dp))
-                        Text("${entry.format.label} · ${entry.year}", color = p.TextSecondary, fontSize = 11.sp)
+                        Icon(formatIcon, null, tint = p.textSecondary, modifier = Modifier.size(12.dp))
+                        Text("${entry.format.label} · ${entry.year}", color = p.textSecondary, fontSize = 11.sp)
                     }
-                    Row(Modifier.clip(RoundedCornerShape(999.dp)).background(p.Surface).padding(horizontal = 7.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Icon(statusIcon, entry.status.label, tint = p.TextSecondary, modifier = Modifier.size(11.dp))
-                        Text(entry.status.label, color = p.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                    Row(Modifier.clip(RoundedCornerShape(999.dp)).background(p.surface).padding(horizontal = 7.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Icon(statusIcon, entry.status.label, tint = p.textSecondary, modifier = Modifier.size(11.dp))
+                        Text(entry.status.label, color = p.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
