@@ -65,6 +65,9 @@ internal fun CinethosAuxiliaryRoute(
     profileHandle: String = "@cinema.tutkunu",
     profileBio: String = "Atmosferi güçlü hikâyeler, zihin açan bilim kurgu ve unutulmaz karakterler.",
     onProfilePreviewUpdated: (String, String, String) -> Unit = { _, _, _ -> },
+    themeSettings: CinethosThemeSettings = CinethosThemeSettings(),
+    onAppearanceModeChange: (CinethosAppearanceMode) -> Unit = {},
+    onAccentPaletteChange: (CinethosAccentPalette) -> Unit = {},
     modifier: Modifier = Modifier,
     isLoading: Boolean = false,
     errorMessage: String? = null,
@@ -150,6 +153,9 @@ internal fun CinethosAuxiliaryRoute(
                     profileHandle = profileHandle,
                     profileBio = profileBio,
                     onProfilePreviewUpdated = onProfilePreviewUpdated,
+                    themeSettings = themeSettings,
+                    onAppearanceModeChange = onAppearanceModeChange,
+                    onAccentPaletteChange = onAccentPaletteChange,
                     modifier = Modifier
                 )
                 AuxiliaryPage.ABOUT -> AboutPage(back = onBack, modifier = Modifier)
@@ -533,6 +539,9 @@ private fun SettingsPage(
     profileHandle: String,
     profileBio: String,
     onProfilePreviewUpdated: (String, String, String) -> Unit,
+    themeSettings: CinethosThemeSettings,
+    onAppearanceModeChange: (CinethosAppearanceMode) -> Unit,
+    onAccentPaletteChange: (CinethosAccentPalette) -> Unit,
     modifier: Modifier
 ) {
     CinethosSettingsFlow(
@@ -541,6 +550,9 @@ private fun SettingsPage(
         profileHandle = profileHandle,
         profileBio = profileBio,
         onProfilePreviewUpdated = onProfilePreviewUpdated,
+        themeSettings = themeSettings,
+        onAppearanceModeChange = onAppearanceModeChange,
+        onAccentPaletteChange = onAccentPaletteChange,
         modifier = modifier
     )
 }
