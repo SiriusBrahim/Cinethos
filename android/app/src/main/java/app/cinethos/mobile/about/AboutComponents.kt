@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.provider.Settings
 import androidx.compose.ui.platform.LocalContext
+import app.cinethos.mobile.LocalCinethosPalette
 
 @Immutable
 data class CinethosAboutPalette(
@@ -63,18 +64,31 @@ fun CinethosAboutTheme(
     palette: CinethosAboutPalette = CinethosAboutPalette(),
     content: @Composable () -> Unit
 ) {
-    CompositionLocalProvider(LocalAboutPalette provides palette) {
+    val global = LocalCinethosPalette.current
+    val resolved = CinethosAboutPalette(
+        background = global.background,
+        backgroundElevated = global.backgroundElevated,
+        cardSurface = global.cardSurface,
+        surface = global.surface,
+        accent = global.accent,
+        neonCore = global.accent,
+        warningOrange = global.warning,
+        textPrimary = global.textPrimary,
+        textSecondary = global.textSecondary,
+        borderSubtle = global.divider
+    )
+    CompositionLocalProvider(LocalAboutPalette provides resolved) {
         MaterialTheme(
             colorScheme = darkColorScheme(
-                primary = palette.accent,
-                background = palette.background,
-                surface = palette.backgroundElevated,
-                onPrimary = palette.background,
-                onBackground = palette.textPrimary,
-                onSurface = palette.textPrimary
+                primary = resolved.accent,
+                background = resolved.background,
+                surface = resolved.backgroundElevated,
+                onPrimary = resolved.background,
+                onBackground = resolved.textPrimary,
+                onSurface = resolved.textPrimary
             )
         ) {
-            Surface(Modifier.fillMaxSize(), color = palette.background) { content() }
+            Surface(Modifier.fillMaxSize(), color = resolved.background) { content() }
         }
     }
 }
