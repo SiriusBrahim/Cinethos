@@ -308,8 +308,8 @@ private fun EmptyHomeScreen(
         drawerContent = {
             ModalDrawerSheet(
                 modifier = Modifier.width(drawerWidth),
-                drawerContainerColor = CinethosColors.BackgroundElevated,
-                drawerContentColor = CinethosColors.TextPrimary,
+                drawerContainerColor = LocalCinethosPalette.current.backgroundElevated,
+                drawerContentColor = LocalCinethosPalette.current.textPrimary,
                 drawerShape = RoundedCornerShape(topEnd = 26.dp, bottomEnd = 26.dp)
             ) {
                 CinethosSidebarContent(
@@ -337,7 +337,7 @@ private fun EmptyHomeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(CinethosColors.Background)
+                    .background(LocalCinethosPalette.current.background)
                     .statusBarsPadding()
                     .nestedScroll(bottomBarScrollConnection)
             ) {
@@ -534,7 +534,7 @@ private fun SearchPrototype(
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 112.dp),
-        modifier = modifier.fillMaxWidth().background(CinethosColors.Background).imePadding(),
+        modifier = modifier.fillMaxWidth().background(LocalCinethosPalette.current.background).imePadding(),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -543,7 +543,7 @@ private fun SearchPrototype(
             Column {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Filled.ArrowBack, contentDescription = "Geri", tint = CinethosColors.Accent)
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "Geri", tint = LocalCinethosPalette.current.accent)
                     }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -552,12 +552,12 @@ private fun SearchPrototype(
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    placeholder = { Text("Film, dizi, oyuncu veya liste ara", color = CinethosColors.TextTertiary) },
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = CinethosColors.Accent) },
+                    placeholder = { Text("Film, dizi, oyuncu veya liste ara", color = LocalCinethosPalette.current.textSecondary) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = LocalCinethosPalette.current.accent) },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
                             Box(Modifier.size(48.dp).clickable { query = "" }, contentAlignment = Alignment.Center) {
-                                Text("×", color = CinethosColors.TextSecondary, fontSize = 22.sp)
+                                Text("×", color = LocalCinethosPalette.current.textSecondary, fontSize = 22.sp)
                             }
                         }
                     },
@@ -571,32 +571,32 @@ private fun SearchPrototype(
                     types.forEach { type ->
                         Box(
                             Modifier.clip(RoundedCornerShape(30.dp))
-                                .background(if (selectedType == type) CinethosColors.Accent.copy(alpha = .16f) else CinethosColors.Surface)
-                                .border(1.dp, if (selectedType == type) CinethosColors.Accent.copy(alpha = .55f) else CinethosColors.CardBorder, RoundedCornerShape(30.dp))
+                                .background(if (selectedType == type) LocalCinethosPalette.current.accent.copy(alpha = .16f) else LocalCinethosPalette.current.surface)
+                                .border(1.dp, if (selectedType == type) LocalCinethosPalette.current.accent.copy(alpha = .55f) else LocalCinethosPalette.current.divider, RoundedCornerShape(30.dp))
                                 .heightIn(min = 48.dp)
                                 .clickable { selectedType = type }
                                 .padding(horizontal = 13.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(type, color = if (selectedType == type) CinethosColors.Accent else CinethosColors.TextSecondary, fontSize = 12.sp)
+                            Text(type, color = if (selectedType == type) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.textSecondary, fontSize = 12.sp)
                         }
                     }
                 }
                 Spacer(Modifier.height(20.dp))
                 if (query.isBlank() && selectedType == "Tümü") {
-                    Text("ÖNERİLER", color = CinethosColors.TextTertiary, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text("ÖNERİLER", color = LocalCinethosPalette.current.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                     Spacer(Modifier.height(9.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Bilim Kurgu", "Gerilim", "Christopher Nolan").forEach { suggestion ->
                             Box(
                                 Modifier.clip(RoundedCornerShape(30.dp))
-                                    .background(CinethosColors.Surface)
+                                    .background(LocalCinethosPalette.current.surface)
                                     .heightIn(min = 48.dp)
                                     .clickable { query = suggestion }
                                     .padding(horizontal = 11.dp, vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(suggestion, color = CinethosColors.TextSecondary, fontSize = 12.sp)
+                                Text(suggestion, color = LocalCinethosPalette.current.textSecondary, fontSize = 12.sp)
                             }
                         }
                     }
@@ -606,13 +606,13 @@ private fun SearchPrototype(
                     Column(Modifier.weight(1f)) {
                         Text(
                             if (query.isBlank()) "ÖNE ÇIKAN SONUÇLAR" else "ARAMA SONUÇLARI",
-                            color = CinethosColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold
+                            color = LocalCinethosPalette.current.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold
                         )
-                        Text("${results.size} örnek sonuç", color = CinethosColors.TextSecondary, fontSize = 11.sp)
+                        Text("${results.size} örnek sonuç", color = LocalCinethosPalette.current.textSecondary, fontSize = 11.sp)
                     }
                     Text(
                         if (sortByRating) "En uyumlu ↓" else "Alfabetik ↑",
-                        color = CinethosColors.Accent, fontSize = 12.sp,
+                        color = LocalCinethosPalette.current.accent, fontSize = 12.sp,
                         modifier = Modifier.heightIn(min = 48.dp).clickable { sortByRating = !sortByRating }.padding(horizontal = 8.dp, vertical = 12.dp)
                     )
                 }
@@ -664,8 +664,8 @@ private fun SearchPrototype(
                         )
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(item.first, color = CinethosColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
-                    Text(item.second, color = CinethosColors.TextSecondary, fontSize = 11.sp, maxLines = 2)
+                    Text(item.first, color = LocalCinethosPalette.current.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                    Text(item.second, color = LocalCinethosPalette.current.textSecondary, fontSize = 11.sp, maxLines = 2)
                 }
             }
         }
@@ -673,7 +673,7 @@ private fun SearchPrototype(
         item(span = { GridItemSpan(maxLineSpan) }) {
             Text(
                 "Sonuç görselleri ve gerçek arama kataloğu sonraki entegrasyon aşamasında bağlanacak.",
-                color = CinethosColors.TextSecondary, fontSize = 11.sp,
+                color = LocalCinethosPalette.current.textSecondary, fontSize = 11.sp,
                 modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
             )
         }
@@ -702,13 +702,13 @@ private fun SearchResultDetailScreen(
         else -> emptyList()
     }
     Column(
-        modifier = modifier.fillMaxSize().background(CinethosColors.Background)
+        modifier = modifier.fillMaxSize().background(LocalCinethosPalette.current.background)
             .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
-        Text(description, color = CinethosColors.TextSecondary, fontSize = 12.sp)
+        Text(description, color = LocalCinethosPalette.current.textSecondary, fontSize = 12.sp)
         Spacer(Modifier.height(18.dp))
         Text(if (isPerson) "ÖNE ÇIKAN YAPIMLAR" else "LİSTEDEKİ YAPIMLAR",
-            color = CinethosColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            color = LocalCinethosPalette.current.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         if (media.isEmpty()) {
             CinethosStatusPanel(CinethosStatusKind.EMPTY, "İçerik bulunamadı",
@@ -717,23 +717,23 @@ private fun SearchResultDetailScreen(
             media.forEachIndexed { index, title ->
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                        .background(CinethosColors.CardSurface).clickable { onMediaClick(title) }
+                        .background(LocalCinethosPalette.current.cardSurface).clickable { onMediaClick(title) }
                         .padding(horizontal = 14.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text((index + 1).toString(), color = CinethosColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text((index + 1).toString(), color = LocalCinethosPalette.current.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(title, color = CinethosColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Film ayrıntısını aç", color = CinethosColors.TextSecondary, fontSize = 11.sp)
+                        Text(title, color = LocalCinethosPalette.current.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Film ayrıntısını aç", color = LocalCinethosPalette.current.textSecondary, fontSize = 11.sp)
                     }
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Aç", tint = CinethosColors.TextTertiary, modifier = Modifier.size(16.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Aç", tint = LocalCinethosPalette.current.textSecondary, modifier = Modifier.size(16.dp))
                 }
                 Spacer(Modifier.height(8.dp))
             }
         }
         Text("Bu ekran tasarım aşamasında örnek verilerle çalışır; kişi bilgileri ve liste kataloğu daha sonra bağlanacak.",
-            color = CinethosColors.TextTertiary, fontSize = 10.sp, modifier = Modifier.padding(top = 14.dp, bottom = 20.dp))
+            color = LocalCinethosPalette.current.textSecondary, fontSize = 10.sp, modifier = Modifier.padding(top = 14.dp, bottom = 20.dp))
     }
 }
 
@@ -746,7 +746,7 @@ private fun CinethosWordmark(compact: Boolean = false) {
         CinethosBrandMark(size = if (compact) 28.dp else 42.dp)
         Text(
             text = "Cinethos",
-            color = CinethosColors.TextPrimary,
+            color = LocalCinethosPalette.current.textPrimary,
             fontSize = if (compact) 21.sp else 20.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.8).sp
@@ -758,9 +758,9 @@ private fun CinethosWordmark(compact: Boolean = false) {
 private fun PageTopBar(title: String, onBackClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBackClick, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Filled.ArrowBack, contentDescription = "Geri", tint = CinethosColors.TextPrimary, modifier = Modifier.size(22.dp))
+            Icon(Icons.Filled.ArrowBack, contentDescription = "Geri", tint = LocalCinethosPalette.current.textPrimary, modifier = Modifier.size(22.dp))
         }
-        Text(title, color = CinethosColors.TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.35).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
+        Text(title, color = LocalCinethosPalette.current.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.35).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
     }
 }
 @Composable
@@ -783,7 +783,7 @@ private fun TopBar(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
             CinethosBrandMark(size = 30.dp)
             Text(
                 text = "Cinethos",
-                color = CinethosColors.TextPrimary,
+                color = LocalCinethosPalette.current.textPrimary,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = (-0.55).sp
@@ -793,7 +793,7 @@ private fun TopBar(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
             Icon(
                 imageVector = Icons.Outlined.Search,
                 contentDescription = "Ara",
-                tint = CinethosColors.TextPrimary,
+                tint = LocalCinethosPalette.current.textPrimary,
                 modifier = Modifier.size(23.dp)
             )
         }
@@ -814,7 +814,7 @@ private fun CinethosSidebarContent(selectedItem: String, profileDisplayName: Str
         ) {
             CinethosBrandMark()
             Spacer(Modifier.width(12.dp))
-            Text("Cinethos", color = CinethosColors.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
+            Text("Cinethos", color = LocalCinethosPalette.current.textPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
         }
         Spacer(Modifier.height(24.dp))
         DrawerProfileCard(
@@ -852,10 +852,10 @@ internal fun CinethosBrandMark(
 
 @Composable
 private fun ProfileSilhouetteAvatar(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 58.dp) {
-    Box(modifier.size(size).clip(CircleShape).background(CinethosColors.Accent.copy(alpha=0.15f)), contentAlignment=Alignment.Center) {
-        Box(Modifier.size(size-4.dp).clip(CircleShape).background(CinethosColors.AvatarBg).border(2.dp,CinethosColors.Accent,CircleShape), contentAlignment=Alignment.Center) {
+    Box(modifier.size(size).clip(CircleShape).background(LocalCinethosPalette.current.accent.copy(alpha=0.15f)), contentAlignment=Alignment.Center) {
+        Box(Modifier.size(size-4.dp).clip(CircleShape).background(LocalCinethosPalette.current.surfaceRaised).border(2.dp,LocalCinethosPalette.current.accent,CircleShape), contentAlignment=Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
-                val w=this.size.width; val h=this.size.height; val cx=w*0.5f; val sil=CinethosColors.AvatarSilhouette
+                val w=this.size.width; val h=this.size.height; val cx=w*0.5f; val sil=LocalCinethosPalette.current.textSecondary
                 drawCircle(sil,w*0.16f,Offset(cx,h*0.38f))
                 val body=Path().apply {
                     moveTo(w*0.18f,h*0.95f); cubicTo(w*0.18f,h*0.65f,w*0.35f,h*0.58f,cx,h*0.58f)
@@ -869,16 +869,16 @@ private fun ProfileSilhouetteAvatar(modifier: Modifier = Modifier, size: android
 
 @Composable
 private fun MinimalDrawerButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.size(48.dp).clip(CircleShape).background(CinethosColors.CardSurface.copy(alpha=0.55f))
+    Box(modifier.size(48.dp).clip(CircleShape).background(LocalCinethosPalette.current.cardSurface.copy(alpha=0.55f))
         .clickable(onClick=onClick).semantics { contentDescription="Navigasyon menüsünü aç" }, contentAlignment=Alignment.Center) {
         Canvas(Modifier.size(22.dp)) {
             val w=size.width; val h=size.height; val stroke=1.6.dp.toPx()
             listOf(0.30f,0.70f).forEach { y ->
-                drawLine(CinethosColors.TextPrimary,Offset(w*0.16f,h*y),Offset(w*0.84f,h*y),stroke,StrokeCap.Round)
+                drawLine(LocalCinethosPalette.current.textPrimary,Offset(w*0.16f,h*y),Offset(w*0.84f,h*y),stroke,StrokeCap.Round)
             }
             val hole=2.6.dp.toPx()
             listOf(0.30f,0.50f,0.70f).forEach { x ->
-                drawRoundRect(CinethosColors.Accent,Offset(w*x-hole/2,h*0.5f-hole/2),Size(hole,hole),CornerRadius(0.8.dp.toPx(),0.8.dp.toPx()))
+                drawRoundRect(LocalCinethosPalette.current.accent,Offset(w*x-hole/2,h*0.5f-hole/2),Size(hole,hole),CornerRadius(0.8.dp.toPx(),0.8.dp.toPx()))
             }
         }
     }
@@ -888,18 +888,18 @@ private fun MinimalDrawerButton(onClick: () -> Unit, modifier: Modifier = Modifi
 private fun DrawerProfileCard(userName: String, archiveSubtitle: String, levelSummary: String, isSelected: Boolean, onClick: () -> Unit) {
     val shape=RoundedCornerShape(16.dp)
     Row(Modifier.fillMaxWidth().clip(shape)
-        .background(if(isSelected) CinethosColors.Accent.copy(alpha=0.1f) else CinethosColors.CardSurface)
-        .border(1.dp,if(isSelected) CinethosColors.Accent.copy(alpha=0.5f) else CinethosColors.CardBorder,shape)
+        .background(if(isSelected) LocalCinethosPalette.current.accent.copy(alpha=0.1f) else LocalCinethosPalette.current.cardSurface)
+        .border(1.dp,if(isSelected) LocalCinethosPalette.current.accent.copy(alpha=0.5f) else LocalCinethosPalette.current.divider,shape)
         .semantics { role=Role.Tab; selected=isSelected }.clickable(onClick=onClick)
         .padding(horizontal=16.dp,vertical=16.dp), verticalAlignment=Alignment.CenterVertically) {
         ProfileSilhouetteAvatar()
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text(userName,color=CinethosColors.TextPrimary,fontSize=17.sp,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
+            Text(userName,color=LocalCinethosPalette.current.textPrimary,fontSize=17.sp,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
-            Text(archiveSubtitle,color=CinethosColors.TextSecondary,fontSize=13.sp,fontWeight=FontWeight.Medium,maxLines=1,overflow=TextOverflow.Ellipsis)
+            Text(archiveSubtitle,color=LocalCinethosPalette.current.textSecondary,fontSize=13.sp,fontWeight=FontWeight.Medium,maxLines=1,overflow=TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
-            Text(levelSummary,color=CinethosColors.TextTertiary,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+            Text(levelSummary,color=LocalCinethosPalette.current.textSecondary,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
         }
     }
 }
@@ -907,10 +907,10 @@ private fun DrawerProfileCard(userName: String, archiveSubtitle: String, levelSu
 @Composable
 private fun MinimalSidebarRow(title: String, isSelected: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-        .background(if(isSelected) CinethosColors.Accent.copy(alpha=0.12f) else Color.Transparent)
+        .background(if(isSelected) LocalCinethosPalette.current.accent.copy(alpha=0.12f) else Color.Transparent)
         .semantics { role=Role.Tab; selected=isSelected }.clickable(onClick=onClick)
         .padding(horizontal=14.dp,vertical=12.dp), verticalAlignment=Alignment.CenterVertically) {
-        Text(title,color=if(isSelected) CinethosColors.Accent else CinethosColors.TextSecondary,
+        Text(title,color=if(isSelected) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.textSecondary,
             fontSize=15.sp,fontWeight=if(isSelected) FontWeight.SemiBold else FontWeight.Normal)
     }
 }
@@ -970,7 +970,7 @@ private fun BottomBar(
                     elevation = 16.dp,
                     shape = outerShape,
                     ambientColor = Color.Black.copy(alpha = 0.65f),
-                    spotColor = CinethosColors.Accent.copy(alpha = 0.22f)
+                    spotColor = LocalCinethosPalette.current.accent.copy(alpha = 0.22f)
                 )
                 .clip(outerShape)
                 .background(
@@ -986,7 +986,7 @@ private fun BottomBar(
                     brush = Brush.verticalGradient(
                         listOf(
                             Color.White.copy(alpha = 0.14f),
-                            CinethosColors.CardBorder.copy(alpha = 0.35f),
+                            LocalCinethosPalette.current.divider.copy(alpha = 0.35f),
                             Color.Black.copy(alpha = 0.25f)
                         )
                     ),
@@ -1022,13 +1022,13 @@ private fun BottomBar(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(CinethosColors.Accent.copy(alpha = 0.14f)),
+                            .background(LocalCinethosPalette.current.accent.copy(alpha = 0.14f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = navItems[safeSelectedIndex].selectedIcon,
                             contentDescription = if (isVisible) null else navItems[safeSelectedIndex].label,
-                            tint = CinethosColors.Accent,
+                            tint = LocalCinethosPalette.current.accent,
                             modifier = Modifier.size(23.dp)
                         )
                     }
@@ -1053,8 +1053,8 @@ private fun BottomBar(
                             .background(
                                 brush = Brush.verticalGradient(
                                     listOf(
-                                        CinethosColors.Accent.copy(alpha = 0.22f),
-                                        CinethosColors.AccentMuted.copy(alpha = 0.10f)
+                                        LocalCinethosPalette.current.accent.copy(alpha = 0.22f),
+                                        LocalCinethosPalette.current.accentMuted.copy(alpha = 0.10f)
                                     )
                                 )
                             )
@@ -1063,7 +1063,7 @@ private fun BottomBar(
                                 brush = Brush.verticalGradient(
                                     listOf(
                                         Color.White.copy(alpha = 0.20f),
-                                        CinethosColors.Accent.copy(alpha = 0.08f)
+                                        LocalCinethosPalette.current.accent.copy(alpha = 0.08f)
                                     )
                                 ),
                                 shape = CircleShape
@@ -1157,7 +1157,7 @@ private fun BottomBar(
                                             modifier = Modifier
                                                 .size(3.5.dp)
                                                 .clip(CircleShape)
-                                                .background(CinethosColors.Accent)
+                                                .background(LocalCinethosPalette.current.accent)
                                         )
                                     }
                                 }
