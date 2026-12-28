@@ -503,7 +503,7 @@ private fun HomeLuckyDraw(
         "Dram" -> Color(0xFF92400E)
         else -> Color(0xFF334155)
     }
-    val posterBottom = posterPalette?.bottom ?: Color(0xFF0A0C12)
+    val posterBottom = posterPalette?.bottom ?: LocalCinethosPalette.current.background
 
     Column(
         Modifier
