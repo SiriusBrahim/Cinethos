@@ -116,6 +116,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.core.graphics.toArgb
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
@@ -196,26 +201,40 @@ class MainActivity : ComponentActivity() {
             .isAppearanceLightStatusBars = false
 
         setContent {
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = CinethosColors.Accent,
-                    secondary = CinethosColors.AccentMuted,
-                    background = CinethosColors.Background,
-                    surface = CinethosColors.Surface,
-                    onPrimary = CinethosColors.Background,
-                    onBackground = CinethosColors.TextPrimary,
-                    onSurface = CinethosColors.TextPrimary,
-                    onSurfaceVariant = CinethosColors.TextSecondary
+            val themeSettings by CinethosThemePreferences.observe(this@MainActivity)
+                .collectAsState(initial = CinethosThemeSettings())
+            val palette = resolveCinethosPalette(
+                settings = themeSettings,
+                systemIsDark = isSystemInDarkTheme()
+            )
+            SideEffect {
+                window.statusBarColor = palette.background.toArgb()
+                window.navigationBarColor = palette.background.toArgb()
+                val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+                insetsController.isAppearanceLightStatusBars = !palette.isDark
+                insetsController.isAppearanceLightNavigationBars = !palette.isDark
+            }
+            CinethosTheme(palette) {
+                EmptyHomeScreen(
+                    themeSettings = themeSettings,
+                    onAppearanceModeChange = { mode ->
+                        lifecycleScope.launch {
+                            CinethosThemePreferences.setAppearanceMode(this@MainActivity, mode)
+                        }
+                    },
+                    onAccentPaletteChange = { accent ->
+                        lifecycleScope.launch {
+                            CinethosThemePreferences.setAccentPalette(this@MainActivity, accent)
+                        }
+                    }
                 )
-            ) {
-                EmptyHomeScreen()
             }
         }
     }
 }
 
 @Composable
-private fun EmptyHomeScreen() {
+private fun EmptyHomeScreen(\n    themeSettings: CinethosThemeSettings,\n    onAppearanceModeChange: (CinethosAppearanceMode) -> Unit,\n    onAccentPaletteChange: (CinethosAccentPalette) -> Unit\n) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val drawerWidth = when {
         screenWidthDp >= 840 -> 420.dp
@@ -393,6 +412,9 @@ private fun EmptyHomeScreen() {
                                         profileHandle = handle
                                         profileBio = bio
                                     },
+                                    themeSettings = themeSettings,
+                                    onAppearanceModeChange = onAppearanceModeChange,
+                                    onAccentPaletteChange = onAccentPaletteChange,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
