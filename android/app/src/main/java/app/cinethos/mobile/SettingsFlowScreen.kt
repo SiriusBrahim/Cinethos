@@ -77,9 +77,6 @@ private fun android.content.Context.openNotificationSettings() {
     startActivity(intent)
 }
 
-private enum class SettingsThemeMode(val label: String, val subtitle: String) {
-    DARK("Koyu", "Mevcut Cinethos görünümü"), LIGHT("Açık", "Alternatif görünüm")
-}
 private enum class SettingsSubRoute { MAIN, PROFILE, CONNECTIONS, SECURITY, PRIVACY, DATA, PERMISSIONS }
 private enum class SettingsPicker { NONE, LANGUAGE, POSTER, DIVERSITY }
 
@@ -91,19 +88,20 @@ private data class SettingsPalette(
     val primary: Color, val secondary: Color, val border: Color
 )
 
-private fun settingsPalette(mode: SettingsThemeMode, oled: Boolean): SettingsPalette =
-    if (mode == SettingsThemeMode.DARK) SettingsPalette(
-        true, if (oled) Color.Black else Color(0xFF0A0C12),
-        if (oled) Color(0xFF080A0F) else Color(0xFF121722),
-        if (oled) Color(0xFF0D1017) else Color(0xFF141824),
-        if (oled) Color(0xFF151924) else Color(0xFF1C2332),
-        Color(0xFFB8A0FF), Color(0xFFC4B0FF), Color(0xFF4ADE80), Color(0xFFF59E0B),
-        Color(0xFFF4F3F8), Color(0xFF9298A8), if (oled) Color(0xFF1F2533) else Color(0xFF232B3E)
-    ) else SettingsPalette(
-        false, Color(0xFFF4F5F9), Color.White, Color.White, Color(0xFFEAECEF),
-        Color(0xFF6B4EFF), Color(0xFF5638E8), Color(0xFF15803D), Color(0xFFB45309),
-        Color(0xFF121622), Color(0xFF5C6375), Color(0xFFD8DCE6)
-    )
+private fun settingsPalette(palette: CinethosPalette): SettingsPalette = SettingsPalette(
+    isDark = palette.isDark,
+    background = palette.background,
+    elevated = palette.backgroundElevated,
+    card = palette.cardSurface,
+    surface = palette.surface,
+    accent = palette.accent,
+    neon = palette.accent,
+    success = palette.success,
+    warning = palette.warning,
+    primary = palette.textPrimary,
+    secondary = palette.textSecondary,
+    border = palette.divider
+)
 
 private val LocalCinethosSettingsPalette = staticCompositionLocalOf {
     settingsPalette(SettingsThemeMode.DARK, false)
@@ -119,14 +117,15 @@ internal fun CinethosSettingsFlow(
     profileHandle: String,
     profileBio: String,
     onProfilePreviewUpdated: (String, String, String) -> Unit,
+    themeSettings: CinethosThemeSettings,
+    onAppearanceModeChange: (CinethosAppearanceMode) -> Unit,
+    onAccentPaletteChange: (CinethosAccentPalette) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val preferences = remember(context) { context.settingsPrefs() }
     val lifecycleOwner = LocalLifecycleOwner.current
     var route by remember { mutableStateOf(SettingsSubRoute.MAIN) }
-    var theme by remember { mutableStateOf(if (preferences.getString("theme", "DARK") == "LIGHT") SettingsThemeMode.LIGHT else SettingsThemeMode.DARK) }
-    var oled by remember { mutableStateOf(preferences.getBoolean("oled", false)) }
     var language by remember { mutableStateOf(preferences.getString("language", "Türkçe") ?: "Türkçe") }
     var poster by remember { mutableStateOf(preferences.getString("poster", "Yüksek") ?: "Yüksek") }
     var reminders by remember { mutableStateOf(preferences.getBoolean("reminders", true)) }
@@ -163,7 +162,7 @@ internal fun CinethosSettingsFlow(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    val palette = settingsPalette(theme, oled)
+    val palette = settingsPalette(LocalCinethosPalette.current)
 
     if (!LocalInspectionMode.current) BackHandler(route != SettingsSubRoute.MAIN) { route = SettingsSubRoute.MAIN }
 
@@ -176,9 +175,8 @@ internal fun CinethosSettingsFlow(
                 AnimatedContent(route, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) }, label = "SettingsNavigation") { page ->
                     when (page) {
                         SettingsSubRoute.MAIN -> SettingsMain(
-                            theme, oled, language, poster, reminders, alerts, digest, trailers, previewAudio, diversity,
-                            onTheme = { theme = it; preferences.edit().putString("theme", it.name).apply() },
-                            onOled = { oled = it; preferences.edit().putBoolean("oled", it).apply() },
+                            themeSettings, onAppearanceModeChange, onAccentPaletteChange,
+                            language, poster, reminders, alerts, digest, trailers, previewAudio, diversity,
                             onLanguage = { language = it; preferences.edit().putString("language", it).apply(); notice = "Dil tercihin kaydedildi. Uygulamanın tüm metinlerinin çevrilmesi henüz tamamlanmadı." },
                             onPoster = { poster = it; preferences.edit().putString("poster", it).apply() },
                             onReminders = { reminders = it; preferences.edit().putBoolean("reminders", it).apply() },
@@ -244,9 +242,12 @@ internal fun CinethosSettingsFlow(
 
 @Composable
 private fun SettingsMain(
-    theme: SettingsThemeMode, oled: Boolean, language: String, poster: String, reminders: Boolean, alerts: Boolean, digest: Boolean,
+    themeSettings: CinethosThemeSettings,
+    onAppearanceModeChange: (CinethosAppearanceMode) -> Unit,
+    onAccentPaletteChange: (CinethosAccentPalette) -> Unit,
+    language: String, poster: String, reminders: Boolean, alerts: Boolean, digest: Boolean,
     trailers: Boolean, audio: Boolean, diversity: String,
-    onTheme: (SettingsThemeMode)->Unit, onOled:(Boolean)->Unit, onLanguage:(String)->Unit, onPoster:(String)->Unit,
+    onLanguage:(String)->Unit, onPoster:(String)->Unit,
     onReminders:(Boolean)->Unit, onAlerts:(Boolean)->Unit, onDigest:(Boolean)->Unit, onTrailers:(Boolean)->Unit, onAudio:(Boolean)->Unit,
     onDiversity:(String)->Unit, onNavigate:(SettingsSubRoute)->Unit, back:()->Unit
 ) {
@@ -262,9 +263,26 @@ private fun SettingsMain(
         } }
         item { SettingsSection("GÖRÜNÜM VE DENEYİM",Icons.Rounded.Settings,Modifier.padding(horizontal=16.dp)) }
         item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,10.dp) {
-            Text("Tema",color=p.primary,fontSize=14.sp,fontWeight=FontWeight.Bold); Text("Ayarlar ekranının görünümünü belirler; diğer ekranların tema uyarlaması henüz tamamlanmadı.",color=p.secondary,fontSize=11.sp)
-            Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) { SettingsThemeCard(SettingsThemeMode.DARK,theme==SettingsThemeMode.DARK,{onTheme(SettingsThemeMode.DARK)},Modifier.weight(1f)); SettingsThemeCard(SettingsThemeMode.LIGHT,theme==SettingsThemeMode.LIGHT,{onTheme(SettingsThemeMode.LIGHT)},Modifier.weight(1f)) }
-            AnimatedVisibility(theme==SettingsThemeMode.DARK,enter=expandVertically()+fadeIn(),exit=shrinkVertically()+fadeOut()) { Column(verticalArrangement=Arrangement.spacedBy(8.dp)) { SettingsDivider(); SettingsSwitch("OLED saf siyah","Koyu temada tam siyah arka plan (seçim korunur)",oled,onOled) } }
+            Text("Görünüm modu",color=p.primary,fontSize=14.sp,fontWeight=FontWeight.Bold)
+            Text("Seçim tüm uygulama kabuğuna uygulanır ve cihazda kalıcı saklanır.",color=p.secondary,fontSize=11.sp)
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                SettingsThemeCard(CinethosAppearanceMode.SYSTEM,themeSettings.appearanceMode==CinethosAppearanceMode.SYSTEM,{onAppearanceModeChange(CinethosAppearanceMode.SYSTEM)},Modifier.weight(1f))
+                SettingsThemeCard(CinethosAppearanceMode.LIGHT,themeSettings.appearanceMode==CinethosAppearanceMode.LIGHT,{onAppearanceModeChange(CinethosAppearanceMode.LIGHT)},Modifier.weight(1f))
+            }
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                SettingsThemeCard(CinethosAppearanceMode.DARK,themeSettings.appearanceMode==CinethosAppearanceMode.DARK,{onAppearanceModeChange(CinethosAppearanceMode.DARK)},Modifier.weight(1f))
+                SettingsThemeCard(CinethosAppearanceMode.OLED,themeSettings.appearanceMode==CinethosAppearanceMode.OLED,{onAppearanceModeChange(CinethosAppearanceMode.OLED)},Modifier.weight(1f))
+            }
+            SettingsDivider()
+            Text("Vurgu rengi",color=p.primary,fontSize=14.sp,fontWeight=FontWeight.Bold)
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                SettingsAccentCard(CinethosAccentPalette.MIDNIGHT_VIOLET,themeSettings.accentPalette==CinethosAccentPalette.MIDNIGHT_VIOLET,{onAccentPaletteChange(CinethosAccentPalette.MIDNIGHT_VIOLET)},Modifier.weight(1f))
+                SettingsAccentCard(CinethosAccentPalette.AURORA_TEAL,themeSettings.accentPalette==CinethosAccentPalette.AURORA_TEAL,{onAccentPaletteChange(CinethosAccentPalette.AURORA_TEAL)},Modifier.weight(1f))
+            }
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                SettingsAccentCard(CinethosAccentPalette.FESTIVAL_GOLD,themeSettings.accentPalette==CinethosAccentPalette.FESTIVAL_GOLD,{onAccentPaletteChange(CinethosAccentPalette.FESTIVAL_GOLD)},Modifier.weight(1f))
+                SettingsAccentCard(CinethosAccentPalette.EMBER_ROSE,themeSettings.accentPalette==CinethosAccentPalette.EMBER_ROSE,{onAccentPaletteChange(CinethosAccentPalette.EMBER_ROSE)},Modifier.weight(1f))
+            }
         } }
         item { SettingsGroup(Modifier.padding(horizontal=16.dp)) { SettingsAction("Uygulama dili","Tercih kaydedilir; tam yerelleştirme henüz bağlı değil",language) { picker=SettingsPicker.LANGUAGE } } }
         item { SettingsGroup(Modifier.padding(horizontal=16.dp)) { SettingsAction("Poster kalitesi","Tercih kaydedilir; görsel yükleyiciye henüz bağlı değil",poster) { picker=SettingsPicker.POSTER } } }
@@ -347,11 +365,12 @@ private fun SettingsMain(
     }
 }
 
-@Composable private fun SettingsThemeCard(mode:SettingsThemeMode,selected:Boolean,onClick:()->Unit,modifier:Modifier=Modifier) {
-    val p=LocalCinethosSettingsPalette.current; val dark=mode==SettingsThemeMode.DARK
+@Composable private fun SettingsThemeCard(mode:CinethosAppearanceMode,selected:Boolean,onClick:()->Unit,modifier:Modifier=Modifier) {
+    val p=LocalCinethosSettingsPalette.current
+    val dark=mode==CinethosAppearanceMode.DARK || mode==CinethosAppearanceMode.OLED
     Column(modifier.clip(RoundedCornerShape(13.dp)).background(if(selected)p.accent.copy(alpha=.08f) else p.surface.copy(alpha=.55f)).border(if(selected)1.5.dp else 1.dp,if(selected)p.accent else p.border,RoundedCornerShape(13.dp)).clickable(onClick=onClick).padding(9.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
         Box(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(8.dp)).background(if(dark)Color(0xFF0A0C12) else Color(0xFFF4F5F8)).padding(7.dp),verticalArrangement=Arrangement.SpaceBetween) {
+            Column(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(8.dp)).background(when(mode){CinethosAppearanceMode.SYSTEM->p.surface;CinethosAppearanceMode.LIGHT->Color(0xFFF4F5F8);CinethosAppearanceMode.DARK->Color(0xFF0A0C12);CinethosAppearanceMode.OLED->Color.Black}).padding(7.dp),verticalArrangement=Arrangement.SpaceBetween) {
                 Box(Modifier.width(30.dp).height(4.dp).clip(CircleShape).background(p.accent))
                 Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){Box(Modifier.width(20.dp).height(26.dp).clip(RoundedCornerShape(4.dp)).background(if(dark)Color(0xFF191F2E) else Color.White));Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Box(Modifier.width(38.dp).height(6.dp).clip(RoundedCornerShape(2.dp)).background(if(dark)Color(0xFF191F2E) else Color.White));Box(Modifier.width(26.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(p.secondary.copy(alpha=.35f)))}}
             }
@@ -359,6 +378,14 @@ private fun SettingsMain(
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){SettingsTitle(mode.label);if(selected)Text("Seçili",color=p.neon,fontSize=10.sp,fontWeight=FontWeight.Bold)}
         Text(mode.subtitle,color=p.secondary,fontSize=10.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+    }
+}
+@Composable private fun SettingsAccentCard(palette:CinethosAccentPalette,selected:Boolean,onClick:()->Unit,modifier:Modifier=Modifier) {
+    val p=LocalCinethosSettingsPalette.current
+    val swatch=when(palette){CinethosAccentPalette.MIDNIGHT_VIOLET->Color(0xFFB8A0FF);CinethosAccentPalette.AURORA_TEAL->Color(0xFF5EEAD4);CinethosAccentPalette.FESTIVAL_GOLD->Color(0xFFFBBF24);CinethosAccentPalette.EMBER_ROSE->Color(0xFFFDA4AF)}
+    Row(modifier.clip(RoundedCornerShape(11.dp)).background(if(selected)p.accent.copy(alpha=.10f) else p.surface.copy(alpha=.45f)).border(if(selected)1.5.dp else 1.dp,if(selected)p.accent else p.border,RoundedCornerShape(11.dp)).clickable(onClick=onClick).padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+        Box(Modifier.size(15.dp).clip(CircleShape).background(swatch))
+        Text(palette.label,color=p.primary,fontSize=10.sp,fontWeight=if(selected)FontWeight.Bold else FontWeight.Medium,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
 @Composable private fun SettingsPickerDialog(title:String,options:List<String>,selected:String,onSelect:(String)->Unit,onDismiss:()->Unit) {
