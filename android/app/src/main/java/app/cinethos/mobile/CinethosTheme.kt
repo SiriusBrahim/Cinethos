@@ -15,6 +15,12 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import app.cinethos.mobile.explore.CinethosExplorePalette
+import app.cinethos.mobile.explore.LocalExplorePalette
+import app.cinethos.mobile.taste.CinethosTastePalette
+import app.cinethos.mobile.taste.LocalTastePalette
+import app.cinethos.mobile.about.CinethosAboutPalette
+import app.cinethos.mobile.about.LocalAboutPalette
 
 private val Context.cinethosThemeDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "cinethos_theme_preferences"
@@ -189,8 +195,61 @@ fun CinethosTheme(
             outline = palette.divider
         )
     }
+    // Bridge legacy feature palettes to the single global theme. This keeps
+    // every feature surface reactive when appearance or accent settings change.
+    val explorePalette = CinethosExplorePalette(
+        background = palette.background,
+        backgroundElevated = palette.backgroundElevated,
+        cardSurface = palette.cardSurface,
+        surface = palette.surface,
+        accent = palette.accent,
+        neonCore = palette.accent,
+        textPrimary = palette.textPrimary,
+        textSecondary = palette.textSecondary,
+        borderSubtle = palette.divider,
+        groupFormatTitle = palette.accent,
+        groupMoodTitle = palette.accentMuted,
+        groupGenreTitle = palette.accent,
+        matchStrong = palette.success,
+        matchBalanced = palette.warning,
+        matchCautious = palette.accentMuted,
+        matchExperiment = palette.error
+    )
+    val tastePalette = CinethosTastePalette(
+        background = palette.background,
+        backgroundElevated = palette.backgroundElevated,
+        cardSurface = palette.cardSurface,
+        surface = palette.surface,
+        accent = palette.accent,
+        neonCore = palette.accent,
+        textPrimary = palette.textPrimary,
+        textSecondary = palette.textSecondary,
+        borderSubtle = palette.divider,
+        groupFormatTitle = palette.accent,
+        groupMoodTitle = palette.accentMuted,
+        groupGenreTitle = palette.accent,
+        matchStrong = palette.success,
+        matchBalanced = palette.warning,
+        matchCautious = palette.accentMuted,
+        matchExperiment = palette.error
+    )
+    val aboutPalette = CinethosAboutPalette(
+        background = palette.background,
+        backgroundElevated = palette.backgroundElevated,
+        cardSurface = palette.cardSurface,
+        surface = palette.surface,
+        accent = palette.accent,
+        neonCore = palette.accent,
+        warningOrange = palette.warning,
+        textPrimary = palette.textPrimary,
+        textSecondary = palette.textSecondary,
+        borderSubtle = palette.divider
+    )
     androidx.compose.runtime.CompositionLocalProvider(
-        LocalCinethosPalette provides palette
+        LocalCinethosPalette provides palette,
+        LocalExplorePalette provides explorePalette,
+        LocalTastePalette provides tastePalette,
+        LocalAboutPalette provides aboutPalette
     ) {
         MaterialTheme(colorScheme = colorScheme, content = content)
     }
