@@ -120,7 +120,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.core.graphics.toArgb
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
@@ -233,7 +233,11 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun EmptyHomeScreen(\n    themeSettings: CinethosThemeSettings,\n    onAppearanceModeChange: (CinethosAppearanceMode) -> Unit,\n    onAccentPaletteChange: (CinethosAccentPalette) -> Unit\n) {
+private fun EmptyHomeScreen(
+    themeSettings: CinethosThemeSettings,
+    onAppearanceModeChange: (CinethosAppearanceMode) -> Unit,
+    onAccentPaletteChange: (CinethosAccentPalette) -> Unit
+) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val drawerWidth = when {
         screenWidthDp >= 840 -> 420.dp
