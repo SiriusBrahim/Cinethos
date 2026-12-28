@@ -109,6 +109,10 @@ internal object DetailColors {
     val BorderSubtle = Color(0xFF232B3E)
 }
 
+object DetailScreenDimensions {
+    val HeroHeight = 368.dp
+}
+
 object PosterCardSpecs {
     val Width = 132.dp
     val PosterHeight = 166.dp
@@ -1640,7 +1644,7 @@ fun CinethosDetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(368.dp)
+                    .height(DetailScreenDimensions.HeroHeight)
                     .background(Brush.verticalGradient(listOf(detail.posterTop, detail.posterBottom, DetailColors.Background)))
             ) {
                 if (!detail.backdropUrl.isNullOrBlank()) {
