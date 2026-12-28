@@ -168,6 +168,14 @@ enum class TasteMatchCategory(
     }
 }
 
+private fun TasteMatchCategory.toPaletteColor(palette: CinethosPalette): Color = when (this) {
+    TasteMatchCategory.SIGNATURE_MATCH -> palette.accent
+    TasteMatchCategory.STRONG_MATCH -> palette.success
+    TasteMatchCategory.BALANCED_OVERLAP -> palette.warning
+    TasteMatchCategory.CAUTIOUS_EXPLORATION -> palette.accentMuted
+    TasteMatchCategory.OUT_OF_TASTE_EXPERIMENT -> palette.error
+}
+
 data class StandardPosterCardUiModel(
     val title: String,
     val meta: String,
@@ -993,7 +1001,7 @@ private fun CinethosInsightCard(
 ) {
     val cinethosPalette = LocalCinethosPalette.current
 val animatedColor by animateColorAsState(
-        targetValue = category.badgeColor,
+        targetValue = category.toPaletteColor(cinethosPalette),
         animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing),
         label = "insightCategoryColor"
     )
@@ -1352,7 +1360,7 @@ var menuExpanded by remember { mutableStateOf(false) }
                 fallbackBottom = item.posterBottom
             )
             item.tasteMatchPercent?.let { matchPercent ->
-                val matchColor = TasteMatchCategory.fromPercent(matchPercent).badgeColor
+                val matchColor = TasteMatchCategory.fromPercent(matchPercent).toPaletteColor(cinethosPalette)
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopStart)
