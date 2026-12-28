@@ -752,8 +752,9 @@ private fun WatchStateDropdownContent(
     onSelect: (DetailWatchState) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val hasWatchState = currentState != DetailWatchState.NONE
-    val clearColor = if (hasWatchState) Color(0xFFEF4444) else DetailColors.TextSecondary.copy(alpha = 0.4f)
+    val cinethosPalette = LocalCinethosPalette.current
+val hasWatchState = currentState != DetailWatchState.NONE
+    val clearColor = if (hasWatchState) Color(0xFFEF4444) else cinethosPalette.textSecondary.copy(alpha = 0.4f)
 
     DetailWatchState.entries.filter { it != DetailWatchState.NONE }.forEach { option ->
         val selected = currentState == option
@@ -775,7 +776,7 @@ private fun WatchStateDropdownContent(
                 Icon(
                     imageVector = optionIcon,
                     contentDescription = null,
-                    tint = DetailColors.Accent,
+                    tint = cinethosPalette.accent,
                     modifier = Modifier.size(18.dp)
                 )
             },
@@ -990,7 +991,8 @@ private fun CinethosInsightCard(
     isSampleMatchPercent: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val animatedColor by animateColorAsState(
+    val cinethosPalette = LocalCinethosPalette.current
+val animatedColor by animateColorAsState(
         targetValue = category.badgeColor,
         animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing),
         label = "insightCategoryColor"
@@ -1013,7 +1015,7 @@ private fun CinethosInsightCard(
                     Brush.verticalGradient(
                         listOf(
                             animatedColor.copy(alpha = 0.12f),
-                            DetailColors.CardSurface.copy(alpha = 0.78f)
+                            cinethosPalette.cardSurface.copy(alpha = 0.78f)
                         )
                     )
                 )
@@ -1079,7 +1081,7 @@ private fun CinethosInsightCard(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = currentInsight.summary,
-                    color = DetailColors.TextPrimary.copy(alpha = 0.92f),
+                    color = cinethosPalette.textPrimary.copy(alpha = 0.92f),
                     fontSize = 13.sp,
                     lineHeight = 20.sp
                 )
@@ -1100,7 +1102,7 @@ private fun CinethosInsightCard(
                                 )
                                 Text(
                                     text = reason,
-                                    color = DetailColors.TextPrimary.copy(alpha = 0.86f),
+                                    color = cinethosPalette.textPrimary.copy(alpha = 0.86f),
                                     fontSize = 12.sp,
                                     lineHeight = 18.sp
                                 )
@@ -1121,13 +1123,14 @@ private fun CinematicBackdropCanvas(
     bottomColor: Color,
     modifier: Modifier = Modifier
 ) {
-    Canvas(modifier = modifier.fillMaxSize()) {
+    val cinethosPalette = LocalCinethosPalette.current
+Canvas(modifier = modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
 
         drawRect(
             brush = Brush.verticalGradient(
-                colors = listOf(topColor.copy(alpha = 0.72f), bottomColor.copy(alpha = 0.88f), DetailColors.Background)
+                colors = listOf(topColor.copy(alpha = 0.72f), bottomColor.copy(alpha = 0.88f), cinethosPalette.background)
             )
         )
 
@@ -1152,7 +1155,7 @@ private fun CinematicBackdropCanvas(
         drawPath(
             path = horizonPath,
             brush = Brush.verticalGradient(
-                colors = listOf(topColor.copy(alpha = 0.42f), DetailColors.Background)
+                colors = listOf(topColor.copy(alpha = 0.42f), cinethosPalette.background)
             )
         )
 
@@ -1160,8 +1163,8 @@ private fun CinematicBackdropCanvas(
             brush = Brush.verticalGradient(
                 0.0f to Color.Black.copy(alpha = 0.42f),
                 0.45f to Color.Transparent,
-                0.78f to DetailColors.Background.copy(alpha = 0.86f),
-                1.0f to DetailColors.Background
+                0.78f to cinethosPalette.background.copy(alpha = 0.86f),
+                1.0f to cinethosPalette.background
             )
         )
     }
@@ -1174,17 +1177,18 @@ private fun RatingMetricPill(
     muted: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    Column(
+    val cinethosPalette = LocalCinethosPalette.current
+Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(DetailColors.CardSurface)
-            .border(1.dp, DetailColors.BorderSubtle, RoundedCornerShape(12.dp))
+            .background(cinethosPalette.cardSurface)
+            .border(1.dp, cinethosPalette.divider, RoundedCornerShape(12.dp))
             .padding(horizontal = 8.dp, vertical = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = label,
-            color = DetailColors.TextSecondary,
+            color = cinethosPalette.textSecondary,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.4.sp,
@@ -1195,7 +1199,7 @@ private fun RatingMetricPill(
         Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = value,
-            color = if (muted) DetailColors.TextSecondary else DetailColors.TextPrimary,
+            color = if (muted) cinethosPalette.textSecondary else cinethosPalette.textPrimary,
             fontSize = if (muted) 12.sp else 15.sp,
             fontWeight = if (muted) FontWeight.SemiBold else FontWeight.ExtraBold,
             maxLines = 1,
@@ -1213,12 +1217,13 @@ private fun ActionHierarchyRow(
     onFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var statusMenuExpanded by remember { mutableStateOf(false) }
+    val cinethosPalette = LocalCinethosPalette.current
+var statusMenuExpanded by remember { mutableStateOf(false) }
 
     val hasWatchState = watchState != DetailWatchState.NONE
-    val primaryBg = if (hasWatchState) DetailColors.Accent else DetailColors.Surface
-    val primaryContent = if (hasWatchState) DetailColors.Background else DetailColors.TextPrimary
-    val primaryBorder = if (hasWatchState) DetailColors.Accent else DetailColors.BorderSubtle
+    val primaryBg = if (hasWatchState) cinethosPalette.accent else cinethosPalette.surface
+    val primaryContent = if (hasWatchState) cinethosPalette.background else cinethosPalette.textPrimary
+    val primaryBorder = if (hasWatchState) cinethosPalette.accent else cinethosPalette.divider
 
     val primaryIcon = when (watchState) {
         DetailWatchState.NONE -> Icons.Rounded.Add
@@ -1270,8 +1275,8 @@ private fun ActionHierarchyRow(
                 onDismissRequest = { statusMenuExpanded = false },
                 offset = DpOffset(x = 0.dp, y = 4.dp),
                 shape = RoundedCornerShape(12.dp),
-                containerColor = DetailColors.Surface,
-                border = BorderStroke(1.dp, DetailColors.BorderSubtle)
+                containerColor = cinethosPalette.surface,
+                border = BorderStroke(1.dp, cinethosPalette.divider)
             ) {
                 WatchStateDropdownContent(
                     currentState = watchState,
@@ -1285,10 +1290,10 @@ private fun ActionHierarchyRow(
             modifier = Modifier
                 .size(48.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(if (isFavorite) DetailColors.Accent.copy(alpha = 0.16f) else DetailColors.CardSurface)
+                .background(if (isFavorite) cinethosPalette.accent.copy(alpha = 0.16f) else cinethosPalette.cardSurface)
                 .border(
                     1.dp,
-                    if (isFavorite) DetailColors.Accent else DetailColors.BorderSubtle,
+                    if (isFavorite) cinethosPalette.accent else cinethosPalette.divider,
                     RoundedCornerShape(12.dp)
                 )
                 .clickable(onClick = onFavoriteClick),
@@ -1297,7 +1302,7 @@ private fun ActionHierarchyRow(
             Icon(
                 imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 contentDescription = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
-                tint = if (isFavorite) DetailColors.Accent else DetailColors.TextPrimary,
+                tint = if (isFavorite) cinethosPalette.accent else cinethosPalette.textPrimary,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -1311,7 +1316,8 @@ fun CinethosPosterCard(
     onStatusChange: (DetailWatchState) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
+    val cinethosPalette = LocalCinethosPalette.current
+var menuExpanded by remember { mutableStateOf(false) }
 
     val statusIcon = when (item.status) {
         DetailWatchState.NONE -> Icons.Rounded.Add
@@ -1324,8 +1330,8 @@ fun CinethosPosterCard(
         modifier = modifier
             .width(PosterCardSpecs.Width)
             .clip(RoundedCornerShape(PosterCardSpecs.OuterCorner))
-            .background(DetailColors.CardSurface)
-            .border(1.dp, DetailColors.BorderSubtle, RoundedCornerShape(PosterCardSpecs.OuterCorner))
+            .background(cinethosPalette.cardSurface)
+            .border(1.dp, cinethosPalette.divider, RoundedCornerShape(PosterCardSpecs.OuterCorner))
             .clickable(onClick = onClick)
             .padding(6.dp)
     ) {
@@ -1410,7 +1416,7 @@ fun CinethosPosterCard(
                     Icon(
                         imageVector = statusIcon,
                         contentDescription = "Durum Değiştir",
-                        tint = if (item.status == DetailWatchState.NONE) Color.White else DetailColors.Accent,
+                        tint = if (item.status == DetailWatchState.NONE) Color.White else cinethosPalette.accent,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -1420,8 +1426,8 @@ fun CinethosPosterCard(
                     onDismissRequest = { menuExpanded = false },
                     offset = DpOffset(x = (-36).dp, y = (-8).dp),
                     shape = RoundedCornerShape(12.dp),
-                    containerColor = DetailColors.Surface,
-                    border = BorderStroke(1.dp, DetailColors.BorderSubtle),
+                    containerColor = cinethosPalette.surface,
+                    border = BorderStroke(1.dp, cinethosPalette.divider),
                     shadowElevation = 8.dp
                 ) {
                     WatchStateDropdownContent(
@@ -1436,7 +1442,7 @@ fun CinethosPosterCard(
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = item.title,
-            color = DetailColors.TextPrimary,
+            color = cinethosPalette.textPrimary,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -1447,7 +1453,7 @@ fun CinethosPosterCard(
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = item.relationReason ?: item.meta,
-            color = if (item.relationReason != null) DetailColors.Accent else DetailColors.TextSecondary,
+            color = if (item.relationReason != null) cinethosPalette.accent else cinethosPalette.textSecondary,
             fontSize = 11.sp,
             fontWeight = if (item.relationReason != null) FontWeight.Medium else FontWeight.Normal,
             maxLines = 1,
@@ -1464,20 +1470,21 @@ private fun CastMemberCard(
     onFavoriteToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val initials = member.name
+    val cinethosPalette = LocalCinethosPalette.current
+val initials = member.name
         .split(" ")
         .filter { it.isNotBlank() }
         .take(2)
         .joinToString("") { it.first().uppercase() }
 
-    val cardBorder = if (member.isFavorite) DetailColors.Accent.copy(alpha = 0.75f) else DetailColors.BorderSubtle
+    val cardBorder = if (member.isFavorite) cinethosPalette.accent.copy(alpha = 0.75f) else cinethosPalette.divider
 
     Column(
         modifier = modifier
             .width(CastCardSpecs.Width)
             .height(CastCardSpecs.Height)
             .clip(RoundedCornerShape(CastCardSpecs.OuterCorner))
-            .background(DetailColors.CardSurface)
+            .background(cinethosPalette.cardSurface)
             .border(1.dp, cardBorder, RoundedCornerShape(CastCardSpecs.OuterCorner))
             .padding(6.dp),
         verticalArrangement = Arrangement.SpaceBetween
@@ -1492,7 +1499,7 @@ private fun CastMemberCard(
         ) {
             Text(
                 text = initials,
-                color = DetailColors.TextPrimary.copy(alpha = 0.88f),
+                color = cinethosPalette.textPrimary.copy(alpha = 0.88f),
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -1506,7 +1513,7 @@ private fun CastMemberCard(
                     .background(Color.Black.copy(alpha = 0.62f))
                     .border(
                         width = 1.dp,
-                        color = if (member.isFavorite) DetailColors.Accent else Color.White.copy(alpha = 0.16f),
+                        color = if (member.isFavorite) cinethosPalette.accent else Color.White.copy(alpha = 0.16f),
                         shape = CircleShape
                     )
                     .clickable(onClick = onFavoriteToggle),
@@ -1515,7 +1522,7 @@ private fun CastMemberCard(
                 Icon(
                     imageVector = if (member.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     contentDescription = if (member.isFavorite) "Favorilerden çıkar" else "Favoriye ekle",
-                    tint = if (member.isFavorite) DetailColors.Accent else Color.White.copy(alpha = 0.92f),
+                    tint = if (member.isFavorite) cinethosPalette.accent else Color.White.copy(alpha = 0.92f),
                     modifier = Modifier.size(13.dp)
                 )
             }
@@ -1529,7 +1536,7 @@ private fun CastMemberCard(
         ) {
             Text(
                 text = member.name,
-                color = DetailColors.TextPrimary,
+                color = cinethosPalette.textPrimary,
                 fontSize = 11.sp,
                 lineHeight = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -1541,7 +1548,7 @@ private fun CastMemberCard(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = member.role,
-                color = DetailColors.TextSecondary,
+                color = cinethosPalette.textSecondary,
                 fontSize = 11.sp,
                 lineHeight = 13.sp,
                 textAlign = TextAlign.Center,
@@ -1558,9 +1565,10 @@ private fun SectionEyebrowTitle(
     title: String,
     modifier: Modifier = Modifier
 ) {
-    Text(
+    val cinethosPalette = LocalCinethosPalette.current
+Text(
         text = title.uppercase(),
-        color = DetailColors.TextSecondary,
+        color = cinethosPalette.textSecondary,
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.sp,
@@ -1574,7 +1582,8 @@ private fun TechnicalSpecRow(
     value: String,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    val cinethosPalette = LocalCinethosPalette.current
+Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp),
@@ -1583,12 +1592,12 @@ private fun TechnicalSpecRow(
     ) {
         Text(
             text = label,
-            color = DetailColors.TextSecondary,
+            color = cinethosPalette.textSecondary,
             fontSize = 12.sp
         )
         Text(
             text = value,
-            color = DetailColors.TextPrimary,
+            color = cinethosPalette.textPrimary,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
