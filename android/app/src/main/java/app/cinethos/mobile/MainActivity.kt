@@ -932,6 +932,7 @@ private fun BottomBar(
     modifier: Modifier = Modifier
 ) {
     val safeSelectedIndex = selectedIndex.coerceIn(navItems.indices)
+    val selectedLabel = stringResource(navItems[safeSelectedIndex].labelRes)
     val outerShape = CircleShape
     val barHeight = 56.dp
     val compactSize = 56.dp
@@ -1010,7 +1011,7 @@ private fun BottomBar(
                             )
                             .semantics {
                                 contentDescription =
-                                    "Alt gezinmeyi genişlet, seçili sekme: ${navItems[safeSelectedIndex].label}"
+                                    selectedLabel
                                 role = Role.Tab
                                 selected = true
                             }
@@ -1035,7 +1036,7 @@ private fun BottomBar(
                     ) {
                         Icon(
                             imageVector = navItems[safeSelectedIndex].selectedIcon,
-                            contentDescription = if (isVisible) null else navItems[safeSelectedIndex].label,
+                            contentDescription = if (isVisible) null else selectedLabel,
                             tint = LocalCinethosPalette.current.accent,
                             modifier = Modifier.size(23.dp)
                         )
@@ -1086,6 +1087,7 @@ private fun BottomBar(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         navItems.forEachIndexed { index, item ->
+                            val itemLabel = stringResource(item.labelRes)
                             val isSelected = safeSelectedIndex == index
                             val currentSelected by rememberUpdatedState(safeSelectedIndex)
                             val bounceScale = remember { Animatable(1f) }
@@ -1128,7 +1130,7 @@ private fun BottomBar(
                                     .weight(1f)
                                     .fillMaxHeight()
                                     .semantics {
-                                        contentDescription = item.label
+                                        contentDescription = itemLabel
                                         selected = isSelected
                                         role = Role.Tab
                                     }
