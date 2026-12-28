@@ -340,7 +340,7 @@ private fun SeriesOverview(back: () -> Unit, open: (String) -> Unit, modifier: M
                             Modifier.align(Alignment.CenterStart).fillMaxWidth(.84f).padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text("CINETHOS COLLECTION", color = Color(0xFFD2C4FF), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+                            Text("CINETHOS COLLECTION", color = LocalCinethosPalette.current.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
                             Text(universe.title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                             Text("${universe.watchedCount} / ${universe.totalCount} yapım · ${universe.tagline}", color = Color.White.copy(alpha = .78f), fontSize = 11.sp, maxLines = 2)
                         }
