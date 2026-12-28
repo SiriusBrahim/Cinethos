@@ -36,13 +36,17 @@ internal enum class AuxiliaryPage(val title: String) {
     ABOUT("Hakkında");
 
     companion object {
-        fun fromSidebarLabel(label: String): AuxiliaryPage? = when (label.trim()) {
-            "Seriler ve Evrenler", "seriler ve evrenler" -> SERIES
-            "İzleme İstatistikleri", "izleme istatistikleri" -> STATS
-            "İşlem Merkezi", "işlem merkezi" -> OPERATIONS
-            "Ayarlar", "ayarlar" -> SETTINGS
-            "Hakkında", "hakkında" -> ABOUT
-            else -> null
+        fun fromSidebarLabel(label: String): AuxiliaryPage? {
+            // Menü etiketleri ile yönlendirme başlıkları farklı büyük/küçük
+            // harf biçimlerinde gelebilir. Türkçe karakterleri koruyarak eşleştir.
+            return when {
+                label.trim().equals("Seriler ve evrenler", ignoreCase = true) -> SERIES
+                label.trim().equals("İzleme istatistikleri", ignoreCase = true) -> STATS
+                label.trim().equals("İşlem merkezi", ignoreCase = true) -> OPERATIONS
+                label.trim().equals("Ayarlar", ignoreCase = true) -> SETTINGS
+                label.trim().equals("Hakkında", ignoreCase = true) -> ABOUT
+                else -> null
+            }
         }
     }
 }
