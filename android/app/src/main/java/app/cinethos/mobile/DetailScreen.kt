@@ -754,7 +754,7 @@ private fun WatchStateDropdownContent(
 ) {
     val cinethosPalette = LocalCinethosPalette.current
 val hasWatchState = currentState != DetailWatchState.NONE
-    val clearColor = if (hasWatchState) Color(0xFFEF4444) else cinethosPalette.textSecondary.copy(alpha = 0.4f)
+    val clearColor = if (hasWatchState) cinethosPalette.error else cinethosPalette.textSecondary.copy(alpha = 0.4f)
 
     DetailWatchState.entries.filter { it != DetailWatchState.NONE }.forEach { option ->
         val selected = currentState == option
@@ -1614,6 +1614,7 @@ fun CinethosDetailScreen(
     onRelatedClick: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val cinethosPalette = LocalCinethosPalette.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val detail = state.detail
     val category = state.matchCategory
@@ -1646,7 +1647,7 @@ fun CinethosDetailScreen(
         else -> LazyColumn(
             modifier = modifier
                 .fillMaxSize()
-                .background(DetailColors.Background),
+                .background(cinethosPalette.background),
             contentPadding = PaddingValues(bottom = 36.dp)
         ) {
         item(key = "1_backdrop_title") {
@@ -1654,7 +1655,7 @@ fun CinethosDetailScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(DetailScreenDimensions.HeroHeight)
-                    .background(Brush.verticalGradient(listOf(detail.posterTop, detail.posterBottom, DetailColors.Background)))
+                    .background(Brush.verticalGradient(listOf(detail.posterTop, detail.posterBottom, cinethosPalette.background)))
             ) {
                 if (!detail.backdropUrl.isNullOrBlank()) {
                     CinethosAsyncImage(
@@ -1666,7 +1667,7 @@ fun CinethosDetailScreen(
                     Box(
                         Modifier.fillMaxSize().background(
                             Brush.verticalGradient(
-                                listOf(Color.Black.copy(alpha = 0.08f), Color.Black.copy(alpha = 0.48f), DetailColors.Background)
+                                listOf(Color.Black.copy(alpha = 0.08f), Color.Black.copy(alpha = 0.48f), cinethosPalette.background)
                             )
                         )
                     )
@@ -1703,13 +1704,13 @@ fun CinethosDetailScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(DetailColors.Background.copy(alpha = 0.72f))
-                            .border(1.dp, DetailColors.BorderSubtle, RoundedCornerShape(8.dp))
+                            .background(cinethosPalette.background.copy(alpha = 0.72f))
+                            .border(1.dp, cinethosPalette.divider, RoundedCornerShape(8.dp))
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
                         Text(
                             text = detail.formatLabel.uppercase(),
-                            color = DetailColors.Accent,
+                            color = cinethosPalette.accent,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp
@@ -1725,7 +1726,7 @@ fun CinethosDetailScreen(
                 ) {
                     Text(
                         text = detail.title,
-                        color = DetailColors.TextPrimary,
+                        color = cinethosPalette.textPrimary,
                         fontSize = 30.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.6).sp,
@@ -1744,7 +1745,7 @@ fun CinethosDetailScreen(
             ) {
                 Text(
                     text = "${detail.year}  •  ${detail.durationOrSeasons}  •  ${detail.primaryGenre}",
-                    color = DetailColors.TextSecondary,
+                    color = cinethosPalette.textSecondary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
@@ -1794,24 +1795,24 @@ fun CinethosDetailScreen(
             ) {
                 Box(
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(11.dp))
-                        .background(DetailColors.CardSurface).border(1.dp, DetailColors.BorderSubtle, RoundedCornerShape(11.dp))
+                        .background(cinethosPalette.cardSurface).border(1.dp, cinethosPalette.divider, RoundedCornerShape(11.dp))
                         .clickable { showRatingSheet = true },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (state.userRating == null) "☆  Puanla" else "★  Puanın: " + state.userRating.toString(), color = DetailColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (state.userRating == null) "☆  Puanla" else "★  Puanın: " + state.userRating.toString(), color = cinethosPalette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Box(modifier = Modifier.weight(1f)) {
                     Box(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(11.dp))
-                            .background(DetailColors.CardSurface).border(1.dp, DetailColors.BorderSubtle, RoundedCornerShape(11.dp))
+                            .background(cinethosPalette.cardSurface).border(1.dp, cinethosPalette.divider, RoundedCornerShape(11.dp))
                             .clickable { showListMenu = true },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(selectedListName?.let { "✓  " + it } ?: "＋  Listeye Ekle", color = DetailColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(selectedListName?.let { "✓  " + it } ?: "＋  Listeye Ekle", color = cinethosPalette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    DropdownMenu(expanded = showListMenu, onDismissRequest = { showListMenu = false }, containerColor = DetailColors.Surface) {
+                    DropdownMenu(expanded = showListMenu, onDismissRequest = { showListMenu = false }, containerColor = cinethosPalette.surface) {
                         listOf("Favorilerim", "Hafta Sonu", "Bilim Kurgu Seçkisi").forEach { listName ->
-                            DropdownMenuItem(text = { Text(listName, color = DetailColors.TextPrimary) }, onClick = { selectedListName = listName; showListMenu = false })
+                            DropdownMenuItem(text = { Text(listName, color = cinethosPalette.textPrimary) }, onClick = { selectedListName = listName; showListMenu = false })
                         }
                     }
                 }
@@ -1828,13 +1829,13 @@ fun CinethosDetailScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(20.dp))
-                            .background(DetailColors.Surface)
-                            .border(1.dp, DetailColors.BorderSubtle, RoundedCornerShape(20.dp))
+                            .background(cinethosPalette.surface)
+                            .border(1.dp, cinethosPalette.divider, RoundedCornerShape(20.dp))
                             .padding(horizontal = 13.dp, vertical = 6.dp)
                     ) {
                         Text(
                             text = genre,
-                            color = DetailColors.TextPrimary,
+                            color = cinethosPalette.textPrimary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -1864,7 +1865,7 @@ fun CinethosDetailScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = detail.synopsis,
-                    color = DetailColors.TextPrimary.copy(alpha = 0.9f),
+                    color = cinethosPalette.textPrimary.copy(alpha = 0.9f),
                     fontSize = 14.sp,
                     lineHeight = 22.sp
                 )
@@ -1874,7 +1875,7 @@ fun CinethosDetailScreen(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = detail.directorOrCreator,
-                    color = DetailColors.TextPrimary,
+                    color = cinethosPalette.textPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -1886,7 +1887,7 @@ fun CinethosDetailScreen(
                 Spacer(modifier = Modifier.height(24.dp))
                 Text(
                     text = "Oyuncular",
-                    color = DetailColors.TextPrimary,
+                    color = cinethosPalette.textPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 16.dp)
@@ -1925,13 +1926,13 @@ fun CinethosDetailScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(DetailColors.CardSurface)
-                                    .border(1.dp, DetailColors.Accent.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                                    .background(cinethosPalette.cardSurface)
+                                    .border(1.dp, cinethosPalette.accent.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
                                     .padding(horizontal = 11.dp, vertical = 6.dp)
                             ) {
                                 Text(
                                     text = theme,
-                                    color = DetailColors.TextPrimary.copy(alpha = 0.9f),
+                                    color = cinethosPalette.textPrimary.copy(alpha = 0.9f),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -1947,7 +1948,7 @@ fun CinethosDetailScreen(
                 Spacer(modifier = Modifier.height(26.dp))
                 Text(
                     text = "Benzer & İlgili Yapımlar",
-                    color = DetailColors.TextPrimary,
+                    color = cinethosPalette.textPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 16.dp)
@@ -1978,8 +1979,8 @@ fun CinethosDetailScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(DetailColors.CardSurface)
-                    .border(1.dp, DetailColors.BorderSubtle, RoundedCornerShape(14.dp))
+                    .background(cinethosPalette.cardSurface)
+                    .border(1.dp, cinethosPalette.divider, RoundedCornerShape(14.dp))
                     .padding(horizontal = 14.dp, vertical = 12.dp)
             ) {
                 SectionEyebrowTitle(title = "Teknik Bilgiler")
@@ -1995,23 +1996,23 @@ fun CinethosDetailScreen(
     if (showRatingSheet) {
         AlertDialog(
             onDismissRequest = { showRatingSheet = false },
-            containerColor = DetailColors.BackgroundElevated,
-            titleContentColor = DetailColors.TextPrimary,
-            textContentColor = DetailColors.TextSecondary,
+            containerColor = cinethosPalette.backgroundElevated,
+            titleContentColor = cinethosPalette.textPrimary,
+            textContentColor = cinethosPalette.textSecondary,
             title = { Text("Yapımı puanla") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(draftRating.toInt().toString() + " / 10", color = DetailColors.Accent, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text(draftRating.toInt().toString() + " / 10", color = cinethosPalette.accent, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                     Slider(value = draftRating, onValueChange = { draftRating = it }, valueRange = 1f..10f, steps = 8)
-                    Text("Puanın kişisel değerlendirmendir.", color = DetailColors.TextSecondary, fontSize = 11.sp)
+                    Text("Puanın kişisel değerlendirmendir.", color = cinethosPalette.textSecondary, fontSize = 11.sp)
                 }
             },
             confirmButton = {
-                Button(onClick = { viewModel.setUserRating(draftRating); showRatingSheet = false }, colors = ButtonDefaults.buttonColors(containerColor = DetailColors.Accent, contentColor = DetailColors.Background)) {
+                Button(onClick = { viewModel.setUserRating(draftRating); showRatingSheet = false }, colors = ButtonDefaults.buttonColors(containerColor = cinethosPalette.accent, contentColor = cinethosPalette.background)) {
                     Text("Puanı kaydet")
                 }
             },
-            dismissButton = { TextButton(onClick = { showRatingSheet = false }) { Text("Vazgeç", color = DetailColors.TextSecondary) } }
+            dismissButton = { TextButton(onClick = { showRatingSheet = false }) { Text("Vazgeç", color = cinethosPalette.textSecondary) } }
         )
     }
 }
