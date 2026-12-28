@@ -138,6 +138,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -176,18 +177,23 @@ internal object CinethosColors {
     val CInnerLine = Color(0xFF4C1D95)
 }
 
-private data class NavItem(
-    val label: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
-)
+private data class NavItem(val labelRes: Int, val selectedIcon: ImageVector, val unselectedIcon: ImageVector)
+
+private enum class SidebarDestination(val labelRes: Int, val page: AuxiliaryPage? = null) {
+    PROFILE(R.string.nav_profile),
+    SERIES(R.string.sidebar_series, AuxiliaryPage.SERIES),
+    STATS(R.string.sidebar_stats, AuxiliaryPage.STATS),
+    OPERATIONS(R.string.sidebar_operations, AuxiliaryPage.OPERATIONS),
+    SETTINGS(R.string.sidebar_settings, AuxiliaryPage.SETTINGS),
+    ABOUT(R.string.sidebar_about, AuxiliaryPage.ABOUT)
+}
 
 private val navItems = listOf(
-    NavItem("Anasayfa", Icons.Filled.Home, Icons.Outlined.Home),
-    NavItem("Keşfet", Icons.Filled.Explore, Icons.Outlined.Explore),
-    NavItem("Zevkim", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
-    NavItem("Kütüphane", Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder),
-    NavItem("Profil", Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle)
+    NavItem(R.string.nav_home, Icons.Filled.Home, Icons.Outlined.Home),
+    NavItem(R.string.nav_explore, Icons.Filled.Explore, Icons.Outlined.Explore),
+    NavItem(R.string.nav_taste, Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
+    NavItem(R.string.nav_library, Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder),
+    NavItem(R.string.nav_profile, Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle)
 )
 
 class MainActivity : ComponentActivity() {
@@ -277,12 +283,12 @@ private fun EmptyHomeScreen(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val selectedDrawerItem = when (selectedAuxPage) {
-        AuxiliaryPage.SERIES -> "Seriler ve evrenler"
-        AuxiliaryPage.STATS -> "İzleme istatistikleri"
-        AuxiliaryPage.OPERATIONS -> "İşlem merkezi"
-        AuxiliaryPage.SETTINGS -> "Ayarlar"
-        AuxiliaryPage.ABOUT -> "Hakkında"
-        null -> if (selectedDestination == 4 && selectedMediaTitle == null && !isSearchOpen) "Profil" else ""
+        AuxiliaryPage.SERIES -> SidebarDestination.SERIES
+        AuxiliaryPage.STATS -> SidebarDestination.STATS
+        AuxiliaryPage.OPERATIONS -> SidebarDestination.OPERATIONS
+        AuxiliaryPage.SETTINGS -> SidebarDestination.SETTINGS
+        AuxiliaryPage.ABOUT -> SidebarDestination.ABOUT
+        null -> if (selectedDestination == 4 && selectedMediaTitle == null && !isSearchOpen) SidebarDestination.PROFILE else null
     }
 
     BackHandler(
@@ -316,15 +322,15 @@ private fun EmptyHomeScreen(
                     selectedItem = selectedDrawerItem,
                     profileDisplayName = profileDisplayName,
                     profileHandle = profileHandle,
-                    onItemClick = { item ->
-                        if (item == "Profil") {
-                            selectedDestination = 4
-                            selectedAuxPage = null
-                        } else {
-                            val destination = AuxiliaryPage.fromSidebarLabel(item)
-                            if (destination != null) {
+                    onItemClick = { destination ->
+                        when (destination) {
+                            SidebarDestination.PROFILE -> {
+                                selectedDestination = 4
+                                selectedAuxPage = null
+                            }
+                            else -> destination.page?.let { page ->
                                 pageTransitionDirection = 1
-                                selectedAuxPage = destination
+                                selectedAuxPage = page
                             }
                         }
                         scope.launch { drawerState.close() }
@@ -801,11 +807,11 @@ private fun TopBar(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
 }
 
 
-private val sidebarMainItems = listOf("Seriler ve evrenler", "İzleme istatistikleri")
-private val sidebarBottomItems = listOf("İşlem merkezi", "Ayarlar", "Hakkında")
+private val sidebarMainItems = listOf(SidebarDestination.SERIES, SidebarDestination.STATS)
+private val sidebarBottomItems = listOf(SidebarDestination.OPERATIONS, SidebarDestination.SETTINGS, SidebarDestination.ABOUT)
 
 @Composable
-private fun CinethosSidebarContent(selectedItem: String, profileDisplayName: String, profileHandle: String, onItemClick: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun CinethosSidebarContent(selectedItem: SidebarDestination?, profileDisplayName: String, profileHandle: String, onItemClick: (SidebarDestination) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxHeight().fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -819,19 +825,19 @@ private fun CinethosSidebarContent(selectedItem: String, profileDisplayName: Str
         Spacer(Modifier.height(24.dp))
         DrawerProfileCard(
             userName = profileDisplayName,
-            archiveSubtitle = "Sinema Arşivi",
+            archiveSubtitle = stringResource(R.string.sidebar_archive_subtitle),
             levelSummary = profileHandle,
-            isSelected = selectedItem == "Profil",
-            onClick = { onItemClick("Profil") }
+            isSelected = selectedItem == SidebarDestination.PROFILE,
+            onClick = { onItemClick(SidebarDestination.PROFILE) }
         )
         Spacer(Modifier.height(24.dp))
         sidebarMainItems.forEach { item ->
-            MinimalSidebarRow(item, selectedItem == item) { onItemClick(item) }
+            MinimalSidebarRow(stringResource(item.labelRes), selectedItem == item) { onItemClick(item) }
             Spacer(Modifier.height(2.dp))
         }
         Spacer(Modifier.weight(1f))
         sidebarBottomItems.forEach { item ->
-            MinimalSidebarRow(item, selectedItem == item) { onItemClick(item) }
+            MinimalSidebarRow(stringResource(item.labelRes), selectedItem == item) { onItemClick(item) }
             Spacer(Modifier.height(2.dp))
         }
         Spacer(Modifier.height(16.dp))
