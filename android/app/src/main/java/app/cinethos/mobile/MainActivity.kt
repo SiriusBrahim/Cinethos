@@ -852,10 +852,11 @@ internal fun CinethosBrandMark(
 
 @Composable
 private fun ProfileSilhouetteAvatar(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 58.dp) {
-    Box(modifier.size(size).clip(CircleShape).background(LocalCinethosPalette.current.accent.copy(alpha=0.15f)), contentAlignment=Alignment.Center) {
-        Box(Modifier.size(size-4.dp).clip(CircleShape).background(LocalCinethosPalette.current.surfaceRaised).border(2.dp,LocalCinethosPalette.current.accent,CircleShape), contentAlignment=Alignment.Center) {
+    val palette = LocalCinethosPalette.current
+    Box(modifier.size(size).clip(CircleShape).background(palette.accent.copy(alpha=0.15f)), contentAlignment=Alignment.Center) {
+        Box(Modifier.size(size-4.dp).clip(CircleShape).background(palette.surfaceRaised).border(2.dp,palette.accent,CircleShape), contentAlignment=Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
-                val w=this.size.width; val h=this.size.height; val cx=w*0.5f; val sil=LocalCinethosPalette.current.textSecondary
+                val w=this.size.width; val h=this.size.height; val cx=w*0.5f; val sil=palette.textSecondary
                 drawCircle(sil,w*0.16f,Offset(cx,h*0.38f))
                 val body=Path().apply {
                     moveTo(w*0.18f,h*0.95f); cubicTo(w*0.18f,h*0.65f,w*0.35f,h*0.58f,cx,h*0.58f)
@@ -869,16 +870,17 @@ private fun ProfileSilhouetteAvatar(modifier: Modifier = Modifier, size: android
 
 @Composable
 private fun MinimalDrawerButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.size(48.dp).clip(CircleShape).background(LocalCinethosPalette.current.cardSurface.copy(alpha=0.55f))
+    val palette = LocalCinethosPalette.current
+    Box(modifier.size(48.dp).clip(CircleShape).background(palette.cardSurface.copy(alpha=0.55f))
         .clickable(onClick=onClick).semantics { contentDescription="Navigasyon menüsünü aç" }, contentAlignment=Alignment.Center) {
         Canvas(Modifier.size(22.dp)) {
             val w=size.width; val h=size.height; val stroke=1.6.dp.toPx()
             listOf(0.30f,0.70f).forEach { y ->
-                drawLine(LocalCinethosPalette.current.textPrimary,Offset(w*0.16f,h*y),Offset(w*0.84f,h*y),stroke,StrokeCap.Round)
+                drawLine(palette.textPrimary,Offset(w*0.16f,h*y),Offset(w*0.84f,h*y),stroke,StrokeCap.Round)
             }
             val hole=2.6.dp.toPx()
             listOf(0.30f,0.50f,0.70f).forEach { x ->
-                drawRoundRect(LocalCinethosPalette.current.accent,Offset(w*x-hole/2,h*0.5f-hole/2),Size(hole,hole),CornerRadius(0.8.dp.toPx(),0.8.dp.toPx()))
+                drawRoundRect(palette.accent,Offset(w*x-hole/2,h*0.5f-hole/2),Size(hole,hole),CornerRadius(0.8.dp.toPx(),0.8.dp.toPx()))
             }
         }
     }
