@@ -216,6 +216,12 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun EmptyHomeScreen() {
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val drawerWidth = when {
+        screenWidthDp >= 840 -> 420.dp
+        screenWidthDp >= 600 -> 360.dp
+        else -> 310.dp
+    }
     var selectedDestination by rememberSaveable { mutableIntStateOf(0) }
     var isBottomBarVisible by rememberSaveable { mutableStateOf(true) }
     val bottomBarScrollThreshold = with(LocalDensity.current) { 6.dp.toPx() }
@@ -279,7 +285,7 @@ private fun EmptyHomeScreen() {
         scrimColor = Color.Black.copy(alpha = 0.68f),
         drawerContent = {
             ModalDrawerSheet(
-                modifier = Modifier.width(310.dp),
+                modifier = Modifier.width(drawerWidth),
                 drawerContainerColor = CinethosColors.BackgroundElevated,
                 drawerContentColor = CinethosColors.TextPrimary,
                 drawerShape = RoundedCornerShape(topEnd = 26.dp, bottomEnd = 26.dp)
@@ -839,7 +845,7 @@ private fun ProfileSilhouetteAvatar(modifier: Modifier = Modifier, size: android
 @Composable
 private fun MinimalDrawerButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.size(48.dp).clip(CircleShape).background(CinethosColors.CardSurface.copy(alpha=0.55f))
-        .clickable(onClick=onClick).semantics { contentDescription="Arşiv panelini aç" }, contentAlignment=Alignment.Center) {
+        .clickable(onClick=onClick).semantics { contentDescription="Navigasyon menüsünü aç" }, contentAlignment=Alignment.Center) {
         Canvas(Modifier.size(22.dp)) {
             val w=size.width; val h=size.height; val stroke=1.6.dp.toPx()
             listOf(0.30f,0.70f).forEach { y ->
