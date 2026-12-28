@@ -147,9 +147,10 @@ private fun HomeSectionTitle(title:String, action:String?=null, onAction:()->Uni
 
 @Composable
 private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave:()->Unit) {
+    val palette = LocalCinethosPalette.current
     Box(
         Modifier.fillMaxWidth().heightIn(min = 296.dp, max = 420.dp).clickable(onClick=onDetails)
-            .background(Brush.verticalGradient(listOf(item.top,item.bottom,LocalCinethosPalette.current.background)))
+            .background(Brush.verticalGradient(listOf(item.top,item.bottom,palette.background)))
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val w=size.width
