@@ -349,7 +349,7 @@ private fun SeriesOverview(back: () -> Unit, open: (String) -> Unit, modifier: M
                         LinearProgressIndicator(
                             progress = { universe.progress },
                             modifier = Modifier.weight(1f).height(6.dp).clip(CircleShape),
-                            color = if (universe.completed) Color(0xFFC4B0FF) else LocalCinethosPalette.current.accent,
+                            color = if (universe.completed) LocalCinethosPalette.current.success else LocalCinethosPalette.current.accent,
                             trackColor = LocalCinethosPalette.current.surface
                         )
                         Text("${(universe.progress * 100).toInt()}%", color = LocalCinethosPalette.current.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
