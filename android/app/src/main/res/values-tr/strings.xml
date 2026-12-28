@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Turkish translations for stable, language-neutral resource keys. -->
+    <string name="app_name">Cinethos</string>
+
+    <!-- Primary navigation -->
+    <string name="nav_home">Anasayfa</string>
+    <string name="nav_explore">Keşfet</string>
+    <string name="nav_taste">Zevkim</string>
+    <string name="nav_library">Kütüphane</string>
+    <string name="nav_profile">Profil</string>
+
+    <!-- Sidebar destinations -->
+    <string name="sidebar_archive_subtitle">Sinema Arşivi</string>
+    <string name="sidebar_series">Seriler ve Evrenler</string>
+    <string name="sidebar_stats">İzleme İstatistikleri</string>
+    <string name="sidebar_operations">İşlem Merkezi</string>
+    <string name="sidebar_settings">Ayarlar</string>
+    <string name="sidebar_about">Hakkında</string>
+</resources>
