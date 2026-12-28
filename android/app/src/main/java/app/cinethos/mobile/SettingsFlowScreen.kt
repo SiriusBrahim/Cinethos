@@ -233,7 +233,20 @@ internal fun CinethosSettingsFlow(
                     }
                 }
                 notice?.let { message ->
-                    AlertDialog(onDismissRequest = { notice = null }, title = { Text("Bilgi") }, text = { Text(message) }, confirmButton = { TextButton(onClick = { notice = null }) { Text("Tamam") } })
+                    val palette = LocalCinethosPalette.current
+                    AlertDialog(
+                        onDismissRequest = { notice = null },
+                        containerColor = palette.backgroundElevated,
+                        titleContentColor = palette.textPrimary,
+                        textContentColor = palette.textSecondary,
+                        title = { Text("Bilgi") },
+                        text = { Text(message) },
+                        confirmButton = {
+                            TextButton(onClick = { notice = null }) {
+                                Text("Tamam", color = palette.accent)
+                            }
+                        }
+                    )
                 }
             }
         }
