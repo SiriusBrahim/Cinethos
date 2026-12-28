@@ -99,6 +99,22 @@ data class OpsCenterPalette(
 
 val LocalOpsCenterPalette = staticCompositionLocalOf { OpsCenterPalette() }
 
+private fun CinethosPalette.toOpsCenterPalette() = OpsCenterPalette(
+    background = background,
+    backgroundElevated = backgroundElevated,
+    cardSurface = cardSurface,
+    surface = surface,
+    accent = accent,
+    neonCore = accent,
+    successGreen = success,
+    warningOrange = warning,
+    errorRed = error,
+    textPrimary = textPrimary,
+    textSecondary = textSecondary,
+    borderSubtle = divider
+)
+
+
 enum class OpsSection(
     val title: String,
     val subtitle: String,
@@ -365,7 +381,7 @@ private fun OperationsHubHomeScreen(
     onBack: () -> Unit,
     onOpenSection: (OpsSection) -> Unit
 ) {
-    val palette = LocalOpsCenterPalette.current
+    val palette = LocalCinethosPalette.current.toOpsCenterPalette()
     val failedCount = state.queueTasks.count { it.state == TaskState.FAILED }
     val activeJobCount = state.processingJobs.count { !it.isPaused }
 
@@ -543,7 +559,7 @@ private fun TaskQueueScreen(
     onRetry: (String) -> Unit,
     onCancel: (String) -> Unit
 ) {
-    val palette = LocalOpsCenterPalette.current
+    val palette = LocalCinethosPalette.current.toOpsCenterPalette()
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(palette.background),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
@@ -608,7 +624,7 @@ private fun ContentProcessingScreen(
     onTogglePause: (String) -> Unit,
     onReprocessAll: () -> Unit
 ) {
-    val palette = LocalOpsCenterPalette.current
+    val palette = LocalCinethosPalette.current.toOpsCenterPalette()
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(palette.background),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
@@ -672,7 +688,7 @@ private fun SynchronizationScreen(
     onAction: (String) -> Unit,
     onResolveConflicts: () -> Unit
 ) {
-    val palette = LocalOpsCenterPalette.current
+    val palette = LocalCinethosPalette.current.toOpsCenterPalette()
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(palette.background),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
@@ -745,7 +761,7 @@ private fun DataTransferBackupScreen(
     onSelectFrequency: (String) -> Unit, onExportFormat: (ExportFileFormat) -> Unit,
     onAction: (String) -> Unit
 ) {
-    val palette = LocalOpsCenterPalette.current
+    val palette = LocalCinethosPalette.current.toOpsCenterPalette()
     var exportExpanded by remember { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize().background(palette.background),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
@@ -853,7 +869,7 @@ private fun DataTransferBackupScreen(
 
 @Composable
 private fun OpsSwitchRow(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    val palette = LocalOpsCenterPalette.current
+    val palette = LocalCinethosPalette.current.toOpsCenterPalette()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -875,7 +891,7 @@ private fun SystemCacheScreen(
     onClearCache: () -> Unit,
     onRefreshCatalog: () -> Unit
 ) {
-    val palette = LocalOpsCenterPalette.current
+    val palette = LocalCinethosPalette.current.toOpsCenterPalette()
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(palette.background),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
@@ -972,7 +988,7 @@ private fun SystemCacheScreen(
 
 @Composable
 private fun OpsTopBar(title: String, subtitle: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val palette = LocalOpsCenterPalette.current
+    val palette = LocalCinethosPalette.current.toOpsCenterPalette()
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1001,12 +1017,12 @@ private fun OpsTopBar(title: String, subtitle: String, onBack: () -> Unit, modif
 
 @Composable
 private fun OpsSectionHeader(title: String, modifier: Modifier = Modifier) {
-    Text(title, color = LocalOpsCenterPalette.current.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp, modifier = modifier)
+    Text(title, color = LocalCinethosPalette.current.toOpsCenterPalette().textPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp, modifier = modifier)
 }
 
 @Composable
 private fun OpsMiniStat(label: String, value: String, modifier: Modifier = Modifier) {
-    val palette = LocalOpsCenterPalette.current
+    val palette = LocalCinethosPalette.current.toOpsCenterPalette()
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
@@ -1040,7 +1056,7 @@ private fun OpsActionChip(label: String, icon: ImageVector, tint: Color, onClick
 
 @Composable
 private fun OpsListActionRow(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val palette = LocalOpsCenterPalette.current
+    val palette = LocalCinethosPalette.current.toOpsCenterPalette()
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -1060,7 +1076,7 @@ private fun OpsListActionRow(title: String, modifier: Modifier = Modifier, onCli
 
 @Composable
 private fun OpsEmptyCard(message: String, modifier: Modifier = Modifier) {
-    val palette = LocalOpsCenterPalette.current
+    val palette = LocalCinethosPalette.current.toOpsCenterPalette()
     Row(
         modifier = modifier
             .fillMaxWidth()
