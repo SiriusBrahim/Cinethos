@@ -657,7 +657,7 @@ private fun SearchPrototype(
                         Text(
                             if (isPersonResult) item.first.split(" ").mapNotNull { it.firstOrNull()?.uppercaseChar() }.take(2).joinToString("")
                             else "CINETHOS",
-                            color = Color.White.copy(alpha = .85f),
+                            color = LocalCinethosPalette.current.textPrimary.copy(alpha = .92f),
                             fontSize = if (isPersonResult) 24.sp else 11.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = if (isPersonResult) Modifier else Modifier.padding(8.dp)
