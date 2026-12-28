@@ -21,6 +21,10 @@ import app.cinethos.mobile.taste.CinethosTastePalette
 import app.cinethos.mobile.taste.LocalTastePalette
 import app.cinethos.mobile.about.CinethosAboutPalette
 import app.cinethos.mobile.about.LocalAboutPalette
+import app.cinethos.mobile.CinethosLibraryPalette
+import app.cinethos.mobile.LocalLibraryPalette
+import app.cinethos.mobile.CinethosProfilePalette
+import app.cinethos.mobile.LocalProfilePalette
 
 private val Context.cinethosThemeDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "cinethos_theme_preferences"
@@ -245,11 +249,38 @@ fun CinethosTheme(
         textSecondary = palette.textSecondary,
         borderSubtle = palette.divider
     )
+    val libraryPalette = CinethosLibraryPalette(
+        background = palette.background,
+        backgroundElevated = palette.backgroundElevated,
+        cardSurface = palette.cardSurface,
+        surface = palette.surface,
+        accent = palette.accent,
+        neonCore = palette.accent,
+        textPrimary = palette.textPrimary,
+        textSecondary = palette.textSecondary,
+        borderSubtle = palette.divider,
+        statusPlanned = palette.accent,
+        statusWatching = palette.accentMuted,
+        statusWatched = palette.success
+    )
+    val profilePalette = CinethosProfilePalette(
+        background = palette.background,
+        backgroundElevated = palette.backgroundElevated,
+        cardSurface = palette.cardSurface,
+        surface = palette.surface,
+        accent = palette.accent,
+        neonCore = palette.accent,
+        textPrimary = palette.textPrimary,
+        textSecondary = palette.textSecondary,
+        borderSubtle = palette.divider
+    )
     androidx.compose.runtime.CompositionLocalProvider(
         LocalCinethosPalette provides palette,
         LocalExplorePalette provides explorePalette,
         LocalTastePalette provides tastePalette,
-        LocalAboutPalette provides aboutPalette
+        LocalAboutPalette provides aboutPalette,
+        LocalLibraryPalette provides libraryPalette,
+        LocalProfilePalette provides profilePalette
     ) {
         MaterialTheme(colorScheme = colorScheme, content = content)
     }
