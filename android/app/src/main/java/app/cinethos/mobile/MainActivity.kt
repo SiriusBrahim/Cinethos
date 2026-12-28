@@ -651,7 +651,7 @@ private fun SearchPrototype(
                         Modifier.then(
                             if (isPersonResult) Modifier.size(88.dp).clip(CircleShape)
                             else Modifier.fillMaxWidth().height(145.dp).clip(RoundedCornerShape(11.dp))
-                        ).background(Brush.linearGradient(listOf(Color(0xFF51436E), Color(0xFF1A2231), Color(0xFF11151E)))),
+                        ).background(Brush.linearGradient(listOf(LocalCinethosPalette.current.accentMuted, LocalCinethosPalette.current.surface, LocalCinethosPalette.current.backgroundElevated))),
                         contentAlignment = if (isPersonResult) Alignment.Center else Alignment.BottomStart
                     ) {
                         Text(
@@ -978,8 +978,8 @@ private fun BottomBar(
                 .background(
                     brush = Brush.verticalGradient(
                         listOf(
-                            Color(0xFF1A202E).copy(alpha = 0.90f),
-                            Color(0xFF10141D).copy(alpha = 0.94f)
+                            LocalCinethosPalette.current.surfaceRaised.copy(alpha = 0.96f),
+                            LocalCinethosPalette.current.backgroundElevated.copy(alpha = 0.98f)
                         )
                     )
                 )
