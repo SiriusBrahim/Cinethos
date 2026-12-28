@@ -168,10 +168,10 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
                 quadraticTo(w*.90f,h*.49f,w,h*.39f)
                 lineTo(w,h);lineTo(0f,h);close()
             }
-            drawPath(dune,Brush.verticalGradient(listOf(item.top.copy(alpha=.68f),LocalCinethosPalette.current.background)))
+            drawPath(dune,Brush.verticalGradient(listOf(item.top.copy(alpha=.68f),palette.background)))
             drawRect(
                 brush=Brush.verticalGradient(
-                    colors=listOf(Color.Transparent,LocalCinethosPalette.current.background.copy(alpha=.94f)),
+                    colors=listOf(Color.Transparent,palette.background.copy(alpha=.94f)),
                     startY=h*.36f,endY=h
                 )
             )
@@ -186,7 +186,7 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
-                        listOf(Color.Black.copy(alpha = 0.04f), Color.Black.copy(alpha = 0.38f), LocalCinethosPalette.current.background)
+                        listOf(Color.Black.copy(alpha = 0.04f), Color.Black.copy(alpha = 0.38f), palette.background)
                     )
                 )
             )
@@ -204,9 +204,9 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
                         .clickable(onClick=onDetails).padding(horizontal=18.dp,vertical=10.dp),
                     verticalAlignment=Alignment.CenterVertically
                 ) {
-                    Text("Detayları Gör",color=LocalCinethosPalette.current.background,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+                    Text("Detayları Gör",color=palette.background,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
                     Spacer(Modifier.width(6.dp))
-                    Icon(Icons.AutoMirrored.Outlined.ArrowForward,null,tint=LocalCinethosPalette.current.background,modifier=Modifier.size(16.dp))
+                    Icon(Icons.AutoMirrored.Outlined.ArrowForward,null,tint=palette.background,modifier=Modifier.size(16.dp))
                 }
                 Box(
                     Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(LocalCinethosPalette.current.cardSurface)
