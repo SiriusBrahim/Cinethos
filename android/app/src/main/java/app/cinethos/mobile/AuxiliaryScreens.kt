@@ -74,12 +74,13 @@ internal fun CinethosAuxiliaryRoute(
     isEmpty: Boolean = false,
     onRetry: () -> Unit = {}
 ) {
+    val activePalette = LocalCinethosPalette.current
     if (isLoading) {
         CinethosStatusPanel(
             CinethosStatusKind.LOADING,
             "${page.title} hazırlanıyor",
             "Bu bölümün içeriği yükleniyor.",
-            modifier.fillMaxSize().background(Color(0xFF0A0C12)).padding(20.dp)
+            modifier.fillMaxSize().background(activePalette.background).padding(20.dp)
         )
         return
     }
