@@ -115,7 +115,8 @@ private val homeRecent = listOf(
 
 
 @Composable
-private fun HomeSparkleIcon(modifier: Modifier = Modifier, tint: Color = CinethosColors.Accent, size: androidx.compose.ui.unit.Dp = 22.dp) {
+private fun HomeSparkleIcon(modifier: Modifier = Modifier, tint: Color? = null, size: androidx.compose.ui.unit.Dp = 22.dp) {
+    val iconTint = tint ?: LocalCinethosPalette.current.accent
     Canvas(modifier = modifier.size(size)) {
         val cx = this.size.width / 2f
         val cy = this.size.height / 2f
@@ -132,7 +133,7 @@ private fun HomeSparkleIcon(modifier: Modifier = Modifier, tint: Color = Cinetho
             lineTo(cx - inner, cy - inner)
             close()
         }
-        drawPath(path, tint)
+        drawPath(path, iconTint)
     }
 }
 
