@@ -20,12 +20,18 @@ private val Context.cinethosThemeDataStore: DataStore<Preferences> by preference
     name = "cinethos_theme_preferences"
 )
 
-enum class CinethosAppearanceMode {
-    SYSTEM, LIGHT, DARK, OLED
+enum class CinethosAppearanceMode(val label: String, val subtitle: String) {
+    SYSTEM("Sistem", "Cihaz ayarını izle"),
+    LIGHT("Açık", "Aydınlık görünüm"),
+    DARK("Koyu", "Cinethos gece görünümü"),
+    OLED("OLED", "Saf siyah arka plan")
 }
 
-enum class CinethosAccentPalette {
-    MIDNIGHT_VIOLET, AURORA_TEAL, FESTIVAL_GOLD, EMBER_ROSE
+enum class CinethosAccentPalette(val label: String) {
+    MIDNIGHT_VIOLET("Midnight Violet"),
+    AURORA_TEAL("Aurora Teal"),
+    FESTIVAL_GOLD("Festival Gold"),
+    EMBER_ROSE("Ember Rose")
 }
 
 @Immutable
