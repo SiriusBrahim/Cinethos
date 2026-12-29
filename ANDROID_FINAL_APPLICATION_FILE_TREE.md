@@ -6,14 +6,14 @@
 **Takip dalı:** `Android_final`  
 **Ağaç satırı:** 303  
 **Dosya girdisi:** 161  
-**Durum dağılımı:** H=122, M=39, G=0, K=0, T=0, E=0, X=0
+**Durum dağılımı:** H=122, M=38, G=0, K=1, T=0, E=0, X=0
 **Güncelleme tarihi:** 2026-12-29  
-**Uygulama kaynaklarının kontrol edildiği HEAD:** `e099344a1dcc72f51ce6123f9a211aa0d0053e1`  
+**Uygulama kaynaklarının kontrol edildiği HEAD:** `6d0f679c6f71cf4b21367a9823227116dbcccfc9`  
 
 
 ## İlerleme özeti
 
-- **Genel ilerleme:** **%6.06**
+- **Genel ilerleme:** **%6.37**
 - **Hesaplama:** `(dosya durum puanları toplamı / 161)`
 - **Bir dosyanın ağırlığı:** `100 / 161 = %0,6211`
 - **Bir durum basamağının genel katkısı:** `25 / 161 = %0,1553`
@@ -40,11 +40,11 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 ## Son gerçek kontrol
 
 - Kontrol edilen dal: `Android_final`; doğrulanan HEAD: `e099344a1dcc72f51ce6123f9a211aa0d0053e1` (kaynak envanteri).
-- Recursive Git tree: 84 kayıt (61 dosya blob'u, 23 klasör); `truncated=false`.
-- Gerçek depo envanteri: `android/app/` altında 43 dosya vardır; bunların 30'u Kotlin kaynak dosyasıdır. Ayrıca Android modülünün üst dizininde Groovy Gradle yapılandırmaları bulunur.
+- Recursive Git tree: 102 kayıt (64 dosya blob'u, 38 klasör); `truncated=false`.
+- Gerçek depo envanteri: `android/app/` altında 46 dosya vardır; bunların 33'ü Kotlin kaynak dosyasıdır. Ayrıca Android modülünün üst dizininde Groovy Gradle yapılandırmaları bulunur.
 - Bu denetimde 39 hedef dosya girdisinin işlevsel karşılığı mevcut kaynaklarda doğrulanarak `[M]` yapıldı. Bunların bir bölümü farklı fiziksel konumda, bir bölümü de birden fazla hedef sorumluluğunu tek Kotlin dosyasında topluyor.
 - `[M]` artık birebir path eşleşmesi şartına bağlı değildir. Örneğin `CinethosTheme.kt`, `HomeScreen.kt`, `TasteScreen.kt`, `LibraryScreen.kt`, `DetailScreen.kt`, `ProfileScreen.kt`, `OperationsCenterScreen.kt` ve About/Explore ekranlarının işlevsel karşılıkları mevcut; ancak hedef mimarideki ayrı dosya/klasör düzenine henüz taşınmış değiller.
-- `android/app/` altındaki test kaynakları (`src/test/`, `src/androidTest/`) mevcut değildir. Bu nedenle dosyaların hiçbiri `[K]` veya `[T]` yapılmadı. Mevcut CI yalnızca debug APK derlemesini doğrular; unit/instrumentation test çalıştırmaz.
+- Test kaynakları eklendi: `feature/TasteMatchCategoryTest.kt` ve `navigation/MainActivityNavigationTest.kt`. İlk JVM CI derlemesinde AppBars ayrıştırmasından kaynaklanan eksik `@Composable` anotasyonu tespit edildi ve `6d0f679` commit'inde düzeltildi. Sonraki CI doğrulaması bekleniyor.
 - Kalan 122 hedef dosya girdisi için mevcut kodda yeterli işlevsel kanıt bulunmadı; bunlar `[H]` olarak korundu. Eksik olduğu varsayılarak hiçbir girdi `[X]` yapılmadı.
 
 
@@ -52,8 +52,8 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 **Önceki denetimde tespit edilen 10 örnek konum farkı**, bu güncellemede işlevsel eşleştirme kapsamında `[M]` olarak değerlendirildi; yukarıdaki eşleştirme denetimi bu farkların hangi sorumluluklara dayandığını açıklar.
 
 - Gradle dosyalarında da yapı farkı var: hedef ağaç Kotlin DSL (`.gradle.kts`) öngörürken depoda `android/app/build.gradle`, `android/build.gradle` ve `android/settings.gradle` Groovy DSL olarak bulunuyor. Hedefteki `gradle/libs.versions.toml` ve Gradle wrapper dosyaları mevcut ağaçta bulunamadı.
-- Test envanteri: `src/test/` ve `src/androidTest/` altında dosya yok; recursive tree'de test kaynağı bulunamadı. Bu nedenle hiçbir dosya `[K]` veya `[T]` yapılmadı.
-- CI: [Android Home APK — run 52506550366](https://github.com/SiriusBrahim/Cinethos/actions/runs/52506550366) güncel uygulama kaynak denetimi commit'i `e099344a1dcc72f51ce6123f9a211aa0d0053e1` üzerinde başarılıdır. `Assemble debug APK` ve `Upload debug APK` adımları geçti; `cinethos-home-debug-apk` artifact'i yüklendi. Workflow yalnızca `gradle assembleDebug --no-daemon` çalıştırır; unit/instrumentation test çalıştırmaz.
+- Test envanteri: 1 JVM birim testi dosyası ve 1 Compose instrumentation testi dosyası mevcut. Henüz tüm CI doğrulamaları tamamlanmadığından test dosyaları ve ilgili bileşenler `[T]` seviyesine çıkarılmadı.
+- CI: [Test ve APK workflow'u — run 52510947279](https://github.com/SiriusBrahim/Cinethos/actions/runs/52510947279) `6d0f679` kaynak commit'i için beklemede. Önceki emulator denemesi KVM hızlandırması devre dışı kaldığı için cihazı başlatamadı; workflow KVM hazırlığı ve açık hızlandırma ayarıyla güncellendi. Sonuçlar alınmadan UI testleri başarılı sayılmayacak.
 - Farklı konumdaki işlevsel karşılıklar `[M]` olarak sayıldı; hedef konumuna taşınmadan ve doğrulanmadan `[T]` olamaz.
 
 ## Kaynak dosya eşleştirme gösterimi
@@ -98,7 +98,7 @@ Cinethos/
 │       │   │   │   │   │   └── ThemePreferences.kt [M] (uygulamadaki: CinethosTheme.kt)
 │       │   │   │   │   │
 │       │   │   │   │   └── components/
-│       │   │   │   │       ├── AppBars.kt [M] (uygulamadaki: MainActivity.kt)
+│       │   │   │   │       ├── AppBars.kt [K] (ayrıştırıldı; CI doğrulaması bekliyor)
 │       │   │   │   │       ├── SidebarDrawer.kt [M] (uygulamadaki: MainActivity.kt)
 │       │   │   │   │       ├── MediaCards.kt [H]
 │       │   │   │   │       ├── MediaPoster.kt [H]
