@@ -346,7 +346,7 @@ internal fun AppNavHost(
                                     onBack = {
                                         navigationActions.closeAuxiliaryPage()
                                     },
-                                    onMediaClick = { title -> selectedMediaTitle = title },
+                                    onMediaClick = navigationActions::openMedia,
                                     profileDisplayName = profileDisplayName,
                                     profileHandle = profileHandle,
                                     profileBio = profileBio,
@@ -362,7 +362,7 @@ internal fun AppNavHost(
                                 )
                             }
                             is AppRoute.ExploreShelf -> {
-                                PageTopBar(title = route.shelf.title, onBackClick = { selectedExploreShelf = null })
+                                PageTopBar(title = route.shelf.title, onBackClick = navigationActions::closeExploreShelf)
                                 ExploreShelfListScreen(
                                     shelf = route.shelf,
                                     onMediaClick = navigationActions::openMedia,
@@ -371,11 +371,11 @@ internal fun AppNavHost(
                                 )
                             }
                             is AppRoute.HomeCollection -> {
-                                PageTopBar(title = route.page.title, onBackClick = { selectedHomeCollection = null })
+                                PageTopBar(title = route.page.title, onBackClick = navigationActions::closeHomeCollection
                                 CinethosHomeCollectionScreen(
                                     page = route.page,
                                     onBack = navigationActions::closeHomeCollection,
-                                    onMediaClick = { title -> selectedMediaTitle = title },
+                                    onMediaClick = navigationActions::openMedia,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -389,7 +389,7 @@ internal fun AppNavHost(
                                         modifier = Modifier.weight(1f)
                                     )
                                     PrimaryDestination.TASTE -> CinethosTasteRoute(
-                                        onMediaClick = { mediaId -> selectedMediaTitle = mediaId; isSearchOpen = false },
+                                        onMediaClick = navigationActions::openMedia,
                                         onOpenProfile = { scope.launch { drawerState.open() } },
                                         modifier = Modifier.weight(1f)
                                     )
@@ -399,7 +399,7 @@ internal fun AppNavHost(
                                         modifier = Modifier.weight(1f)
                                     )
                                     PrimaryDestination.PROFILE -> CinethosProfileRoute(
-                                        onMediaClick = { title -> selectedMediaTitle = title },
+                                        onMediaClick = navigationActions::openMedia,
                                         profileDisplayName = profileDisplayName,
                                         profileUsername = profileHandle,
                                         profileBio = profileBio,
