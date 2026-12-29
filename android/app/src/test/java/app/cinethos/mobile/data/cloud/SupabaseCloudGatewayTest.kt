@@ -39,6 +39,23 @@ class SupabaseCloudGatewayTest {
         assertTrue(result.emailVerificationRequired)
     }
 
+    @Test fun signupWithUnconfirmedSessionRequiresVerification() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(
+            """{"access_token":"access","refresh_token":"refresh","expires_in":3600,"user":{"id":"user-1","email":"test@example.test"}}"""
+        ))
+        val result = gateway().signUp("test@example.test", "password")
+        assertNotNull(result.session)
+        assertTrue(result.emailVerificationRequired)
+    }
+
+    @Test fun passwordResetUsesRecoveryEndpoint() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("{}"))
+        gateway().requestPasswordReset("test@example.test")
+        val request = server.takeRequest()
+        assertEquals("/auth/v1/recover", request.path)
+        assertTrue(request.body.readUtf8().contains("test@example.test"))
+    }
+
     @Test fun pullMapsOnlyValidCloudRows() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(200).setBody(
             """[{"id":"p1:item:movie:10","profile_id":"p1","kind":"item","record_key":"movie:10","revision":2,"updated_at":"2026-12-01T00:00:00Z","device_id":"device-a","payload":{"title":"Arrival"}},{"id":"bad"}]"""
