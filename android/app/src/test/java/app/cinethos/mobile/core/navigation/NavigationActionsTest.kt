@@ -13,7 +13,6 @@ class NavigationActionsTest {
         val actions: NavigationActions,
         val selectedDestination: androidx.compose.runtime.MutableState<PrimaryDestination>,
         val isSearchOpen: androidx.compose.runtime.MutableState<Boolean>,
-        val selectedHomeCollection: androidx.compose.runtime.MutableState<app.cinethos.mobile.HomeCollectionPage?>,
         val selectedExploreShelf: androidx.compose.runtime.MutableState<app.cinethos.mobile.explore.ExploreCuratedShelf?>,
         val selectedSearchDestination: androidx.compose.runtime.MutableState<app.cinethos.mobile.feature.search.SearchDestination?>,
         val selectedAuxPage: androidx.compose.runtime.MutableState<app.cinethos.mobile.AuxiliaryPage?>,
@@ -24,7 +23,6 @@ class NavigationActionsTest {
     private fun fixture(): Fixture {
         val selectedDestination = mutableStateOf(PrimaryDestination.HOME)
         val isSearchOpen = mutableStateOf(false)
-        val selectedHomeCollection = mutableStateOf<app.cinethos.mobile.HomeCollectionPage?>(null)
         val selectedExploreShelf = mutableStateOf<app.cinethos.mobile.explore.ExploreCuratedShelf?>(null)
         val selectedSearchDestination = mutableStateOf<app.cinethos.mobile.feature.search.SearchDestination?>(null)
         val selectedAuxPage = mutableStateOf<app.cinethos.mobile.AuxiliaryPage?>(null)
@@ -33,11 +31,11 @@ class NavigationActionsTest {
         return Fixture(
             NavigationActions(
                 selectedDestination, isSearchOpen,
-                selectedHomeCollection, selectedExploreShelf, selectedSearchDestination,
+                selectedExploreShelf, selectedSearchDestination,
                 selectedAuxPage, pageTransitionDirection, isBottomBarVisible
             ),
             selectedDestination, isSearchOpen,
-            selectedHomeCollection, selectedExploreShelf, selectedSearchDestination,
+            selectedExploreShelf, selectedSearchDestination,
             selectedAuxPage, pageTransitionDirection, isBottomBarVisible
         )
     }
@@ -48,7 +46,6 @@ class NavigationActionsTest {
         f.isSearchOpen.value = true
         f.selectedSearchDestination.value = null
         f.selectedAuxPage.value = app.cinethos.mobile.AuxiliaryPage.SETTINGS
-        f.selectedHomeCollection.value = app.cinethos.mobile.HomeCollectionPage.PERSONALIZED
         f.isBottomBarVisible.value = false
 
         f.actions.selectPrimaryDestination(PrimaryDestination.LIBRARY)
@@ -57,7 +54,6 @@ class NavigationActionsTest {
         assertFalse(f.isSearchOpen.value)
         assertNull(f.selectedSearchDestination.value)
         assertNull(f.selectedAuxPage.value)
-        assertNull(f.selectedHomeCollection.value)
         assertNull(f.selectedExploreShelf.value)
         assertTrue(f.isBottomBarVisible.value)
     }

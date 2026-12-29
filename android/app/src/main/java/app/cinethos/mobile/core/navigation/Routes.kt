@@ -73,3 +73,14 @@ internal object MediaNavigationRoutes {
     fun detail(title: String): String =
         "media_detail/${URLEncoder.encode(title, "UTF-8").replace("+", "%20")}"
 }
+
+internal object HomeCollectionNavigationRoutes {
+    const val COLLECTION_PATTERN = "home_collection/{page}"
+    const val PAGE_ARGUMENT = "page"
+
+    fun collection(page: HomeCollectionPage): String =
+        "home_collection/${page.name}"
+
+    fun fromRouteValue(value: String?): HomeCollectionPage? =
+        HomeCollectionPage.values().firstOrNull { it.name == value }
+}

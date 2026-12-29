@@ -52,6 +52,20 @@ class RoutesTest {
     }
 
     @Test
+    fun buildsHomeCollectionRoutesForAllCollectionPages() {
+        app.cinethos.mobile.HomeCollectionPage.values().forEach { page ->
+            assertEquals("home_collection/${page.name}", HomeCollectionNavigationRoutes.collection(page))
+            assertEquals(page, HomeCollectionNavigationRoutes.fromRouteValue(page.name))
+        }
+    }
+
+    @Test
+    fun rejectsUnknownHomeCollectionRouteArguments() {
+        assertEquals(null, HomeCollectionNavigationRoutes.fromRouteValue("unknown"))
+        assertEquals(null, HomeCollectionNavigationRoutes.fromRouteValue(null))
+    }
+
+    @Test
     fun buildsSearchResultRoutesWithEncodedArguments() {
         assertEquals(
             "search_result/Christopher%20Nolan/Ki%C5%9Filer",
