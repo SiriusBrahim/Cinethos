@@ -141,6 +141,52 @@ class CinethosBackupRepositoryTest {
     }
 
     @Test
+    fun replaceAllBackupPersistsExplicitEmptyStage3GroupsForLegacyRecoverySafety() = runBlocking {
+        repository.importJson(v4Fixture(), ImportMode.REPLACE_ALL)
+        val dao = database.cinethosDao()
+
+        // PROFILE-B is intentionally empty in the backup. The native importer
+        // must persist explicit empty rows, not omit them; otherwise stale
+        // WebView data could be mistaken for a missing migration group.
+        val savedItems = dao.getStage3Records("savedItems", "PROFILE-B").single()
+        val preferences = dao.getStage3Records("preferences", "PROFILE-B").single()
+        val favoriteActors = dao.getStage3Records("favoriteActors", "PROFILE-B").single()
+        val tombstones = dao.getStage3Records("tombstones", "PROFILE-B").single()
+
+        assertEquals(0, JSONArray(savedItems.payloadJson).length())
+        val prefs = JSONObject(preferences.payloadJson)
+        assertEquals(0, prefs.optJSONArray("disliked")?.length() ?: 0)
+        assertEquals(0, prefs.optJSONArray("providers")?.length() ?: 0)
+        assertEquals("", prefs.optString("mood", ""))
+        assertFalse(prefs.optBoolean("reminders", false))
+        assertEquals(0, prefs.optJSONArray("notified")?.length() ?: 0)
+        assertEquals(0, JSONArray(favoriteActors.payloadJson).length())
+        assertEquals(0, JSONObject(tombstones.payloadJson).length())
+    }
+
+    @Test
+    fun legacyReplaceAllBackupAlsoPersistsExplicitEmptyStage3Groups() = runBlocking {
+        val legacy = """
+            {
+              "version": 3,
+              "profileId": "PROFILE-LEGACY-EMPTY",
+              "profileName": "Legacy Empty",
+              "items": [],
+              "preferences": {"disliked": [], "providers": [], "mood": ""},
+              "favoriteActors": [],
+              "isDemo": false
+            }
+        """.trimIndent()
+
+        repository.importJson(legacy, ImportMode.REPLACE_ALL)
+        val dao = database.cinethosDao()
+        assertEquals(0, JSONArray(dao.getStage3Records("savedItems", "PROFILE-LEGACY-EMPTY").single().payloadJson).length())
+        assertEquals(0, JSONObject(dao.getStage3Records("preferences", "PROFILE-LEGACY-EMPTY").single().payloadJson).optJSONArray("disliked")?.length() ?: 0)
+        assertEquals(0, JSONArray(dao.getStage3Records("favoriteActors", "PROFILE-LEGACY-EMPTY").single().payloadJson).length())
+        assertEquals(0, JSONObject(dao.getStage3Records("tombstones", "PROFILE-LEGACY-EMPTY").single().payloadJson).length())
+    }
+
+    @Test
     fun legacyVersionsOneToThreeAreAcceptedAsSingleProfileBackups() {
         for (version in 1..3) {
             val json = """
