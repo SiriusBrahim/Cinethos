@@ -69,7 +69,7 @@ Eşleştirme yalnızca kaynak içeriğinde görülebilen sınıf, fonksiyon, mod
 Cinethos/
 │
 ├── app/
-│   ├── build.gradle.kts [M] (uygulamadaki: android/build.gradle) (uygulamadaki: android/app/build.gradle)
+│   ├── build.gradle.kts [M] (uygulamadaki: android/app/build.gradle)
 │   ├── proguard-rules.pro [H]
 │   │
 │   └── src/
@@ -315,12 +315,12 @@ Cinethos/
 │       │   │   │   └── ic_profile.xml [H]
 │       │   │   ├── mipmap/
 │       │   │   ├── values/
-│       │   │   │   ├── strings.xml [M] (uygulamadaki: res/values-tr/strings.xml) (uygulamadaki: res/values/strings.xml)
+│       │   │   │   ├── strings.xml [M] (uygulamadaki: res/values/strings.xml)
 │       │   │   │   ├── colors.xml [M] (uygulamadaki: res/values/colors.xml)
 │       │   │   │   ├── themes.xml [M] (uygulamadaki: res/values/styles.xml)
 │       │   │   │   └── dimens.xml [H]
 │       │   │   ├── values-tr/
-│       │   │   │   └── strings.xml [M]
+│       │   │   │   └── strings.xml [M] (uygulamadaki: res/values-tr/strings.xml)
 │       │   │   └── raw/
 │       │   │
 │       │   ├── test/                                      // Unit testler
@@ -363,7 +363,7 @@ Cinethos/
 │       │       └── ANDROID_NATIVE_HTML_FULL_PARITY_ROADMAP.md [H]
 │       │
 │       ├── gradle/
-│       ├── build.gradle.kts [M]
+│       ├── build.gradle.kts [M] (uygulamadaki: android/app/build.gradle)
 │       ├── settings.gradle.kts [M] (uygulamadaki: android/settings.gradle)
 │       ├── gradle.properties
 │       ├── gradle/libs.versions.toml [H]
