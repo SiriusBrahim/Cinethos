@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Request, Response } from 'express';
 import { createTmdbProxyService, getTmdbRequestCost } from '../src/server/tmdb-proxy.ts';
-import { getTrustedClientIp } from '../src/server/security.ts';
+import { getTrustedClientIp, SlidingWindowRateLimiter } from '../src/server/security.ts';
 
 type QueryValue = string | string[];
 type ProxyRequest = Request & { query: Record<string, QueryValue> };
@@ -49,7 +49,7 @@ const configuredLimit = Number(process.env.CINETRACK_TMDB_RATE_LIMIT ?? 60);
 const rateLimitMax = Number.isSafeInteger(configuredLimit) && configuredLimit > 0 ? configuredLimit : 60;
 const configuredWindow = Number(process.env.CINETRACK_TMDB_RATE_WINDOW_MS ?? 60_000);
 const rateLimitWindowMs = Number.isSafeInteger(configuredWindow) && configuredWindow > 0 ? configuredWindow : 60_000;
-const requestTimes = new Map<string, number[]>();
+const limiter = new SlidingWindowRateLimiter(rateLimitMax, rateLimitWindowMs);
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (req.method !== 'GET') {
@@ -60,27 +60,37 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
 
   const requestUrl = new URL(req.url ?? '/', 'https://cinethos.invalid');
+  const requestPath = requestUrl.pathname;
+  const proxyReq = Object.assign(req, { query: readQuery(req) }) as ProxyRequest;
+  const proxyRes = createResponseAdapter(res);
+
+  if (requestPath === '/api/tmdb-status') {
+    // Status is a cheap local read; it must not consume the upstream TMDB quota.
+    proxy.handleStatus(proxyReq, proxyRes);
+    return;
+  }
+  if (requestPath !== '/api/tmdb' && requestPath !== '/api/tmdb-image') {
+    res.statusCode = 404;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.end(JSON.stringify({ error: 'Not Found' }));
+    return;
+  }
+
+  // Rate limit only endpoints that call upstream TMDB, matching the root handler.
   const endpointParam = requestUrl.searchParams.get('path');
   const cost = getTmdbRequestCost(endpointParam ?? '');
   const clientIp = getTrustedClientIp(req as unknown as Request, {
     trustPlatformHeaders: true,
     trustProxy: false,
   });
-  const now = Date.now();
-  const active = (requestTimes.get(clientIp) ?? []).filter(
-    (timestamp) => timestamp > now - rateLimitWindowMs
-  );
+  const verdict = limiter.check(clientIp, Date.now(), cost);
+  res.setHeader('X-RateLimit-Limit', String(rateLimitMax));
+  res.setHeader('X-RateLimit-Remaining', String(verdict.remaining));
 
-  if (active.length + cost > rateLimitMax) {
-    const oldest = active.length > 0 ? active[0] : now;
-    const retryAfterMs = oldest + rateLimitWindowMs - now;
-    const retryAfter =
-      Number.isFinite(retryAfterMs) && retryAfterMs > 0
-        ? Math.max(1, Math.ceil(retryAfterMs / 1000))
-        : 1;
+  if (!verdict.allowed) {
+    const retryAfter = verdict.retryAfterSeconds;
     res.statusCode = 429;
     res.setHeader('Retry-After', String(retryAfter));
-    res.setHeader('X-RateLimit-Limit', String(rateLimitMax));
     res.setHeader('X-RateLimit-Remaining', '0');
     res.setHeader('X-CineTrack-Source', 'error');
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -92,35 +102,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return;
   }
 
-  for (let i = 0; i < cost; i += 1) active.push(now);
-  requestTimes.set(clientIp, active);
-  if (requestTimes.size > 5_000) {
-    for (const [ip, times] of requestTimes) {
-      if (!times.some((timestamp) => timestamp > now - rateLimitWindowMs)) requestTimes.delete(ip);
-    }
-  }
-
-  res.setHeader('X-RateLimit-Limit', String(rateLimitMax));
-  res.setHeader('X-RateLimit-Remaining', String(Math.max(0, rateLimitMax - active.length)));
-
-  const proxyReq = Object.assign(req, { query: readQuery(req) }) as ProxyRequest;
-  const proxyRes = createResponseAdapter(res);
-  const requestPath = requestUrl.pathname;
-
-  if (requestPath === '/api/tmdb-status') {
-    proxy.handleStatus(proxyReq, proxyRes);
-    return;
-  }
   if (requestPath === '/api/tmdb') {
     await proxy.handleTmdb(proxyReq, proxyRes);
     return;
   }
-  if (requestPath === '/api/tmdb-image') {
-    await proxy.handleTmdbImage(proxyReq, proxyRes);
-    return;
-  }
-
-  res.statusCode = 404;
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.end(JSON.stringify({ error: 'Not Found' }));
+  await proxy.handleTmdbImage(proxyReq, proxyRes);
 }

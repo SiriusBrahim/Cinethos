@@ -31,8 +31,9 @@ jobs:
       - name: Verify standalone TMDB proxy installation
         run: |
           npm ci --prefix tmdb-proxy-service
+          npm audit --omit=dev --audit-level=high --prefix tmdb-proxy-service
           cd tmdb-proxy-service
-          node --experimental-strip-types --input-type=module -e "const m = await import('./src/server/security.ts'); if (typeof m.getTrustedClientIp !== 'function') process.exit(1); await import('proxy-addr'); console.log('Standalone proxy dependency and TypeScript module import passed.')"
+          node --experimental-strip-types --input-type=module -e "const m = await import('./src/server/security.ts'); if (typeof m.getTrustedClientIp !== 'function') process.exit(1); const h = await import('./api/[...path].ts'); if (typeof h.default !== 'function') process.exit(1); await import('proxy-addr'); console.log('Standalone proxy dependency and handler import passed.')"
 
       - name: Security Audit (Production Dependencies)
         run: npm audit --omit=dev --audit-level=high

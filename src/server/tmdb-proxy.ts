@@ -849,7 +849,8 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
     const queryParams: Record<string, string> = {};
     for (const [key, rawValue] of Object.entries(req.query)) {
       // Vercel catch-all functions expose their route capture as "...path" in req.query.
-      if (key === 'path' || key === '...path') continue;
+      // Preview share links append `_vercel_share`; it is not a TMDB parameter.
+      if (key === 'path' || key === '...path' || key === '_vercel_share') continue;
       if (typeof rawValue !== 'string') {
         rejectBadRequest('Sorgu parametresi yinelenen veya geçersiz.');
         return;
@@ -921,7 +922,11 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
         }
         activeUpstreamRequests += 1;
         fetchPromise = (async () => {
-          const upstream = await fetchImpl(target.toString(), { signal: AbortSignal.timeout(10_000) });
+          const upstream = await fetchImpl(target.toString(), {
+            signal: AbortSignal.timeout(10_000),
+            // Upstream redirects must not move the request to another origin (SSRF guard).
+            redirect: 'manual',
+          });
           const contentLengthRaw =
             upstream.headers?.get?.('Content-Length') ??
             upstream.headers?.get?.('content-length') ??
@@ -1109,6 +1114,7 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
     try {
       const upstream = await fetchImpl(targetUrl, {
         signal: AbortSignal.timeout(10000),
+        redirect: 'manual',
         headers: {
           Accept: 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
           'User-Agent': 'Cinethos-Proxy/1.0',
