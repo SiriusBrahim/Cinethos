@@ -19,7 +19,7 @@ internal enum class PrimaryDestination(val index: Int) {
 
     companion object {
         fun fromIndex(index: Int): PrimaryDestination =
-            entries.firstOrNull { it.index == index } ?: HOME
+            values().firstOrNull { it.index == index } ?: HOME
     }
 }
 
