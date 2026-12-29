@@ -92,9 +92,10 @@ verification, real device validation, or non-cloud roadmap phases.
   1/2/3 and cloud security contract, runs all Robolectric/unit tests, runs
   `:app:lintDebug`, runs live TMDB only when secret exists, and uploads the
   APK.
-- Local VM in this session has no Java or Android SDK; Android results must be
-  taken from the workflow run on the exact final commit SHA. A Maven download
-  failure is not a test pass and must be reported as such.
+- Android checks were run on a temporary JDK 21 + Android SDK 35 setup in the
+  VM and in GitHub Actions. Delivery evidence is the workflow run on the exact
+  final commit SHA. A Maven download failure is not a test pass and must be
+  reported as such.
 
 ## 5. External Supabase installation package (for ChatGPT/user)
 
@@ -129,8 +130,9 @@ this VM. Perform these steps outside the repo; do not place secrets in git.
 ## 6. Remaining issues and device-test debts
 
 - Live Supabase setup/RLS/two-device tests: not run (no project/keys).
-- Real Android device/emulator tests: not run in this VM (no Java/Android SDK).
-  Must verify on a device: Keystore session write/read across process death,
+- Real Android device/emulator tests: not run (no device or `/dev/kvm` in the
+  VM; local and CI checks are JVM/Robolectric only). Must verify on a device:
+  Keystore session write/read across process death,
   token refresh near expiry, WorkManager periodic retry/backoff with offline
   and Doze transitions, conflict UI on small/large screens and TalkBack,
   sign-out clearing session/sync state while keeping Room library data, and

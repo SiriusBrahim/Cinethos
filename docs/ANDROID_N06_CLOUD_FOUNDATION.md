@@ -181,8 +181,8 @@ Fresh schema highlights:
   format, device length, payload size ≤ 1 MB, and null payload on tombstones
 - `force row level security`; policies for select/insert/update/delete require
   `(select auth.uid()) = user_id`
-- `revoke all ... from public, anon`; `grant select, insert, update, delete ...
-  to authenticated`
+- `revoke all ... from public` and `revoke all ... from anon`; `grant select,
+  insert, update, delete ... to authenticated`
 - RPC `export_my_data()` and `delete_my_account()` are `security definer` with
   `set search_path = public`, reject `auth.uid() is null`, and revoke execute
   from public/anon then grant authenticated
@@ -254,7 +254,8 @@ npm run lint
 npm run build
 ```
 
-Android (CI has SDK/JDK 21; local VM in this task has no Java/Android SDK):
+Android (run with JDK 21 and Android SDK 35; the task VM used temporary
+JDK/SDK installations outside the repository, and CI installs its own):
 
 ```bash
 cd android
@@ -299,11 +300,11 @@ Not accepted as completed until separately verified:
 1. Live Supabase project SQL apply, real email verification/password reset
    delivery, two-account RLS test, and two-device sync test were not run here
    (no project/keys).
-2. Real Android device/emulator tests were not run in this VM (no Java/Android
-   SDK; CI runs Robolectric only). Manual device checks remain for Keystore
-   session persistence across process death, WorkManager background runs with
-   Doze/offline transitions, Compose screen ergonomics/TalkBack, and app update
-   from an installed Stage 3 build.
+2. Real Android device/emulator tests were not run (the VM has no device or
+   `/dev/kvm`; local and CI checks are JVM/Robolectric only). Manual device
+   checks remain for Keystore session persistence across process death,
+   WorkManager background runs with Doze/offline transitions, Compose screen
+   ergonomics/TalkBack, and app update from an installed previous Stage 3 build.
 3. Native cloud UI is wired into the native Compose shell; the current
    `MainActivity` still hosts the Capacitor WebView hybrid UI. Moving all
    product screens to native Compose is part of the larger Android V2 roadmap

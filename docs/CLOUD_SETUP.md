@@ -141,8 +141,8 @@ Beklenen sonuçlar alınmadan "RLS doğrulandı" sayılmaz.
    "Sunucudaki sürümü kullan" seçenekleri ayrı ayrı denenir.
 6. **Çevrimdışı kuyruk**: ağı kapat, değişiklik yap → durum "Çevrimdışı — değişiklikler
    yerelde" olur; ağı aç → birkaç saniye içinde otomatik tur başlar ve sayaç artar.
-7. **Tekrarlanan istek**: aynı turu iki kez çalıştır (art arda "Şimdi eşitle"); satır sayısı
-   artmamalı (idempotent `on_conflict=id`).
+7. **Tekrarlanan istek**: aynı turu iki kez çalıştır (   art arda "Şimdi eşitle"); satır sayısı
+   artmamalı (idempotent `on_conflict=user_id,id`).
 8. **Hesap silme**: "Hesabı sil" → bulut satırları ve hesap gider, **yerel veri kalır**.
 
 ---
