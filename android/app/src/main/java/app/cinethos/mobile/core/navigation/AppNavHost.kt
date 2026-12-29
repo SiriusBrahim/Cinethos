@@ -158,6 +158,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.launch
 
 
@@ -174,6 +176,13 @@ internal fun AppNavHost(
         else -> 310.dp
     }
     val selectedDestinationState = rememberSaveable { mutableStateOf(PrimaryDestination.HOME) }
+    val navController = rememberNavController()
+    val currentBackStackEntry by navController.currentBackStackEntryAsState()
+    LaunchedEffect(currentBackStackEntry?.destination?.route) {
+        currentBackStackEntry?.destination?.route?.let { route ->
+            selectedDestinationState.value = PrimaryDestination.fromRoute(route)
+        }
+    }
     var selectedDestination by selectedDestinationState
     val isBottomBarVisibleState = rememberSaveable { mutableStateOf(true) }
     var isBottomBarVisible by isBottomBarVisibleState
@@ -215,6 +224,14 @@ internal fun AppNavHost(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val navigationActions = remember { NavigationActions(selectedDestinationState, isSearchOpenState, selectedMediaTitleState, selectedHomeCollectionState, selectedExploreShelfState, selectedSearchDestinationState, selectedAuxPageState, pageTransitionDirectionState, isBottomBarVisibleState) }
+    val navigateToPrimary: (PrimaryDestination) -> Unit = { destination ->
+        navigationActions.selectPrimaryDestination(destination)
+        navController.navigate(destination.route) {
+            popUpTo(navController.graph.startDestinationId) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
     val selectedDrawerItem = when (selectedAuxPage) {
         AuxiliaryPage.SERIES -> SidebarDestination.SERIES
         AuxiliaryPage.STATS -> SidebarDestination.STATS
@@ -257,7 +274,7 @@ internal fun AppNavHost(
                     profileHandle = profileHandle,
                     onItemClick = { destination ->
                         when (destination) {
-                            SidebarDestination.PROFILE -> navigationActions.selectPrimaryDestination(PrimaryDestination.PROFILE)
+                            SidebarDestination.PROFILE -> navigateToPrimary(PrimaryDestination.PROFILE)
                             else -> destination.page?.let(navigationActions::openAuxiliaryPage)
                         }
                         scope.launch { drawerState.close() }
@@ -366,7 +383,7 @@ internal fun AppNavHost(
                                 ExploreShelfListScreen(
                                     shelf = route.shelf,
                                     onMediaClick = navigationActions::openMedia,
-                                    onMore = { navigationActions.closeExploreShelf(); navigationActions.selectPrimaryDestination(PrimaryDestination.TASTE) },
+                                    onMore = { navigationActions.closeExploreShelf(); navigateToPrimary(PrimaryDestination.TASTE) },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -380,44 +397,54 @@ internal fun AppNavHost(
                                 )
                             }
                             is AppRoute.Primary -> {
-                                TopBar(onMenuClick = { scope.launch { drawerState.open() } }, onSearchClick = navigationActions::openSearch)
-                                when (route.destination) {
-                                    PrimaryDestination.EXPLORE -> CinethosExploreRoute(
-                                        onMediaClick = navigationActions::openMedia,
-                                        onMoreClick = navigationActions::openExploreShelf,
-                                        onNavigateToTaste = { navigationActions.selectPrimaryDestination(PrimaryDestination.TASTE) },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    PrimaryDestination.TASTE -> CinethosTasteRoute(
-                                        onMediaClick = navigationActions::openMedia,
-                                        onOpenProfile = { scope.launch { drawerState.open() } },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    PrimaryDestination.LIBRARY -> CinethosLibraryRoute(
-                                        onMediaClick = navigationActions::openMedia,
-                                        onOpenTasteExplore = { navigationActions.selectPrimaryDestination(PrimaryDestination.TASTE) },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    PrimaryDestination.PROFILE -> CinethosProfileRoute(
-                                        onMediaClick = navigationActions::openMedia,
-                                        profileDisplayName = profileDisplayName,
-                                        profileUsername = profileHandle,
-                                        profileBio = profileBio,
-                                        onOpenSettings = {
-                                            navigationActions.openAuxiliaryPage(AuxiliaryPage.SETTINGS)
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    PrimaryDestination.HOME -> CinethosHomeScreen(
-                                        onSearchClick = navigationActions::openSearch,
-                                        onSeeAllRecommendedClick = { navigationActions.openHomeCollection(HomeCollectionPage.PERSONALIZED) },
-                                        onSeeAllContinueWatchingClick = { navigationActions.openHomeCollection(HomeCollectionPage.CONTINUE) },
-                                        onSeeAllUniversesClick = { navigationActions.openHomeCollection(HomeCollectionPage.UNIVERSES) },
-                                        onSeeAllRecentlyAddedClick = { navigationActions.openHomeCollection(HomeCollectionPage.RECENT) },
-                                        onLuckyResultClick = navigationActions::openMedia,
-                                        onMediaClick = navigationActions::openMedia,
-                                        modifier = Modifier.weight(1f)
-                                    )
+                                PrimaryNavigationHost(
+                                    navController = navController,
+                                    modifier = Modifier.weight(1f)
+                                ) { primaryDestination ->
+                                    Column(Modifier.fillMaxSize()) {
+                                        TopBar(
+                                            onMenuClick = { scope.launch { drawerState.open() } },
+                                            onSearchClick = navigationActions::openSearch
+                                        )
+                                        when (primaryDestination) {
+                                            PrimaryDestination.EXPLORE -> CinethosExploreRoute(
+                                                onMediaClick = navigationActions::openMedia,
+                                                onMoreClick = navigationActions::openExploreShelf,
+                                                onNavigateToTaste = { navigateToPrimary(PrimaryDestination.TASTE) },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            PrimaryDestination.TASTE -> CinethosTasteRoute(
+                                                onMediaClick = navigationActions::openMedia,
+                                                onOpenProfile = { scope.launch { drawerState.open() } },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            PrimaryDestination.LIBRARY -> CinethosLibraryRoute(
+                                                onMediaClick = navigationActions::openMedia,
+                                                onOpenTasteExplore = { navigateToPrimary(PrimaryDestination.TASTE) },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            PrimaryDestination.PROFILE -> CinethosProfileRoute(
+                                                onMediaClick = navigationActions::openMedia,
+                                                profileDisplayName = profileDisplayName,
+                                                profileUsername = profileHandle,
+                                                profileBio = profileBio,
+                                                onOpenSettings = {
+                                                    navigationActions.openAuxiliaryPage(AuxiliaryPage.SETTINGS)
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            PrimaryDestination.HOME -> CinethosHomeScreen(
+                                                onSearchClick = navigationActions::openSearch,
+                                                onSeeAllRecommendedClick = { navigationActions.openHomeCollection(HomeCollectionPage.PERSONALIZED) },
+                                                onSeeAllContinueWatchingClick = { navigationActions.openHomeCollection(HomeCollectionPage.CONTINUE) },
+                                                onSeeAllUniversesClick = { navigationActions.openHomeCollection(HomeCollectionPage.UNIVERSES) },
+                                                onSeeAllRecentlyAddedClick = { navigationActions.openHomeCollection(HomeCollectionPage.RECENT) },
+                                                onLuckyResultClick = navigationActions::openMedia,
+                                                onMediaClick = navigationActions::openMedia,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -435,7 +462,7 @@ internal fun AppNavHost(
                     BottomBar(
                     selectedIndex = selectedDestination.index,
                     onDestinationSelected = {
-                        navigationActions.selectPrimaryDestination(PrimaryDestination.fromIndex(it))
+                        navigateToPrimary(PrimaryDestination.fromIndex(it))
                     },
                     isVisible = isBottomBarVisible, onCompactClick = { isBottomBarVisible = true },
                     modifier = Modifier
