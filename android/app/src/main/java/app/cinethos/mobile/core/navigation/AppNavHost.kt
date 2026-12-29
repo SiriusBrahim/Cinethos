@@ -173,7 +173,7 @@ internal fun AppNavHost(
         screenWidthDp >= 600 -> 360.dp
         else -> 310.dp
     }
-    var selectedDestination by rememberSaveable { mutableIntStateOf(0) }
+    var selectedDestination by rememberSaveable { mutableStateOf(PrimaryDestination.HOME) }
     var isBottomBarVisible by rememberSaveable { mutableStateOf(true) }
     val bottomBarScrollThreshold = with(LocalDensity.current) { 6.dp.toPx() }
     val bottomBarScrollConnection = remember(bottomBarScrollThreshold) {
@@ -211,7 +211,7 @@ internal fun AppNavHost(
         AuxiliaryPage.OPERATIONS -> SidebarDestination.OPERATIONS
         AuxiliaryPage.SETTINGS -> SidebarDestination.SETTINGS
         AuxiliaryPage.ABOUT -> SidebarDestination.ABOUT
-        null -> if (selectedDestination == 4 && selectedMediaTitle == null && !isSearchOpen) SidebarDestination.PROFILE else null
+        null -> if (selectedDestination == PrimaryDestination.PROFILE && selectedMediaTitle == null && !isSearchOpen) SidebarDestination.PROFILE else null
     }
 
     MainNavigationBackHandler(
@@ -251,7 +251,7 @@ internal fun AppNavHost(
                     onItemClick = { destination ->
                         when (destination) {
                             SidebarDestination.PROFILE -> {
-                                selectedDestination = 4
+                                selectedDestination = PrimaryDestination.PROFILE
                                 selectedAuxPage = null
                             }
                             else -> destination.page?.let { page ->
@@ -300,26 +300,34 @@ internal fun AppNavHost(
                     label = "sidebarPageNavigation"
                 ) { animatedAuxPage ->
                     Column(Modifier.fillMaxSize()) {
-                        when {
-                            selectedMediaTitle != null -> {
-                                val mediaTitle = selectedMediaTitle!!
+                        val activeRoute = when {
+                            selectedMediaTitle != null -> AppRoute.MediaDetail(selectedMediaTitle!!)
+                            selectedSearchDestination != null -> AppRoute.SearchResult(selectedSearchDestination!!)
+                            isSearchOpen -> AppRoute.Search
+                            animatedAuxPage != null -> AppRoute.Auxiliary(animatedAuxPage)
+                            selectedExploreShelf != null -> AppRoute.ExploreShelf(selectedExploreShelf!!)
+                            selectedHomeCollection != null -> AppRoute.HomeCollection(selectedHomeCollection!!)
+                            else -> AppRoute.Primary(selectedDestination)
+                        }
+
+                        when (val route = activeRoute) {
+                            is AppRoute.MediaDetail -> {
                                 CinethosDetailScreen(
-                                    viewModel = remember(mediaTitle) { CinethosDetailViewModel(initialDetail = sampleDetailForTitle(mediaTitle), sharedBridge = CinethosSharedMediaStateBridge) },
+                                    viewModel = remember(route.title) { CinethosDetailViewModel(initialDetail = sampleDetailForTitle(route.title), sharedBridge = CinethosSharedMediaStateBridge) },
                                     onBackClick = { selectedMediaTitle = null },
                                     onRelatedClick = { title -> selectedMediaTitle = title },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                            selectedSearchDestination != null -> {
-                                val destination = selectedSearchDestination!!
-                                PageTopBar(title = destination.title, onBackClick = { selectedSearchDestination = null })
+                            is AppRoute.SearchResult -> {
+                                PageTopBar(title = route.destination.title, onBackClick = { selectedSearchDestination = null })
                                 SearchResultDetailScreen(
-                                    destination = destination,
+                                    destination = route.destination,
                                     onMediaClick = { title -> selectedMediaTitle = title },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                            isSearchOpen -> SearchScreen(
+                            AppRoute.Search -> SearchScreen(
                                 onBack = { isSearchOpen = false },
                                 onResultClick = { title, type ->
                                     if (type == "Filmler" || type == "Diziler") {
@@ -331,9 +339,9 @@ internal fun AppNavHost(
                                 },
                                 modifier = Modifier.weight(1f)
                             )
-                            animatedAuxPage != null -> {
+                            is AppRoute.Auxiliary -> {
                                 CinethosAuxiliaryRoute(
-                                    page = animatedAuxPage,
+                                    page = route.page,
                                     onBack = {
                                         pageTransitionDirection = -1
                                         selectedAuxPage = null
@@ -353,29 +361,44 @@ internal fun AppNavHost(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                            selectedExploreShelf != null -> {
-                                PageTopBar(title = selectedExploreShelf!!.title, onBackClick = { selectedExploreShelf = null })
+                            is AppRoute.ExploreShelf -> {
+                                PageTopBar(title = route.shelf.title, onBackClick = { selectedExploreShelf = null })
                                 ExploreShelfListScreen(
-                                    shelf = selectedExploreShelf!!,
+                                    shelf = route.shelf,
                                     onMediaClick = { id -> selectedMediaTitle = id },
-                                    onMore = { selectedExploreShelf = null; selectedDestination = 2 },
+                                    onMore = { selectedExploreShelf = null; selectedDestination = PrimaryDestination.TASTE },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                            selectedHomeCollection != null -> {
-                                PageTopBar(title = selectedHomeCollection!!.title, onBackClick = { selectedHomeCollection = null })
-                                CinethosHomeCollectionScreen(page = selectedHomeCollection!!, onBack = { selectedHomeCollection = null }, onMediaClick = { title -> selectedMediaTitle = title }, modifier = Modifier.weight(1f))
+                            is AppRoute.HomeCollection -> {
+                                PageTopBar(title = route.page.title, onBackClick = { selectedHomeCollection = null })
+                                CinethosHomeCollectionScreen(
+                                    page = route.page,
+                                    onBack = { selectedHomeCollection = null },
+                                    onMediaClick = { title -> selectedMediaTitle = title },
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
-                            else -> {
+                            is AppRoute.Primary -> {
                                 TopBar(onMenuClick = { scope.launch { drawerState.open() } }, onSearchClick = { isSearchOpen = true })
-                                when (selectedDestination) {
-                                    1 -> CinethosExploreRoute(onMediaClick = { mediaId -> selectedMediaTitle = mediaId; isSearchOpen = false }, onMoreClick = { shelf -> selectedExploreShelf = shelf }, onNavigateToTaste = { selectedDestination = 2 }, modifier = Modifier.weight(1f))
-                                    2 -> CinethosTasteRoute(onMediaClick = { mediaId -> selectedMediaTitle = mediaId; isSearchOpen = false }, onOpenProfile = { scope.launch { drawerState.open() } }, modifier = Modifier.weight(1f))
-                                    3 -> CinethosLibraryRoute(
-                                        onMediaClick = { mediaTitle -> selectedMediaTitle = mediaTitle; isSearchOpen = false },
-                                        onOpenTasteExplore = { selectedDestination = 2 }, modifier = Modifier.weight(1f)
+                                when (route.destination) {
+                                    PrimaryDestination.EXPLORE -> CinethosExploreRoute(
+                                        onMediaClick = { mediaId -> selectedMediaTitle = mediaId; isSearchOpen = false },
+                                        onMoreClick = { shelf -> selectedExploreShelf = shelf },
+                                        onNavigateToTaste = { selectedDestination = PrimaryDestination.TASTE },
+                                        modifier = Modifier.weight(1f)
                                     )
-                                    4 -> CinethosProfileRoute(
+                                    PrimaryDestination.TASTE -> CinethosTasteRoute(
+                                        onMediaClick = { mediaId -> selectedMediaTitle = mediaId; isSearchOpen = false },
+                                        onOpenProfile = { scope.launch { drawerState.open() } },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    PrimaryDestination.LIBRARY -> CinethosLibraryRoute(
+                                        onMediaClick = { mediaTitle -> selectedMediaTitle = mediaTitle; isSearchOpen = false },
+                                        onOpenTasteExplore = { selectedDestination = PrimaryDestination.TASTE },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    PrimaryDestination.PROFILE -> CinethosProfileRoute(
                                         onMediaClick = { title -> selectedMediaTitle = title },
                                         profileDisplayName = profileDisplayName,
                                         profileUsername = profileHandle,
@@ -386,7 +409,7 @@ internal fun AppNavHost(
                                         },
                                         modifier = Modifier.weight(1f)
                                     )
-                                    else -> CinethosHomeScreen(
+                                    PrimaryDestination.HOME -> CinethosHomeScreen(
                                         onSearchClick = { isSearchOpen = true },
                                         onSeeAllRecommendedClick = { selectedHomeCollection = HomeCollectionPage.PERSONALIZED },
                                         onSeeAllContinueWatchingClick = { selectedHomeCollection = HomeCollectionPage.CONTINUE },
@@ -411,9 +434,9 @@ internal fun AppNavHost(
                 )
                 AnimatedVisibility(visible = isPrimaryNavigation) {
                     BottomBar(
-                    selectedIndex = selectedDestination,
+                    selectedIndex = selectedDestination.index,
                     onDestinationSelected = {
-                        selectedDestination = it; selectedMediaTitle = null; selectedSearchDestination = null; selectedAuxPage = null; selectedHomeCollection = null; selectedExploreShelf = null; isSearchOpen = false; isBottomBarVisible = true
+                        selectedDestination = PrimaryDestination.fromIndex(it); selectedMediaTitle = null; selectedSearchDestination = null; selectedAuxPage = null; selectedHomeCollection = null; selectedExploreShelf = null; isSearchOpen = false; isBottomBarVisible = true
                     },
                     isVisible = isBottomBarVisible, onCompactClick = { isBottomBarVisible = true },
                     modifier = Modifier
