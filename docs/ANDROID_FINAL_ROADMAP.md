@@ -1,13 +1,15 @@
 # Cinethos Android_final — Yol Haritası
 
-**Durum:** Planlama  
+**Durum:** Uygulama sürüyor — Aşama 0/1/3/6 kısmi ilerleme  
 **Dal:** `Android_final`  
 **Depo:** `SiriusBrahim/Cinethos`  
 **Başlangıç noktası:** `master`
 
-Bu belge Android_final geliştirmesinin ana yol haritasıdır. Bu dal, mevcut geliştirme dallarını koruyarak bağımsız ve kontrollü bir yeniden inşa çalışması yürütmek için açılmıştır.
+Bu belge Android_final geliştirmesinin ana yol haritasıdır. Bu dal, mevcut geliştirme dallarını koruyarak bağımsız ve kontrollü bir native Android uygulaması geliştirmek için kullanılmaktadır.
 
-> **Önemli:** Bu yol haritasının GitHub'a eklenmesi kodlama veya mimari uygulama başlangıcı anlamına gelmez. Aşama 0 tamamlanıp mimari kararlar onaylanana kadar uygulama kodunda değişiklik yapılmayacaktır.
+> **Güncel kaynak durumu — 29 Aralık 2026:** `Android_final` artık yalnızca planlama belgelerinden oluşmuyor. Dalda Kotlin + Jetpack Compose uygulama kaynakları ve debug APK CI hattı mevcut. Doğrulanan HEAD: `e099344a1dcc72f51ce6123f9a211aa0d0053e1f`. Son CI: [run 52506550366](https://github.com/SiriusBrahim/Cinethos/actions/runs/52506550366) — başarılı debug APK derlemesi ve artifact yüklemesi. Bu kanıt unit/UI testlerinin veya gerçek cihaz kabulünün tamamlandığı anlamına gelmez. Güncel uygulama envanteri ve açık mimari boşluklar için [İlerleme Takip Dosyası](../CINETHOS_ANDROID_PROGRESS_TRACKER.md) ve [Dosya Bazlı Uygulama Ağacı](../ANDROID_FINAL_APPLICATION_FILE_TREE.md) esas alınır.
+
+> **Önemli:** Aşağıdaki Aşama 0 notlarının bir bölümü tarihsel planlama kayıtlarıdır. Güncel kod ve kabul durumu, bu belgenin güncel kaynak durumu bölümü ve takip dosyasındaki son doğrulama ile birlikte okunmalıdır.
 
 ## Temel yaklaşım
 
@@ -170,7 +172,7 @@ Aşağıdaki dallar ve çalışmalar inceleme için aday referanslardır; hiçbi
 | `cleanup/android-stale-template-files` | PR #74 ile ANDROID_NATIVE'e merge edilen üç dosyalık şablon temizliği |
 | `uiux/premium-cinematic-layout-stage1` | React/CSS tasarım referansı; PR #68 açık ve mergeable değil |
 | `remediation/full-project-remediation` | PR #65 ile master'a merge edilmiş web veri bütünlüğü, bulut ve yedekleme çalışmaları |
-| `Android_final` | Yalnızca beş planlama/teknik belge tutulur; referans uygulama dosyaları buraya kopyalanmaz |
+| `Android_final` | Aktif Kotlin/Compose uygulama kaynakları, Android yapılandırması, CI ve teknik belgeler; tek güncel uygulama/ilerleme kaynağı |
 | `dependabot/*`, `freebuff/*` | Ürün mimarisi kaynağı olmayan bağımlılık/tarihsel dallar; yalnız benzersiz güncel içerik bulunursa ayrıca ele alınır |
 
 Önemli açık çalışmalar:
@@ -191,6 +193,9 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 
 ## Şu anki durum
 
+> Bu bölüm, aşağıdaki 12 Aralık tarihli notlardan ve ilk planlama varsayımlarından daha günceldir. Kaynak kodu artık mevcuttur; eski notlar tarihsel kayıt olarak korunmuştur.
+
+
 - [x] `Android_final` dalı oluşturuldu.
 - [x] Bu yol haritası GitHub'a eklendi.
 - [x] Aşama 0 referans envanteri ve dokümantasyon tamamlandı; yalnızca kullanıcı mimari incelemesi/onayı veya düzeltme talebi bekleniyor. Staging, PoC, build ve gerçek ortam kanıtları A1/A2/yayın öncesi kapılarına ayrıldı.
@@ -200,7 +205,7 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [ ] Mimari kararlar ve teknik taslak kullanıcı tarafından onaylanacak.
 - [ ] Kodlama için ayrıca onay alınacak.
 
-**Mevcut çalışma durumu: Yalnızca planlama. Henüz uygulama kodu değiştirilmedi.**
+**Güncel çalışma durumu (29 Aralık 2026):** Android_final dalında native Compose arayüzü ve debug APK CI hattı vardır. Room, TMDB, Supabase, WorkManager ve test altyapısı henüz mevcut kaynak ağacında doğrulanmamıştır. Aşama 0/1/3/6 kısmen ilerlemektedir; Aşama 2/4/5 planlıdır.
 
 
 ### Aşama 0 devam notu — 12 Aralık 2026
@@ -215,7 +220,7 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [x] Supabase hedef şema/RLS/CAS/pull cursor/outbox sözleşmesi taslak olarak belgelendi; CAS final SQL ve staging pgTAP doğrulaması açık.
 - [x] Native Gradle/CI/applicationId/signing/upgrade dosya planı ve legacy data güvenlik kapıları belgelendi; release imza kanıtı ayrı açık madde.
 
-**Bu turda kod, Gradle dosyası, PR veya başka dal değiştirilmedi; build/test ve fiziksel cihaz doğrulaması yapılmadı. Aşama 0 hâlâ devam ediyor.**
+**Tarihsel not — 12 Aralık 2026:** O inceleme turunda kod, Gradle dosyası, PR veya başka dal değiştirilmemişti; build/test ve fiziksel cihaz doğrulaması yapılmamıştı. Bu ifade 29 Aralık güncel kaynak durumunu anlatmaz.
 
 
 ### Aşama 0 devam notu — veri sözleşmesi incelemesi (12 Aralık 2026)
@@ -251,7 +256,7 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [x] Keystore tabanlı Auth session storage ve tek profil hesap bağlama taslağı belgelendi; SessionManager PoC açık.
 - [x] Supabase Free plan genel kotaları ve offline-first hata politikası belgelendi; gerçek proje kullanım ölçümleri ve hacim tahmini hâlâ doğrulanacak.
 
-**Bu turda mevcut web Supabase SQL'i değiştirilmedi; canlı Supabase'e bağlanılmadı; Android kodu, migration veya test kodu yazılmadı. Aşama 0 devam ediyor.**
+**Tarihsel not — 12 Aralık 2026:** Bu inceleme sırasında mevcut web Supabase SQL'i değiştirilmemiş, canlı Supabase'e bağlanılmamış ve Android kodu/migration/test kodu yazılmamıştı. Bu, o tarihteki çalışma kapsamını anlatır.
 
 
 ### Aşama 0 devam notu — native Supabase hedef tasarımı (12 Aralık 2026)
@@ -267,7 +272,7 @@ Bu PR'lar açık kalır ve kullanıcı açıkça onaylamadıkça merge edilmez.
 - [x] Keystore session storage ve supabase-kt/Ktor sürüm aday matrisi belgelendi; gerçek PoC açık.
 - [x] CI, signing ve applicationId upgrade incelemesi belgelendi; production imza sertifikası kanıtı açık.
 
-**Bu turda yalnızca dokümantasyon güncellendi; Supabase projesi ve Android kodu değiştirilmedi. Aşama 0 açık.**
+**Tarihsel not — 12 Aralık 2026:** Bu turda yalnızca dokümantasyon güncellenmişti; Supabase projesi ve Android kodu değiştirilmemişti.
 
 
 ### Aşama 0 devam notu
