@@ -120,6 +120,9 @@ class MainActivityNavigationTest {
             waitForNavigationStage("expanded-tab-available") {
                 composeRule.onAllNodesWithTag(tabTag).fetchSemanticsNodes().isNotEmpty()
             }
+            // The tab semantics appear as soon as the expanded bar starts animating.
+            // Wait for its width/visibility animations to settle before clicking a tab.
+            composeRule.waitForIdle()
 
             composeRule.onNodeWithTag(tabTag).performClick()
 
