@@ -630,3 +630,18 @@ sunulmaz; Automation Bypass tokenı APK'ya gömülmez.
   `8d692fbbed4c683ef57719f263bcf90d633fb8a6` (master) üzerinde bulunur.
 - ANDROID_NATIVE dalı bu dosyayı içermemektedir; master kaynaklıdır.
 - ANDROID_NATIVE üzerinde değişiklik yapılmadı.
+
+## 15. Round 22.3 — Proxy handler uyumu ve redirect sıkılaştırması (2026-12-29)
+
+- `f6b590d`: iki Vercel handler ortak `SlidingWindowRateLimiter` kullanır;
+  `/api/tmdb-status` ve bilinmeyen yollar kota tüketmez; `_vercel_share` kök
+  handler'da da yok sayılır; upstream fetch'lerde `redirect: 'manual'`.
+- `0fe43b1`: Android `TmdbCatalogRepository` `CancellationException`'ı yeniden
+  fırlatır; yinelenen `coil-compose` bağımlılığı kaldırıldı.
+- Yerel sonuçlar: Node 1127/1127, Taste 440/440, proxy odak 42/42, Android 439
+  test / 0 hata / 0 atlama, Android lint ve debug APK PASSED; standalone
+  `npm ci` + audit + handler import PASSED.
+- Canlı TMDB hâlâ **BLOCKED**: Vercel SSO 302 + `TMDB_PROXY_BASE_URL` yok.
+  Bu durum değişmedi; canlı doğrulama tamamlandı sayılmaz.
+- Güncel sözleşme/güvenlik/denetim: `docs/TMDB_PROXY.md`, `docs/SECURITY.md`,
+  `docs/TECHNICAL_AUDIT.md`, `docs/BLOCKED_EXTERNAL_TASKS.md`.

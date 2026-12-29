@@ -228,3 +228,15 @@ doğrulanmamıştır: **BLOCKED**.
 - Vercel platform başlıkları yalnız platform/Vercel handler yolunda güvenilir.
 - Genel Express varsayılanı soket adresidir.
 - Çoklu instance sınırlaması dokümante edildi.
+
+## Round 22.3 ek notları (2026-12-29)
+
+- İki Vercel handler ortak `SlidingWindowRateLimiter` kullanır; status ve 404
+  yolları TMDB kotasını tüketmez.
+- Root handler `_vercel_share` önizleme parametresini de yok sayar.
+- Upstream TMDB/görsel fetch'leri `redirect: 'manual'` kullanır; 3xx başka
+  origin'e gitmez ve `Location` istemciye taşınmaz.
+- Kök/standalone `security.ts` ve `tmdb-proxy.ts` eşitliği parity testiyle
+  korunur; standalone `package.json`/kilidi `proxy-addr` için doğrulanır.
+- Ayrıntılı güncel özet: `docs/TMDB_PROXY.md`, `docs/SECURITY.md`,
+  `docs/TECHNICAL_AUDIT.md`.
