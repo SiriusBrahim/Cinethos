@@ -541,8 +541,13 @@ export class SlidingWindowRateLimiter {
   private readonly hits = new Map<string, number[]>();
 
   constructor(maxRequests = 180, windowMs = 60_000) {
-    this.maxRequests = Math.max(1, maxRequests);
-    this.windowMs = Math.max(1_000, windowMs);
+    // Invalid numeric configuration must not silently disable the limiter.
+    this.maxRequests = Number.isFinite(maxRequests)
+      ? Math.max(1, Math.floor(maxRequests))
+      : 180;
+    this.windowMs = Number.isFinite(windowMs)
+      ? Math.max(1_000, Math.floor(windowMs))
+      : 60_000;
   }
 
   check(
