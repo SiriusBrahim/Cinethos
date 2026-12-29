@@ -8,7 +8,7 @@
 **Dosya girdisi:** 161  
 **Durum dağılımı:** H=156, M=5, G=0, K=0, T=0, E=0, X=0  
 **Güncelleme tarihi:** 2026-12-29  
-**Doğrulanan Android_final HEAD:** `d425b6025c5b16f2ae1254b8bfd2410f2c739b7f`
+**Uygulama kaynaklarının kontrol edildiği HEAD:** `d425b6025c5b16f2ae1254b8bfd2410f2c739b7f`
 
 ## İlerleme özeti
 
