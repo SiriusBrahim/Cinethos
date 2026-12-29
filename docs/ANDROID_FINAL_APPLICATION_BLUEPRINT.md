@@ -60,7 +60,7 @@ Native referanslarda mevcut ekran haritası Ana Sayfa, Keşfet, Arama, Kütüpha
 
 #### 1.4.1 Depo ve dal durumu
 
-- **Tarihsel denetim anlık görüntüsü (12 Aralık 2026, önceki commit):** Depo varsayılan dalı `master`; `Android_final` o denetimde `master` tabanlı planlama dalıydı. Bu satırdaki eski HEAD SHA'ları güncel dal durumu olarak kullanılmamalıdır. **Güncel doğrulama:** `Android_final` HEAD `a449eae0de944f8cfeb297155211a0b0a98f6148`; recursive tree yalnızca `docs/` ve aşağıdaki beş plan/teknik belgeyi içeriyor; uygulama kaynak kodu yoktur.
+- **Tarihsel denetim anlık görüntüsü (12 Aralık 2026):** O tarihte `Android_final` master tabanlı planlama dalıydı; recursive tree yalnızca dokümanları içeriyordu. Bu satır ve aynı alt bölümdeki dal karşılaştırmaları 12 Aralık tarihli tarihsel envanterdir; güncel Android_final kaynak ağacını veya güncel HEAD'i tanımlamaz. Güncel kaynak durumu bu belgenin başındaki 29 Aralık 2026 notunda ve takip dosyasında kayıtlıdır.
 - Güncel GitHub dal listesinde 12 dal bulunuyor: `master`, `Android_final`, `ANDROID_NATIVE`, `android-v2`, `feature/android-v2-stage3-integration`, `cleanup/android-stale-template-files`, `remediation/full-project-remediation`, `uiux/premium-cinematic-layout-stage1`, üç Dependabot dalı ve `freebuff/2eccd0b06034781d6b0d3554`.
 - `Android_final`, `master`'dan 10 commit ileride ve karşılaştırmada yalnızca iki dokümantasyon dosyası değişmiş görünüyor: `ANDROID_FINAL_APPLICATION_BLUEPRINT.md` ve `ANDROID_FINAL_ROADMAP.md`. Android kaynak kodu bu dala henüz taşınmamış.
 - `master` Android ağacında 53 dosya ve iki örnek test dosyası var; Android uygulama modülü Capacitor/WebView kabuğu. Bu, Android_final için hedeflenen Kotlin/Compose native uygulama değildir.
@@ -127,7 +127,9 @@ Native referanslarda mevcut ekran haritası Ana Sayfa, Keşfet, Arama, Kütüpha
 
 **Tarihsel A0 ara sonucu (önceki inceleme):** Dal/PR/commit envanteri ve temel mimari ayrımı doğrulanmıştı; o tarihte veri alan eşlemesi ve Supabase tasarımı henüz tamamlanmamıştı. Sonraki bölümlerde bu belgeler eklendi. Güncel A0 kapanış kapısı beş belgenin kullanıcı tarafından incelenip mimari kararların onaylanmasıdır; bu onay kodlama izni değildir. Aşama 0 bu kararlar yazılı ve kullanıcı tarafından onaylı hale gelmeden tamamlanmış sayılmayacaktır.
 
-### 1.5 Aşama 1 ön incelemesi — mevcut Android tabanı ve Ana Sayfa bulguları
+### 1.5 Aşama 1 ön incelemesi — 12 Aralık 2026 tarihli tarihsel kaynak fotoğrafı
+
+> Bu alt bölüm 12 Aralık 2026'da yapılan ilk ön incelemenin kaydıdır. Android_final dalında daha sonra oluşturulan Kotlin/Compose uygulama kaynaklarını tanımlamaz; güncel durum için baştaki 29 Aralık kaynak denetimini esas alın.
 
 **İnceleme kapsamı:** Android_final, ANDROID_NATIVE ve android-v2 dallarının Android uygulama modülü; Ana Sayfa, uygulama kabuğu, navigasyon, profil, Room veri katmanı, repository, Gradle bağımlılıkları ve ilgili mevcut testler. Bu çalışma statik kaynak incelemesidir; bu oturumda Gradle build, test veya gerçek cihaz çalıştırması yapılmamıştır.
 
