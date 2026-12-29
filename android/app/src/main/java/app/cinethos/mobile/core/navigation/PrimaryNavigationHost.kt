@@ -8,6 +8,12 @@ import androidx.navigation.navArgument
 import app.cinethos.mobile.feature.search.SearchDestination
 import app.cinethos.mobile.HomeCollectionPage
 import app.cinethos.mobile.AuxiliaryPage
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 
@@ -73,6 +79,31 @@ internal fun PrimaryNavigationHost(
             arguments = listOf(
                 navArgument(AuxiliaryNavigationRoutes.PAGE_ARGUMENT) { type = NavType.StringType }
             )
+,
+            enterTransition = {
+                slideInHorizontally(
+                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    initialOffsetX = { width -> width }
+                ) + fadeIn(tween(220))
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    targetOffsetX = { width -> -width }
+                ) + fadeOut(tween(180))
+            },
+            popEnterTransition = {
+                slideInHorizontally(
+                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    initialOffsetX = { width -> -width }
+                ) + fadeIn(tween(220))
+            },
+            popExitTransition = {
+                slideOutHorizontally(
+                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    targetOffsetX = { width -> width }
+                ) + fadeOut(tween(180))
+            }
         ) { entry ->
             val page = AuxiliaryNavigationRoutes.fromRouteValue(
                 entry.arguments?.getString(AuxiliaryNavigationRoutes.PAGE_ARGUMENT)
@@ -84,6 +115,31 @@ internal fun PrimaryNavigationHost(
             arguments = listOf(
                 navArgument(AuxiliaryNavigationRoutes.TITLE_ARGUMENT) { type = NavType.StringType }
             )
+,
+            enterTransition = {
+                slideInHorizontally(
+                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    initialOffsetX = { width -> width }
+                ) + fadeIn(tween(220))
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    targetOffsetX = { width -> -width }
+                ) + fadeOut(tween(180))
+            },
+            popEnterTransition = {
+                slideInHorizontally(
+                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    initialOffsetX = { width -> -width }
+                ) + fadeIn(tween(220))
+            },
+            popExitTransition = {
+                slideOutHorizontally(
+                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    targetOffsetX = { width -> width }
+                ) + fadeOut(tween(180))
+            }
         ) { entry ->
             universeDetailContent(
                 entry.arguments?.getString(AuxiliaryNavigationRoutes.TITLE_ARGUMENT).orEmpty()

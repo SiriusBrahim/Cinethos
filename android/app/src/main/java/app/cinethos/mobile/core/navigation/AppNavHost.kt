@@ -228,9 +228,6 @@ internal fun AppNavHost(
     var profileDisplayName by rememberSaveable { mutableStateOf("Sinema Tutkunu") }
     var profileHandle by rememberSaveable { mutableStateOf("@cinema.tutkunu") }
     var profileBio by rememberSaveable { mutableStateOf("Atmosferi güçlü hikâyeler, zihin açan bilim kurgu ve unutulmaz karakterler.") }
-    // +1: yeni sidebar sayfası sağdan girer; -1: geri dönüş soldan gelir.
-    val pageTransitionDirectionState = remember { mutableStateOf(1) }
-    var pageTransitionDirection by pageTransitionDirectionState
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val navigationActions = remember { NavigationActions(selectedDestinationState, isSearchOpenState, selectedSearchDestinationState, isBottomBarVisibleState) }
@@ -264,9 +261,9 @@ internal fun AppNavHost(
         hasSelectedHomeCollection = isHomeCollectionOpen,
         onCloseHomeCollection = { navController.popBackStack() },
         hasSelectedUniverseDetail = isUniverseDetailOpen,
-        onCloseUniverseDetail = { pageTransitionDirection = -1; navController.popBackStack() },
+        onCloseUniverseDetail = { navController.popBackStack() },
         hasSelectedAuxiliaryPage = isAuxiliaryPageOpen,
-        onCloseAuxiliaryPage = { pageTransitionDirection = -1; navController.popBackStack() },
+        onCloseAuxiliaryPage = { navController.popBackStack() },
         isSearchOpen = isSearchOpen,
         onCloseSearch = { navController.popBackStack() }
     )
@@ -288,7 +285,7 @@ internal fun AppNavHost(
                     onItemClick = { destination ->
                         when (destination) {
                             SidebarDestination.PROFILE -> navigateToPrimary(PrimaryDestination.PROFILE)
-                            else -> destination.page?.let { page -> pageTransitionDirection = 1; navController.navigate(AuxiliaryNavigationRoutes.page(page)) }
+                            else -> destination.page?.let { page -> navController.navigate(AuxiliaryNavigationRoutes.page(page)) }
                         }
                         scope.launch { drawerState.close() }
                     },
@@ -304,33 +301,7 @@ internal fun AppNavHost(
                     .statusBarsPadding()
                     .nestedScroll(bottomBarScrollConnection)
             ) {
-                AnimatedContent(
-                    targetState = isAuxiliaryPageOpen || isUniverseDetailOpen,
-                    modifier = Modifier.weight(1f),
-                    transitionSpec = {
-                        if (pageTransitionDirection >= 0) {
-                            (slideInHorizontally(
-                                animationSpec = tween(300, easing = FastOutSlowInEasing),
-                                initialOffsetX = { fullWidth -> fullWidth }
-                            ) + fadeIn(animationSpec = tween(220))) togetherWith
-                                (slideOutHorizontally(
-                                    animationSpec = tween(300, easing = FastOutSlowInEasing),
-                                    targetOffsetX = { fullWidth -> -fullWidth }
-                                ) + fadeOut(animationSpec = tween(180)))
-                        } else {
-                            (slideInHorizontally(
-                                animationSpec = tween(300, easing = FastOutSlowInEasing),
-                                initialOffsetX = { fullWidth -> -fullWidth }
-                            ) + fadeIn(animationSpec = tween(220))) togetherWith
-                                (slideOutHorizontally(
-                                    animationSpec = tween(300, easing = FastOutSlowInEasing),
-                                    targetOffsetX = { fullWidth -> fullWidth }
-                                ) + fadeOut(animationSpec = tween(180)))
-                        }
-                    },
-                    label = "sidebarPageNavigation"
-                ) { _ ->
-                    Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize()) {
                         val activeRoute = AppRoute.Primary(selectedDestination)
 
                         when (val route = activeRoute) {
@@ -397,7 +368,7 @@ internal fun AppNavHost(
                                     auxiliaryContent = { page ->
                                         CinethosAuxiliaryRoute(
                                             page = page,
-                                            onBack = { pageTransitionDirection = -1; navController.popBackStack() },
+                                            onBack = { navController.popBackStack() },
                                             onOpenUniverse = { title ->
                                                 navController.navigate(AuxiliaryNavigationRoutes.universe(title))
                                             },
@@ -498,7 +469,7 @@ internal fun AppNavHost(
                                                 profileUsername = profileHandle,
                                                 profileBio = profileBio,
                                                 onOpenSettings = {
-                                                    run { pageTransitionDirection = 1; navController.navigate(AuxiliaryNavigationRoutes.page(AuxiliaryPage.SETTINGS)) }
+                                                    navController.navigate(AuxiliaryNavigationRoutes.page(AuxiliaryPage.SETTINGS))
                                                 },
                                                 modifier = Modifier.weight(1f)
                                             )
@@ -519,7 +490,6 @@ internal fun AppNavHost(
                             }
                         }
                     }
-                }
                 val isPrimaryNavigation = isPrimaryNavigationDestination(
                     hasSelectedMedia = isMediaDetailOpen,
                     hasSelectedSearchDestination = isSearchResultOpen,

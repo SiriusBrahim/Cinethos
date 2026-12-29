@@ -49,6 +49,27 @@ class MainActivityNavigationTest {
     }
 
     @Test
+    fun seriesUniverseDetailReturnsToItsAuxiliaryParent() {
+        composeRule
+            .onNodeWithContentDescription("Navigasyon menüsünü aç")
+            .performClick()
+
+        composeRule
+            .onNodeWithText(composeRule.activity.getString(R.string.sidebar_series))
+            .performClick()
+
+        composeRule.onNodeWithText("Seriler ve Evrenler").assertExists()
+        composeRule.onNodeWithText("Dune Evreni").performClick()
+        composeRule.onNodeWithText("Yayın Sırası").assertExists()
+
+        composeRule.runOnUiThread {
+            composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+
+        composeRule.onNodeWithText("Seriler ve Evrenler").assertExists()
+    }
+
+    @Test
     fun allPrimaryNavigationDestinationsCanBeSelected() {
         val destinations = listOf(
             R.string.nav_home,
