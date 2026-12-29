@@ -4,7 +4,6 @@ import app.cinethos.mobile.R
 import app.cinethos.mobile.LocalCinethosPalette
 import app.cinethos.mobile.AuxiliaryPage
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,7 +29,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -101,18 +99,6 @@ internal fun CinethosSidebarContent(
         }
         Spacer(Modifier.height(16.dp))
     }
-}
-
-@Composable
-internal fun CinethosBrandMark(
-    modifier: Modifier = Modifier,
-    size: androidx.compose.ui.unit.Dp = 42.dp
-) {
-    Image(
-        painter = painterResource(id = R.drawable.cinethos_mark),
-        contentDescription = "Cinethos",
-        modifier = modifier.size(size)
-    )
 }
 
 @Composable
