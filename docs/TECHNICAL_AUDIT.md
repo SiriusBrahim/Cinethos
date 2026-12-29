@@ -13,6 +13,9 @@ Bu turdaki kod commit'leri:
 - `5fad699` — `docs(audit): add comprehensive audit, proxy and Android readiness docs`
 - `f916122` — uzak daldan gelen 3 SVG/MIME sertleştirme commit'inin merge'ü
   (`13196fd`, `8b13840`, `50efba1`); `tmdb-proxy.ts` iki kopyada da güncellendi.
+- `bd01500`, `d1076bb`, `e283391` — uzak daldan gelen Android iptal düzeltmeleri
+  (`TmdbApi.decode/details`, `TmdbCatalogRepository`, test); çakışma bizim daha
+  geniş düzeltmemizle tek testte birleştirildi (`41d11fe` merge).
 
 Son commit SHA'sı raporun sonundadır.
 
@@ -154,7 +157,9 @@ dış sistem, durum.
   boş önbellek sonucuna çeviriyordu. ViewModel kapanırken istek "hata" gibi
   görünebiliyordu.
 - **Çözüm:** Sayfa/detay istekleri, önbellek okuma/yazmada iptal yeniden
-  fırlatılır. Test: `cancellationIsRethrownInsteadOfBecomingAParseFailure`.
+  fırlatılır; `TmdbApi.decode`/`details` yan yolları da iptali korur (uzak dal
+  commit'leriyle birleştirildi). Test:
+  `cancellationIsRethrownInsteadOfBecomingAParseFailure`.
 - **Dosyalar:** `android/.../data/repository/TmdbCatalogRepository.kt`,
   `TmdbResilienceTest.kt`.
 - **Test:** Android birim testi; 439 test yeşil.
