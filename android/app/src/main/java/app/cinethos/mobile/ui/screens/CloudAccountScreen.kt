@@ -65,6 +65,8 @@ fun CloudAccountScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var pendingVerificationEmail by remember { mutableStateOf<String?>(null) }
+    var remoteProfiles by remember { mutableStateOf<List<app.cinethos.mobile.data.cloud.CloudRemoteProfile>>(emptyList()) }
+    var remoteScanned by remember { mutableStateOf(false) }
 
     suspend fun refresh() {
         runCatching { gateway.snapshot() }
@@ -398,6 +400,81 @@ fun CloudAccountScreen(
                                     SectionDivider(Modifier.padding(horizontal = Space.lg))
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            item {
+                SectionHeader(
+                    title = "Diğer cihazlardaki profiller",
+                    subtitle = "Uzak profiller kendiliğinden içe alınmaz. İçe almak için açıkça seç.",
+                    modifier = Modifier.padding(horizontal = Space.lg)
+                )
+            }
+            item {
+                Row(Modifier.padding(horizontal = Space.lg, vertical = Space.xs)) {
+                    OutlinedButton(
+                        onClick = {
+                            launchAction {
+                                remoteProfiles = gateway.discoverRemoteProfiles()
+                                remoteScanned = true
+                                if (remoteProfiles.isEmpty()) message = "Bu cihazda olmayan uzak profil bulunamadı."
+                            }
+                        },
+                        enabled = !busy,
+                        modifier = Modifier.testTag("cloud_discover_remote"),
+                        shape = RoundedCornerShape(12.dp)
+                    ) { Text("Uzak profilleri tara") }
+                }
+            }
+            if (remoteScanned && remoteProfiles.isEmpty()) {
+                item {
+                    NoticeCard(
+                        title = "Uzak profil yok",
+                        message = "Hesaba ait, bu cihazda bulunmayan bir profil yok.",
+                        modifier = Modifier.padding(horizontal = Space.lg, vertical = Space.xs)
+                    )
+                }
+            }
+            remoteProfiles.forEach { remote ->
+                item(key = "remote_profile_${remote.profileId}") {
+                    Surface(
+                        modifier = Modifier
+                            .padding(horizontal = Space.lg, vertical = Space.xs)
+                            .fillMaxWidth()
+                            .testTag("cloud_remote_${remote.profileId}"),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                    ) {
+                        Row(
+                            Modifier.padding(Space.lg),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(remote.name, style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    "Sunucuda kayıtlı · ${remote.updatedAt}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Button(
+                                onClick = {
+                                    launchAction {
+                                        val report = gateway.importRemoteProfile(remote.profileId)
+                                        if (report.ok) {
+                                            remoteProfiles = remoteProfiles.filterNot { it.profileId == remote.profileId }
+                                            message = "${remote.name} içe alındı ve hesaba bağlandı."
+                                        } else {
+                                            error = report.error ?: "Profil içe alınamadı."
+                                        }
+                                    }
+                                },
+                                enabled = !busy,
+                                modifier = Modifier.testTag("cloud_import_remote_${remote.profileId}"),
+                                shape = RoundedCornerShape(12.dp)
+                            ) { Text("İçe al") }
                         }
                     }
                 }

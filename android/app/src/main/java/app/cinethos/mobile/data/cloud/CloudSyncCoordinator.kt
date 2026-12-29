@@ -7,11 +7,14 @@ import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.data.local.entity.TombstoneEntity
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Local-first cloud coordinator. Room is read/written first (or in one atomic
- * pull transaction); Supabase receives idempotent upserts only after the plan
- * is safe. Transcripts/tokens never enter this class's logs or state store.
+ * pull transaction); Supabase receives optimistic-concurrency writes only
+ * after the plan is safe. Session changes and profile link changes share the
+ * same mutex as sync, so an old session can never write into a new session's
+ * state. Transcripts/tokens never enter this class's logs or state store.
  */
 class CloudSyncCoordinator(
     private val gatewayProvider: () -> CloudGateway?,
@@ -38,16 +41,16 @@ class CloudSyncCoordinator(
             signedIn = session != null,
             email = session?.email,
             userId = session?.userId,
-            linkedProfileIds = state.linkedProfileIds,
-            lastSyncAt = state.lastSyncAt,
-            pendingCount = state.pendingIds.size,
-            conflicts = state.conflicts,
-            lastError = state.lastError,
-            lastRetryable = state.lastRetryable
+            linkedProfileIds = if (state.corrupt) emptySet() else state.linkedProfileIds,
+            lastSyncAt = if (state.corrupt) null else state.lastSyncAt,
+            pendingCount = if (state.corrupt) 0 else state.pendingIds.size,
+            conflicts = if (state.corrupt) emptyList() else state.conflicts,
+            lastError = if (state.corrupt) CloudSyncStateStore.CORRUPT_MESSAGE else state.lastError,
+            lastRetryable = if (state.corrupt) false else state.lastRetryable
         )
     }
 
-    override suspend fun signUp(email: String, password: String): CloudAuthResult {
+    override suspend fun signUp(email: String, password: String): CloudAuthResult = syncMutex.withLock {
         val gateway = requireGateway()
         val result = gateway.signUp(email, password)
         result.session?.let { session ->
@@ -55,24 +58,30 @@ class CloudSyncCoordinator(
             ensureDefaultLink(session.userId)
             onSessionChanged(true)
         }
-        return result
+        result
     }
 
     override suspend fun signIn(email: String, password: String) {
-        val session = requireGateway().signIn(email, password)
-        sessionStore.write(session)
-        ensureDefaultLink(session.userId)
-        onSessionChanged(true)
+        syncMutex.withLock {
+            val session = requireGateway().signIn(email, password)
+            sessionStore.write(session)
+            ensureDefaultLink(session.userId)
+            onSessionChanged(true)
+        }
     }
 
     override suspend fun signOut() {
-        val session = sessionStore.read()
-        if (session != null) {
-            runCatching { gatewayProvider()?.signOut(session) }
-            runCatching { stateStore.write(session.userId, CloudSyncState()) }
+        syncMutex.withLock {
+            val session = sessionStore.read()
+            if (session != null) {
+                runCatching { gatewayProvider()?.signOut(session) }
+                // Explicit sign-out is the recovery path for a corrupt state:
+                // only the cloud mapping is cleared; Room data stays intact.
+                runCatching { stateStore.write(session.userId, CloudSyncState()) }
+            }
+            sessionStore.clear()
+            runCatching { onSessionChanged(false) }
         }
-        sessionStore.clear()
-        onSessionChanged(false)
     }
 
     override suspend fun requestPasswordReset(email: String) {
@@ -84,11 +93,22 @@ class CloudSyncCoordinator(
     }
 
     override suspend fun setProfileLinked(profileId: String, linked: Boolean) {
-        val session = sessionStore.read() ?: throw IllegalStateException("Önce bulut hesabına giriş yap.")
-        require(dao.getProfile(profileId) != null) { "Profil bulunamadı." }
-        val state = stateStore.read(session.userId)
-        val next = if (linked) state.linkedProfileIds + profileId else state.linkedProfileIds - profileId
-        stateStore.write(session.userId, state.copy(linkedProfileIds = next))
+        syncMutex.withLock {
+            val session = sessionStore.read() ?: throw IllegalStateException("Önce bulut hesabına giriş yap.")
+            require(dao.getProfile(profileId) != null) { "Profil bulunamadı." }
+            val state = stateStore.read(session.userId)
+            if (state.corrupt) throw IllegalStateException(CloudSyncStateStore.CORRUPT_MESSAGE)
+            val next = if (linked) state.linkedProfileIds + profileId else state.linkedProfileIds - profileId
+            stateStore.write(
+                session.userId,
+                state.copy(
+                    linkedProfileIds = next,
+                    profileSelectionInitialized = true,
+                    lastError = null,
+                    lastRetryable = false
+                )
+            )
+        }
     }
 
     override suspend fun sync(): CloudSyncReport {
@@ -119,6 +139,74 @@ class CloudSyncCoordinator(
         }
     }
 
+    override suspend fun discoverRemoteProfiles(): List<CloudRemoteProfile> = syncMutex.withLock {
+        val gateway = requireGateway()
+        val initial = sessionStore.read() ?: throw IllegalStateException("Bulut hesabına giriş yapılmadı.")
+        val session = ensureFreshSession(gateway, initial)
+        val remote = gateway.pullRecords(session)
+        val localIds = dao.getAllProfiles().map { it.profileId }.toSet()
+        val linked = stateStore.read(session.userId).linkedProfileIds
+        remote.forEach { CloudRecordMapper.validate(it) }
+        remote.asSequence()
+            .filter { it.kind == "profile" && it.deletedAt.isNullOrBlank() }
+            .filter { it.profileId !in localIds && it.profileId !in linked }
+            .map { record ->
+                CloudRemoteProfile(
+                    profileId = record.profileId,
+                    name = record.payload?.optString("name").orEmpty().trim().ifBlank { record.profileId }.take(40),
+                    updatedAt = record.updatedAt
+                )
+            }
+            .distinctBy { it.profileId }
+            .sortedBy { it.profileId }
+            .toList()
+    }
+
+    override suspend fun importRemoteProfile(profileId: String): CloudSyncReport = syncMutex.withLock {
+        val gateway = requireGateway()
+        val initial = sessionStore.read()
+            ?: return@withLock CloudSyncReport(false, 0, 0, emptyList(), false, "Bulut hesabına giriş yapılmadı.")
+        val state = stateStore.read(initial.userId)
+        if (state.corrupt) return@withLock corruptReport()
+        require(profileId.matches(Regex("[A-Za-z0-9_-]{1,100}"))) { "Geçersiz profil kimliği." }
+        require(dao.getProfile(profileId) == null) { "Bu profil zaten yerelde var; bağlantıyı aç veya kapat." }
+        val session = ensureFreshSession(gateway, initial)
+        if (!isCurrentSession(session)) return@withLock sessionChangedReport()
+        val remote = gateway.pullRecords(session).filter { it.profileId == profileId }
+        if (remote.none { it.kind == "profile" && it.deletedAt.isNullOrBlank() }) {
+            return@withLock CloudSyncReport(false, 0, 0, state.conflicts, false, "Uzak profil bulunamadı.")
+        }
+        val normalized = try {
+            remote.forEach { CloudRecordMapper.validate(it) }
+            applyPulled(remote)
+        } catch (error: Exception) {
+            return@withLock CloudSyncReport(
+                false, 0, 0, state.conflicts, false,
+                "Bulut verisi yerel veriye uygulanamadı: ${safeError(error)}"
+            )
+        }
+        val base = state.base.toMutableMap()
+        normalized.forEach { base[it.id] = it }
+        val next = state.copy(
+            linkedProfileIds = state.linkedProfileIds + profileId,
+            profileSelectionInitialized = true,
+            base = base,
+            lastSyncAt = IsoTime.format(now()),
+            lastError = null,
+            lastRetryable = false
+        )
+        if (!isCurrentSession(session)) return@withLock sessionChangedReport()
+        val saved = runCatching { stateStore.write(session.userId, next) }.isSuccess
+        return@withLock CloudSyncReport(
+            ok = saved,
+            pulled = normalized.size,
+            pushed = 0,
+            conflicts = next.conflicts,
+            retryable = !saved,
+            error = if (saved) null else "Eşitleme durumu kaydedilemedi."
+        )
+    }
+
     private suspend fun runSyncLocked(): CloudSyncReport {
         val gateway = runCatching { gatewayProvider() }.getOrNull()
             ?: return CloudSyncReport(
@@ -131,6 +219,7 @@ class CloudSyncCoordinator(
                 retryable = false, error = "Bulut hesabına giriş yapılmadı."
             )
         val stateBefore = stateStore.read(initial.userId)
+        if (stateBefore.corrupt) return corruptReport()
         val session = try {
             ensureFreshSession(gateway, initial)
         } catch (error: Exception) {
@@ -145,15 +234,20 @@ class CloudSyncCoordinator(
                 retryable = retryable, error = safeError(error)
             )
         }
+        if (!isCurrentSession(session)) return sessionChangedReport()
 
         var state = stateStore.read(session.userId)
-        var localProfiles = dao.getAllProfiles()
-        if (state.linkedProfileIds.isEmpty()) {
+        if (state.corrupt) return corruptReport()
+        val localProfiles = dao.getAllProfiles()
+        if (!state.profileSelectionInitialized) {
             val defaultId = dao.getMetadata("activeProfileId")
                 ?.takeIf { id -> localProfiles.any { it.profileId == id } }
                 ?: localProfiles.firstOrNull()?.profileId
             if (defaultId != null) {
-                state = state.copy(linkedProfileIds = setOf(defaultId))
+                state = state.copy(
+                    linkedProfileIds = setOf(defaultId),
+                    profileSelectionInitialized = true
+                )
                 stateStore.write(session.userId, state)
             }
         }
@@ -170,7 +264,9 @@ class CloudSyncCoordinator(
 
         val remote: List<CloudRecord>
         try {
-            remote = gateway.pullRecords(session)
+            // Only explicitly linked profiles are considered. Rows of unlinked
+            // profiles stay untouched on the server and are never applied to Room.
+            remote = gateway.pullRecords(session).filter { it.profileId in mappedIds }
             remote.forEach { CloudRecordMapper.validate(it) }
         } catch (error: Exception) {
             val retryable = retryable(error)
@@ -180,19 +276,16 @@ class CloudSyncCoordinator(
                 retryable = retryable, error = safeError(error)
             )
         }
+        if (!isCurrentSession(session)) return sessionChangedReport()
 
         val plan = CloudSyncPlanner.plan(localRecords, remote, state.base)
         val mutableBase = state.base.toMutableMap()
-        val linked = state.linkedProfileIds.toMutableSet()
         var pulled = 0
         if (plan.pull.isNotEmpty()) {
             try {
                 val normalizedPulled = applyPulled(plan.pull)
                 pulled = normalizedPulled.size
-                normalizedPulled.forEach { record ->
-                    mutableBase[record.id] = record
-                    if (dao.getProfile(record.profileId) != null) linked += record.profileId
-                }
+                normalizedPulled.forEach { record -> mutableBase[record.id] = record }
             } catch (error: Exception) {
                 persistFailure(session.userId, state, error, false, localRecords.size)
                 return CloudSyncReport(
@@ -201,17 +294,34 @@ class CloudSyncCoordinator(
                 )
             }
         }
+        if (!isCurrentSession(session)) return sessionChangedReport()
 
+        val allConflicts = plan.conflicts.toMutableList()
+        val remainingPending = plan.push.map { it.id }.toMutableSet()
         var pushed = 0
         var pushFailure: Exception? = null
-        val pending = plan.push.map { it.id }.toMutableSet()
         for (batch in plan.push.chunked(batchSize.coerceIn(1, 200))) {
+            if (!isCurrentSession(session)) return sessionChangedReport()
             try {
-                gateway.pushRecords(session, batch)
-                pushed += batch.size
-                batch.forEach { record ->
-                    mutableBase[record.id] = record
-                    pending.remove(record.id)
+                val requests = batch.map { record ->
+                    CloudPushRequest(record, state.base[record.id]?.revision ?: 0)
+                }
+                val result = gateway.pushRecords(session, requests)
+                result.acceptedIds.forEach { id ->
+                    val record = batch.firstOrNull { it.id == id } ?: return@forEach
+                    mutableBase[id] = record
+                    remainingPending.remove(id)
+                    pushed += 1
+                }
+                result.conflicts.forEach { conflict ->
+                    allConflicts.removeAll { it.id == conflict.id }
+                    allConflicts += CloudSyncConflict(
+                        id = conflict.id,
+                        reason = conflict.reason,
+                        local = batch.firstOrNull { it.id == conflict.id },
+                        remote = conflict.remote
+                    )
+                    remainingPending.remove(conflict.id)
                 }
             } catch (error: Exception) {
                 pushFailure = error
@@ -219,18 +329,17 @@ class CloudSyncCoordinator(
             }
         }
 
+        if (!isCurrentSession(session)) return sessionChangedReport()
         val nowIso = IsoTime.format(now())
-        val remainingPending = if (pushFailure != null) {
-            plan.push.drop(pushed).map { it.id }.toSet() + pending
-        } else emptySet()
         val nextState = CloudSyncState(
-            linkedProfileIds = linked.filter { id -> dao.getProfile(id) != null }.toSet(),
+            linkedProfileIds = state.linkedProfileIds.filter { id -> dao.getProfile(id) != null }.toSet(),
+            profileSelectionInitialized = true,
             base = mutableBase,
-            conflicts = plan.conflicts,
+            conflicts = allConflicts,
             pendingIds = remainingPending,
             lastSyncAt = if (pushFailure == null) nowIso else state.lastSyncAt,
             lastError = pushFailure?.let { safeError(it) },
-            lastRetryable = pushFailure != null && retryable(pushFailure!!)
+            lastRetryable = pushFailure != null && retryable(pushFailure)
         )
         val stateSaved = runCatching { stateStore.write(session.userId, nextState) }.isSuccess
         val ok = pushFailure == null && stateSaved
@@ -238,10 +347,10 @@ class CloudSyncCoordinator(
             ok = ok,
             pulled = pulled,
             pushed = pushed,
-            conflicts = plan.conflicts,
-            retryable = if (pushFailure != null) retryable(pushFailure!!) else !stateSaved,
+            conflicts = allConflicts,
+            retryable = if (pushFailure != null) retryable(pushFailure) else !stateSaved,
             error = when {
-                pushFailure != null -> safeError(pushFailure!!)
+                pushFailure != null -> safeError(pushFailure)
                 !stateSaved -> "Eşitleme durumu kaydedilemedi."
                 else -> null
             }
@@ -254,6 +363,7 @@ class CloudSyncCoordinator(
         val initial = sessionStore.read()
             ?: return CloudSyncReport(false, 0, 0, emptyList(), false, "Bulut hesabına giriş yapılmadı.")
         val state = stateStore.read(initial.userId)
+        if (state.corrupt) return corruptReport()
         val conflict = state.conflicts.firstOrNull { it.id == recordId }
             ?: return CloudSyncReport(false, 0, 0, state.conflicts, false, "Çakışma bulunamadı.")
         val session = try {
@@ -263,15 +373,15 @@ class CloudSyncCoordinator(
             persistFailure(initial.userId, state, error, retryable)
             return CloudSyncReport(false, 0, 0, state.conflicts, retryable, safeError(error))
         }
+        if (!isCurrentSession(session)) return sessionChangedReport()
         val (localPush, remotePull) = CloudSyncPlanner.resolveConflict(conflict, keepLocal)
         return try {
             val mutableBase = state.base.toMutableMap()
-            val linked = state.linkedProfileIds.toMutableSet()
+            var conflicts = state.conflicts
             if (remotePull != null) {
                 CloudRecordMapper.validate(remotePull)
                 val normalized = applyPulled(listOf(remotePull)).single()
                 mutableBase[remotePull.id] = normalized
-                if (dao.getProfile(remotePull.profileId) != null) linked += remotePull.profileId
             }
             if (localPush != null) {
                 val nowIso = IsoTime.format(now())
@@ -285,13 +395,34 @@ class CloudSyncCoordinator(
                     deviceId = deviceId
                 )
                 CloudRecordMapper.validate(push)
-                gateway.pushRecords(session, listOf(push))
+                if (!isCurrentSession(session)) return sessionChangedReport()
+                val result = gateway.pushRecords(
+                    session,
+                    listOf(CloudPushRequest(push, expectedRevision = conflict.remote.revision))
+                )
+                val serverConflict = result.conflicts.firstOrNull { it.id == push.id }
+                if (serverConflict != null || push.id !in result.acceptedIds) {
+                    // Server changed again after the user decided; keep the new
+                    // server row as an unresolved conflict instead of overwriting.
+                    val updated = if (serverConflict != null) {
+                        CloudSyncConflict(push.id, serverConflict.reason, push, serverConflict.remote)
+                    } else {
+                        conflict
+                    }
+                    conflicts = conflicts.filterNot { it.id == recordId } + updated
+                    val next = state.copy(conflicts = conflicts, lastError = "Sunucu kaydı bu sırada değişti.")
+                    stateStore.write(session.userId, next)
+                    return CloudSyncReport(
+                        ok = false, pulled = 0, pushed = 0, conflicts = conflicts,
+                        retryable = false, error = "Sunucu kaydı bu sırada değişti; çakışma güncellendi."
+                    )
+                }
                 mutableBase[push.id] = push
             }
+            if (!isCurrentSession(session)) return sessionChangedReport()
             val next = state.copy(
                 base = mutableBase,
-                conflicts = state.conflicts.filterNot { it.id == recordId },
-                linkedProfileIds = linked.filter { id -> dao.getProfile(id) != null }.toSet(),
+                conflicts = conflicts.filterNot { it.id == recordId },
                 pendingIds = state.pendingIds - recordId,
                 lastSyncAt = IsoTime.format(now()),
                 lastError = null,
@@ -331,13 +462,16 @@ class CloudSyncCoordinator(
 
     private suspend fun ensureDefaultLink(userId: String) {
         val state = stateStore.read(userId)
-        if (state.linkedProfileIds.isNotEmpty()) return
+        if (state.corrupt || state.profileSelectionInitialized) return
         val profiles = dao.getAllProfiles()
         val active = dao.getMetadata("activeProfileId")
             ?.takeIf { id -> profiles.any { it.profileId == id } }
             ?: profiles.firstOrNull()?.profileId
         if (active != null) {
-            stateStore.write(userId, state.copy(linkedProfileIds = setOf(active)))
+            stateStore.write(
+                userId,
+                state.copy(linkedProfileIds = setOf(active), profileSelectionInitialized = true)
+            )
         }
     }
 
@@ -417,6 +551,7 @@ class CloudSyncCoordinator(
         retryable: Boolean,
         localCount: Int = 0
     ) {
+        if (state.corrupt) return
         val pending = if (state.pendingIds.isEmpty() && localCount > 0) emptySet() else state.pendingIds
         runCatching {
             stateStore.write(
@@ -429,6 +564,27 @@ class CloudSyncCoordinator(
             )
         }
     }
+
+    private fun isCurrentSession(session: CloudSession): Boolean =
+        sessionStore.read()?.userId == session.userId
+
+    private fun corruptReport(): CloudSyncReport = CloudSyncReport(
+        ok = false,
+        pulled = 0,
+        pushed = 0,
+        conflicts = emptyList(),
+        retryable = false,
+        error = CloudSyncStateStore.CORRUPT_MESSAGE
+    )
+
+    private fun sessionChangedReport(): CloudSyncReport = CloudSyncReport(
+        ok = false,
+        pulled = 0,
+        pushed = 0,
+        conflicts = emptyList(),
+        retryable = false,
+        error = "Oturum değişti; eşitleme durduruldu."
+    )
 
     private fun retryable(error: Exception): Boolean = when (error) {
         is CloudRequestException -> error.retryable

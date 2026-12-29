@@ -86,6 +86,141 @@ create policy cloud_records_delete_own
   to authenticated
   using ((select auth.uid()) = user_id);
 
+-- İyimser eşzamanlılıkla toplu kayıt yazımı. İstemci her kayıt için
+-- beklediği sunucu sürümünü (`expected_revision`, yeni kayıtta 0) gönderir.
+-- Satır `FOR UPDATE` ile kilitlenir; sürüm uyuşmazsa yazım reddedilir ve
+-- mevcut sunucu satırı `conflicts` içinde döndürülür. Kullanıcı kimliği
+-- yalnızca auth.uid() değeridir. SECURITY INVOKER olarak RLS korunur.
+create or replace function public.push_cloud_records(p_records jsonb)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $$
+declare
+  uid uuid := auth.uid();
+  item jsonb;
+  existing public.cloud_records%rowtype;
+  accepted jsonb := '[]'::jsonb;
+  conflicts jsonb := '[]'::jsonb;
+  v_rows jsonb := coalesce(p_records, '[]'::jsonb);
+  v_id text;
+  v_profile_id text;
+  v_kind text;
+  v_record_key text;
+  v_revision integer;
+  v_expected_revision integer;
+  v_updated_at timestamptz;
+  v_deleted_at timestamptz;
+  v_device_id text;
+  v_payload jsonb;
+begin
+  if uid is null then
+    raise exception 'not_authenticated' using errcode = '28000';
+  end if;
+  if jsonb_typeof(v_rows) <> 'array' then
+    raise exception 'invalid_records' using errcode = '22023';
+  end if;
+  if jsonb_array_length(v_rows) > 200 then
+    raise exception 'too_many_records' using errcode = '22023';
+  end if;
+
+  for item in
+    select t.value
+      from jsonb_array_elements(v_rows) with ordinality as t(value, ord)
+     order by t.value->>'id', ord
+  loop
+    v_id := item->>'id';
+    v_profile_id := item->>'profile_id';
+    v_kind := item->>'kind';
+    v_record_key := item->>'record_key';
+    v_revision := nullif(item->>'revision', '')::integer;
+    v_expected_revision := coalesce(nullif(item->>'expected_revision', '')::integer, -1);
+    v_updated_at := nullif(item->>'updated_at', '')::timestamptz;
+    v_deleted_at := nullif(item->>'deleted_at', '')::timestamptz;
+    v_device_id := coalesce(nullif(item->>'device_id', ''), 'unknown');
+    v_payload := case
+      when item->'payload' is null or item->'payload' = 'null'::jsonb then null
+      else item->'payload'
+    end;
+
+    if v_id is null or v_profile_id is null or v_record_key is null
+       or v_kind not in ('profile', 'item') then
+      raise exception 'invalid_record' using errcode = '22023';
+    end if;
+    if v_expected_revision < 0 or v_expected_revision > 2147483646 then
+      raise exception 'invalid_expected_revision' using errcode = '22023';
+    end if;
+
+    select * into existing
+      from public.cloud_records
+     where user_id = uid and id = v_id
+       for update;
+
+    if not found then
+      if v_expected_revision <> 0 then
+        raise exception 'cloud_record_missing' using errcode = 'P0002';
+      end if;
+      if v_revision is null or v_revision < 1 then
+        raise exception 'invalid_revision' using errcode = '22023';
+      end if;
+      insert into public.cloud_records (
+        user_id, id, profile_id, kind, record_key, revision,
+        updated_at, deleted_at, device_id, payload
+      ) values (
+        uid, v_id, v_profile_id, v_kind, v_record_key, v_revision,
+        coalesce(v_updated_at, now()), v_deleted_at, v_device_id, v_payload
+      );
+      accepted := accepted || to_jsonb(v_id);
+      continue;
+    end if;
+
+    if existing.revision = v_revision
+       and existing.profile_id = v_profile_id
+       and existing.kind = v_kind
+       and existing.record_key = v_record_key
+       and existing.device_id = v_device_id
+       and existing.deleted_at is not distinct from v_deleted_at
+       and existing.payload is not distinct from v_payload
+       and (v_expected_revision = existing.revision - 1 or v_expected_revision = existing.revision) then
+      accepted := accepted || to_jsonb(v_id);
+      continue;
+    end if;
+
+    if v_expected_revision <> existing.revision then
+      conflicts := conflicts || jsonb_build_object(
+        'id', v_id,
+        'reason', 'revision-mismatch',
+        'remote', to_jsonb(existing)
+      );
+      continue;
+    end if;
+
+    if v_revision is null or v_revision <= existing.revision then
+      raise exception 'revision_regression' using errcode = '22023';
+    end if;
+
+    update public.cloud_records
+       set profile_id = v_profile_id,
+           kind = v_kind,
+           record_key = v_record_key,
+           revision = greatest(existing.revision + 1, v_revision),
+           updated_at = coalesce(v_updated_at, now()),
+           deleted_at = v_deleted_at,
+           device_id = v_device_id,
+           payload = v_payload
+     where user_id = uid and id = v_id;
+    accepted := accepted || to_jsonb(v_id);
+  end loop;
+
+  return jsonb_build_object('accepted', accepted, 'conflicts', conflicts);
+end;
+$$;
+
+revoke all on function public.push_cloud_records(jsonb) from public;
+revoke all on function public.push_cloud_records(jsonb) from anon;
+grant execute on function public.push_cloud_records(jsonb) to authenticated;
+
 -- Kullanıcının kendi verisini dışa aktarması (veri taşınabilirliği hakkı).
 create or replace function public.export_my_data()
 returns jsonb

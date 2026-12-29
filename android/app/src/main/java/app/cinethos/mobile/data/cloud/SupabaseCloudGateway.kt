@@ -15,6 +15,10 @@ import java.util.concurrent.TimeUnit
  * Native GoTrue + PostgREST adapter. Only the public anon key belongs here;
  * authorization is always the current user's access token and RLS remains
  * the server-side ownership boundary.
+ *
+ * Writes go through the `push_cloud_records` RPC. The client sends the server
+ * revision it last saw; the database locks the row, checks the revision and
+ * rejects stale writes with the current server row as a conflict.
  */
 class SupabaseCloudGateway(
     rawUrl: String,
@@ -92,67 +96,135 @@ class SupabaseCloudGateway(
         Unit
     }
 
+    /**
+     * Pages through the user's rows with a stable order. A failed, malformed
+     * or oversized page aborts the whole pull; partial data is never reported
+     * as a successful sync. Duplicate ids across pages are collapsed.
+     */
     override suspend fun pullRecords(session: CloudSession): List<CloudRecord> = withContext(Dispatchers.IO) {
         val user = URLEncoder.encode(session.userId, Charsets.UTF_8.name())
-        val rows = request("/rest/v1/$table?select=*&user_id=eq.$user", "GET", null, session.accessToken)
-        val array = rows as? JSONArray
-            ?: throw CloudRequestException("Bulut kayıt yanıtı geçersiz.", 200, "invalid_response", false)
-        buildList {
-            for (i in 0 until array.length()) {
-                val row = array.optJSONObject(i) ?: continue
-                val id = row.optString("id")
-                val profileId = row.optString("profile_id")
-                val key = row.optString("record_key")
-                val kind = row.optString("kind")
-                if (id.isBlank() || profileId.isBlank() || key.isBlank() || kind !in setOf("profile", "item")) continue
-                if (!profileId.matches(PROFILE_ID)) continue
-                add(CloudRecord(
-                    id = id,
-                    profileId = profileId,
-                    kind = kind,
-                    key = key,
-                    revision = row.optInt("revision", 1).coerceAtLeast(1),
-                    updatedAt = row.optString("updated_at"),
-                    deletedAt = row.optString("deleted_at").takeIf { it.isNotBlank() && it != "null" },
-                    deviceId = row.optString("device_id", "unknown"),
-                    payload = row.optJSONObject("payload")
-                ))
+        val records = LinkedHashMap<String, CloudRecord>()
+        var offset = 0
+        var pages = 0
+        while (true) {
+            pages += 1
+            if (pages > MAX_PAGES) {
+                throw CloudRequestException("Bulut kayıt sayısı güvenli sınırı aştı.", 200, "too_many_records", false)
             }
+            val rows = request(
+                "/rest/v1/$table?select=*&user_id=eq.$user&order=user_id.asc,id.asc&limit=$PAGE_SIZE&offset=$offset",
+                "GET",
+                null,
+                session.accessToken
+            )
+            val array = rows as? JSONArray
+                ?: throw CloudRequestException("Bulut kayıt yanıtı geçersiz.", 200, "invalid_response", false)
+            if (array.length() > PAGE_SIZE) {
+                throw CloudRequestException("Bulut sayfası beklenenden büyük.", 200, "invalid_response", false)
+            }
+            for (i in 0 until array.length()) {
+                val row = array.optJSONObject(i)
+                    ?: throw CloudRequestException("Bulut kayıt yanıtı geçersiz.", 200, "invalid_response", false)
+                val record = parseRow(row)
+                    ?: throw CloudRequestException("Bulut kayıt yanıtı geçersiz.", 200, "invalid_response", false)
+                if (!records.containsKey(record.id)) records[record.id] = record
+                if (records.size > MAX_RECORDS) {
+                    throw CloudRequestException("Bulut kayıt sayısı güvenli sınırı aştı.", 200, "too_many_records", false)
+                }
+            }
+            if (array.length() < PAGE_SIZE) break
+            offset += PAGE_SIZE
         }
+        records.values.toList()
     }
 
-    override suspend fun pushRecords(session: CloudSession, records: List<CloudRecord>) = withContext(Dispatchers.IO) {
-        if (records.isEmpty()) return@withContext
+    override suspend fun pushRecords(
+        session: CloudSession,
+        requests: List<CloudPushRequest>
+    ): CloudPushResult = withContext(Dispatchers.IO) {
+        if (requests.isEmpty()) return@withContext CloudPushResult(emptySet(), emptyList())
+        val sentIds = requests.map { it.record.id }.toSet()
+        require(sentIds.size == requests.size) { "Aynı kayıt tek istekte iki kez gönderilemez." }
         val rows = JSONArray()
-        records.forEach { record ->
+        requests.forEach { (record, expectedRevision) ->
             require(record.profileId.matches(PROFILE_ID) && record.key.isNotBlank() && record.kind in setOf("profile", "item")) {
                 "Geçersiz bulut kaydı."
             }
+            require(expectedRevision >= 0) { "Geçersiz beklenen sürüm." }
             rows.put(JSONObject()
                 .put("id", record.id)
-                .put("user_id", session.userId)
                 .put("profile_id", record.profileId)
                 .put("kind", record.kind)
                 .put("record_key", record.key)
                 .put("revision", record.revision)
+                .put("expected_revision", expectedRevision)
                 .put("updated_at", record.updatedAt)
                 .put("deleted_at", record.deletedAt ?: JSONObject.NULL)
                 .put("device_id", record.deviceId)
                 .put("payload", record.payload ?: JSONObject.NULL))
         }
-        request(
-            "/rest/v1/$table?on_conflict=user_id,id",
+        val response = request(
+            "/rest/v1/rpc/push_cloud_records",
             "POST",
-            rows,
-            session.accessToken,
-            mapOf("Prefer" to "resolution=merge-duplicates,return=minimal")
-        )
-        Unit
+            JSONObject().put("p_records", rows),
+            session.accessToken
+        ) as? JSONObject
+            ?: throw CloudRequestException("Bulut yazma yanıtı geçersiz.", 200, "invalid_response", false)
+        val acceptedJson = response.optJSONArray("accepted")
+            ?: throw CloudRequestException("Bulut yazma yanıtı geçersiz.", 200, "invalid_response", false)
+        val conflictsJson = response.optJSONArray("conflicts")
+            ?: throw CloudRequestException("Bulut yazma yanıtı geçersiz.", 200, "invalid_response", false)
+        val accepted = linkedSetOf<String>()
+        for (i in 0 until acceptedJson.length()) {
+            val id = acceptedJson.optString(i)
+            if (id.isBlank() || id !in sentIds) {
+                throw CloudRequestException("Bulut yazma yanıtı geçersiz.", 200, "invalid_response", false)
+            }
+            accepted += id
+        }
+        val conflicts = mutableListOf<CloudSyncConflict>()
+        for (i in 0 until conflictsJson.length()) {
+            val entry = conflictsJson.optJSONObject(i)
+                ?: throw CloudRequestException("Bulut yazma yanıtı geçersiz.", 200, "invalid_response", false)
+            val id = entry.optString("id")
+            val reason = entry.optString("reason")
+            val remote = entry.optJSONObject("remote")?.let { parseRow(it) }
+            if (id.isBlank() || id !in sentIds || reason.isBlank() || remote == null || remote.id != id) {
+                throw CloudRequestException("Bulut yazma yanıtı geçersiz.", 200, "invalid_response", false)
+            }
+            conflicts += CloudSyncConflict(id = id, reason = reason, local = null, remote = remote)
+        }
+        val conflictIds = conflicts.map { it.id }.toSet()
+        if (conflictIds.size != conflicts.size || accepted.intersect(conflictIds).isNotEmpty() ||
+            accepted.size + conflicts.size != sentIds.size) {
+            throw CloudRequestException("Bulut yazma yanıtı geçersiz.", 200, "invalid_response", false)
+        }
+        CloudPushResult(accepted, conflicts)
     }
 
     override suspend fun deleteAccount(session: CloudSession) = withContext(Dispatchers.IO) {
         request("/rest/v1/rpc/delete_my_account", "POST", JSONObject(), session.accessToken)
         Unit
+    }
+
+    private fun parseRow(row: JSONObject): CloudRecord? {
+        val id = row.optString("id")
+        val profileId = row.optString("profile_id")
+        val key = row.optString("record_key")
+        val kind = row.optString("kind")
+        if (id.isBlank() || profileId.isBlank() || key.isBlank() || kind !in setOf("profile", "item")) return null
+        if (!profileId.matches(PROFILE_ID)) return null
+        return CloudRecord(
+            id = id,
+            profileId = profileId,
+            kind = kind,
+            key = key,
+            revision = row.optInt("revision", 1).coerceAtLeast(1),
+            updatedAt = row.optString("updated_at"),
+            deletedAt = row.optString("deleted_at").takeIf { it.isNotBlank() && it != "null" },
+            deviceId = row.optString("device_id", "unknown"),
+            payload = row.optJSONObject("payload")
+        )
     }
 
     private fun request(
@@ -223,6 +295,7 @@ class SupabaseCloudGateway(
         val message = json?.optString("msg").orEmpty()
             .ifBlank { json?.optString("message").orEmpty() }
             .ifBlank { json?.optString("error_description").orEmpty() }
+            .ifBlank { json?.optString("error").orEmpty() }
         val redacted = message
             .replace(Regex("eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{5,}"), "[redacted]")
             .replace(Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"), "[redacted-email]")
@@ -250,8 +323,11 @@ class SupabaseCloudGateway(
         }.getOrNull()
     }
 
-    private companion object {
-        val EMAIL = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
-        val PROFILE_ID = Regex("^[A-Za-z0-9_-]{1,100}$")
+    companion object {
+        const val PAGE_SIZE = 500
+        private const val MAX_PAGES = 100
+        private const val MAX_RECORDS = 50_000
+        private val EMAIL = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+        private val PROFILE_ID = Regex("^[A-Za-z0-9_-]{1,100}$")
     }
 }

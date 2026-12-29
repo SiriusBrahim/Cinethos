@@ -110,11 +110,15 @@ after the transaction commits.
 of throwing for expected sync failures.
 
 1. Read gateway/session, refresh the session if it expires within 60 seconds.
-2. Load the account's linked local profiles; when no mapping exists yet, link
-   the active local profile (or first profile). Other local profiles stay local
-   until the user explicitly links them.
+2. Load the account's linked local profiles; only on the first sign-in (no
+   stored profile selection yet) link the active local profile (or first
+   profile). Other local profiles stay local until the user explicitly links
+   them. Unlinking every profile is persisted and is not re-defaulted.
 3. Build local records for linked profiles only from Room.
-4. Pull all RLS-visible records for the user and validate every row.
+4. Pull all RLS-visible records for the user in pages, validate every row, and
+   keep only records that belong to linked profiles. Unlinked profiles are
+   never applied to Room. Remote profile discovery is a separate explicit
+   choice (`discoverRemoteProfiles` / `importRemoteProfile`).
 5. Plan with `CloudSyncPlanner.plan(local, remote, base)`:
    - remote-only → pull,
    - local-only → push,
@@ -124,15 +128,23 @@ of throwing for expected sync failures.
    - remote tombstone newer than local live record → pull tombstone,
    - unchanged/equivalent → no work.
 6. Apply `plan.pull` atomically to Room; update base only after success.
-7. Push `plan.push` in batches (default 100, max 200) with
-   `on_conflict=user_id,id` and `Prefer: resolution=merge-duplicates`.
-8. Persist base only for pushed batches that actually succeeded; unresolved
-   pushed ids stay in the persisted pending outbox. A failed push never marks a
-   record as synced. Retrying is safe because upsert is idempotent.
+7. Push `plan.push` in batches (default 100, max 200) through the
+   `push_cloud_records` RPC with each record's expected server revision. The
+   database locks the row (`SELECT ... FOR UPDATE`), rejects stale revisions,
+   and returns the current server row as a conflict. There is no unconditional
+   upsert. `auth.uid()` is the only user identity.
+8. Persist base only for records the RPC accepted; rejected records become
+   conflicts and unresolved ids stay in the persisted pending outbox. A failed
+   push never marks a record as synced. Repeating the same revision and payload
+   is idempotent. A corrupt state fails closed (no pull/push/overwrite) until
+   the user signs out to reset only the cloud mapping.
 
 The base snapshot and linked-profile map are keyed by authenticated `user_id`.
-Account A's base/conflicts/pending ids are never reused for account B. On
-sign-out, that user's local sync state is cleared; Room library data stays.
+Account A's base/conflicts/pending ids are never reused for account B. Sign-in,
+sign-out, profile link changes and conflict resolution share the sync mutex, so
+an old session cannot write into a new session's state or start new network
+writes after sign-out. On sign-out, that user's local sync state is cleared;
+Room library data stays.
 
 ### Conflict resolution
 

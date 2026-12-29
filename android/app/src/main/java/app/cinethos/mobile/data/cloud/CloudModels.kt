@@ -62,6 +62,23 @@ data class CloudRecord(
     }
 }
 
+/** One optimistic write: [expectedRevision] is the server revision the client saw (0 for a new row). */
+data class CloudPushRequest(
+    val record: CloudRecord,
+    val expectedRevision: Int
+)
+
+data class CloudPushResult(
+    val acceptedIds: Set<String>,
+    val conflicts: List<CloudSyncConflict>
+)
+
+data class CloudRemoteProfile(
+    val profileId: String,
+    val name: String,
+    val updatedAt: String
+)
+
 interface CloudGateway {
     suspend fun signUp(email: String, password: String): CloudAuthResult
     suspend fun signIn(email: String, password: String): CloudSession
@@ -70,7 +87,7 @@ interface CloudGateway {
     suspend fun requestPasswordReset(email: String)
     suspend fun resendVerification(email: String)
     suspend fun pullRecords(session: CloudSession): List<CloudRecord>
-    suspend fun pushRecords(session: CloudSession, records: List<CloudRecord>)
+    suspend fun pushRecords(session: CloudSession, requests: List<CloudPushRequest>): CloudPushResult
     suspend fun deleteAccount(session: CloudSession)
 }
 

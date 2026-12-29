@@ -25,6 +25,11 @@ interface CloudAccountGateway {
     suspend fun sync(): CloudSyncReport
     suspend fun setProfileLinked(profileId: String, linked: Boolean)
     suspend fun resolveConflict(recordId: String, keepLocal: Boolean): CloudSyncReport
+    /** Lists cloud profiles that are not present/linked on this device. */
+    suspend fun discoverRemoteProfiles(): List<CloudRemoteProfile> = emptyList()
+    /** Explicit user choice to import and link one remote profile. */
+    suspend fun importRemoteProfile(profileId: String): CloudSyncReport =
+        CloudSyncReport(false, 0, 0, emptyList(), false, "Uzak profil içe alınamadı.")
 }
 
 object UnavailableCloudAccountGateway : CloudAccountGateway {

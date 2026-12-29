@@ -27,14 +27,15 @@ No real Supabase project or real device test was performed in the work VM.
   store, deterministic record mapper, conflict-safe planner, per-account sync
   state/outbox, atomic Room pull transaction, WorkManager scheduling and a
   native Compose cloud account screen. Details: `docs/ANDROID_N06_CLOUD_FOUNDATION.md`.
-- **Supabase:** `supabase/schema.sql` and
-  `supabase/migrations/202612290001_cloud_records_account_isolation.sql`
-  define composite `(user_id, id)` key, forced RLS, ownership policies,
-  constraints and account export/delete RPCs.
-- **Web cloud:** The existing React/TS cloud implementation uses the same
-  schema and now writes with `on_conflict=user_id,id`; its tests were updated.
-  Web and native clients remain separate implementations of the same
-  provider-neutral contract.
+- **Supabase:** `supabase/schema.sql`, migration `202612290001` and migration
+  `202612290002_cloud_records_push_rpc.sql` define composite `(user_id, id)` key,
+  forced RLS, ownership policies, constraints, account export/delete RPCs and
+  the optimistic-concurrency `push_cloud_records` RPC (`FOR UPDATE`, expected
+  revision check, `auth.uid()`, authenticated-only execute).
+- **Cloud clients:** Both React/TS and native clients use `push_cloud_records`;
+  stale writes return the current server row as a conflict instead of an
+  unconditional upsert. Web and native clients remain separate implementations
+  of the same provider-neutral contract.
 
 ## 2. Stage 3 data-safety audit (preserved)
 

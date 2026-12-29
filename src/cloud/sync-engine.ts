@@ -111,18 +111,25 @@ export async function runCloudSync(input: RunCloudSyncInput): Promise<RunCloudSy
   }
 
   const batchSize = Math.max(1, Math.min(200, input.batchSize ?? 100));
+  const allConflicts: SyncConflict[] = [...plan.conflicts];
   let pushed = 0;
   for (let index = 0; index < plan.push.length; index += batchSize) {
     const batch = plan.push.slice(index, index + batchSize);
+    const expectedRevisions: Record<string, number> = {};
+    for (const record of batch) expectedRevisions[record.id] = input.base?.[record.id]?.revision ?? 0;
     try {
-      await input.gateway.pushRecords(session, batch);
-      pushed += batch.length;
+      const result = await input.gateway.pushRecords(session, batch, expectedRevisions);
+      if (result && Array.isArray(result.conflicts) && result.conflicts.length > 0) {
+        allConflicts.push(...result.conflicts);
+        input.onConflicts?.(result.conflicts);
+      }
+      pushed += result && Array.isArray(result.acceptedIds) ? result.acceptedIds.length : batch.length;
     } catch (error) {
       return {
         ok: false,
         pulled: plan.pull.length,
         pushed,
-        conflicts: plan.conflicts,
+        conflicts: allConflicts,
         retryable: isRetryable(error),
         error: errorMessage(error),
         session,
@@ -135,7 +142,7 @@ export async function runCloudSync(input: RunCloudSyncInput): Promise<RunCloudSy
     ok: true,
     pulled: plan.pull.length,
     pushed,
-    conflicts: plan.conflicts,
+    conflicts: allConflicts,
     retryable: false,
     session,
     plan,

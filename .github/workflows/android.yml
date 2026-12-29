@@ -181,10 +181,19 @@ jobs:
         run: |
           test -s supabase/schema.sql
           test -s supabase/migrations/202612290001_cloud_records_account_isolation.sql
+          test -s supabase/migrations/202612290002_cloud_records_push_rpc.sql
           grep -q 'primary key (user_id, id)' supabase/schema.sql
           grep -q 'force row level security' supabase/schema.sql
           grep -q 'revoke all on public.cloud_records from public' supabase/schema.sql
           grep -q 'revoke all on public.cloud_records from anon' supabase/schema.sql
+          for file in supabase/schema.sql supabase/migrations/202612290002_cloud_records_push_rpc.sql; do
+            grep -q 'create or replace function public.push_cloud_records' "$file"
+            grep -q 'security invoker' "$file"
+            grep -q 'for update' "$file"
+            grep -q 'auth.uid()' "$file"
+            grep -q 'grant execute on function public.push_cloud_records(jsonb) to authenticated' "$file"
+            grep -q 'revoke all on function public.push_cloud_records(jsonb) from anon' "$file"
+          done
           grep -q 'cinethos_cloud_session.xml' android/app/src/main/res/xml/backup_rules.xml
           grep -q 'cinethos_cloud_sync_state.xml' android/app/src/main/res/xml/backup_rules.xml
           grep -q 'cinethos_cloud_session.xml' android/app/src/main/res/xml/data_extraction_rules.xml

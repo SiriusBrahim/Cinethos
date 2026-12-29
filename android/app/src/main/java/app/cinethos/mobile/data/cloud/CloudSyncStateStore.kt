@@ -6,12 +6,16 @@ import org.json.JSONObject
 
 data class CloudSyncState(
     val linkedProfileIds: Set<String> = emptySet(),
+    /** True once the user (or first sign-in) made an explicit profile choice. */
+    val profileSelectionInitialized: Boolean = false,
     val base: Map<String, CloudRecord> = emptyMap(),
     val conflicts: List<CloudSyncConflict> = emptyList(),
     val pendingIds: Set<String> = emptySet(),
     val lastSyncAt: String? = null,
     val lastError: String? = null,
-    val lastRetryable: Boolean = false
+    val lastRetryable: Boolean = false,
+    /** Stored JSON was unreadable or invalid; sync must fail closed. */
+    val corrupt: Boolean = false
 )
 
 /**
@@ -19,6 +23,9 @@ data class CloudSyncState(
  * pending outbox IDs and unresolved conflicts. It never stores tokens or
  * passwords. State is keyed by the authenticated user id so two accounts on
  * the same device cannot share a base snapshot or linked-profile mapping.
+ *
+ * Corrupt or unknown-version state is reported with [CloudSyncState.corrupt]
+ * instead of silently becoming an empty base (which could cause an overwrite).
  */
 class CloudSyncStateStore(context: Context) {
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
@@ -26,43 +33,19 @@ class CloudSyncStateStore(context: Context) {
     @Synchronized
     fun read(userId: String): CloudSyncState {
         val raw = preferences.getString(key(userId), null) ?: return CloudSyncState()
-        return runCatching {
-            val json = JSONObject(raw)
-            val linked = json.optJSONArray("linkedProfiles").toStringSet(PROFILE_ID)
-            val pending = json.optJSONArray("pendingIds").toStringSet(RECORD_ID)
-            val base = linkedMapOf<String, CloudRecord>()
-            json.optJSONObject("base")?.let { objectValue ->
-                val keys = objectValue.keys()
-                while (keys.hasNext()) {
-                    val id = keys.next()
-                    val record = objectValue.optJSONObject(id)?.let { CloudRecord.fromJson(it) }
-                    if (record != null) base[id] = record
-                }
-            }
-            val conflicts = mutableListOf<CloudSyncConflict>()
-            json.optJSONArray("conflicts")?.let { array ->
-                for (index in 0 until array.length()) {
-                    array.optJSONObject(index)?.let { entry ->
-                        CloudSyncConflict.fromJson(entry)?.let { conflicts += it }
-                    }
-                }
-            }
-            CloudSyncState(
-                linkedProfileIds = linked,
-                base = base,
-                conflicts = conflicts,
-                pendingIds = pending,
-                lastSyncAt = json.optString("lastSyncAt").takeIf { it.isNotBlank() },
-                lastError = json.optString("lastError").takeIf { it.isNotBlank() },
-                lastRetryable = json.optBoolean("lastRetryable", false)
-            )
-        }.getOrElse { CloudSyncState() }
+        return try {
+            parse(raw)
+        } catch (_: Exception) {
+            CloudSyncState(corrupt = true, lastError = CORRUPT_MESSAGE, lastRetryable = false)
+        }
     }
 
     @Synchronized
     fun write(userId: String, state: CloudSyncState) {
+        require(!state.corrupt) { "Bozuk senkronizasyon durumu yazılamaz." }
         val json = JSONObject()
-            .put("version", 1)
+            .put("version", CURRENT_VERSION)
+            .put("profileSelectionInitialized", state.profileSelectionInitialized)
             .put("linkedProfiles", JSONArray(state.linkedProfileIds.sorted()))
             .put("pendingIds", JSONArray(state.pendingIds.sorted()))
             .put("lastSyncAt", state.lastSyncAt ?: JSONObject.NULL)
@@ -79,21 +62,78 @@ class CloudSyncStateStore(context: Context) {
         }
     }
 
+    private fun parse(raw: String): CloudSyncState {
+        val json = JSONObject(raw)
+        val version = if (json.has("version") && !json.isNull("version")) json.getInt("version") else -1
+        if (version != 1 && version != CURRENT_VERSION) throw IllegalArgumentException("UNSUPPORTED_STATE_VERSION")
+        val linked = json.requireArray("linkedProfiles").requireStringSet(PROFILE_ID)
+        val initialized = when (version) {
+            1 -> linked.isNotEmpty()
+            else -> json.getBoolean("profileSelectionInitialized")
+        }
+        val pending = json.requireArray("pendingIds").requireStringSet(RECORD_ID)
+        val baseJson = json.requireObject("base")
+        val base = linkedMapOf<String, CloudRecord>()
+        val keys = baseJson.keys()
+        while (keys.hasNext()) {
+            val id = keys.next()
+            if (!id.matches(RECORD_ID)) throw IllegalArgumentException("INVALID_BASE_KEY")
+            val recordJson = baseJson.optJSONObject(id) ?: throw IllegalArgumentException("INVALID_BASE_RECORD")
+            val record = CloudRecord.fromJson(recordJson) ?: throw IllegalArgumentException("INVALID_BASE_RECORD")
+            if (record.id != id) throw IllegalArgumentException("INVALID_BASE_RECORD")
+            base[id] = record
+        }
+        val conflicts = mutableListOf<CloudSyncConflict>()
+        val conflictArray = json.requireArray("conflicts")
+        for (index in 0 until conflictArray.length()) {
+            val entry = conflictArray.optJSONObject(index) ?: throw IllegalArgumentException("INVALID_CONFLICT")
+            conflicts += CloudSyncConflict.fromJson(entry) ?: throw IllegalArgumentException("INVALID_CONFLICT")
+        }
+        return CloudSyncState(
+            linkedProfileIds = linked,
+            profileSelectionInitialized = initialized,
+            base = base,
+            conflicts = conflicts,
+            pendingIds = pending,
+            lastSyncAt = json.optionalString("lastSyncAt"),
+            lastError = json.optionalString("lastError"),
+            lastRetryable = json.optBoolean("lastRetryable", false)
+        )
+    }
+
     private fun key(userId: String): String = "user_" + userId.replace(Regex("[^A-Za-z0-9_-]"), "_")
 
-    private fun JSONArray?.toStringSet(pattern: Regex): Set<String> {
-        if (this == null) return emptySet()
+    private fun JSONObject.requireArray(name: String): JSONArray =
+        optJSONArray(name) ?: throw IllegalArgumentException("INVALID_STATE_FIELD")
+
+    private fun JSONObject.requireObject(name: String): JSONObject =
+        optJSONObject(name) ?: throw IllegalArgumentException("INVALID_STATE_FIELD")
+
+    private fun JSONObject.optionalString(name: String): String? {
+        if (!has(name) || isNull(name)) return null
+        val value = get(name)
+        if (value !is String) throw IllegalArgumentException("INVALID_STATE_FIELD")
+        return value.takeIf { it.isNotBlank() }
+    }
+
+    private fun JSONArray.requireStringSet(pattern: Regex): Set<String> {
         val result = linkedSetOf<String>()
         for (index in 0 until length()) {
-            val value = optString(index)
-            if (value.isNotBlank() && value.matches(pattern)) result += value
+            val value = opt(index)
+            if (value !is String || value.isBlank() || !value.matches(pattern)) {
+                throw IllegalArgumentException("INVALID_STATE_FIELD")
+            }
+            result += value
         }
         return result
     }
 
-    private companion object {
-        const val PREFERENCES_NAME = "cinethos_cloud_sync_state"
-        val PROFILE_ID = Regex("[A-Za-z0-9_-]{1,100}")
-        val RECORD_ID = Regex("[A-Za-z0-9_.:-]{1,400}")
+    companion object {
+        const val CORRUPT_MESSAGE =
+            "Senkronizasyon durumu okunamadı. Güvenlik için eşitleme durduruldu; veri kaybını önlemek adına hesaptan çıkıp yeniden giriş yap."
+        private const val PREFERENCES_NAME = "cinethos_cloud_sync_state"
+        private const val CURRENT_VERSION = 2
+        private val PROFILE_ID = Regex("[A-Za-z0-9_-]{1,100}")
+        private val RECORD_ID = Regex("[A-Za-z0-9_.:-]{1,400}")
     }
 }

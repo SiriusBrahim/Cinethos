@@ -103,13 +103,16 @@ A_TOKEN=$(curl -s -X POST "https://<proje>.supabase.co/auth/v1/token?grant_type=
   -H "apikey: $ANON" -H "Content-Type: application/json" \
   -d '{"email":"a@example.test","password":"<test-sifre>"}' | jq -r .access_token)
 
-# 2) A bir satır yazar
-curl -s -X POST "https://<proje>.supabase.co/rest/v1/cloud_records" \
+# 2) A bir satır yazar (iyimser RPC; user_id istemciden gönderilmez)
+curl -s -X POST "https://<proje>.supabase.co/rest/v1/rpc/push_cloud_records" \
   -H "apikey: $ANON" -H "Authorization: Bearer $A_TOKEN" \
-  -H "Content-Type: application/json" -H "Prefer: resolution=merge-duplicates" \
-  -d '[{"id":"p1:item:movie:1","user_id":"<A-uid>","profile_id":"p1","kind":"item",
-        "record_key":"movie:1","revision":1,"updated_at":"2026-01-01T00:00:00Z",
-        "device_id":"dev-a","payload":{"title":"Deneme"}}]'
+  -H "Content-Type: application/json" \
+  -d '{"p_records":[{"id":"p1:item:movie:1","profile_id":"p1","kind":"item",
+        "record_key":"movie:1","revision":1,"expected_revision":0,
+        "updated_at":"2026-01-01T00:00:00Z","device_id":"dev-a",
+        "payload":{"title":"Deneme"}}]}'
+# Beklenen: {"accepted":["p1:item:movie:1"],"conflicts":[]}
+# Eski expected_revision ile ikinci yazım artık "conflicts" içinde güncel satırı döndürür.
 
 # 3) B hesabıyla oku — beklenen: 0 satır (RLS)
 B_TOKEN=...  # B ile giriş
@@ -141,8 +144,10 @@ Beklenen sonuçlar alınmadan "RLS doğrulandı" sayılmaz.
    "Sunucudaki sürümü kullan" seçenekleri ayrı ayrı denenir.
 6. **Çevrimdışı kuyruk**: ağı kapat, değişiklik yap → durum "Çevrimdışı — değişiklikler
    yerelde" olur; ağı aç → birkaç saniye içinde otomatik tur başlar ve sayaç artar.
-7. **Tekrarlanan istek**: aynı turu iki kez çalıştır (   art arda "Şimdi eşitle"); satır sayısı
-   artmamalı (idempotent `on_conflict=user_id,id`).
+7. **Tekrarlanan istek**: aynı turu iki kez çalıştır (art arda "Şimdi eşitle"); satır sayısı
+   artmamalı ve sürüm yükselmemeli (idempotent `push_cloud_records`).
+   **Eşzamanlı cihaz:** iki cihaz aynı sürümü okuyup farklı yazarsa ilk yazım kabul edilir,
+   ikinci yazım `revision-mismatch` çakışmasıyla reddedilir; sunucu satırı ezilmez.
 8. **Hesap silme**: "Hesabı sil" → bulut satırları ve hesap gider, **yerel veri kalır**.
 
 ---

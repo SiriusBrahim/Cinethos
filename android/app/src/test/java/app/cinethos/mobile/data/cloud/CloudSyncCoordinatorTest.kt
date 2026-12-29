@@ -9,7 +9,12 @@ import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
 import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.data.local.entity.TombstoneEntity
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -60,6 +65,15 @@ class CloudSyncCoordinatorTest {
         database.close()
     }
 
+    private fun newCoordinator() = CloudSyncCoordinator(
+        gatewayProvider = { gateway },
+        sessionStore = sessions,
+        dao = dao,
+        stateStore = CloudSyncStateStore(context),
+        deviceId = "device-test",
+        now = { nowMs }
+    )
+
     private suspend fun seedProfile(id: String, name: String = "Ana Profil") {
         if (dao.getProfile(id) == null) {
             dao.insertProfile(
@@ -99,6 +113,7 @@ class CloudSyncCoordinatorTest {
         revision: Int = 1,
         updatedAt: String = "2026-03-01T00:00:00Z",
         deletedAt: String? = null,
+        deviceId: String = "device-other",
         payload: JSONObject? = JSONObject().put("title", "Remote").put("status", "watching")
     ) = CloudRecord(
         id = "$profileId:$kind:$key",
@@ -108,7 +123,7 @@ class CloudSyncCoordinatorTest {
         revision = revision,
         updatedAt = updatedAt,
         deletedAt = deletedAt,
-        deviceId = "device-other",
+        deviceId = deviceId,
         payload = payload
     )
 
@@ -171,7 +186,7 @@ class CloudSyncCoordinatorTest {
         assertEquals(3, CloudSyncStateStore(context).read("user-1").base.size)
     }
 
-    @Test fun pullAppliesRemoteProfileItemAndTombstoneAtomically() = runBlocking {
+    @Test fun pullAppliesLinkedTombstoneAndExplicitRemoteProfileImport() = runBlocking {
         seedProfile("PROFILE-A")
         seedItem(mediaId = "10", updatedAt = "2026-01-02T00:00:00Z")
         coordinator.signIn("test@example.test", "password123")
@@ -205,12 +220,22 @@ class CloudSyncCoordinatorTest {
 
         val report = coordinator.sync()
         assertTrue(report.ok)
-        assertEquals(3, report.pulled)
+        assertEquals(1, report.pulled)
         assertNull(dao.getSavedItem("PROFILE-A", "movie", "10"))
         assertEquals("2026-03-01T00:00:00Z", dao.getTombstones("PROFILE-A").single { it.mediaKey == "movie:10" }.deletedAt)
+        // Uzak profil kendiliğinden içe alınmaz.
+        assertNull(dao.getProfile("PROFILE-B"))
+        assertFalse(coordinator.snapshot().linkedProfileIds.contains("PROFILE-B"))
+
+        val discovered = coordinator.discoverRemoteProfiles()
+        assertEquals(listOf("PROFILE-B"), discovered.map { it.profileId })
+        assertEquals("Bulut Profili", discovered.single().name)
+        val imported = coordinator.importRemoteProfile("PROFILE-B")
+        assertTrue(imported.ok)
         assertEquals("Bulut Profili", dao.getProfile("PROFILE-B")?.name)
         assertEquals("Dizi", dao.getSavedItem("PROFILE-B", "tv", "5")?.title)
         assertTrue(coordinator.snapshot().linkedProfileIds.contains("PROFILE-B"))
+        assertTrue(coordinator.discoverRemoteProfiles().isEmpty())
     }
 
     @Test fun pushFailureKeepsPendingQueueAndNextSyncRetriesWithoutDuplicate() = runBlocking {
@@ -378,7 +403,7 @@ class CloudSyncCoordinatorTest {
         gateway.putRemote(
             "user-1",
             CloudRecord(
-                id = "bad id:item:movie:5", profileId = "bad id", kind = "item", key = "movie:5",
+                id = "PROFILE-A:item:bad key", profileId = "PROFILE-A", kind = "item", key = "bad key",
                 revision = 1, updatedAt = "2026-03-01T00:00:00Z", deletedAt = null,
                 deviceId = "device-other", payload = JSONObject().put("title", "Kötü")
             )
@@ -391,33 +416,29 @@ class CloudSyncCoordinatorTest {
         assertNotNull(dao.getSavedItem("PROFILE-A", "movie", "10"))
     }
 
-    @Test fun partialPullRollsBackWhenReferencedProfileIsMissing() = runBlocking {
+    @Test fun importRemoteProfileFailsClosedOnCorruptRecordWithoutWrites() = runBlocking {
         seedProfile("PROFILE-A")
         coordinator.signIn("test@example.test", "password123")
         gateway.putRemote(
             "user-1",
             remoteRecord(
                 profileId = "PROFILE-B", kind = "profile", key = "preferences",
-                updatedAt = "2026-02-01T00:00:00Z",
                 payload = JSONObject().put("name", "B").put("createdAt", "2026-02-01T00:00:00Z")
                     .put("preferences", JSONObject()).put("isDemo", false).put("sourceSchemaVersion", 3)
             )
         )
         gateway.putRemote(
             "user-1",
-            remoteRecord(
-                profileId = "PROFILE-C", kind = "item", key = "movie:5",
-                updatedAt = "2026-02-02T00:00:00Z",
-                payload = JSONObject().put("title", "C").put("status", "watchlist")
+            CloudRecord(
+                id = "PROFILE-B:item:bad key", profileId = "PROFILE-B", kind = "item", key = "bad key",
+                revision = 1, updatedAt = "2026-02-02T00:00:00Z", deletedAt = null,
+                deviceId = "device-other", payload = JSONObject().put("title", "C")
             )
         )
-        val report = coordinator.sync()
+        val report = coordinator.importRemoteProfile("PROFILE-B")
         assertFalse(report.ok)
-        assertFalse(report.retryable)
-        assertTrue(report.error.orEmpty().contains("uygulanamadı"))
         assertNull(dao.getProfile("PROFILE-B"))
-        assertEquals(0, gateway.pushCalls)
-        assertTrue(CloudSyncStateStore(context).read("user-1").base.isEmpty())
+        assertFalse(coordinator.snapshot().linkedProfileIds.contains("PROFILE-B"))
     }
 
     @Test fun sessionRefreshPersistsNewTokensAndUsesNewAccessToken() = runBlocking {
@@ -476,6 +497,310 @@ class CloudSyncCoordinatorTest {
         assertTrue(gateway.pushedRecords.all { it.profileId == "PROFILE-B" })
         assertNotNull(dao.getSavedItem("PROFILE-A", "movie", "10"))
     }
+
+    @Test fun unlinkedProfileIsNotPulledEvenWhenServerHasRows() = runBlocking {
+        seedProfile("PROFILE-A")
+        seedProfile("PROFILE-B", "B")
+        seedItem(profileId = "PROFILE-A", title = "Local Arrival")
+        coordinator.signIn("test@example.test", "password123")
+        coordinator.setProfileLinked("PROFILE-B", true)
+        assertTrue(coordinator.sync().ok)
+        assertTrue(gateway.serverRows("user-1").containsKey("PROFILE-A:item:movie:10"))
+
+        coordinator.setProfileLinked("PROFILE-A", false)
+        // Sunucuda bağlantısı kaldırılan profile ait daha yeni veri ve yeni bir profil var.
+        gateway.putRemote(
+            "user-1",
+            remoteRecord(
+                profileId = "PROFILE-A", key = "movie:10", revision = 2,
+                updatedAt = "2026-04-01T00:00:00Z",
+                payload = JSONObject().put("title", "Server Overwrite").put("status", "completed")
+            )
+        )
+        gateway.putRemote(
+            "user-1",
+            remoteRecord(
+                profileId = "PROFILE-R", kind = "profile", key = "preferences", revision = 1,
+                payload = JSONObject().put("name", "Uzak").put("createdAt", "2026-02-01T00:00:00Z")
+                    .put("preferences", JSONObject()).put("isDemo", false).put("sourceSchemaVersion", 3)
+            )
+        )
+        val pushesBefore = gateway.pushCalls
+        val report = coordinator.sync()
+        assertTrue(report.ok)
+        assertEquals(0, report.pulled)
+        assertEquals(pushesBefore, gateway.pushCalls)
+        assertEquals("Local Arrival", dao.getSavedItem("PROFILE-A", "movie", "10")?.title)
+        assertEquals("Server Overwrite", gateway.serverRows("user-1").getValue("PROFILE-A:item:movie:10").payload?.optString("title"))
+        assertFalse(coordinator.snapshot().linkedProfileIds.contains("PROFILE-A"))
+        assertFalse(coordinator.snapshot().linkedProfileIds.contains("PROFILE-R"))
+        assertNull(dao.getProfile("PROFILE-R"))
+        assertEquals(setOf("PROFILE-B"), coordinator.snapshot().linkedProfileIds)
+    }
+
+    @Test fun unlinkingAllProfilesStaysUnlinkedAfterRestartAndPreservesLocalData() = runBlocking {
+        seedProfile("PROFILE-A")
+        seedProfile("PROFILE-B", "B")
+        seedItem(profileId = "PROFILE-A", title = "Keep Me")
+        coordinator.signIn("test@example.test", "password123")
+        assertTrue(coordinator.sync().ok)
+
+        coordinator.setProfileLinked("PROFILE-A", false)
+        coordinator.setProfileLinked("PROFILE-B", false)
+        assertEquals(emptySet<String>(), coordinator.snapshot().linkedProfileIds)
+        val empty = coordinator.sync()
+        assertTrue(empty.ok)
+        assertEquals(0, empty.pulled)
+        assertEquals(0, empty.pushed)
+
+        // Uygulama yeniden açılır: boş seçim varsayılan profille doldurulmaz.
+        val restarted = newCoordinator()
+        assertEquals(emptySet<String>(), restarted.snapshot().linkedProfileIds)
+        gateway.putRemote(
+            "user-1",
+            remoteRecord(
+                profileId = "PROFILE-A", key = "movie:10", revision = 2,
+                payload = JSONObject().put("title", "Remote").put("status", "watching")
+            )
+        )
+        val report = restarted.sync()
+        assertTrue(report.ok)
+        assertEquals(0, report.pulled)
+        assertEquals(0, report.pushed)
+        assertEquals(emptySet<String>(), restarted.snapshot().linkedProfileIds)
+        assertEquals("Keep Me", dao.getSavedItem("PROFILE-A", "movie", "10")?.title)
+        assertTrue(CloudSyncStateStore(context).read("user-1").profileSelectionInitialized)
+    }
+
+    @Test fun serverRevisionConflictDuringPushIsReportedAndDoesNotOverwrite() = runBlocking {
+        seedProfile("PROFILE-A")
+        seedItem(updatedAt = "2026-01-02T00:00:00Z")
+        coordinator.signIn("test@example.test", "password123")
+        assertTrue(coordinator.sync().ok)
+
+        seedItem(status = "completed", updatedAt = "2026-04-01T00:00:00Z")
+        gateway.beforePush = {
+            gateway.putRemote(
+                "user-1",
+                remoteRecord(
+                    profileId = "PROFILE-A", key = "movie:10", revision = 2,
+                    updatedAt = "2026-05-01T00:00:00Z", deviceId = "device-other",
+                    payload = JSONObject().put("title", "Server Won").put("status", "watching")
+                )
+            )
+        }
+        val report = coordinator.sync()
+        assertEquals(1, report.conflicts.size)
+        val conflict = report.conflicts.single()
+        assertEquals("revision-mismatch", conflict.reason)
+        assertEquals("completed", conflict.local?.payload?.optString("status"))
+        assertEquals(2, conflict.remote.revision)
+        assertEquals("Server Won", conflict.remote.payload?.optString("title"))
+        val server = gateway.serverRows("user-1").getValue("PROFILE-A:item:movie:10")
+        assertEquals(2, server.revision)
+        assertEquals("Server Won", server.payload?.optString("title"))
+        assertEquals("completed", dao.getSavedItem("PROFILE-A", "movie", "10")?.status)
+        assertEquals(0, coordinator.snapshot().pendingCount)
+        assertEquals(1, coordinator.snapshot().conflicts.size)
+    }
+
+    @Test fun resolveConflictKeepLocalDoesNotOverwriteWhenServerChangesAgain() = runBlocking {
+        seedProfile("PROFILE-A")
+        seedItem()
+        coordinator.signIn("test@example.test", "password123")
+        assertTrue(coordinator.sync().ok)
+        seedItem(status = "completed", updatedAt = "2026-04-01T00:00:00Z")
+        gateway.putRemote(
+            "user-1",
+            remoteRecord(
+                key = "movie:10", revision = 2, updatedAt = "2026-03-15T00:00:00Z",
+                payload = JSONObject().put("title", "Remote").put("status", "watching")
+            )
+        )
+        val conflicted = coordinator.sync()
+        val conflictId = conflicted.conflicts.single().id
+        gateway.beforePush = {
+            gateway.putRemote(
+                "user-1",
+                remoteRecord(
+                    key = "movie:10", revision = 3, updatedAt = "2026-05-15T00:00:00Z",
+                    deviceId = "device-third",
+                    payload = JSONObject().put("title", "Third Device").put("status", "watchlist")
+                )
+            )
+        }
+        val report = coordinator.resolveConflict(conflictId, keepLocal = true)
+        assertFalse(report.ok)
+        assertEquals(1, report.conflicts.size)
+        assertEquals(3, report.conflicts.single().remote.revision)
+        assertEquals("Third Device", gateway.serverRows("user-1").getValue("PROFILE-A:item:movie:10").payload?.optString("title"))
+        assertEquals(3, gateway.serverRows("user-1").getValue("PROFILE-A:item:movie:10").revision)
+        assertEquals(1, coordinator.snapshot().conflicts.size)
+    }
+
+    @Test fun corruptStateFailsClosedAndSignOutRecoversWithoutTouchingRoom() = runBlocking {
+        seedProfile("PROFILE-A")
+        seedItem()
+        coordinator.signIn("test@example.test", "password123")
+        assertTrue(coordinator.sync().ok)
+        val pullCallsBefore = gateway.pullCalls
+        val pushCallsBefore = gateway.pushCalls
+        context.getSharedPreferences("cinethos_cloud_sync_state", Context.MODE_PRIVATE)
+            .edit().putString("user_user-1", "{broken").commit()
+
+        val snapshot = coordinator.snapshot()
+        assertEquals(CloudSyncStateStore.CORRUPT_MESSAGE, snapshot.lastError)
+        assertTrue(snapshot.linkedProfileIds.isEmpty())
+        val report = coordinator.sync()
+        assertFalse(report.ok)
+        assertFalse(report.retryable)
+        assertEquals(CloudSyncStateStore.CORRUPT_MESSAGE, report.error)
+        assertEquals(pullCallsBefore, gateway.pullCalls)
+        assertEquals(pushCallsBefore, gateway.pushCalls)
+        assertEquals(
+            "{broken",
+            context.getSharedPreferences("cinethos_cloud_sync_state", Context.MODE_PRIVATE)
+                .getString("user_user-1", null)
+        )
+        val linkError = runCatching { coordinator.setProfileLinked("PROFILE-A", false) }.exceptionOrNull()
+        assertTrue(linkError is IllegalStateException)
+        assertNotNull(dao.getSavedItem("PROFILE-A", "movie", "10"))
+
+        coordinator.signOut()
+        assertNull(sessions.read())
+        assertFalse(CloudSyncStateStore(context).read("user-1").corrupt)
+        assertNotNull(dao.getSavedItem("PROFILE-A", "movie", "10"))
+    }
+
+    @Test fun signOutWaitsForRunningSyncAndNoWriteStartsAfterSignOut() = runBlocking {
+        seedProfile("PROFILE-A")
+        seedItem()
+        coordinator.signIn("test@example.test", "password123")
+        val started = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        gateway.pullStarted = started
+        gateway.pullGate = gate
+        val syncJob = async { coordinator.sync() }
+        withTimeout(5_000) { started.await() }
+
+        val signOutJob = launch { coordinator.signOut() }
+        yield()
+        yield()
+        assertNotNull("signOut must wait for the running sync", sessions.read())
+        assertEquals(0, gateway.signOutCalls)
+
+        gate.complete(Unit)
+        val report = withTimeout(5_000) { syncJob.await() }
+        withTimeout(5_000) { signOutJob.join() }
+        assertTrue(report.ok)
+        assertNull(sessions.read())
+        assertEquals(1, gateway.signOutCalls)
+        val pullsAfter = gateway.pullCalls
+        val pushesAfter = gateway.pushCalls
+        assertEquals(1, sessions.read()?.let { 1 } ?: 1)
+
+        val afterSignOut = coordinator.sync()
+        assertFalse(afterSignOut.ok)
+        assertEquals(pullsAfter, gateway.pullCalls)
+        assertEquals(pushesAfter, gateway.pushCalls)
+        assertNotNull(dao.getSavedItem("PROFILE-A", "movie", "10"))
+    }
+
+    @Test fun signInWithAnotherUserDuringSyncDoesNotMixBaseOrConflicts() = runBlocking {
+        seedProfile("PROFILE-A")
+        seedItem()
+        coordinator.signIn("test@example.test", "password123")
+        assertTrue(coordinator.sync().ok)
+        assertEquals(2, CloudSyncStateStore(context).read("user-1").base.size)
+
+        seedItem(status = "completed", updatedAt = "2026-04-01T00:00:00Z")
+        val started = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        gateway.pullStarted = started
+        gateway.pullGate = gate
+        val syncJob = async { coordinator.sync() }
+        withTimeout(5_000) { started.await() }
+
+        gateway.signInSession = CloudSession("user-2", "other@example.test", "access-2", "refresh-2", Long.MAX_VALUE)
+        val signInJob = launch { coordinator.signIn("other@example.test", "password123") }
+        yield()
+        yield()
+        assertEquals("user-1", sessions.read()?.userId)
+
+        gate.complete(Unit)
+        withTimeout(5_000) { syncJob.await() }
+        withTimeout(5_000) { signInJob.join() }
+        assertEquals("user-2", sessions.read()?.userId)
+        val user2State = CloudSyncStateStore(context).read("user-2")
+        assertTrue(user2State.base.isEmpty())
+        assertTrue(user2State.conflicts.isEmpty())
+        assertEquals(setOf("PROFILE-A"), user2State.linkedProfileIds)
+        assertEquals(2, CloudSyncStateStore(context).read("user-1").base.size)
+        assertTrue(coordinator.snapshot().conflicts.isEmpty())
+        assertTrue(gateway.pushedSessions.all { it.userId == "user-1" })
+    }
+
+    @Test fun unlinkDuringSyncIsSerializedBeforeNextUpload() = runBlocking {
+        seedProfile("PROFILE-A")
+        seedProfile("PROFILE-B", "B")
+        seedItem(profileId = "PROFILE-A")
+        coordinator.signIn("test@example.test", "password123")
+        coordinator.setProfileLinked("PROFILE-B", true)
+        assertTrue(coordinator.sync().ok)
+
+        seedItem(profileId = "PROFILE-B", mediaId = "20", title = "B Item", updatedAt = "2026-04-01T00:00:00Z")
+        val started = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        gateway.pullStarted = started
+        gateway.pullGate = gate
+        val syncJob = async { coordinator.sync() }
+        withTimeout(5_000) { started.await() }
+
+        val unlinkJob = launch { coordinator.setProfileLinked("PROFILE-A", false) }
+        yield()
+        yield()
+        assertTrue(coordinator.snapshot().linkedProfileIds.contains("PROFILE-A"))
+
+        gate.complete(Unit)
+        withTimeout(5_000) { syncJob.await() }
+        withTimeout(5_000) { unlinkJob.join() }
+        assertFalse(coordinator.snapshot().linkedProfileIds.contains("PROFILE-A"))
+
+        gateway.pullStarted = null
+        gateway.pullGate = null
+        val pushesBefore = gateway.pushCalls
+        val afterUnlink = coordinator.sync()
+        assertTrue(afterUnlink.ok)
+        assertEquals(pushesBefore, gateway.pushCalls)
+        assertTrue(gateway.pushedRecords.filter { it.key == "movie:10" }.size == 1)
+        assertNotNull(dao.getSavedItem("PROFILE-A", "movie", "10"))
+    }
+
+    @Test fun signOutDropsOldConflictStateAndNewUserStartsClean() = runBlocking {
+        seedProfile("PROFILE-A")
+        seedItem()
+        coordinator.signIn("test@example.test", "password123")
+        assertTrue(coordinator.sync().ok)
+        seedItem(status = "completed", updatedAt = "2026-04-01T00:00:00Z")
+        gateway.putRemote(
+            "user-1",
+            remoteRecord(
+                key = "movie:10", revision = 2, updatedAt = "2026-03-15T00:00:00Z",
+                payload = JSONObject().put("title", "Remote").put("status", "watching")
+            )
+        )
+        assertEquals(1, coordinator.sync().conflicts.size)
+
+        coordinator.signOut()
+        assertTrue(CloudSyncStateStore(context).read("user-1").conflicts.isEmpty())
+        assertTrue(CloudSyncStateStore(context).read("user-1").base.isEmpty())
+        gateway.signInSession = CloudSession("user-2", "other@example.test", "access-2", "refresh-2", Long.MAX_VALUE)
+        coordinator.signIn("other@example.test", "password123")
+        val snapshot = coordinator.snapshot()
+        assertTrue(snapshot.conflicts.isEmpty())
+        assertTrue(CloudSyncStateStore(context).read("user-2").base.isEmpty())
+        assertEquals("completed", dao.getSavedItem("PROFILE-A", "movie", "10")?.status)
+    }
 }
 
 private class InMemorySessionStore : CloudSessionStore {
@@ -492,6 +817,9 @@ private class FakeCloudGateway : CloudGateway {
     var signOutError: Exception? = null
     var pullError: Exception? = null
     var pushError: Exception? = null
+    var beforePush: (suspend () -> Unit)? = null
+    var pullStarted: CompletableDeferred<Unit>? = null
+    var pullGate: CompletableDeferred<Unit>? = null
     var signOutCalls = 0
     var refreshCalls = 0
     var pullCalls = 0
@@ -520,18 +848,58 @@ private class FakeCloudGateway : CloudGateway {
     override suspend fun resendVerification(email: String) = Unit
     override suspend fun pullRecords(session: CloudSession): List<CloudRecord> {
         pullCalls += 1
+        pullStarted?.complete(Unit)
+        pullGate?.await()
         pullError?.let { throw it }
         return rowsByUser[session.userId]?.values?.toList().orEmpty()
     }
-    override suspend fun pushRecords(session: CloudSession, records: List<CloudRecord>) {
+    override suspend fun pushRecords(
+        session: CloudSession,
+        requests: List<CloudPushRequest>
+    ): CloudPushResult {
         pushCalls += 1
         pushedSessions += session
         pushError?.let { throw it }
+        beforePush?.invoke()
         val rows = rowsByUser.getOrPut(session.userId) { mutableMapOf() }
-        records.forEach {
-            rows[it.id] = it
-            pushedRecords += it
+        val accepted = linkedSetOf<String>()
+        val conflicts = mutableListOf<CloudSyncConflict>()
+        requests.forEach { request ->
+            val record = request.record
+            val existing = rows[record.id]
+            if (existing == null) {
+                if (request.expectedRevision != 0) {
+                    throw CloudRequestException("cloud_record_missing", 400, "P0002", false)
+                }
+                val stored = record.copy(revision = maxOf(1, record.revision))
+                rows[record.id] = stored
+                pushedRecords += stored
+                accepted += record.id
+                return@forEach
+            }
+            val sameContent = existing.profileId == record.profileId && existing.kind == record.kind &&
+                existing.key == record.key && existing.deviceId == record.deviceId &&
+                (existing.deletedAt ?: "") == (record.deletedAt ?: "") &&
+                CloudSyncPlanner.stableStringify(existing.payload) == CloudSyncPlanner.stableStringify(record.payload)
+            val idempotent = existing.revision == record.revision && sameContent &&
+                (request.expectedRevision == existing.revision - 1 || request.expectedRevision == existing.revision)
+            if (idempotent) {
+                accepted += record.id
+                return@forEach
+            }
+            if (request.expectedRevision != existing.revision) {
+                conflicts += CloudSyncConflict(record.id, "revision-mismatch", record, existing)
+                return@forEach
+            }
+            if (record.revision <= existing.revision) {
+                throw CloudRequestException("revision_regression", 400, "22023", false)
+            }
+            val stored = record.copy(revision = maxOf(existing.revision + 1, record.revision))
+            rows[record.id] = stored
+            pushedRecords += stored
+            accepted += record.id
         }
+        return CloudPushResult(accepted, conflicts)
     }
     override suspend fun deleteAccount(session: CloudSession) {
         rowsByUser.remove(session.userId)

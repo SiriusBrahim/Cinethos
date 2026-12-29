@@ -148,11 +148,15 @@ test('pullRecords: kullanıcı kimliği sorgusu oturumdan gelir', async () => {
   assert.equal(calls[0].init.headers.Authorization, 'Bearer access-token');
 });
 
-test('pushRecords: idempotent yazma ve oturum sahibinin kimliği kullanılır', async () => {
+test('pushRecords: iyimser RPC beklenen sürümü gönderir ve istemci user_id göndermez', async () => {
   const { fetchImpl, calls } = mockFetch([
     {
-      match: '/rest/v1/cloud_records',
-      respond: () => new Response('', { status: 201 }),
+      match: '/rest/v1/rpc/push_cloud_records',
+      respond: () =>
+        new Response(JSON.stringify({ accepted: ['p1:item:movie:1'], conflicts: [] }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
     },
   ]);
   const gateway = new SupabaseCloudGateway({
@@ -160,8 +164,99 @@ test('pushRecords: idempotent yazma ve oturum sahibinin kimliği kullanılır', 
     anonKey: ANON_KEY,
     fetchImpl,
   });
-  await gateway.pushRecords(SESSION, [
+  const result = await gateway.pushRecords(
+    SESSION,
+    [
+      {
+        id: 'p1:item:movie:1',
+        profileId: 'p1',
+        kind: 'item',
+        key: 'movie:1',
+        revision: 2,
+        updatedAt: '2026-11-01T00:00:00.000Z',
+        deletedAt: null,
+        deviceId: 'device-a',
+        payload: { title: 'x', user_id: 'saldirgan' },
+      },
+    ],
+    { 'p1:item:movie:1': 1 }
+  );
+
+  assert.equal(calls[0].url, 'https://x.supabase.co/rest/v1/rpc/push_cloud_records');
+  assert.equal(calls[0].init.headers.Authorization, 'Bearer access-token');
+  const body = JSON.parse(calls[0].init.body);
+  assert.equal(body.p_records[0].expected_revision, 1);
+  assert.equal(body.p_records[0].user_id, undefined);
+  assert.deepEqual(result.acceptedIds, ['p1:item:movie:1']);
+  assert.deepEqual(result.conflicts, []);
+});
+
+test('pushRecords: sunucu sürüm çakışmasını güncel kayıtla döndürür', async () => {
+  const remote = {
+    id: 'p1:item:movie:1',
+    profile_id: 'p1',
+    kind: 'item',
+    record_key: 'movie:1',
+    revision: 2,
+    updated_at: '2026-11-02T00:00:00.000Z',
+    deleted_at: null,
+    device_id: 'device-b',
+    payload: { title: 'server' },
+  };
+  const { fetchImpl } = mockFetch([
     {
+      match: '/rest/v1/rpc/push_cloud_records',
+      respond: () =>
+        new Response(
+          JSON.stringify({ accepted: [], conflicts: [{ id: 'p1:item:movie:1', reason: 'revision-mismatch', remote }] }),
+          { status: 200, headers: { 'content-type': 'application/json' } }
+        ),
+    },
+  ]);
+  const gateway = new SupabaseCloudGateway({
+    url: 'https://x.supabase.co',
+    anonKey: ANON_KEY,
+    fetchImpl,
+  });
+  const result = await gateway.pushRecords(
+    SESSION,
+    [{
+      id: 'p1:item:movie:1',
+      profileId: 'p1',
+      kind: 'item',
+      key: 'movie:1',
+      revision: 2,
+      updatedAt: '2026-11-01T00:00:00.000Z',
+      deletedAt: null,
+      deviceId: 'device-a',
+      payload: { title: 'local' },
+    }],
+    { 'p1:item:movie:1': 1 }
+  );
+  assert.equal(result.conflicts.length, 1);
+  assert.equal(result.conflicts[0].reason, 'revision-mismatch');
+  assert.equal(result.conflicts[0].remote.revision, 2);
+  assert.equal(result.conflicts[0].remote.payload.title, 'server');
+});
+
+test('pushRecords: eksik veya hatalı RPC yanıtı başarılı sayılmaz', async () => {
+  const { fetchImpl } = mockFetch([
+    {
+      match: '/rest/v1/rpc/push_cloud_records',
+      respond: () =>
+        new Response(JSON.stringify({ accepted: ['baska-kayit'], conflicts: [] }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    },
+  ]);
+  const gateway = new SupabaseCloudGateway({
+    url: 'https://x.supabase.co',
+    anonKey: ANON_KEY,
+    fetchImpl,
+  });
+  await assert.rejects(
+    () => gateway.pushRecords(SESSION, [{
       id: 'p1:item:movie:1',
       profileId: 'p1',
       kind: 'item',
@@ -170,14 +265,10 @@ test('pushRecords: idempotent yazma ve oturum sahibinin kimliği kullanılır', 
       updatedAt: '2026-11-01T00:00:00.000Z',
       deletedAt: null,
       deviceId: 'device-a',
-      payload: { title: 'x', user_id: 'saldirgan' },
-    },
-  ]);
-
-  assert.ok(calls[0].url.includes('on_conflict=user_id,id'));
-  assert.equal(calls[0].init.headers.Prefer, 'resolution=merge-duplicates,return=minimal');
-  const body = JSON.parse(calls[0].init.body);
-  assert.equal(body[0].user_id, 'user-1');
+      payload: { title: 'x' },
+    }]),
+    (error) => error instanceof CloudRequestError && error.code === 'invalid_response'
+  );
 });
 
 test('pullRecords: hata mesajı belirteç sızdırmaz', async () => {

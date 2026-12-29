@@ -114,6 +114,30 @@ class CloudAccountUiTest {
     }
 
     @Test
+    fun remoteProfileDiscoveryRequiresExplicitImport() {
+        val fake = FakeCloudAccountGateway(
+            CloudAccountSnapshot(
+                configured = true, signedIn = true, email = "test@example.test", userId = "user-1",
+                linkedProfileIds = setOf("PROFILE-A")
+            )
+        )
+        fake.remoteProfiles = listOf(
+            app.cinethos.mobile.data.cloud.CloudRemoteProfile("PROFILE-R", "Uzak Profil", "2026-06-01T00:00:00Z")
+        )
+        render(fake)
+        compose.waitForIdle()
+        compose.onNodeWithTag("cloud_screen").performScrollToNode(hasTestTag("cloud_discover_remote"))
+        compose.onNodeWithTag("cloud_discover_remote").performClick()
+        compose.waitUntil(5_000) { fake.discoverCalls == 1 }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("cloud_remote_PROFILE-R").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("cloud_import_remote_PROFILE-R").performClick()
+        compose.waitUntil(5_000) { fake.importCalls == listOf("PROFILE-R") }
+        assertEquals(listOf("PROFILE-R"), fake.importCalls)
+    }
+
+    @Test
     fun profileLinkToggleAndConflictResolutionCallGateway() {
         val remote = CloudRecord(
             "PROFILE-A:item:movie:10", "PROFILE-A", "item", "movie:10", 2,
@@ -154,6 +178,9 @@ private class FakeCloudAccountGateway(initial: CloudAccountSnapshot) : CloudAcco
     val signUpCalls = mutableListOf<Pair<String, String>>()
     val linkChanges = mutableListOf<Pair<String, Boolean>>()
     val resolved = mutableListOf<Pair<String, Boolean>>()
+    var remoteProfiles: List<app.cinethos.mobile.data.cloud.CloudRemoteProfile> = emptyList()
+    val importCalls = mutableListOf<String>()
+    var discoverCalls = 0
     var syncCalls = 0
 
     override suspend fun snapshot(): CloudAccountSnapshot = state
@@ -180,6 +207,16 @@ private class FakeCloudAccountGateway(initial: CloudAccountSnapshot) : CloudAcco
         state = state.copy(
             linkedProfileIds = if (linked) state.linkedProfileIds + profileId else state.linkedProfileIds - profileId
         )
+    }
+    override suspend fun discoverRemoteProfiles(): List<app.cinethos.mobile.data.cloud.CloudRemoteProfile> {
+        discoverCalls += 1
+        return remoteProfiles
+    }
+    override suspend fun importRemoteProfile(profileId: String): CloudSyncReport {
+        importCalls += profileId
+        remoteProfiles = remoteProfiles.filterNot { it.profileId == profileId }
+        state = state.copy(linkedProfileIds = state.linkedProfileIds + profileId)
+        return CloudSyncReport(ok = true, pulled = 2, pushed = 0, conflicts = emptyList(), retryable = false)
     }
     override suspend fun resolveConflict(recordId: String, keepLocal: Boolean): CloudSyncReport {
         resolved += recordId to keepLocal

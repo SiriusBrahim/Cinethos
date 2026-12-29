@@ -491,7 +491,21 @@ export function useCloudAccount(options: UseCloudAccountOptions): CloudAccountAp
         });
         const nextBase = { ...current.base };
         if (resolution.push) {
-          await gateway.pushRecords(current.session, [resolution.push]);
+          const result = await gateway.pushRecords(
+            current.session,
+            [resolution.push],
+            { [resolution.push.id]: conflict.remote.revision }
+          );
+          if (result && result.conflicts && result.conflicts.length > 0) {
+            const updated = result.conflicts[0];
+            setConflicts((entries) =>
+              entries.map((entry) =>
+                entry.id === conflictId ? { ...entry, reason: updated.reason, remote: updated.remote } : entry
+              )
+            );
+            setError('Sunucu kaydı bu sırada değişti; çakışma güncellendi.');
+            return;
+          }
           nextBase[resolution.push.id] = resolution.push;
         }
         if (resolution.pull) {
