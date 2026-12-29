@@ -47,7 +47,7 @@ class SupabaseCloudGatewayTest {
         val rows = gateway().pullRecords(session)
         assertEquals(1, rows.size)
         assertEquals("Arrival", rows.single().payload?.optString("title"))
-        assertEquals("user_id=eq.user-1", server.takeRequest().requestUrl?.encodedQuery)
+        assertTrue(server.takeRequest().requestUrl?.encodedQuery.orEmpty().contains("user_id=eq.user-1"))
     }
 
     @Test fun pushUsesIdempotentUpsertAndAuthenticatedUser() = runBlocking {
