@@ -35,12 +35,12 @@ test('R22: güvenilir platform IP başlığı kullanılır; spoofed X-Forwarded-
     'x-vercel-forwarded-for': '2001:db8::42',
     'x-forwarded-for': '198.51.100.7, 198.51.100.8',
   });
-  assert.equal(getTrustedClientIp(req), '2001:db8::42');
+  assert.equal(getTrustedClientIp(req, { trustPlatformHeaders: true }), '2001:db8::42');
 
   const spoofed = fakeReq({
     'x-forwarded-for': '198.51.100.7, 198.51.100.8',
   });
-  assert.equal(getTrustedClientIp(spoofed), '203.0.113.9');
+  assert.equal(getTrustedClientIp(spoofed, { trustPlatformHeaders: true }), '203.0.113.9');
 });
 
 test('R22: boş, geçersiz ve çoklu IP başlıkları güvenli fallback kullanır', () => {
@@ -49,10 +49,10 @@ test('R22: boş, geçersiz ve çoklu IP başlıkları güvenli fallback kullanı
   assert.equal(isValidClientIp('203.0.113.9'), true);
   assert.equal(isValidClientIp('2001:db8::1'), true);
 
-  assert.equal(getTrustedClientIp(fakeReq({ 'x-real-ip': '' })), '203.0.113.9');
-  assert.equal(getTrustedClientIp(fakeReq({ 'x-real-ip': 'definitely-not-ip' })), '203.0.113.9');
+  assert.equal(getTrustedClientIp(fakeReq({ 'x-real-ip': '' }), { trustPlatformHeaders: true }), '203.0.113.9');
+  assert.equal(getTrustedClientIp(fakeReq({ 'x-real-ip': 'definitely-not-ip' }), { trustPlatformHeaders: true }), '203.0.113.9');
   assert.equal(
-    getTrustedClientIp(fakeReq({ 'x-vercel-forwarded-for': 'bad, 198.51.100.5' })),
+    getTrustedClientIp(fakeReq({ 'x-vercel-forwarded-for': 'bad, 198.51.100.5' }), { trustPlatformHeaders: true }),
     '198.51.100.5'
   );
   assert.equal(getTrustedClientIp(fakeReq({}, '2001:db8::7')), '2001:db8::7');

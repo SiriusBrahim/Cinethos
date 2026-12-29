@@ -1,6 +1,12 @@
 import crypto from 'node:crypto';
 import net from 'node:net';
 import type { Request, Response, NextFunction } from 'express';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const proxyaddr = require('proxy-addr') as {
+  (req: unknown, trust: unknown): string;
+  compile: (value: unknown) => (addr: string, index: number) => boolean;
+};
 import { isAiStudioContainerEnv } from './config.ts';
 import { getTmdbRequestCost } from './tmdb-proxy.ts';
 
@@ -160,24 +166,78 @@ export function isLoopbackHostname(hostname: string): boolean {
   return clean === 'localhost' || clean === '127.0.0.1' || clean === '::1';
 }
 
-function coerceTrustProxyValue(value: unknown, req: Request): boolean {
-  if (typeof value === 'boolean') return value;
-  if (typeof value === 'number') return value > 0;
-  if (typeof value === 'string') {
-    const normalized = value.trim().toLowerCase();
-    return normalized !== '' && normalized !== 'false' && normalized !== '0' && normalized !== 'no';
+type TrustProxyFunction = (address: string, index: number) => boolean;
+
+function resolveTrustProxySetting(
+  req: Request,
+  options?: Pick<SecurityOptions, 'trustProxy'>
+): unknown {
+  if (options?.trustProxy !== undefined) return options.trustProxy;
+  if (
+    !isAiStudioContainerEnv(process.env) &&
+    process.env.CINETRACK_TRUST_PROXY?.trim().toLowerCase() === 'true'
+  ) {
+    return true;
   }
-  if (Array.isArray(value)) return value.length > 0;
-  if (typeof value === 'function') {
+  const appTrustFn = req.app?.get?.('trust proxy fn');
+  if (typeof appTrustFn === 'function') return appTrustFn;
+  const appTrustValue = req.app?.get?.('trust proxy');
+  if (appTrustValue !== undefined) return appTrustValue;
+  return undefined;
+}
+
+export function compileTrustProxyValue(
+  value: unknown,
+  req?: Request
+): TrustProxyFunction | null {
+  if (value === undefined || value === null) return null;
+  if (value === false) return () => false;
+  if (value === true) return () => true;
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value) || value < 0) return () => false;
+    const hopCount = Math.trunc(value);
+    return (_address, index) => index < hopCount;
+  }
+  if (typeof value === 'string') {
+    const parts = value
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return () => false;
     try {
-      return Boolean((value as (req: Request) => unknown)(req));
+      return proxyaddr.compile(parts);
     } catch {
-      return false;
+      return () => false;
     }
   }
-  if (value && typeof value === 'object') return true;
-  return false;
+  if (Array.isArray(value)) {
+    if (value.length === 0) return () => false;
+    try {
+      return proxyaddr.compile(value);
+    } catch {
+      return () => false;
+    }
+  }
+  if (typeof value === 'function') {
+    const trustFunction = value as (...args: unknown[]) => unknown;
+    // Express güven fonksiyonları (addr, index) imzası kullanır.
+    if (trustFunction.length >= 2) {
+      return (address, index) => Boolean(trustFunction(address, index));
+    }
+    // Geriye dönük istek koşulu: güvenilir ise tüm proxy zincirine güven.
+    let trusted = false;
+    if (req) {
+      try {
+        trusted = Boolean(trustFunction(req));
+      } catch {
+        trusted = false;
+      }
+    }
+    return trusted ? () => true : () => false;
+  }
+  return null;
 }
+
 
 function isVercelRuntime(): boolean {
   return (
@@ -192,16 +252,15 @@ function isTrustedProxyEnabled(
   req: Request,
   options?: Pick<SecurityOptions, 'trustProxy'>
 ): boolean {
-  if (options?.trustProxy !== undefined) {
-    return coerceTrustProxyValue(options.trustProxy, req);
+  if (options?.trustProxy === false) return false;
+  const trust = compileTrustProxyValue(resolveTrustProxySetting(req, options), req);
+  if (!trust) return false;
+  const socketAddress = req.socket?.remoteAddress ?? '';
+  try {
+    return Boolean(trust(socketAddress, 0));
+  } catch {
+    return false;
   }
-  if (
-    !isAiStudioContainerEnv(process.env) &&
-    process.env.CINETRACK_TRUST_PROXY?.trim().toLowerCase() === 'true'
-  ) {
-    return true;
-  }
-  return coerceTrustProxyValue(req.app?.get?.('trust proxy'), req);
 }
 
 function shouldTrustPlatformIpHeaders(
@@ -209,23 +268,9 @@ function shouldTrustPlatformIpHeaders(
   options?: Pick<SecurityOptions, 'trustProxy'>
 ): boolean {
   if (options?.trustProxy === false) return false;
-  if (isVercelRuntime()) return true;
-  if (options?.trustProxy === true) return true;
-  if (
-    !isAiStudioContainerEnv(process.env) &&
-    process.env.CINETRACK_TRUST_PROXY?.trim().toLowerCase() === 'true'
-  ) {
-    return true;
-  }
-  const appTrust = req.app?.get?.('trust proxy');
-  if (appTrust !== undefined && appTrust !== null && appTrust !== false) {
-    return coerceTrustProxyValue(appTrust, req);
-  }
-  // Genel Express/standalone uygulamada app nesnesi varsa ve güvenilir proxy
-  // açıkça yapılandırılmamışsa platform başlıklarına güvenme.
-  if ((req as { app?: unknown }).app) return false;
-  // Birim testleri ve platform bağımsız sahte istekler için geriye dönük davranış.
-  return true;
+  // Platform başlıkları yalnızca Vercel'in güvenilir ingress katmanında veya
+  // açıkça trustPlatformHeaders verildiğinde güvenilirdir.
+  return isVercelRuntime();
 }
 
 /**
@@ -467,7 +512,7 @@ export function getTrustedClientIp(
 ): string {
   const trustPlatform =
     options?.trustPlatformHeaders ??
-    (options?.trustProxy !== false && shouldTrustPlatformIpHeaders(req, options));
+    shouldTrustPlatformIpHeaders(req, options);
 
   if (trustPlatform) {
     for (const headerName of TRUSTED_PLATFORM_IP_HEADERS) {
@@ -477,13 +522,18 @@ export function getTrustedClientIp(
     }
   }
 
-  if (options?.trustProxy === true || (options?.trustProxy === undefined && isTrustedProxyEnabled(req, options))) {
-    const reqIp = normalizeClientIp(req.ip);
-    if (reqIp) return reqIp;
-    const forwarded = extractHeaderIps(req.headers?.['x-forwarded-for']);
-    // Güvenilir proxy zincirinde sağdaki son geçerli IP'yi seç (proxy'ye en yakın).
-    if (forwarded.length > 0) return forwarded[forwarded.length - 1];
+  // Genel Express/standalone güven sınırı: Express'in trust proxy politikasını
+  // aynen uygula. Ham X-Forwarded-For listesinden gelişigüzel IP seçme.
+  const trustSetting = resolveTrustProxySetting(req, options);
+  const trustFunction = compileTrustProxyValue(trustSetting, req);
+  const effectiveTrust = trustFunction ?? (() => false);
+  let resolvedIp: string | null = null;
+  try {
+    resolvedIp = normalizeClientIp(proxyaddr(req, effectiveTrust));
+  } catch {
+    resolvedIp = null;
   }
+  if (resolvedIp) return resolvedIp;
 
   const socketIp = normalizeClientIp(req.socket?.remoteAddress);
   if (socketIp) return socketIp;

@@ -837,8 +837,10 @@ export function createCineTrackApp(options: CineTrackAppOptions): {
 
   const app = express();
   app.disable('x-powered-by');
-  if (sec.trustProxy) {
-    app.set('trust proxy', true);
+  if (sec.trustProxy !== undefined) {
+    // Express trust proxy semantiğini aynen uygula (boolean, hop sayısı, CIDR,
+    // liste veya predicate). Sadece truthy kontrolü yeterli değildir.
+    app.set('trust proxy', sec.trustProxy as any);
   }
 
   // Temel güvenlik başlıkları (BUG-12.1)
