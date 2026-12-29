@@ -113,8 +113,8 @@ internal fun TasteSignatureCard(
                 )
             )
             .border(1.dp, palette.accent.copy(alpha = 0.34f), RoundedCornerShape(15.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -177,8 +177,8 @@ internal fun TasteSignatureCard(
         Text(
             text = personaTitle,
             color = palette.textPrimary,
-            fontSize = 16.sp,
-            lineHeight = 21.sp,
+            fontSize = 15.sp,
+            lineHeight = 19.sp,
             fontWeight = FontWeight.Bold,
             minLines = 1,
             maxLines = 2,
@@ -196,12 +196,12 @@ internal fun TasteSignatureCard(
                             .clip(RoundedCornerShape(8.dp))
                             .background(palette.surface.copy(alpha = 0.85f))
                             .border(1.dp, palette.accent.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 9.dp, vertical = 4.dp)
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = trait,
                             color = palette.textPrimary.copy(alpha = 0.9f),
-                            fontSize = 11.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1
                         )
@@ -265,7 +265,7 @@ internal fun FormatFilterPill(
             .background(bgColor)
             .border(1.dp, borderColor, RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 6.dp)
+            .padding(horizontal = 11.dp, vertical = 5.dp)
     ) {
         Text(
             text = label,
@@ -415,9 +415,9 @@ internal fun RecommendationCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(palette.cardSurface)
-                .border(1.dp, palette.borderSubtle, RoundedCornerShape(14.dp))
+                .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
                 .semantics {
                     contentDescription = buildString {
                         append("${item.title}, $metaLine, uyum %$clampedMatch")
@@ -429,8 +429,8 @@ internal fun RecommendationCard(
                     onClick = onClick,
                     onLongClick = { quickMenuOpen = true }
                 )
-                .padding(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -499,7 +499,7 @@ internal fun RecommendationCard(
                         Text(
                             text = item.title,
                             color = palette.textPrimary,
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -529,7 +529,7 @@ internal fun RecommendationCard(
                     Text(
                         text = metaLine,
                         color = palette.textSecondary,
-                        fontSize = 11.sp,
+                        fontSize = 10.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -557,8 +557,8 @@ internal fun RecommendationCard(
                             Text(
                                 text = item.reason,
                                 color = palette.accent,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 13.sp,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
