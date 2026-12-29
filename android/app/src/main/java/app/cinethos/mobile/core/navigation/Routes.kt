@@ -2,7 +2,6 @@ package app.cinethos.mobile.core.navigation
 
 import app.cinethos.mobile.AuxiliaryPage
 import app.cinethos.mobile.HomeCollectionPage
-import app.cinethos.mobile.explore.ExploreCuratedShelf
 import app.cinethos.mobile.feature.search.SearchDestination
 import java.net.URLEncoder
 
@@ -49,7 +48,6 @@ internal sealed class AppRoute {
 
     data class Auxiliary(val page: AuxiliaryPage) : AppRoute()
 
-    data class ExploreShelf(val shelf: ExploreCuratedShelf) : AppRoute()
 
     data class HomeCollection(val page: HomeCollectionPage) : AppRoute()
 }
@@ -72,6 +70,14 @@ internal object MediaNavigationRoutes {
 
     fun detail(title: String): String =
         "media_detail/${URLEncoder.encode(title, "UTF-8").replace("+", "%20")}"
+}
+
+internal object ExploreShelfNavigationRoutes {
+    const val SHELF_PATTERN = "explore_shelf/{shelfId}"
+    const val SHELF_ID_ARGUMENT = "shelfId"
+
+    fun shelf(shelfId: String): String =
+        "explore_shelf/${URLEncoder.encode(shelfId, "UTF-8").replace("+", "%20")}"
 }
 
 internal object HomeCollectionNavigationRoutes {

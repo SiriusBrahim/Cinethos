@@ -2,14 +2,12 @@ package app.cinethos.mobile.core.navigation
 
 import androidx.compose.runtime.MutableState
 import app.cinethos.mobile.AuxiliaryPage
-import app.cinethos.mobile.explore.ExploreCuratedShelf
 import app.cinethos.mobile.feature.search.SearchDestination
 
 /** Coordinates navigation-related state changes initiated by UI events. */
 internal class NavigationActions(
     private val selectedDestination: MutableState<PrimaryDestination>,
     private val isSearchOpen: MutableState<Boolean>,
-    private val selectedExploreShelf: MutableState<ExploreCuratedShelf?>,
     private val selectedSearchDestination: MutableState<SearchDestination?>,
     private val selectedAuxPage: MutableState<AuxiliaryPage?>,
     private val pageTransitionDirection: MutableState<Int>,
@@ -19,7 +17,6 @@ internal class NavigationActions(
         selectedDestination.value = destination
         selectedSearchDestination.value = null
         selectedAuxPage.value = null
-        selectedExploreShelf.value = null
         isSearchOpen.value = false
         isBottomBarVisible.value = true
     }
@@ -30,6 +27,4 @@ internal class NavigationActions(
     fun closeSearchDestination() { selectedSearchDestination.value = null }
     fun openAuxiliaryPage(page: AuxiliaryPage) { pageTransitionDirection.value = 1; selectedAuxPage.value = page }
     fun closeAuxiliaryPage() { pageTransitionDirection.value = -1; selectedAuxPage.value = null }
-    fun openExploreShelf(shelf: ExploreCuratedShelf) { selectedExploreShelf.value = shelf }
-    fun closeExploreShelf() { selectedExploreShelf.value = null }
 }

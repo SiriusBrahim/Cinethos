@@ -24,7 +24,8 @@ internal fun PrimaryNavigationHost(
     searchContent: @Composable () -> Unit,
     searchResultContent: @Composable (SearchDestination) -> Unit,
     mediaContent: @Composable (String) -> Unit,
-    homeCollectionContent: @Composable (HomeCollectionPage) -> Unit
+    homeCollectionContent: @Composable (HomeCollectionPage) -> Unit,
+    exploreShelfContent: @Composable (String) -> Unit
 ) {
     NavHost(
         navController = navController,
@@ -55,6 +56,15 @@ internal fun PrimaryNavigationHost(
                 entry.arguments?.getString(HomeCollectionNavigationRoutes.PAGE_ARGUMENT)
             )
             if (page != null) homeCollectionContent(page)
+        }
+        composable(
+            route = ExploreShelfNavigationRoutes.SHELF_PATTERN,
+            arguments = listOf(
+                navArgument(ExploreShelfNavigationRoutes.SHELF_ID_ARGUMENT) { type = NavType.StringType }
+            )
+        ) { entry ->
+            val shelfId = entry.arguments?.getString(ExploreShelfNavigationRoutes.SHELF_ID_ARGUMENT).orEmpty()
+            exploreShelfContent(shelfId)
         }
         composable(route = SearchNavigationRoutes.SEARCH) {
             searchContent()

@@ -210,11 +210,16 @@ internal fun AppNavHost(
     val isSearchResultOpen = currentBackStackEntry?.destination?.route == SearchNavigationRoutes.SEARCH_RESULT_PATTERN
     val isMediaDetailOpen = currentBackStackEntry?.destination?.route == MediaNavigationRoutes.DETAIL_PATTERN
     val isHomeCollectionOpen = currentBackStackEntry?.destination?.route == HomeCollectionNavigationRoutes.COLLECTION_PATTERN
+    val isExploreShelfOpen = currentBackStackEntry?.destination?.route == ExploreShelfNavigationRoutes.SHELF_PATTERN
     val openMedia: (String) -> Unit = { title ->
         navController.navigate(MediaNavigationRoutes.detail(title))
     }
     val selectedExploreShelfState = remember { mutableStateOf<ExploreCuratedShelf?>(null) }
     var selectedExploreShelf by selectedExploreShelfState
+    val openExploreShelf: (ExploreCuratedShelf) -> Unit = { shelf ->
+        selectedExploreShelf = shelf
+        navController.navigate(ExploreShelfNavigationRoutes.shelf(shelf.id))
+    }
     val selectedSearchDestinationState = remember { mutableStateOf<SearchDestination?>(null) }
     val selectedAuxPageState = rememberSaveable { mutableStateOf<AuxiliaryPage?>(null) }
     var selectedAuxPage by selectedAuxPageState
@@ -226,8 +231,9 @@ internal fun AppNavHost(
     var pageTransitionDirection by pageTransitionDirectionState
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val navigationActions = remember { NavigationActions(selectedDestinationState, isSearchOpenState, selectedExploreShelfState, selectedSearchDestinationState, selectedAuxPageState, pageTransitionDirectionState, isBottomBarVisibleState) }
+    val navigationActions = remember { NavigationActions(selectedDestinationState, isSearchOpenState, selectedSearchDestinationState, selectedAuxPageState, pageTransitionDirectionState, isBottomBarVisibleState) }
     val navigateToPrimary: (PrimaryDestination) -> Unit = { destination ->
+        selectedExploreShelf = null
         navigationActions.selectPrimaryDestination(destination)
         navController.navigate(destination.route) {
             popUpTo(navController.graph.startDestinationId) { saveState = true }
@@ -251,8 +257,8 @@ internal fun AppNavHost(
         onCloseMedia = { navController.popBackStack() },
         hasSelectedSearchDestination = isSearchResultOpen,
         onCloseSearchDestination = { navController.popBackStack() },
-        hasSelectedExploreShelf = selectedExploreShelf != null,
-        onCloseExploreShelf = navigationActions::closeExploreShelf,
+        hasSelectedExploreShelf = isExploreShelfOpen,
+        onCloseExploreShelf = { navController.popBackStack() },
         hasSelectedHomeCollection = isHomeCollectionOpen,
         onCloseHomeCollection = { navController.popBackStack() },
         hasSelectedAuxiliaryPage = selectedAuxPage != null,
@@ -322,9 +328,8 @@ internal fun AppNavHost(
                 ) { animatedAuxPage ->
                     Column(Modifier.fillMaxSize()) {
                         val activeRoute = when {
-                            isMediaDetailOpen || isSearchOpen || isSearchResultOpen || isHomeCollectionOpen -> AppRoute.Primary(selectedDestination)
+                            isMediaDetailOpen || isSearchOpen || isSearchResultOpen || isHomeCollectionOpen || isExploreShelfOpen -> AppRoute.Primary(selectedDestination)
                             animatedAuxPage != null -> AppRoute.Auxiliary(animatedAuxPage)
-                            selectedExploreShelf != null -> AppRoute.ExploreShelf(selectedExploreShelf!!)
                             else -> AppRoute.Primary(selectedDestination)
                         }
 
@@ -392,19 +397,24 @@ internal fun AppNavHost(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                            is AppRoute.ExploreShelf -> {
-                                PageTopBar(title = route.shelf.title, onBackClick = navigationActions::closeExploreShelf)
-                                ExploreShelfListScreen(
-                                    shelf = route.shelf,
-                                    onMediaClick = openMedia,
-                                    onMore = { navigationActions.closeExploreShelf(); navigateToPrimary(PrimaryDestination.TASTE) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
                             is AppRoute.Primary -> {
                                 PrimaryNavigationHost(
                                     navController = navController,
                                     modifier = Modifier.weight(1f),
+                                    exploreShelfContent = { shelfId ->
+                                        val shelf = selectedExploreShelf?.takeIf { it.id == shelfId }
+                                        if (shelf != null) {
+                                            Column(Modifier.fillMaxSize()) {
+                                                PageTopBar(title = shelf.title, onBackClick = { navController.popBackStack() })
+                                                ExploreShelfListScreen(
+                                                    shelf = shelf,
+                                                    onMediaClick = openMedia,
+                                                    onMore = { navigateToPrimary(PrimaryDestination.TASTE) },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                        }
+                                    },
                                     homeCollectionContent = { page ->
                                         CinethosHomeCollectionScreen(
                                             page = page,
@@ -459,7 +469,7 @@ internal fun AppNavHost(
                                         when (primaryDestination) {
                                             PrimaryDestination.EXPLORE -> CinethosExploreRoute(
                                                 onMediaClick = openMedia,
-                                                onMoreClick = navigationActions::openExploreShelf,
+                                                onMoreClick = openExploreShelf,
                                                 onNavigateToTaste = { navigateToPrimary(PrimaryDestination.TASTE) },
                                                 modifier = Modifier.weight(1f)
                                             )
@@ -504,7 +514,7 @@ internal fun AppNavHost(
                 val isPrimaryNavigation = isPrimaryNavigationDestination(
                     hasSelectedMedia = isMediaDetailOpen,
                     hasSelectedSearchDestination = isSearchResultOpen,
-                    hasSelectedExploreShelf = selectedExploreShelf != null,
+                    hasSelectedExploreShelf = isExploreShelfOpen,
                     hasSelectedHomeCollection = isHomeCollectionOpen,
                     hasSelectedAuxiliaryPage = selectedAuxPage != null,
                     isSearchOpen = isSearchOpen

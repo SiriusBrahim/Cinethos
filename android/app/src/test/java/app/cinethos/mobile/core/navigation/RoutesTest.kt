@@ -66,6 +66,14 @@ class RoutesTest {
     }
 
     @Test
+    fun buildsExploreShelfRoutesWithEncodedShelfIds() {
+        assertEquals(
+            "explore_shelf/science%20fiction%2Fhidden",
+            ExploreShelfNavigationRoutes.shelf("science fiction/hidden")
+        )
+    }
+
+    @Test
     fun buildsSearchResultRoutesWithEncodedArguments() {
         assertEquals(
             "search_result/Christopher%20Nolan/Ki%C5%9Filer",
