@@ -3,7 +3,9 @@ package app.cinethos.mobile.core.network
 import androidx.room.Room
 import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.repository.TmdbCatalogRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -168,6 +170,41 @@ class TmdbResilienceTest {
         server.enqueue(MockResponse().setResponseCode(401).setBody("""{"status_message":"invalid api key"}"""))
         val failure = repository.discover("movie", page = 2) as CatalogResult.Failure
         assertTrue(failure.error is CatalogError.Unauthorized)
+    }
+
+    @Test
+    fun cancellationIsRethrownInsteadOfBecomingAParseFailure() = runBlocking {
+        val cancellingClient = OkHttpClient.Builder()
+            .addInterceptor { throw CancellationException("cancelled by caller") }
+            .build()
+        val config = TmdbConfig(
+            baseUrl = server.url("/").toString().trimEnd('/'),
+            imageBaseUrl = "https://image.example/t/p/",
+            keylessProxy = true,
+            allowInsecureLoopbackForTests = true
+        )
+        val cancellable = TmdbCatalogRepository(
+            config = config,
+            api = TmdbApi(config, client = cancellingClient),
+            dao = database.cinethosDao()
+        )
+
+        var pageCancelled = false
+        try {
+            cancellable.discover("movie")
+        } catch (_: CancellationException) {
+            pageCancelled = true
+        }
+        assertTrue("Page cancellation must propagate.", pageCancelled)
+
+        var detailCancelled = false
+        try {
+            cancellable.details("movie", 550)
+        } catch (_: CancellationException) {
+            detailCancelled = true
+        }
+        assertTrue("Detail cancellation must propagate.", detailCancelled)
+        assertEquals(0, server.requestCount)
     }
 
     @Test

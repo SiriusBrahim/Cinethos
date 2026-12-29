@@ -13,6 +13,7 @@ import app.cinethos.mobile.data.local.entity.CatalogCacheEntity
 import app.cinethos.mobile.domain.catalog.DiscoverGems
 import app.cinethos.mobile.domain.model.CatalogPage
 import app.cinethos.mobile.domain.model.MediaDetails
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -113,6 +114,9 @@ class TmdbCatalogRepository(
             val (raw, page) = fetch()
             remember(cacheKey, raw, mediaType, mediaId)
             CatalogResult.Success(page)
+        } catch (error: CancellationException) {
+            // Coroutine cancellation is not a data error; let it stop the caller.
+            throw error
         } catch (error: CatalogException) {
             fallbackPage(cacheKey, mediaType, error)
         } catch (error: IOException) {
@@ -133,6 +137,8 @@ class TmdbCatalogRepository(
             val (raw, details) = fetch()
             remember(cacheKey, raw, mediaType, mediaId)
             CatalogResult.Success(details)
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: CatalogException) {
             when (val reason = error.error) {
                 is CatalogError.Network,
@@ -154,7 +160,7 @@ class TmdbCatalogRepository(
         if (reason !is CatalogError.Network && reason !is CatalogError.Server && reason !is CatalogError.StaleCache) {
             return CatalogResult.Failure(reason)
         }
-        val cached = runCatching { dao.getCached(cacheKey) }.getOrNull()
+        val cached = readCached(cacheKey)
             ?: return CatalogResult.Failure(error.error)
         return try {
             val dto = json.decodeFromString(TmdbPageDto.serializer(), cached.payloadJson)
@@ -172,7 +178,7 @@ class TmdbCatalogRepository(
     }
 
     private suspend fun cachedDetail(cacheKey: String, reason: CatalogError): CatalogResult<MediaDetails> {
-        val cached = runCatching { dao.getCached(cacheKey) }.getOrNull()
+        val cached = readCached(cacheKey)
             ?: return CatalogResult.Failure(reason)
         return try {
             val dto = json.decodeFromString(TmdbDetailsDto.serializer(), cached.payloadJson)
@@ -183,8 +189,17 @@ class TmdbCatalogRepository(
         }
     }
 
+    private suspend fun readCached(cacheKey: String): CatalogCacheEntity? =
+        try {
+            dao.getCached(cacheKey)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+
     private suspend fun remember(cacheKey: String, raw: String, mediaType: String?, mediaId: String?) {
-        runCatching {
+        try {
             val now = clock()
             dao.putCached(
                 CatalogCacheEntity(
@@ -196,6 +211,10 @@ class TmdbCatalogRepository(
                 )
             )
             dao.pruneCached(now - CACHE_TTL_MS)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Cache write is best-effort; it must not fail a live response.
         }
     }
 
