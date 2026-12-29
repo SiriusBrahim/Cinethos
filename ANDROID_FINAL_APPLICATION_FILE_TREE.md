@@ -1,285 +1,297 @@
 # Cinethos — Dosya Bazlı Uygulama Ağacı
 
-> Bu belge, `uygulama ağacı.txt` içindeki ağaç yapısını korur ve **her dosyanın durumunu doğrudan ağaç üzerinde** gösterir. Görev listesi veya faz takip belgesi değildir.
+> Dosya bazlı ilerleme kaydı. Her dosya eşit ağırlıktadır; klasör, özellik ve faz ağırlığı yoktur.
 
 **Kaynak mimari ağacı:** [`uygulama ağacı.txt`](./uygulama%20a%C4%9Fac%C4%B1.txt)  
 **Takip dalı:** `Android_final`  
-**Kaynak dosyanın satır sayısı:** 303  
-**Ağaçta tanımlı dosya girdisi:** 161  
+**Ağaç satırı:** 303  
+**Dosya girdisi:** 161  
 **Güncelleme tarihi:** 2026-12-29
 
-## Durum gösterimi
+## İlerleme özeti
 
-- `〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕`: Dosya mimari ağaçta tanımlı; aynı tam yolun `Android_final` dalında mevcut olduğu henüz doğrulanmadı.
-- `〔DURUM: DOSYA MEVCUT〕`: Tam yol Git ağacında bulundu; kodun tamamlığı hakkında hüküm vermez.
-- `〔DURUM: GELİŞTİRİLİYOR〕`: Dosya mevcut; sorumluluğunun bir kısmı uygulanmış.
-- `〔DURUM: KOD TAMAM — TEST BEKLİYOR〕`: Dosya içeriği gözden geçirildi; ilgili test/kanıt henüz yok.
-- `〔DURUM: TAMAMLANDI〕`: Dosya sorumluluğu ve ilgili doğrulama kanıtı kabul edildi.
-- `〔DURUM: ENGELLİ〕`: Dosyanın ilerlemesi açıkça kaydedilmiş bir bağımlılık/engel nedeniyle durmuş.
-- `〔DURUM: KALDIRILDI / YERİ DEĞİŞTİ〕`: Eski yol korunur; yeni yol ve commit not edilir.
+- **Genel ilerleme:** **%0,00**
+- **Hesaplama:** `(dosya durum puanları toplamı / 161)`
+- **Bir dosyanın ağırlığı:** `100 / 161 = %0,6211`
+- **Bir durum basamağının genel katkısı:** `25 / 161 = %0,1553`
 
-**İlerleme yalnızca dosya girdileri üzerinden takip edilir.** Klasörler, paketler ve fazlar puanlanmaz. Bir dosyanın varlığı tek başına tamamlanma sayılmaz. Durumlar, `Android_final` dalındaki gerçek tam dosya yolu ve içerik incelenerek değiştirilir.
+Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır sayısı hesaba katılmaz. Yüzde iki ondalık basamakla gösterilir; hesaplama yuvarlanmamış değerlerle yapılır.
 
-## Uygulama ağacı ve dosya durumları
+## Durum kodları
 
-Aşağıdaki ağaç, kaynak dosyadaki 303 satırın tamamından oluşturulmuştur. Dosya girdileri ayrı ayrı işaretlenmiştir. İlk durumlar, mimari ağaçtaki hedef yolların gerçek Git yollarıyla eşleşmesi doğrulanmadığı için bilinçli olarak doğrulanmamış durumdadır.
+| Kod | Durum | Dosya puanı |
+|---|---|---:|
+| `[H]` | Hedef / henüz doğrulanmadı | %0 |
+| `[M]` | Dosya mevcut | %25 |
+| `[G]` | Geliştiriliyor | %50 |
+| `[K]` | Kod tamam, test bekliyor | %75 |
+| `[T]` | Tamamlandı | %100 |
+| `[E]` | Engelli | Önceki puan korunur |
+| `[X]` | Kaldırıldı / yeri değişti | Paydadan çıkarılır; yeni yol ayrı dosya olarak sayılır |
+
+**Özel durum kuralları**
+- `[E]`: Dosyanın en son ulaştığı puan korunur; engel çözülene kadar puan artmaz. İlk kez engelli olarak kaydedilirse %0'dan başlar. Engel ve bağımlılık kısa not olarak dosya satırının dışında, değişiklik kaydında belirtilir.
+- `[X]`: Eski yol ağaçta geçmiş kaydı olarak tutulur ancak paydada sayılmaz. Taşınan dosyanın yeni yolu ayrı satırda izlenir ve normal dosya puanı alır. Silinmiş ve yerine geçmeyen dosya kapsamdan çıkarılır.
+- `[H]`–`[T]` durumları arasındaki her geçiş 25 puanlık eşit adımdır.
+
+## Uygulama ağacı
 
 ```text
 Cinethos/
 │
 ├── app/
-│   ├── build.gradle.kts 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│   ├── proguard-rules.pro 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│   ├── build.gradle.kts [H]
+│   ├── proguard-rules.pro [H]
 │   │
 │   └── src/
 │       ├── main/
-│       │   ├── AndroidManifest.xml 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   ├── AndroidManifest.xml [H]
 │       │   │
 │       │   ├── java/app/cinethos/mobile/
 │       │   │   │
-│       │   │   ├── MainActivity.kt                      // Sadece setContent + tema girişi 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   ├── CinethosApp.kt                       // Application (Coil, DI, log) 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   ├── MainActivity.kt [H]
+│       │   │   ├── CinethosApp.kt [H]
 │       │   │   │
 │       │   │   ├── core/
 │       │   │   │   │
 │       │   │   │   ├── navigation/
-│       │   │   │   │   ├── Routes.kt                    // Tip güvenli rotalar (sealed class) 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── AppNavHost.kt                // NavHost + BackStack 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── NavigationActions.kt         // Ortak navigasyon aksiyonları 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   └── NavigationExtensions.kt      // NavBackStackEntry uzantıları 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── Routes.kt [H]
+│       │   │   │   │   ├── AppNavHost.kt [H]
+│       │   │   │   │   ├── NavigationActions.kt [H]
+│       │   │   │   │   └── NavigationExtensions.kt [H]
 │       │   │   │   │
 │       │   │   │   ├── designsystem/
 │       │   │   │   │   ├── theme/
-│       │   │   │   │   │   ├── CinethosTheme.kt         // Ana tema + Light/Dark/OLED 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   │   ├── Color.kt                 // Tek renk doğruluk kaynağı 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   │   ├── Typography.kt            // Min 11sp kuralı 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   │   ├── Shapes.kt                // Köşe yuvarlatma standartları 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   │   ├── Dimensions.kt            // 48dp touch, padding, alpha 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   │   └── ThemePreferences.kt      // Tema tercihi (DataStore) 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   │   ├── CinethosTheme.kt [H]
+│       │   │   │   │   │   ├── Color.kt [H]
+│       │   │   │   │   │   ├── Typography.kt [H]
+│       │   │   │   │   │   ├── Shapes.kt [H]
+│       │   │   │   │   │   ├── Dimensions.kt [H]
+│       │   │   │   │   │   └── ThemePreferences.kt [H]
 │       │   │   │   │   │
 │       │   │   │   │   └── components/
-│       │   │   │   │       ├── AppBars.kt               // TopBar, BottomBar, PageTopBar 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │       ├── SidebarDrawer.kt         // Yan menü + profil kartı 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │       ├── MediaCards.kt            // PosterCard, CastCard 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │       ├── MediaPoster.kt           // Poster görsel + placeholder 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │       ├── RatingComponents.kt      // RatingBadge, MatchBadge 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │       ├── CinethosControls.kt      // Button, Chip, Card 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │       ├── StatePanels.kt           // Loading, Empty, Error 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │       ├── LoadingComponents.kt     // Skeleton, shimmer 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │       └── DialogComponents.kt      // Ortak diyaloglar 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │       ├── AppBars.kt [H]
+│       │   │   │   │       ├── SidebarDrawer.kt [H]
+│       │   │   │   │       ├── MediaCards.kt [H]
+│       │   │   │   │       ├── MediaPoster.kt [H]
+│       │   │   │   │       ├── RatingComponents.kt [H]
+│       │   │   │   │       ├── CinethosControls.kt [H]
+│       │   │   │   │       ├── StatePanels.kt [H]
+│       │   │   │   │       ├── LoadingComponents.kt [H]
+│       │   │   │   │       └── DialogComponents.kt [H]
 │       │   │   │   │
 │       │   │   ├── domain/
 │       │   │   │   │
 │       │   │   │   ├── model/
-│       │   │   │   │   ├── Media.kt                     // Ortak medya özellikleri 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── Movie.kt                     // Filme özgü alanlar 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── TvSeries.kt                  // Diziye özgü alanlar 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── Season.kt                    // Sezon modeli 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── Episode.kt                   // Bölüm modeli 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── Person.kt                    // Oyuncu/yönetmen 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── Genre.kt                     // Tür 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── UserProfile.kt               // Kullanıcı profili 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── WatchState.kt                // İzleme durumu enum 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── WatchHistory.kt              // İzleme geçmişi 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   └── LibraryEntry.kt              // Kütüphane kaydı 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── Media.kt [H]
+│       │   │   │   │   ├── Movie.kt [H]
+│       │   │   │   │   ├── TvSeries.kt [H]
+│       │   │   │   │   ├── Season.kt [H]
+│       │   │   │   │   ├── Episode.kt [H]
+│       │   │   │   │   ├── Person.kt [H]
+│       │   │   │   │   ├── Genre.kt [H]
+│       │   │   │   │   ├── UserProfile.kt [H]
+│       │   │   │   │   ├── WatchState.kt [H]
+│       │   │   │   │   ├── WatchHistory.kt [H]
+│       │   │   │   │   └── LibraryEntry.kt [H]
 │       │   │   │   │
 │       │   │   │   ├── repository/                      // ARAYÜZLER (sözleşmeler)
-│       │   │   │   │   ├── MediaRepository.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── LibraryRepository.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── ProfileRepository.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── PreferencesRepository.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   └── BackupRepository.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── MediaRepository.kt [H]
+│       │   │   │   │   ├── LibraryRepository.kt [H]
+│       │   │   │   │   ├── ProfileRepository.kt [H]
+│       │   │   │   │   ├── PreferencesRepository.kt [H]
+│       │   │   │   │   └── BackupRepository.kt [H]
 │       │   │   │   │
 │       │   │   │   └── usecase/                         // SADECE gerekli olanlar
 │       │   │   │       ├── media/
-│       │   │   │       │   ├── GetMediaDetailsUseCase.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │       │   ├── SearchMediaUseCase.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │       │   └── GetSimilarMediaUseCase.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │       │   ├── GetMediaDetailsUseCase.kt [H]
+│       │   │   │       │   ├── SearchMediaUseCase.kt [H]
+│       │   │   │       │   └── GetSimilarMediaUseCase.kt [H]
 │       │   │   │       │
 │       │   │   │       ├── library/
-│       │   │   │       │   ├── UpdateWatchStateUseCase.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │       │   ├── GetLibraryUseCase.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │       │   └── CalculateStatisticsUseCase.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │       │   ├── UpdateWatchStateUseCase.kt [H]
+│       │   │   │       │   ├── GetLibraryUseCase.kt [H]
+│       │   │   │       │   └── CalculateStatisticsUseCase.kt [H]
 │       │   │   │       │
 │       │   │   │       └── taste/
-│       │   │   │           ├── CalculateTasteProfileUseCase.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │           └── GetRecommendationsUseCase.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │           ├── CalculateTasteProfileUseCase.kt [H]
+│       │   │   │           └── GetRecommendationsUseCase.kt [H]
 │       │   │   │
 │       │   │   ├── data/
 │       │   │   │   │
 │       │   │   │   ├── repository/                      // ARAYÜZ UYGULAMALARI
-│       │   │   │   │   ├── MediaRepositoryImpl.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── LibraryRepositoryImpl.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── ProfileRepositoryImpl.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── PreferencesRepositoryImpl.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   └── BackupRepositoryImpl.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── MediaRepositoryImpl.kt [H]
+│       │   │   │   │   ├── LibraryRepositoryImpl.kt [H]
+│       │   │   │   │   ├── ProfileRepositoryImpl.kt [H]
+│       │   │   │   │   ├── PreferencesRepositoryImpl.kt [H]
+│       │   │   │   │   └── BackupRepositoryImpl.kt [H]
 │       │   │   │   │
 │       │   │   │   ├── local/
 │       │   │   │   │   ├── database/
-│       │   │   │   │   │   ├── CinethosDatabase.kt      // Room veritabanı 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   │   ├── CinethosDatabase.kt [H]
 │       │   │   │   │   │   ├── dao/
-│       │   │   │   │   │   │   ├── MediaDao.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   │   │   ├── LibraryDao.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   │   │   ├── PersonDao.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   │   │   └── ProfileDao.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   │   │   ├── MediaDao.kt [H]
+│       │   │   │   │   │   │   ├── LibraryDao.kt [H]
+│       │   │   │   │   │   │   ├── PersonDao.kt [H]
+│       │   │   │   │   │   │   └── ProfileDao.kt [H]
 │       │   │   │   │   │   ├── entity/
-│       │   │   │   │   │   │   ├── MediaEntity.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   │   │   ├── LibraryEntity.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   │   │   ├── PersonEntity.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   │   │   └── ProfileEntity.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   │   │   ├── MediaEntity.kt [H]
+│       │   │   │   │   │   │   ├── LibraryEntity.kt [H]
+│       │   │   │   │   │   │   ├── PersonEntity.kt [H]
+│       │   │   │   │   │   │   └── ProfileEntity.kt [H]
 │       │   │   │   │   │   ├── converter/               // TypeConverter'lar
 │       │   │   │   │   │   ├── migration/               // Room migration'ları
-│       │   │   │   │   │   └── DatabaseModule.kt        // DI modülü 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   │   └── DatabaseModule.kt [H]
 │       │   │   │   │   │
 │       │   │   │   │   └── preferences/
-│       │   │   │   │       ├── DataStoreManager.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │       ├── UserPreferences.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │       └── ThemePreferencesDataSource.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │       ├── DataStoreManager.kt [H]
+│       │   │   │   │       ├── UserPreferences.kt [H]
+│       │   │   │   │       └── ThemePreferencesDataSource.kt [H]
 │       │   │   │   │
 │       │   │   │   ├── remote/
 │       │   │   │   │   └── tmdb/
-│       │   │   │   │       ├── TmdbApi.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │       ├── TmdbService.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │       ├── TmdbApi.kt [H]
+│       │   │   │   │       ├── TmdbService.kt [H]
 │       │   │   │   │       ├── dto/
-│       │   │   │   │       │   ├── MovieDto.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │       │   ├── TvDto.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │       │   ├── PersonDto.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │       │   └── CreditsDto.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │       │   ├── MovieDto.kt [H]
+│       │   │   │   │       │   ├── TvDto.kt [H]
+│       │   │   │   │       │   ├── PersonDto.kt [H]
+│       │   │   │   │       │   └── CreditsDto.kt [H]
 │       │   │   │   │       ├── mapper/                  // DTO → Domain
-│       │   │   │   │       └── TmdbModule.kt            // DI modülü 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │       └── TmdbModule.kt [H]
 │       │   │   │   │
 │       │   │   │   └── mapper/                          // Genel mapper'lar
-│       │   │   │       ├── MediaMapper.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │       ├── LibraryMapper.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │       └── ProfileMapper.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │       ├── MediaMapper.kt [H]
+│       │   │   │       ├── LibraryMapper.kt [H]
+│       │   │   │       └── ProfileMapper.kt [H]
 │       │   │   │
 │       │   │   ├── feature/
 │       │   │   │   │
 │       │   │   │   ├── home/
-│       │   │   │   │   ├── HomeScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── HomeViewModel.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── HomeUiState.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── HomeScreen.kt [H]
+│       │   │   │   │   ├── HomeViewModel.kt [H]
+│       │   │   │   │   ├── HomeUiState.kt [H]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── explore/
-│       │   │   │   │   ├── ExploreScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── ExploreViewModel.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── ExploreUiState.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── ExploreScreen.kt [H]
+│       │   │   │   │   ├── ExploreViewModel.kt [H]
+│       │   │   │   │   ├── ExploreUiState.kt [H]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── taste/
-│       │   │   │   │   ├── TasteScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── TasteViewModel.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── TasteUiState.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── TasteScreen.kt [H]
+│       │   │   │   │   ├── TasteViewModel.kt [H]
+│       │   │   │   │   ├── TasteUiState.kt [H]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── library/
-│       │   │   │   │   ├── LibraryScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── LibraryViewModel.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── LibraryUiState.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── LibraryScreen.kt [H]
+│       │   │   │   │   ├── LibraryViewModel.kt [H]
+│       │   │   │   │   ├── LibraryUiState.kt [H]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── search/
-│       │   │   │   │   ├── SearchScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── SearchViewModel.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── SearchUiState.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── SearchScreen.kt [H]
+│       │   │   │   │   ├── SearchViewModel.kt [H]
+│       │   │   │   │   ├── SearchUiState.kt [H]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── detail/
-│       │   │   │   │   ├── DetailScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── DetailViewModel.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── DetailUiState.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── DetailScreen.kt [H]
+│       │   │   │   │   ├── DetailViewModel.kt [H]
+│       │   │   │   │   ├── DetailUiState.kt [H]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── series/
-│       │   │   │   │   ├── SeriesDetailScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── SeasonScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── EpisodeScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   └── SeriesUiState.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── SeriesDetailScreen.kt [H]
+│       │   │   │   │   ├── SeasonScreen.kt [H]
+│       │   │   │   │   ├── EpisodeScreen.kt [H]
+│       │   │   │   │   └── SeriesUiState.kt [H]
 │       │   │   │   │
 │       │   │   │   ├── universes/
-│       │   │   │   │   ├── UniversesScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── UniverseDetailScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   └── UniverseViewModel.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── UniversesScreen.kt [H]
+│       │   │   │   │   ├── UniverseDetailScreen.kt [H]
+│       │   │   │   │   └── UniverseViewModel.kt [H]
 │       │   │   │   │
 │       │   │   │   ├── profile/
-│       │   │   │   │   ├── ProfileScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── ProfileViewModel.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── ProfileUiState.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── ProfileScreen.kt [H]
+│       │   │   │   │   ├── ProfileViewModel.kt [H]
+│       │   │   │   │   ├── ProfileUiState.kt [H]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── settings/
-│       │   │   │   │   ├── SettingsScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── SettingsViewModel.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── SettingsScreen.kt [H]
+│       │   │   │   │   ├── SettingsViewModel.kt [H]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── operations/
-│       │   │   │   │   ├── OperationsCenterScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── OperationsViewModel.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── OperationsUiState.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── OperationsCenterScreen.kt [H]
+│       │   │   │   │   ├── OperationsViewModel.kt [H]
+│       │   │   │   │   ├── OperationsUiState.kt [H]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   └── about/
-│       │   │   │       ├── AboutScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │       ├── AboutViewModel.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │       ├── OpenSourceLicensesScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │       ├── LegalDocumentsScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │       └── FeedbackScreen.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │       ├── AboutScreen.kt [H]
+│       │   │   │       ├── AboutViewModel.kt [H]
+│       │   │   │       ├── OpenSourceLicensesScreen.kt [H]
+│       │   │   │       ├── LegalDocumentsScreen.kt [H]
+│       │   │   │       └── FeedbackScreen.kt [H]
 │       │   │   │
 │       │   │   ├── service/
 │       │   │   │   │
 │       │   │   │   ├── backup/
-│       │   │   │   │   ├── BackupManager.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── ExportManager.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── ImportManager.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   └── BackupValidator.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── BackupManager.kt [H]
+│       │   │   │   │   ├── ExportManager.kt [H]
+│       │   │   │   │   ├── ImportManager.kt [H]
+│       │   │   │   │   └── BackupValidator.kt [H]
 │       │   │   │   │
 │       │   │   │   ├── cache/
-│       │   │   │   │   ├── CacheManager.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   └── ImageCacheManager.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── CacheManager.kt [H]
+│       │   │   │   │   └── ImageCacheManager.kt [H]
 │       │   │   │   │
 │       │   │   │   ├── worker/
-│       │   │   │   │   ├── BackupWorker.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   ├── SyncWorker.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   │   └── CacheCleanupWorker.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   │   ├── BackupWorker.kt [H]
+│       │   │   │   │   ├── SyncWorker.kt [H]
+│       │   │   │   │   └── CacheCleanupWorker.kt [H]
 │       │   │   │   │
 │       │   │   │   └── task/
-│       │   │   │       ├── TaskManager.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │       ├── TaskState.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │       └── TaskType.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │       ├── TaskManager.kt [H]
+│       │   │   │       ├── TaskState.kt [H]
+│       │   │   │       └── TaskType.kt [H]
 │       │   │   │
 │       │   │   ├── di/
-│       │   │   │   ├── AppModule.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   ├── RepositoryModule.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   ├── NetworkModule.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   ├── DatabaseModule.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   └── UseCaseModule.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   ├── AppModule.kt [H]
+│       │   │   │   ├── RepositoryModule.kt [H]
+│       │   │   │   ├── NetworkModule.kt [H]
+│       │   │   │   ├── DatabaseModule.kt [H]
+│       │   │   │   └── UseCaseModule.kt [H]
 │       │   │   │
 │       │   │   └── common/
 │       │   │       ├── result/
-│       │   │       │   ├── AppResult.kt                   // Success/Error/Loading 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │       │   └── AppError.kt                    // Hata kategorileri 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │       │   ├── AppResult.kt [H]
+│       │   │       │   └── AppError.kt [H]
 │       │   │       ├── formatting/
-│       │   │       │   ├── DateFormatter.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │       │   └── NumberFormatter.kt 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │       │   ├── DateFormatter.kt [H]
+│       │   │       │   └── NumberFormatter.kt [H]
 │       │   │       └── extensions/
 │       │   │
 │       │   ├── res/
 │       │   │   ├── drawable/
-│       │   │   │   ├── cinethos_mark.png                  // TEK marka kaynağı 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   ├── ic_home.xml 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   ├── ic_explore.xml 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   ├── ic_search.xml 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   ├── ic_library.xml 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   └── ic_profile.xml 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   ├── cinethos_mark.png [H]
+│       │   │   │   ├── ic_home.xml [H]
+│       │   │   │   ├── ic_explore.xml [H]
+│       │   │   │   ├── ic_search.xml [H]
+│       │   │   │   ├── ic_library.xml [H]
+│       │   │   │   └── ic_profile.xml [H]
 │       │   │   ├── mipmap/
 │       │   │   ├── values/
-│       │   │   │   ├── strings.xml 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   ├── colors.xml                         // Sadece sistem penceresi için 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   ├── themes.xml                         // Koyu parent (flaş önleme) 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   │   └── dimens.xml 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   ├── strings.xml [H]
+│       │   │   │   ├── colors.xml [H]
+│       │   │   │   ├── themes.xml [H]
+│       │   │   │   └── dimens.xml [H]
 │       │   │   ├── values-tr/
-│       │   │   │   └── strings.xml 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   │   └── strings.xml [H]
 │       │   │   └── raw/
 │       │   │
 │       │   ├── test/                                      // Unit testler
@@ -299,42 +311,43 @@ Cinethos/
 │       │   └── debug/                                     // Mock veriler (sadece debug)
 │       │       ├── java/app/cinethos/mobile/
 │       │       │   └── mock/
-│       │       │       └── MockCatalog.kt                 // TEK örnek katalog 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │       │       └── MockCatalog.kt [H]
 │       │       └── res/
 │       │
 │       ├── docs/
 │       │   ├── architecture/
-│       │   │   ├── ARCHITECTURE.md 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   ├── DATA_FLOW.md 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   ├── NAVIGATION.md 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   ├── DATABASE_SCHEMA.md 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   └── ERROR_HANDLING.md 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   ├── ARCHITECTURE.md [H]
+│       │   │   ├── DATA_FLOW.md [H]
+│       │   │   ├── NAVIGATION.md [H]
+│       │   │   ├── DATABASE_SCHEMA.md [H]
+│       │   │   └── ERROR_HANDLING.md [H]
 │       │   │
 │       │   ├── development/
-│       │   │   ├── BUILD_GUIDE.md 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   ├── TESTING_GUIDE.md 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       │   │   └── RELEASE_GUIDE.md 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   ├── BUILD_GUIDE.md [H]
+│       │   │   ├── TESTING_GUIDE.md [H]
+│       │   │   └── RELEASE_GUIDE.md [H]
 │       │   │
 │       │   ├── security/
-│       │   │   └── SECURITY_POLICY.md 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │   │   └── SECURITY_POLICY.md [H]
 │       │   │
 │       │   └── roadmap/
-│       │       └── ANDROID_NATIVE_HTML_FULL_PARITY_ROADMAP.md 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       │       └── ANDROID_NATIVE_HTML_FULL_PARITY_ROADMAP.md [H]
 │       │
 │       ├── gradle/
-│       ├── build.gradle.kts 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
-│       ├── settings.gradle.kts 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       ├── build.gradle.kts [H]
+│       ├── settings.gradle.kts [H]
 │       ├── gradle.properties
-│       ├── gradle/libs.versions.toml 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       ├── gradle/libs.versions.toml [H]
 │       ├── .gitignore
-│       └── README.md 〔DURUM: HEDEF — REPO YOLU DOĞRULANMADI〕
+│       └── README.md [H]
 ```
 
-## Dosya bazlı ilerleme kuralı
+## Güncelleme kuralları
 
-1. Her dosyanın durumu kendi satırında güncellenir; toplu feature/faz durumu kullanılmaz.
-2. `DOSYA MEVCUT` için tam yol `Android_final` Git ağacında doğrulanmalıdır.
-3. `KOD TAMAM — TEST BEKLİYOR` ve `TAMAMLANDI` durumları için dosya içeriği ve ilgili kanıt incelenmelidir.
-4. Taşınan dosyada eski yol `KALDIRILDI / YERİ DEĞİŞTİ` olarak bırakılır; yeni yol ayrı satırda izlenir.
-5. Her güncellemede dalın HEAD commit'i ve doğrulama tarihi belgeye işlenir.
-6. Bu belge yalnızca dosya bazlı uygulama ağacıdır. Aşama/roadmap ilerlemesi ayrı tracker'da tutulur.
+1. Yalnızca dosya satırlarının durumu güncellenir; klasörlere durum veya puan verilmez.
+2. `[M]` için dosyanın tam yolu `Android_final` dalında doğrulanmalıdır.
+3. `[G]`, `[K]` ve `[T]` için dosya içeriği incelenir; `[K]` ve `[T]` test/CI veya uygun doğrulama kanıtı gerektirir.
+4. `[E]` durumunda önceki ilerleme puanı korunur; engel çözülünce kaldığı basamaktan devam edilir.
+5. `[X]` eski yol için kullanılır. Yeni yol varsa ayrı dosya girdisi olarak eklenir ve commit belirtilir.
+6. Her güncellemede dosya sayısı, durum dağılımı, genel yüzde, takip dalının HEAD commit'i ve doğrulama tarihi yeniden hesaplanır.
+7. Bu belge yalnızca dosya bazlı uygulama ağacıdır; aşama/roadmap ilerlemesi ayrı tracker'da tutulur.
