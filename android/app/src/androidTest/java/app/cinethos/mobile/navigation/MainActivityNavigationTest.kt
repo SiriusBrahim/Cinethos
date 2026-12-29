@@ -107,4 +107,4 @@ class MainActivityNavigationTest {
             composeRule.onNodeWithTag(tabTag).assertIsSelected()
         }
     }
-}}
+}
