@@ -13,7 +13,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Minimal TMDB v3 client: one GET helper plus the four reads the native catalog
- * needs. No API key, token or full URL is ever logged.
+ * needs. The client is proxy-only: it never accepts, stores or sends a TMDB
+ * API key or token. No credential or full URL is ever logged.
  */
 class TmdbApi(
     private val config: TmdbConfig,
@@ -109,29 +110,18 @@ class TmdbApi(
                 throw CatalogException(CatalogError.RateLimited(lastRetryAfterSeconds))
             }
 
-            // P1-8 / A1: proxy modunda istek sunucuya `path` parametresiyle
-            // iletilir; kimlik sunucuda eklenir. İstemci `api_key` veya
-            // `Authorization` göndermez. Proxy olmayan modda anahtar boşsa
-            // `api_key=` gibi boş bir parametre de gönderilmez (P3-5).
-            val url = if (config.keylessProxy) {
-                "$baseUrl/${PROXY_PATH}".toHttpUrlOrNull()
-                    ?.newBuilder()
-                    ?.addQueryParameter("path", "/" + path.trimStart('/'))
-            } else {
-                "$baseUrl/${path.trimStart('/')}".toHttpUrlOrNull()?.newBuilder()
-            }
+            // P1-8 / A1: istek sunucuya `path` parametresiyle iletilir;
+            // kimlik sunucuda eklenir. İstemci `api_key`, `Authorization` veya
+            // başka bir kimlik alanı göndermez.
+            val url = "$baseUrl/${PROXY_PATH}".toHttpUrlOrNull()
+                ?.newBuilder()
+                ?.addQueryParameter("path", "/" + path.trimStart('/'))
                 ?.apply { query.forEach { (key, value) -> addQueryParameter(key, value) } }
-                ?.apply {
-                    if (!config.keylessProxy && config.readToken.isBlank() && config.apiKey.isNotBlank()) {
-                        addQueryParameter("api_key", config.apiKey)
-                    }
-                }
                 ?.build()
                 ?: throw CatalogException(CatalogError.Parse)
 
             val request = Request.Builder()
                 .url(url)
-                .apply { if (config.readToken.isNotBlank()) header("Authorization", "Bearer ${config.readToken}") }
                 .header("Accept", "application/json")
                 .get()
                 .build()
@@ -149,21 +139,18 @@ class TmdbApi(
             response.use { result ->
                 val body = result.body?.string().orEmpty()
                 if (result.isSuccessful) {
-                    // P1-8 / A1: proxy modunda sunucu verinin kaynağını
-                    // `X-CineTrack-Source` başlığıyla bildirir. Demo verisi ve
-                    // bayat önbellek canlı katalog sayılmaz; istemci bunları
-                    // canlı veri gibi göstermez.
-                    if (config.keylessProxy) {
-                        val source = result.header(SOURCE_HEADER)?.trim()?.lowercase()
-                        when (source) {
-                            SOURCE_LIVE -> Unit
-                            SOURCE_DEMO -> throw CatalogException(CatalogError.NotConfigured)
-                            SOURCE_STALE -> throw CatalogException(CatalogError.Network(offline = false))
-                            SOURCE_ERROR -> throw CatalogException(CatalogError.Server(result.code))
-                            // Proxy modunda 2xx tek başına canlı kanıt değildir.
-                            // SSO/login HTML sayfası veya bilinmeyen kaynak canlı sayılmaz.
-                            else -> throw CatalogException(CatalogError.UnexpectedSource(source))
-                        }
+                    // P1-8 / A1: sunucu verinin kaynağını `X-CineTrack-Source`
+                    // başlığıyla bildirir. Demo verisi ve bayat önbellek canlı
+                    // katalog sayılmaz; istemci bunları canlı veri gibi göstermez.
+                    val source = result.header(SOURCE_HEADER)?.trim()?.lowercase()
+                    when (source) {
+                        SOURCE_LIVE -> Unit
+                        SOURCE_DEMO -> throw CatalogException(CatalogError.NotConfigured)
+                        SOURCE_STALE -> throw CatalogException(CatalogError.Network(offline = false))
+                        SOURCE_ERROR -> throw CatalogException(CatalogError.Server(result.code))
+                        // 2xx tek başına canlı kanıt değildir. SSO/login HTML
+                        // sayfası veya bilinmeyen kaynak canlı sayılmaz.
+                        else -> throw CatalogException(CatalogError.UnexpectedSource(source))
                     }
                     return@withContext body
                 }

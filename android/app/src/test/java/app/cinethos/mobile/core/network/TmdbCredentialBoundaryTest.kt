@@ -16,8 +16,6 @@ class TmdbCredentialBoundaryTest {
     @Test
     fun defaultBuildConfigHasNoCredentialAndIsNotConfigured() {
         val config = TmdbConfig.fromBuildConfig()
-        assertTrue("APK yapılandırması API anahtarı içermemeli.", config.apiKey.isEmpty())
-        assertTrue("APK yapılandırması okuma tokenı içermemeli.", config.readToken.isEmpty())
         assertFalse(
             "Anahtar ve proxy yokken uzak katalog 'yapılandırılmış' sayılmamalı.",
             config.isConfigured
@@ -32,8 +30,6 @@ class TmdbCredentialBoundaryTest {
             keylessProxy = true
         )
         assertTrue(proxied.isConfigured)
-        assertTrue(proxied.apiKey.isEmpty())
-        assertTrue(proxied.readToken.isEmpty())
     }
 
     @Test
@@ -43,12 +39,15 @@ class TmdbCredentialBoundaryTest {
     }
 
     @Test
-    fun injectedCredentialStillConfiguresTheClientForTests() {
-        val testConfig = TmdbConfig(
-            apiKey = "test-key",
+    fun directBaseUrlWithoutProxyFlagIsNeverConfigured() {
+        val direct = TmdbConfig(
             baseUrl = "https://api.themoviedb.org/3/",
-            imageBaseUrl = "https://image.tmdb.org/t/p/"
+            imageBaseUrl = "https://image.tmdb.org/t/p/",
+            keylessProxy = false
         )
-        assertTrue(testConfig.isConfigured)
+        assertFalse(
+            "Proxy bayrağı olmadan doğrudan TMDB adresi yapılandırılmış sayılmamalı.",
+            direct.isConfigured
+        )
     }
 }

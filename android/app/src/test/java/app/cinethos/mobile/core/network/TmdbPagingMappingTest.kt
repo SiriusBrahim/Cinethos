@@ -8,8 +8,6 @@ import org.junit.Test
 /** Pure mapping tests: TMDB payload shape -> stable domain contract. */
 class TmdbPagingMappingTest {
     private val config = TmdbConfig(
-        apiKey = "test-key",
-        readToken = "",
         baseUrl = "https://example.invalid/3/",
         imageBaseUrl = "https://image.example/t/p/"
     )

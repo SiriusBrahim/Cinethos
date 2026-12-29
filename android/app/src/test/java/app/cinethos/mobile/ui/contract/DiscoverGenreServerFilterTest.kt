@@ -43,10 +43,9 @@ class DiscoverGenreServerFilterTest {
             CinethosDatabase::class.java
         ).allowMainThreadQueries().build()
         val config = TmdbConfig(
-            apiKey = "test-key",
-            readToken = "",
-            baseUrl = server.url("/3/").toString(),
-            imageBaseUrl = "https://image.example/t/p/"
+            baseUrl = server.url("/").toString().trimEnd('/'),
+            imageBaseUrl = "https://image.example/t/p/",
+            keylessProxy = true
         )
         repository = TmdbCatalogRepository(
             config = config,
@@ -64,7 +63,7 @@ class DiscoverGenreServerFilterTest {
 
     @Test
     fun discoverSendsTheGenreToTheServer() = runBlocking {
-        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody(20)))
+        server.enqueue(live(pageBody(20)))
 
         val state = gateway.discover(
             CatalogMediaType.MOVIE,
@@ -74,14 +73,15 @@ class DiscoverGenreServerFilterTest {
 
         assertTrue(state is CatalogLoadState.Content)
         val url = server.takeRequest().requestUrl!!
-        assertEquals("/3/discover/movie", url.encodedPath)
+        assertEquals("/api/tmdb", url.encodedPath)
+        assertEquals("/discover/movie", url.queryParameter("path"))
         assertEquals("28", url.queryParameter("with_genres"))
     }
 
     @Test
     fun changingTheGenreRequestsANewFirstPage() = runBlocking {
-        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody(20)))
-        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody(20)))
+        server.enqueue(live(pageBody(20)))
+        server.enqueue(live(pageBody(20)))
 
         gateway.discover(CatalogMediaType.MOVIE, CatalogFilter("popular", "Popüler"), genreId = 28)
         gateway.discover(CatalogMediaType.MOVIE, CatalogFilter("top_rated", "En yüksek puan"), genreId = 28)
@@ -96,7 +96,7 @@ class DiscoverGenreServerFilterTest {
 
     @Test
     fun gemsAndGenreWorkTogether() = runBlocking {
-        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody(20)))
+        server.enqueue(live(pageBody(20)))
 
         val state = gateway.discover(
             CatalogMediaType.MOVIE,
@@ -106,7 +106,8 @@ class DiscoverGenreServerFilterTest {
 
         assertTrue(state is CatalogLoadState.Content)
         val url = server.takeRequest().requestUrl!!
-        assertEquals("/3/discover/movie", url.encodedPath)
+        assertEquals("/api/tmdb", url.encodedPath)
+        assertEquals("/discover/movie", url.queryParameter("path"))
         assertEquals("18", url.queryParameter("with_genres"))
         assertEquals("3000", url.queryParameter("vote_count.lte"))
         assertEquals(DiscoverGems.SORT_BY, url.queryParameter("sort_by"))
@@ -114,7 +115,7 @@ class DiscoverGenreServerFilterTest {
 
     @Test
     fun aGenrePageFillsTheTwentyRowTarget() = runBlocking {
-        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody(20)))
+        server.enqueue(live(pageBody(20)))
 
         val state = gateway.discover(
             CatalogMediaType.TV,
@@ -128,12 +129,17 @@ class DiscoverGenreServerFilterTest {
 
     @Test
     fun discoverWithoutAGenreSendsNoWithGenresParameter() = runBlocking {
-        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody(20)))
+        server.enqueue(live(pageBody(20)))
 
         gateway.discover(CatalogMediaType.MOVIE, CatalogFilter("top_rated", "En yüksek puan"))
 
         assertEquals(null, server.takeRequest().requestUrl!!.queryParameter("with_genres"))
     }
+
+    private fun live(body: String): MockResponse =
+        MockResponse().setResponseCode(200)
+            .setHeader("X-CineTrack-Source", "live")
+            .setBody(body)
 
     private fun pageBody(count: Int): String {
         val rows = (1..count).joinToString(",") { index ->

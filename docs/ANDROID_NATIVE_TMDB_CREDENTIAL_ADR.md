@@ -165,19 +165,26 @@ Demo modunda alınan HTTP 200, sahte anahtarla alınan 401 veya atlanan canlı t
 canlı bağlantı kanıtı değildir. Bu turda canlı bağlantı **doğrulanmadı**.
 
 
-## Ek — 2026-12-14: geçici doğrudan debug APK istisnası
+## Ek — 2026-12-14: geçici doğrudan debug APK istisnası (Round 19'da kaldırıldı)
 
-Geçici cihaz testi talebiyle doğrudan TMDB bağlantısı için açık opt-in eklendi.
-Normal derlemeler anahtarsızdır. Yalnız `-PtmdbEmbedApiKey=true` ve build
-ortamında `TMDB_API_KEY` birlikte verilirse debug APK'ya
-`TMDB_DIRECT_API_KEY` yazılır. Proxy modu ile aynı derlemede açılamaz.
-GitHub Actions önce anahtarsız derleme/testleri tamamlar, sonra yalnız PR dışı
-güvenilir çalıştırmada doğrudan bağlantı debug APK'sını üretip DEX içinde
-anahtarın varlığını doğrular.
+Round 18'de geçici cihaz testi için doğrudan TMDB bağlantısı açık opt-in
+olarak eklenmişti: `-PtmdbEmbedApiKey=true`, `TMDB_DIRECT_API_KEY` ve
+anahtarlı debug APK adımları. Anahtar APK'dan çıkarılabildiği için bu istisna
+Round 19'da **tamamen kaldırıldı**.
 
-**Risk:** APK'daki anahtar çıkarılabilir ve kamuya açık kabul edilmelidir.
-Bu yalnızca geçici test içindir; üretim sürümünde kullanılmamalıdır. Proxy
-çalışır hâle geldiğinde bu geçici derleme adımı kaldırılmalıdır.
+- `android/app/build.gradle`: `tmdbEmbedApiKey`, `TMDB_DIRECT_API_KEY` ve
+  ilgili derleme korumaları yoktur.
+- `TmdbConfig`: artık `apiKey` veya `readToken` alanı taşımaz; istemci yalnız
+  proxy modunda (`TMDB_PROXY_MODE=true`) çalışır. `TmdbApi` hiçbir koşulda
+  `api_key` parametresi veya `Authorization` başlığı üretmez.
+- `.github/workflows/android.yml`: anahtarlı APK üreten/doğrulayan adımlar ve
+  anahtarlı Release yayını yoktur; artifact adı `Cinethos-Android-APK-Keyless`.
+- Testler: doğrudan anahtar BuildConfig okuma testi ve doğrudan canlı TMDB
+  çağrısı kaldırıldı. MockWebServer testlerindeki sahte anahtarlar yalnız test
+  sabitidir; APK'ya, kaynağa veya loga girmez.
+
+Böylece normal ve debug APK'lar gerçek TMDB anahtarı taşımaz. Canlı veri yalnız
+sunucu tarafında anahtarı tutan proxy üzerinden okunur.
 
 ## Ek — Vercel bağımsız proxy girişi
 

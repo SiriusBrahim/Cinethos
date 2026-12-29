@@ -1,21 +1,19 @@
-# Geçici doğrudan TMDB APK'sı ve bağımsız Vercel proxy
+# Vercel bağımsız TMDB proxy'si
 
-Tarih: 2026-12-14
+Tarih: 2026-12-14; güncelleme: 2026-12-29 (Round 19)
 Dal: ANDROID_NATIVE
 
-## Android — geçici doğrudan bağlantı
+## Android — geçici doğrudan bağlantı kaldırıldı (Round 19)
 
-Normal derlemeler anahtar içermez. Yalnızca `-PtmdbEmbedApiKey=true` ve
-derleme ortamında `TMDB_API_KEY` birlikte verildiğinde debug APK'ya
-`TMDB_DIRECT_API_KEY` yazılır. Proxy modu ile aynı anda etkinleştirilemez.
+Round 18'de eklenen geçici doğrudan API anahtarı gömme mekanizması Round 19'da
+tamamen kaldırıldı. `tmdbEmbedApiKey`, `TMDB_DIRECT_API_KEY`,
+`BuildConfigFields.tmdbDirectApiKey()` ve anahtarlı APK üretip yayımlayan
+GitHub Actions adımları artık yoktur.
 
-GitHub Actions önce anahtarsız APK'yı derler, lint ve birim testlerini
-çalıştırır; daha sonra güvenilir PR dışı koşulda secret ile geçici debug APK
-üretir ve DEX içinde anahtarın varlığını doğrular. Anahtar değeri loglanmaz.
-
-**Güvenlik:** APK'daki anahtar çıkarılabilir ve kamuya açık kabul edilmelidir.
-Bu yöntem yalnızca geçici test içindir; üretim sürümünde kullanılmamalıdır.
-Kötüye kullanım görülürse TMDB panelinden anahtar yenilenmelidir.
+Normal ve debug APK'lar gerçek TMDB anahtarı içermez. Canlı veri yalnız sunucu
+tarafında anahtarı tutan proxy üzerinden okunur; proxy adresi yoksa uygulama
+"TMDB bağlı değil" durumunu gösterir. Geçici doğrudan anahtar testleri ve
+doğrudan canlı TMDB çağrısı kaldırıldı.
 
 ## Vercel — bağımsız proxy
 
@@ -27,8 +25,8 @@ Kötüye kullanım görülürse TMDB panelinden anahtar yenilenmelidir.
 
 Vercel projesinin Environment Variables alanında `TMDB_API_KEY` değerini
 Encrypted/Sensitive olarak tanımlayın. GitHub secret'ı otomatik olarak Vercel'e
-aktarılmaz; anahtarı Vercel'e kullanıcı kendisi eklemelidir. İlk doğrulamayı
-Preview ortamında yapın. İsteğe bağlı rate-limit ayarları:
+aktarılmaz; anahtarı Vercel'e kullanıcı kendisi eklemelidir. İsteğe bağlı
+rate-limit ayarları:
 
 - `CINETRACK_TMDB_RATE_LIMIT=60`
 - `CINETRACK_TMDB_RATE_WINDOW_MS=60000`
@@ -40,6 +38,15 @@ isteği için HTTP 200 ve `X-CineTrack-Source: live` beklenir. Ardından:
 node scripts/check-tmdb-proxy.mjs https://<vercel-domain>
 ```
 
-Android uygulaması bu proxy'ye bağlanmadı; doğrudan modda kalır. Vercel
-dağıtımı, Vercel runtime anahtar tanımlaması ve canlı smoke test ayrı
-tamamlanması gereken adımlardır.
+## Erişim durumu ve engel
+
+Round 18'de dağıtılan adres
+`https://cinethos-tmdb-2i7q9ox0b-ai-whispers.vercel.app` Vercel SSO /
+Deployment Protection arkasındadır. İstekler HTTP 302 ile `vercel.com/sso-api`
+adresine yönlenir; bu gerçek TMDB yanıtı değildir. Android uygulaması bu adrese
+canlı veri için erişemez.
+
+Seçeneklerin değerlendirmesi ve önerilen erişim mimarisi için
+`docs/ANDROID_NATIVE_PROXY_DEPLOY.md` bölüm 10'a bakın. Kullanıcı Production
+dağıtımını korumasız bırakmadan veya korumasız bir API geçidi adresi vermeden
+canlı doğrulama **BLOCKED** kalır. SSO kaldırılmadı ve token gömülmedi.

@@ -16,7 +16,7 @@ import org.junit.Test
  *
  * İstemci, sunucudaki `/api/tmdb?path=...` ucuna yolu ve sorgu parametrelerini
  * aynen iletir. İstekte TMDB anahtarı ya da `Authorization` başlığı olmaz.
- * Anahtarsız proxy olmayan modda da boş `api_key=` parametresi gönderilmez.
+ * Proxy bayrağı olmayan yapılandırma bağlı sayılmaz ve istek atmaz.
  */
 class TmdbProxyModeTest {
     private lateinit var server: MockWebServer
@@ -65,10 +65,10 @@ class TmdbProxyModeTest {
     @Test
     fun proxyModeReportsConfiguredWithOnlyABaseUrl() {
         assertTrue(proxyConfig().isConfigured)
-        assertFalse(TmdbConfig(apiKey = "", readToken = "", baseUrl = "", imageBaseUrl = "").isConfigured)
+        assertFalse(TmdbConfig(baseUrl = "", imageBaseUrl = "").isConfigured)
         assertFalse(
             "Anahtarsız ve proxy bayraksız yapılandırma bağlı sayılmamalı.",
-            TmdbConfig(apiKey = "", readToken = "", baseUrl = "https://api.example", imageBaseUrl = "").isConfigured
+            TmdbConfig(baseUrl = "https://api.example", imageBaseUrl = "").isConfigured
         )
     }
 
@@ -87,35 +87,32 @@ class TmdbProxyModeTest {
     }
 
     @Test
-    fun blankKeySendsNoEmptyApiKeyParameter() = runBlocking {
+    fun unconfiguredDirectBaseUrlSendsNoRequest() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody))
         val api = TmdbApi(
             TmdbConfig(
-                apiKey = "",
-                readToken = "",
                 baseUrl = server.url("/3/").toString(),
                 imageBaseUrl = "",
                 keylessProxy = false
             )
         )
 
-        // isConfigured false olduğu için istek atılmaz; boş anahtar parametresi
-        // üretilmediğini doğrulamak için yapılandırma bayrağını proxy gibi
-        // davranmadan kontrol ederiz.
+        // Proxy bayrağı olmayan yapılandırma bağlı sayılmaz; istek atılmaz ve
+        // boş bir api_key parametresi de üretilmez.
         val error = runCatching { api.discover("movie") }.exceptionOrNull() as CatalogException
         assertEquals(CatalogError.NotConfigured, error.error)
         assertEquals("Yapılandırma yoksa istek atılmamalı.", 0, server.requestCount)
     }
 
     @Test
-    fun blankKeyWithProxyFlagOffDoesNotAddApiKey() = runBlocking {
+    fun proxyModeNeverAddsApiKeyOrCredentialHeader() = runBlocking {
         server.enqueue(livePage())
-        // readToken boş ve apiKey boş: proxy bayrağı olmadan isConfigured false
-        // olur. Bu testin amacı, bayrak açıkken api_key eklenmediğini göstermek.
         val api = TmdbApi(proxyConfig())
         api.discover("movie")
-        val url = server.takeRequest().requestUrl!!
+        val request = server.takeRequest()
+        val url = request.requestUrl!!
         assertNull(url.queryParameter("api_key"))
+        assertNull(request.getHeader("Authorization"))
         assertEquals("/discover/movie", url.queryParameter("path"))
     }
 
@@ -220,31 +217,12 @@ class TmdbProxyModeTest {
         assertTrue(error.error is CatalogError.UnexpectedSource)
     }
 
-    @Test
-    fun directModeSendsApiKeyOnlyWhenConfigured() = runBlocking {
-        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody))
-        val api = TmdbApi(
-            TmdbConfig(
-                apiKey = "test-direct-key",
-                baseUrl = server.url("/3/").toString(),
-                imageBaseUrl = "",
-                keylessProxy = false
-            )
-        )
-        api.discover("movie")
-        val request = server.takeRequest()
-        assertEquals("/3/discover/movie", request.requestUrl!!.encodedPath)
-        assertEquals("test-direct-key", request.requestUrl!!.queryParameter("api_key"))
-    }
-
     private fun livePage(): MockResponse =
         MockResponse().setResponseCode(200)
             .setHeader("X-CineTrack-Source", "live")
             .setBody(pageBody)
 
     private fun proxyConfig() = TmdbConfig(
-        apiKey = "",
-        readToken = "",
         baseUrl = server.url("/").toString().trimEnd('/'),
         imageBaseUrl = "https://image.example/t/p/",
         keylessProxy = true

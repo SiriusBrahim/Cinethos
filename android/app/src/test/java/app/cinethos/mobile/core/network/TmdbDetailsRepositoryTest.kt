@@ -174,8 +174,8 @@ class TmdbDetailsRepositoryTest {
 
         val unconfigured = TmdbCatalogGateway(
             TmdbCatalogRepository(
-                TmdbConfig("", "", "", ""),
-                TmdbApi(TmdbConfig("", "", "", "")),
+                TmdbConfig("", ""),
+                TmdbApi(TmdbConfig("", "")),
                 database.cinethosDao()
             )
         )
@@ -183,8 +183,6 @@ class TmdbDetailsRepositoryTest {
     }
 
     private fun proxyConfig() = TmdbConfig(
-        apiKey = "",
-        readToken = "",
         baseUrl = server.url("/").toString().trimEnd('/'),
         imageBaseUrl = "https://image.example/t/p/",
         keylessProxy = true

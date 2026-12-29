@@ -40,10 +40,9 @@ class GemsMergedDiscoverTest {
             CinethosDatabase::class.java
         ).allowMainThreadQueries().build()
         val config = TmdbConfig(
-            apiKey = "test-key",
-            readToken = "",
-            baseUrl = server.url("/3/").toString(),
-            imageBaseUrl = "https://image.example/t/p/"
+            baseUrl = server.url("/").toString().trimEnd('/'),
+            imageBaseUrl = "https://image.example/t/p/",
+            keylessProxy = true
         )
         gateway = TmdbCatalogGateway(
             TmdbCatalogRepository(config = config, api = TmdbApi(config), dao = database.cinethosDao())
@@ -59,7 +58,7 @@ class GemsMergedDiscoverTest {
     @Test
     fun mergedGemsAreSortedByRatingAndDeduplicated() = runBlocking {
         server.enqueue(
-            MockResponse().setResponseCode(200).setBody(
+            live(
                 """
                 {"page":1,"total_pages":4,"total_results":80,"results":[
                   {"id":10,"title":"A","release_date":"2020-01-01","vote_average":8.0,
@@ -73,7 +72,7 @@ class GemsMergedDiscoverTest {
             )
         )
         server.enqueue(
-            MockResponse().setResponseCode(200).setBody(
+            live(
                 """
                 {"page":1,"total_pages":2,"total_results":20,"results":[
                   {"id":1399,"name":"C","first_air_date":"2019-01-01","vote_average":8.6,
@@ -93,10 +92,17 @@ class GemsMergedDiscoverTest {
             state.items.map { it.key }
         )
         assertTrue("İki türde de sonraki sayfa varsa hasMore true olmalı.", state.hasMore)
+        val first = server.takeRequest().requestUrl!!
+        val second = server.takeRequest().requestUrl!!
         assertTrue(
             "Her iki tür de istenmeli.",
-            server.takeRequest().path!!.startsWith("/3/discover/movie") &&
-                server.takeRequest().path!!.startsWith("/3/discover/tv")
+            first.queryParameter("path")!!.startsWith("/discover/movie") &&
+                second.queryParameter("path")!!.startsWith("/discover/tv")
         )
     }
+
+    private fun live(body: String): MockResponse =
+        MockResponse().setResponseCode(200)
+            .setHeader("X-CineTrack-Source", "live")
+            .setBody(body)
 }

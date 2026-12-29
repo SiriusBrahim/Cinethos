@@ -12,8 +12,8 @@ kapt {
     }
 }
 
-// Normal builds keep TMDB credentials out of the APK. Temporary direct mode is
-// debug-only and requires explicit -PtmdbEmbedApiKey=true. Never use for release.
+// Normal builds keep TMDB credentials out of the APK. Proxy mode keeps the key
+// server-side; there is no build option to embed a TMDB credential.
 // Decision and risk: docs/ANDROID_NATIVE_TMDB_CREDENTIAL_ADR.md
 def tmdbBaseUrl = (project.findProperty('TMDB_BASE_URL')
         ?: System.getenv('TMDB_BASE_URL')
@@ -23,15 +23,6 @@ def tmdbProxyMode = (project.findProperty('TMDB_PROXY_MODE')
         ?: System.getenv('TMDB_PROXY_MODE')
         ?: 'false')
         .toString().toBoolean()
-def tmdbEmbedApiKey = (project.findProperty('tmdbEmbedApiKey') ?: 'false').toString().toBoolean()
-def tmdbDirectApiKey = tmdbEmbedApiKey ? (System.getenv('TMDB_API_KEY') ?: '').toString().trim() : ''
-if (tmdbEmbedApiKey && tmdbDirectApiKey.isEmpty()) {
-    throw new GradleException('tmdbEmbedApiKey=true requires TMDB_API_KEY in the build environment.')
-}
-if (tmdbEmbedApiKey && tmdbProxyMode) {
-    throw new GradleException('Direct TMDB key embedding and proxy mode cannot be enabled together.')
-}
-def escapedTmdbDirectApiKey = tmdbDirectApiKey.replace('\\', '\\\\').replace('"', '\\"')
 
 android {
     namespace "app.cinethos.mobile"
@@ -49,7 +40,6 @@ android {
 
         buildConfigField "String", "TMDB_BASE_URL", "\"${tmdbBaseUrl}\""
         buildConfigField "boolean", "TMDB_PROXY_MODE", "${tmdbProxyMode}"
-        buildConfigField "String", "TMDB_DIRECT_API_KEY", "\"\""
         buildConfigField "String", "TMDB_IMAGE_BASE_URL", "\"https://image.tmdb.org/t/p/\""
     }
 
@@ -84,10 +74,6 @@ android {
 
     buildTypes {
         debug {
-            // Temporary direct TMDB credentials are compiled into debug only.
-            if (tmdbEmbedApiKey) {
-                buildConfigField "String", "TMDB_DIRECT_API_KEY", "\"${escapedTmdbDirectApiKey}\""
-            }
             // When the persistent CI keystore is configured, every workflow APK
             // uses the same certificate and can update an existing installation.
             if (System.getenv('CINETHOS_DEBUG_KEYSTORE_FILE')) {
@@ -97,13 +83,6 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-        }
-    }
-
-    // Do not allow the temporary public key to enter a release variant.
-    gradle.taskGraph.whenReady { graph ->
-        if (tmdbEmbedApiKey && graph.allTasks.any { it.name.toLowerCase().contains('release') }) {
-            throw new GradleException('TMDB API key embedding is debug-only; remove tmdbEmbedApiKey for release builds.')
         }
     }
 
@@ -121,14 +100,10 @@ android {
         test.assets.srcDirs += "$projectDir/schemas"
     }
 
-    // The live TMDB integration test reads its credentials from the test JVM only.
-    // They are forwarded as system properties so the test can run with a GitHub
-    // Actions secret without the value ever reaching BuildConfig or the APK.
+    // The live TMDB integration test runs through the proxy only. The client
+    // credential never reaches the test JVM, BuildConfig or the APK; only the
+    // proxy base URL is forwarded as a system property.
     tasks.withType(Test).configureEach {
-        // P1-8: canlı test artık proxy üzerinden koşar. Kimlik istemciye hiç
-        // girmez; yalnız proxy taban adresi test JVM'ine verilir.
-        systemProperty 'tmdb.apiKey', System.getenv('TMDB_API_KEY') ?: ''
-        systemProperty 'tmdb.readToken', System.getenv('TMDB_READ_TOKEN') ?: ''
         systemProperty 'tmdb.proxyBaseUrl', System.getenv('TMDB_PROXY_BASE_URL') ?: ''
         systemProperty 'tmdb.liveRequire',
             (project.findProperty('tmdbLiveRequire') ?: 'false').toString()

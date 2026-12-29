@@ -46,21 +46,14 @@ class TmdbResilienceTest {
             RuntimeEnvironment.getApplication(),
             CinethosDatabase::class.java
         ).allowMainThreadQueries().build()
+        val config = TmdbConfig(
+            baseUrl = server.url("/").toString().trimEnd('/'),
+            imageBaseUrl = "https://image.example/t/p/",
+            keylessProxy = true
+        )
         repository = TmdbCatalogRepository(
-            config = TmdbConfig(
-                apiKey = SECRET,
-                readToken = "",
-                baseUrl = server.url("/3/").toString(),
-                imageBaseUrl = "https://image.example/t/p/"
-            ),
-            api = TmdbApi(
-                TmdbConfig(
-                    apiKey = SECRET,
-                    readToken = "",
-                    baseUrl = server.url("/3/").toString(),
-                    imageBaseUrl = "https://image.example/t/p/"
-                )
-            ),
+            config = config,
+            api = TmdbApi(config),
             dao = database.cinethosDao()
         )
     }
@@ -93,7 +86,7 @@ class TmdbResilienceTest {
 
     @Test
     fun serverOutageReplaysTheCachedPageAndMarksItAsStale() = runBlocking {
-        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody))
+        server.enqueue(live(pageBody))
         val live = repository.discover("movie") as CatalogResult.Success
         assertFalse(live.fromCache)
         assertEquals(2, live.data.items.size)
@@ -113,7 +106,7 @@ class TmdbResilienceTest {
               {"id":1399,"name":"Taht Oyunları","first_air_date":"2011-04-17"}
             ]}
         """.trimIndent()
-        server.enqueue(MockResponse().setResponseCode(200).setBody(tvBody))
+        server.enqueue(live(tvBody))
         val live = repository.discover("tv") as CatalogResult.Success
         assertEquals(1, live.data.items.size)
         assertEquals("tv", live.data.items.single().mediaType)
@@ -127,7 +120,7 @@ class TmdbResilienceTest {
 
     @Test
     fun connectionDropIsReportedAsOfflineAndFallsBackToCache() = runBlocking {
-        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody))
+        server.enqueue(live(pageBody))
         repository.discover("movie")
 
         server.shutdown()
@@ -138,7 +131,7 @@ class TmdbResilienceTest {
 
     @Test
     fun rejectedCredentialIsReportedAndNeverServedFromCache() = runBlocking {
-        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody))
+        server.enqueue(live(pageBody))
         repository.discover("movie")
 
         server.enqueue(MockResponse().setResponseCode(401).setBody("""{"status_message":"invalid api key"}"""))
@@ -149,8 +142,8 @@ class TmdbResilienceTest {
     @Test
     fun missingConfigurationIsAnExplicitStateWithoutAnyRequest() = runBlocking {
         val unconfigured = TmdbCatalogRepository(
-            config = TmdbConfig("", "", server.url("/3/").toString(), ""),
-            api = TmdbApi(TmdbConfig("", "", server.url("/3/").toString(), "")),
+            config = TmdbConfig(server.url("/3/").toString(), ""),
+            api = TmdbApi(TmdbConfig(server.url("/3/").toString(), "")),
             dao = database.cinethosDao()
         )
 
@@ -175,6 +168,11 @@ class TmdbResilienceTest {
             assertFalse("URL leaked into: $message", message.contains("http"))
         }
     }
+
+    private fun live(body: String): MockResponse =
+        MockResponse().setResponseCode(200)
+            .setHeader("X-CineTrack-Source", "live")
+            .setBody(body)
 
     companion object {
         /** Deliberately fake; assertions prove it never reaches a message. */

@@ -193,3 +193,84 @@ arka plan görseli, benzer yapımlar ve önerilenler gösterilir; yükleme, hata
 - **SQLite testi:** `tests/sqlite-archive.test.mjs` fikstürü 30 günlük tombstone
 saklama süresini aştığı için kırılıyordu; damga çalışma anına göre 1 saat öncesine
 sabitlendi. Test artık geçer.
+
+## 10. Round 19 — güvenli erişim ve Vercel mimari kararı (2026-12-29)
+
+### Güvenlik temizliği
+
+Geçici doğrudan anahtar gömme mekanizması kaldırıldı: `tmdbEmbedApiKey`,
+`TMDB_DIRECT_API_KEY`, anahtarlı APK adımları ve anahtarlı Release yayını yok.
+Artifact adı `Cinethos-Android-APK-Keyless`. Normal ve debug APK'lar anahtar
+taşımaz; proxy adresi yoksa uygulama dürüst "TMDB bağlı değil" durumunu gösterir.
+
+### Vercel engeli (hâlâ açık)
+
+`https://cinethos-tmdb-2i7q9ox0b-ai-whispers.vercel.app/api/tmdb-status`
+iskeleti HTTP **302** ile `vercel.com/sso-api` adresine yönlenir. Bu yanıt
+gerçek TMDB yanıtı değildir. Bu turda SSO kaldırılmadı, token gömülmedi ve
+koruma aşılmadı.
+
+### Seçeneklerin değerlendirmesi
+
+| Ölçüt | A. Korumasız genel API adresi | B. Sunucu taraflı mobil API geçidi | C. Vercel kimlik doğrulama / deployment erişim modeli |
+| --- | --- | --- | --- |
+| API anahtarı güvenliği | Anahtar yalnız sunucuda kalır; istemciye girmez. | Anahtar yalnız geçitte ve proxy'de kalır; en güçlü ayrım. | Anahtar sunucuda kalır. |
+| Mobil erişilebilirlik | Yüksek: HTTPS genel uç, ek giriş yok. | Orta: istemciye geçit SDK'sı ve uygulama kanıtı gerekir. | Düşük: Vercel Authentication tarayıcı girişi ister; mobil API istemcisi uygun değildir. |
+| Kullanıcı yetkilendirmesi | Yok; herkes okur. | İsteğe bağlı: kullanıcı hesabı, uygulama kanıtı (Play Integrity/App Check) veya imzalı kısa ömürlü token. | Vercel hesabına bağlı; uygulama kullanıcısına uygun değil. |
+| Kötüye kullanım ve hız sınırı | Vercel Firewall IP başına sınır + fonksiyon içi ikincil sınır; küresel kota değildir. | Geçit seviyesinde küresel kota, cihaz/uygulama başına sınır ve kötüye kullanım engelleme. | Deployment Protection erişimi kısıtlar; API hız sınırı sağlamaz. |
+| İşletme maliyeti | Düşük: mevcut Vercel planı. | Orta-yüksek: ek geçit hizmeti ve yapılandırma. | Düşük-orta; ancak mobil istemci için işlevsel değil. |
+| Bakım kolaylığı | Kolay: tek proxy dağıtımı. | Zor: iki katman, anahtar/kanıt döngüsü. | Orta; Vercel ayarına ve hesap erişimine bağlı. |
+| Vercel uyumluluğu | Evet: Production dağıtımı korumasız olmalı veya ayrı genel alan adı kullanılmalı. | Evet: Vercel proxy arkasına harici geçit konur. | Evet, ancak Vercel Authentication mobil istemci için uygun değil; Automation Bypass sırrı istemciye gömülemez. |
+
+### Karar gerekçesi
+
+Kısa vadede **A** önerilir: yalnız proxy'nin bulunduğu Production dağıtımı,
+kontrollü bir alan adında herkese açık API ucu olur; anahtar yalnız Vercel
+ortam değişkeninde kalır. Bu adres istemciye gömülü sır değildir, çünkü
+kimlik doğrulaması istemciden değil sunucudan gelir. Kötüye kullanım artarsa
+**B** (sunucu taraflı geçit + uygulama kanıtı) yükseltme yolu olarak kalır.
+**C** mobil API için uygun değildir: Vercel Authentication kullanıcıyı
+tarayıcıda oturum açmaya zorlar; Deployment Protection bypass sırrı APK'ya
+gömülürse çıkarılabilir ve SSO'yu aşmak anlamına gelir.
+
+### Kullanıcı müdahalesi gereken ayar
+
+SSO'yu biz kapatmadık. Canlı doğrulama için kullanıcı şunlardan birini yapmalı:
+
+1. Vercel proje ayarlarında **Deployment Protection** bölümünde Production
+   dağıtımını korumasız bırakmalı (veya Standard Protection'da Production'ı
+   hariç tutmalı) ve genel Production adresini vermeli; ya da
+2. Android istemcisinin erişebileceği, sunucu tarafında doğrulanan korumasız
+   bir API geçidi adresi vermeli.
+
+Bu ayar değişmeden canlı TMDB doğrulaması **BLOCKED** kalır.
+
+### Round 19 doğrulama sonuçları
+
+- Android birim testleri (canlı sınıf hariç): **416 test, 0 hata, 0 atlanan — PASSED**.
+  `TmdbProxyModeTest` 12, `TmdbDetailsRepositoryTest` 4,
+  `TmdbCredentialBoundaryTest` 4, `TmdbResilienceTest` 7, `MediaImageUrlTest` 4.
+- Node tam test paketi: **1090/1090 PASSED** (SQLite arşiv ve proxy testleri dahil).
+- `lintDebug`, `assembleDebugAndroidTest` ve `legacy-fixture:assembleDebug`: **PASSED**.
+- APK taraması (`default-debug`, `proxy-debug`, `release-unsigned`): BuildConfig'de
+  yalnız `TMDB_BASE_URL`, `TMDB_IMAGE_BASE_URL`, `TMDB_PROXY_MODE` var. DEX
+  dosyalarında `TMDB_API_KEY`, `TMDB_READ_TOKEN`, `TMDB_DIRECT_API_KEY`,
+  `tmdbEmbedApiKey`, `api_key=`, `Bearer` ve JWT deseni **yok**. Test sahte
+  anahtarları da APK'da yok. (DEX'teki `Authorization` metni OkHttp
+  kütüphanesinin `Proxy-Authorization` sabitidir; uygulama kodu bu başlığı
+  üretmez.)
+- `node scripts/check-tmdb-proxy.mjs <Vercel adresi>`: **0 geçti, 8 başarısız**
+  (hepsi HTTP 302) — canlı bağlantı doğrulanmadı.
+- Android canlı proxy testi (`-PtmdbLiveOnly=true -PtmdbLiveRequire=true`):
+  **6 test, 6 FAILED, 0 skipped** — SSO yönlendirmesi nedeniyle.
+
+### CI notu (PR #71)
+
+`6e71117` commit'inin `push` çalıştırmaları (Cinethos CI, Native Android APK,
+Android Emulator Tests) **başarılıdır**. Aynı commit'in `pull_request`
+çalıştırmaları PR #71 birleştirme referansında (`6e71117` → `master`)
+düşmektedir. Yerelde yeniden üretilen kök neden: `master` tarafındaki
+`android/app/src/main/java/app/cinethos/mobile/explore/CinethosExploreViewModel.kt`
+27–29. satırlarda Kotlin dizelerinde kaçışlı `\"` karakterleri var; bu dosya
+`ANDROID_NATIVE` dalında yoktur. PR #71'e ve `master` dalına dokunulmadı; bu
+hata PR #71 kapsamı dışında ayrı düzeltme gerektirir.

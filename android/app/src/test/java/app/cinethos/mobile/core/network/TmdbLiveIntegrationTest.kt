@@ -156,27 +156,6 @@ class TmdbLiveIntegrationTest {
         )
     }
 
-    @Test
-    fun invalidCredentialIsRejectedWithoutLeakingIt() = runBlocking {
-        // Bu test proxy'yi değil, istemcinin hata eşlemesini doğrular. Sahte
-        // anahtarla doğrudan TMDB'ye gider; 401 beklenir.
-        val invalid = TmdbConfig(
-            apiKey = "00000000000000000000000000000000",
-            readToken = "",
-            baseUrl = "https://api.themoviedb.org/3/",
-            imageBaseUrl = "https://image.tmdb.org/t/p/"
-        )
-        val broken = TmdbCatalogRepository(
-            config = invalid,
-            api = TmdbApi(invalid),
-            dao = database.cinethosDao()
-        )
-
-        val result = broken.discover("movie") as CatalogResult.Failure
-        assertTrue("Invalid key must map to Unauthorized.", result.error is CatalogError.Unauthorized)
-        assertFalse(result.error.userMessage.contains(invalid.apiKey))
-    }
-
     private fun okhttpCall(url: String): Pair<Int, String> =
         OkHttpClient().newCall(Request.Builder().url(url).get().build()).execute().use { response ->
             response.code to response.body?.string().orEmpty()
@@ -208,8 +187,6 @@ object LiveProxy {
     val statusUrl: String get() = "$baseUrl/${TmdbApi.STATUS_PATH}"
 
     fun config(): TmdbConfig = TmdbConfig(
-        apiKey = "",
-        readToken = "",
         baseUrl = baseUrl,
         imageBaseUrl = "https://image.tmdb.org/t/p/",
         keylessProxy = true

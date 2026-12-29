@@ -83,11 +83,15 @@ class GemsDiscoverTest {
 
     @Test
     fun realRequestCarriesGemsParametersAndOverridesTheDefaultVoteFloor() = runBlocking {
-        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody))
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("X-CineTrack-Source", "live")
+                .setBody(pageBody)
+        )
         val config = TmdbConfig(
-            apiKey = "test-key",
-            baseUrl = server.url("/3/").toString(),
-            imageBaseUrl = "https://image.example/t/p/"
+            baseUrl = server.url("/").toString().trimEnd('/'),
+            imageBaseUrl = "https://image.example/t/p/",
+            keylessProxy = true
         )
         val api = TmdbApi(config)
 

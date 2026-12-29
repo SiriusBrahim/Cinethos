@@ -35,8 +35,6 @@ class MediaImageUrlTest {
     @Test
     fun configMapsPosterAndBackdropSizes() {
         val config = TmdbConfig(
-            apiKey = "",
-            readToken = "",
             baseUrl = "",
             imageBaseUrl = "https://image.tmdb.org/t/p/",
             keylessProxy = false
