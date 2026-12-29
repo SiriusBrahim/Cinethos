@@ -6,14 +6,14 @@
 **Takip dalı:** `Android_final`  
 **Ağaç satırı:** 303  
 **Dosya girdisi:** 162  
-**Durum dağılımı:** H=122, M=37, G=0, K=0, T=3, E=0, X=0
+**Durum dağılımı:** H=121, M=38, G=0, K=0, T=3, E=0, X=0
 **Güncelleme tarihi:** 2026-12-29  
-**Uygulama kaynaklarının kontrol edildiği HEAD:** `a95fc6612b2eed2a7a857315f3a7f4e32bf8e10f`  
+**Uygulama kaynaklarının kontrol edildiği HEAD:** `67c4868df4455530aa922cfd37c364bfdc943e65`  
 
 
 ## İlerleme özeti
 
-- **Genel ilerleme:** **%7.56**
+- **Genel ilerleme:** **%7.72**
 - **Hesaplama:** `(dosya durum puanları toplamı / 162)`
 - **Bir dosyanın ağırlığı:** `100 / 162 = %0,6173`
 - **Bir durum basamağının genel katkısı:** `25 / 162 = %0,1543`
@@ -45,7 +45,8 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 - Bu denetimde 39 hedef dosya girdisinin işlevsel karşılığı mevcut kaynaklarda doğrulanarak `[M]` yapıldı. Bunların bir bölümü farklı fiziksel konumda, bir bölümü de birden fazla hedef sorumluluğunu tek Kotlin dosyasında topluyor.
 - `[M]` artık birebir path eşleşmesi şartına bağlı değildir. Örneğin `CinethosTheme.kt`, `HomeScreen.kt`, `TasteScreen.kt`, `LibraryScreen.kt`, `DetailScreen.kt`, `ProfileScreen.kt`, `OperationsCenterScreen.kt` ve About/Explore ekranlarının işlevsel karşılıkları mevcut; ancak hedef mimarideki ayrı dosya/klasör düzenine henüz taşınmış değiller.
 - Test kaynakları eklendi: `feature/TasteMatchCategoryTest.kt` ve `navigation/MainActivityNavigationTest.kt`. AppBars ayrıştırmasında eksik `@Composable` anotasyonu `6d0f679` commit'inde düzeltildi. `52513891441` numaralı CI çalıştırmasında JVM birim testleri, Compose emülatör UI testleri ve debug APK derlemesi başarıyla tamamlandı. Böylece `AppBars.kt` `[T]` seviyesine çıkarıldı. Ardından SidebarDrawer sorumluluğu `MainActivity.kt` içinden `core/designsystem/components/SidebarDrawer.kt` dosyasına ayrıştırıldı. İlk doğrulama `52515119554` üç işte de başarısız oldu: `CinethosBrandMark` eski paketinden import edilmeye devam ediyordu. Ortak bileşen `CinethosBrandMark.kt` dosyasına çıkarıldı; `SidebarDrawer.kt`, `AppBars.kt` ve `CinethosAboutScreen.kt` importları güncellendi. Düzeltmeler `1191602` commit'inde tamamlandı. Sonraki CI çalıştırması `52516382941` üç işin tamamında başarıyla sonuçlandı; bu nedenle `SidebarDrawer.kt` ve `CinethosBrandMark.kt` `[T]` seviyesine çıkarıldı. Sonraki navigation refaktöründe geri tuşu öncelik sırası `core/navigation/MainNavigationBackHandler.kt` dosyasına, birincil navigasyon görünürlük kararı `core/navigation/MainNavigationVisibility.kt` dosyasına ayrıştırıldı. Her iki yardımcı dosya `MainActivity.kt` tarafından kullanılıyor. `52540150979` ve `52541422892` CI çalıştırmalarında JVM testleri, Compose emülatör testleri ve APK derlemesi başarılı oldu. Bu iki yardımcı dosya hedef ağaçta ayrı hedef dosya girdisi olarak tanımlanmadığından 162 dosyalık hedef envantere eklenmedi; ilgili `MainActivity.kt` hedef sorumluluğunun ayrıştırılmasına katkı sağlayan uygulama içi destek dosyaları olarak izleniyor.
-- Kalan 122 hedef dosya girdisi için mevcut kodda yeterli işlevsel kanıt bulunmadı; bunlar `[H]` olarak korundu. Eksik olduğu varsayılarak hiçbir girdi `[X]` yapılmadı.
+- Search ekranı `MainActivity.kt` içinden `search/SearchScreen.kt` dosyasına ayrıştırıldı; `SearchResultDetailScreen` ve `SearchDestination` da bu dosyaya taşındı. Mevcut paket yolu hedef ağaçtaki `feature/search/` konumuyla henüz eşleşmediği için `SearchScreen.kt` `[M]` olarak işaretlendi; bu ayrıştırmayı doğrulayan [run 52544528984](https://github.com/SiriusBrahim/Cinethos/actions/runs/52544528984) JVM birim testleri, Compose emülatör UI testleri ve debug APK derlemesinin üçünü de başarıyla tamamladı. CI doğrulaması, hedef yol farkını ortadan kaldırmadığından dosya `[T]` yapılmadı.
+- Kalan 121 hedef dosya girdisi için mevcut kodda yeterli işlevsel kanıt bulunmadı; bunlar `[H]` olarak korundu. Eksik olduğu varsayılarak hiçbir girdi `[X]` yapılmadı.
 
 
 
@@ -221,7 +222,7 @@ Cinethos/
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── search/
-│       │   │   │   │   ├── SearchScreen.kt [H]
+│       │   │   │   │   ├── SearchScreen.kt [M] (uygulamadaki: search/SearchScreen.kt; ekran ayrıştırıldı, hedef feature/ yolu henüz uygulanmadı)
 │       │   │   │   │   ├── SearchViewModel.kt [H]
 │       │   │   │   │   ├── SearchUiState.kt [H]
 │       │   │   │   │   └── components/
