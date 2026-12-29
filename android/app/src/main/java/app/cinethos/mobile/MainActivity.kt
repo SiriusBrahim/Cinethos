@@ -54,9 +54,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import app.cinethos.mobile.core.navigation.MainNavigationBackHandler
 import app.cinethos.mobile.core.navigation.isPrimaryNavigationDestination
-import app.cinethos.mobile.search.SearchDestination
-import app.cinethos.mobile.search.SearchResultDetailScreen
-import app.cinethos.mobile.search.SearchScreen
+import app.cinethos.mobile.feature.search.SearchDestination
+import app.cinethos.mobile.feature.search.SearchResultDetailScreen
+import app.cinethos.mobile.feature.search.SearchScreen
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
