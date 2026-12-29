@@ -44,6 +44,14 @@ class RoutesTest {
     }
 
     @Test
+    fun buildsMediaDetailRoutesWithEncodedTitle() {
+        assertEquals(
+            "media_detail/Blade%20Runner%202049",
+            MediaNavigationRoutes.detail("Blade Runner 2049")
+        )
+    }
+
+    @Test
     fun buildsSearchResultRoutesWithEncodedArguments() {
         assertEquals(
             "search_result/Christopher%20Nolan/Ki%C5%9Filer",

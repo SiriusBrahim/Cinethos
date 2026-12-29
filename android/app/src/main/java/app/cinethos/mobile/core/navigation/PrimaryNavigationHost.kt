@@ -21,7 +21,8 @@ internal fun PrimaryNavigationHost(
     modifier: Modifier = Modifier,
     content: @Composable (PrimaryDestination) -> Unit,
     searchContent: @Composable () -> Unit,
-    searchResultContent: @Composable (SearchDestination) -> Unit
+    searchResultContent: @Composable (SearchDestination) -> Unit,
+    mediaContent: @Composable (String) -> Unit
 ) {
     NavHost(
         navController = navController,
@@ -32,6 +33,15 @@ internal fun PrimaryNavigationHost(
             composable(route = destination.route) {
                 content(destination)
             }
+        }
+        composable(
+            route = MediaNavigationRoutes.DETAIL_PATTERN,
+            arguments = listOf(
+                navArgument(MediaNavigationRoutes.TITLE_ARGUMENT) { type = NavType.StringType }
+            )
+        ) { entry ->
+            val title = entry.arguments?.getString(MediaNavigationRoutes.TITLE_ARGUMENT).orEmpty()
+            mediaContent(title)
         }
         composable(route = SearchNavigationRoutes.SEARCH) {
             searchContent()

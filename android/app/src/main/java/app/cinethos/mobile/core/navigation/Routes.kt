@@ -64,3 +64,12 @@ internal object SearchNavigationRoutes {
     fun searchResult(title: String, type: String): String =
         "search_result/${URLEncoder.encode(title, "UTF-8").replace("+", "%20")}/${URLEncoder.encode(type, "UTF-8").replace("+", "%20")}"
 }
+
+
+internal object MediaNavigationRoutes {
+    const val DETAIL_PATTERN = "media_detail/{title}"
+    const val TITLE_ARGUMENT = "title"
+
+    fun detail(title: String): String =
+        "media_detail/${URLEncoder.encode(title, "UTF-8").replace("+", "%20")}"
+}
