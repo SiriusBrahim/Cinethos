@@ -1,0 +1,51 @@
+package app.cinethos.mobile.navigation
+
+import app.cinethos.mobile.MainActivity
+import app.cinethos.mobile.R
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class MainActivityNavigationTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun homeIsSelectedWhenTheAppStarts() {
+        val homeLabel = composeRule.activity.getString(R.string.nav_home)
+
+        composeRule
+            .onNodeWithContentDescription(homeLabel)
+            .assertIsSelected()
+    }
+
+    @Test
+    fun allPrimaryNavigationDestinationsCanBeSelected() {
+        val destinations = listOf(
+            R.string.nav_home,
+            R.string.nav_explore,
+            R.string.nav_taste,
+            R.string.nav_library,
+            R.string.nav_profile
+        )
+
+        destinations.forEach { labelResource ->
+            val label = composeRule.activity.getString(labelResource)
+
+            composeRule
+                .onNodeWithContentDescription(label)
+                .performClick()
+
+            composeRule
+                .onNodeWithContentDescription(label)
+                .assertIsSelected()
+        }
+    }
+}
