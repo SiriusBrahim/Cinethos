@@ -39,38 +39,48 @@ burada yalnız sonraki aşamalar ve engeller özetlenir.
 
 Ayrıntı ve 9 alanlı hazırlık: `docs/BLOCKED_EXTERNAL_TASKS.md`.
 
-## Aşama 2 — Küçük kod kalitesi (PLANNED, çevrimdışı testli)
+## Aşama 2 — Küçük kod kalitesi (P2-4/P2-5/P2-6 DONE; P3 PLANNED)
 
-1. P2-4: OkHttp çağrısında cooperative cancellation (`enqueue` +
-   `suspendCancellableCoroutine`).
-2. P2-5: Android yanıt gövdesi boyut sınırı.
-3. P2-6: `TmdbCatalogGateway` içindeki suspend `runCatching` iptal kaçışları.
-4. P3-1: `maintenance.yml` push kapsamı (ANDROID_NATIVE) kararı.
-5. P3-2: Vercel/Express env sıfır davranışı için tek normalizasyon yardımcısı.
+1. **DONE (Round 22.4):** P2-4 cooperative cancellation (`enqueue` +
+   `suspendCancellableCoroutine` + `Call.cancel()`).
+2. **DONE (Round 22.4):** P2-5 Android 4 MiB akışlı yanıt gövdesi sınırı
+   (`CatalogError.ResponseTooLarge`).
+3. **DONE (Round 22.4):** P2-6 `TmdbCatalogGateway`/UI suspend `runCatching`
+   yerine `runSuspendCatching`.
+4. **PLANNED:** P3-1 `maintenance.yml` push kapsamı (ANDROID_NATIVE) kararı.
+5. **PLANNED:** P3-2 Vercel/Express env sıfır davranışı için tek normalizasyon
+   yardımcısı.
 
 Her biri en az bir gerileme testiyle yapılır; mevcut testler gevşetilmez.
 
-## Aşama 3 — Üretim seviyesi proxy (PLANNED)
+## Aşama 3 — Üretim seviyesi proxy (PARTIAL; Redis/Upstash BLOCKED)
 
-1. `RateLimitStore` portu + `InMemoryRateLimitStore` sarmalayıcısı.
-2. Ortak sözleşme testleri (bellek + sahte uzak adaptör).
-3. Kullanıcı onayı ve hesap sağlanırsa Redis/Upstash adaptörü (atomik sayaç,
-   IP özeti, zaman aşımı, fail-closed politikası).
-4. Proxy kaynağını tek kaynağa indirme (root + standalone kopyaları).
+1. **DONE (Round 22.4):** `RateLimitStore` portu + `InMemoryRateLimitStore`
+   sarmalayıcısı + fail-closed 503 sözleşmesi.
+2. **DONE (Round 22.4):** Sözleşme testleri (`tests/tmdb-proxy-round22.4-rate-limit-store.test.mjs`);
+   gerçek uzak adaptör testi adaptör eklenince koşulacak.
+3. **BLOCKED:** Kullanıcı onayı ve hesap sağlanırsa Redis/Upstash adaptörü
+   (atomik sayaç, IP özeti, zaman aşımı, fail-closed politikası).
+4. **DONE (ayna) / PLANNED (tek paket):** Proxy kaynağı `scripts/sync-tmdb-proxy.mjs`
+   ile aynalanır; fiziksel tek paket refaktörü yapılmadı.
 
-Spec: `docs/TECHNICAL_AUDIT.md` §6.A.
+Spec: `docs/TECHNICAL_AUDIT.md` §6.A, §10; `docs/PRODUCTION_READINESS.md` §2.
 
-## Aşama 4 — Android zenginleştirme, performans, gözlemlenebilirlik
+## Aşama 4 — Android zenginleştirme, performans, gözlemlenebilirlik (PARTIAL)
 
-1. Faz 5: altın veri kümesiyle HTML↔Android skor/sıra korelasyonu; canlı
-   zenginleştirmede 500/500 film/dizi aday hedefinin ölçümü (canlı TMDB'ye
-   bağlı — Aşama 1 sonrası).
-2. Performans ölçümleri (büyük liste, poster cache, gereksiz istek, coroutine
-   iptal) — ölçüm olmadan iddia yok.
-3. Gözlemlenebilirlik: PII'siz yapılandırılmış proxy hata olayları + Android
-   hata sınıfı raporlama adaptörü (harici izleme yok).
+1. **DONE (sentetik):** `RecommendationMetrics` + 4 profilli altın fixture;
+   `isLoved` düzeltmesi; detay paralel okuma. **BLOCKED:** Faz 5 gerçek TMDB
+   ile 500/500 aday ölçümü ve HTML↔Android korelasyonu (Aşama 1 sonrası).
+2. **NOT RUN:** Performans ölçümleri (büyük liste, poster cache, gereksiz
+   istek, JSON parse, recomposition) — ölçüm olmadan iddia yok.
+3. **DONE (kod + test):** PII'siz `CatalogDiagnosticEvent`/sink; varsayılan
+   no-op; harici izleme servisi eklenmedi. Proxy tarafında güvenli hata
+   sınıfı logu zaten mevcut.
+4. **PLANNED:** Gerçek cihazda TalkBack/büyük yazı/rotasyon ve canlı akış
+   doğrulaması.
 
-Spec: `docs/TECHNICAL_AUDIT.md` §6.C–E.
+Spec: `docs/TECHNICAL_AUDIT.md` §6.C–E, §10; `docs/RECOMMENDATION_ENGINE.md`;
+`docs/PRODUCTION_READINESS.md`.
 
 ## Aşama 5 — Mağaza / dağıtım (BLOCKED, isteğe bağlı)
 

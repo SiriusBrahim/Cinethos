@@ -103,13 +103,17 @@ sorgu veya kimlik içermez.
 
 ## 5. Test durumu
 
-Yerel (bu tur): **439 test / 0 hata / 0 atlama** (`-PtmdbLiveExclude=true`),
-`:app:lintDebug` PASSED, `:app:assembleDebug` PASSED (~14 MB).
+Yerel (Round 22.4): **460 test / 0 hata / 0 atlama**
+(`:app:testDebugUnitTest -PtmdbLiveExclude=true`, BUILD SUCCESSFUL).
+`:app:lintDebug` ve `:app:assembleDebug` sonuçları final raporda.
 İlgili sınıflar: `TmdbProxyModeTest`, `TmdbResilienceTest`,
-`TmdbDetailsRepositoryTest`, `TmdbCredentialBoundaryTest`,
-`TmdbScreenDataFlowTest`, `TmdbPagingMappingTest`, `MediaImageUrlTest`,
-`GemsMergedDiscoverTest`, `DiscoverGenreServerFilterTest`,
-`TmdbLiveIntegrationTest` (yalnız ayrı canlı iş).
+`TmdbDetailsRepositoryTest`, `TmdbDetailsConcurrencyTest`,
+`TmdbCredentialBoundaryTest`, `CatalogDiagnosticsTest`,
+`TmdbGatewayCancellationTest`, `SeriesEpisodeCountSaveTest`,
+`DiscoverViewModelOrchestrationTest`, `ScreenViewModelStateTest`,
+`GoldenRecommendationQualityTest`, `TmdbScreenDataFlowTest`,
+`TmdbPagingMappingTest`, `MediaImageUrlTest`, `GemsMergedDiscoverTest`,
+`DiscoverGenreServerFilterTest`, `TmdbLiveIntegrationTest` (yalnız ayrı canlı iş).
 
 Gerçek cihaz/emülatör ve canlı TMDB bu turda doğrulanmadı:
 **NOT RUN / BLOCKED**.
@@ -128,10 +132,30 @@ Ayrıntı: `docs/BLOCKED_EXTERNAL_TASKS.md`.
 
 ## 7. Bilinen istemci teknik borcu
 
-- P2-4: OkHttp `execute()` coroutine iptalinde hemen dönmez; `enqueue` +
-  `suspendCancellableCoroutine` planlandı.
-- P2-5: Yanıt gövdesi için istemci tarafı boyut sınırı yok (proxy 10 MiB).
-- P2-6: `TmdbCatalogGateway` içindeki bazı `runCatching` sarmalları iptali
-  yutabilir.
+- P2-4/P2-5/P2-6 Round 22.4'te kapandı: `enqueue` +
+  `suspendCancellableCoroutine` + `Call.cancel()`, 4 MiB akışlı gövde sınırı
+  (`ResponseTooLarge`), `runSuspendCatching` ile iptal yayılımı.
+- Kalan P2: 500+ aday/UI performans ölçümleri yapılmadı; release yapılandırması
+  (ayrı signing/minify/store) Play öncesi ele alınmalı.
+- Kalan P3: gerçek kullanıcı öneri kalibrasyonu, TalkBack/büyük yazı/rotasyon
+  cihaz doğrulaması.
 - Canlı TMDB adresi olmadan `fromBuildConfig()` daima `TMDB_PROXY_MODE=false`
   üretir; bu bir hata değil, dürüst kapalı durumdur.
+
+## 8. Round 22.4 istemci değişiklikleri
+
+- **Ağ güvenilirliği:** `TmdbApi` async çağrı, iptal, 4 MiB akışlı okuma,
+  timeout/4xx/5xx/boyut ayrımı, PII'siz tanılama, detayda paralel
+  similar/recommendations (`TmdbDetailsConcurrencyTest`).
+- **İptal sözleşmesi:** `TmdbCatalogGateway`, `CinethosApp`, `BackupScreen`
+  `runSuspendCatching` kullanır; `DiscoverViewModel` iptalde busy/loading
+  temizler, geçici `Loading/Content/Empty/Error` durumlarını süreç sonrası
+  `Idle` başlatır; `NotConfigured/Offline/Unavailable` korunur.
+- **Öneri:** `isLoved` yalnız tamamlanmış ve puansız/≥8.0 puanlı yapıları
+  sevilen sayar; `RecommendationMetrics` + sentetik altın fixture eklendi
+  (ağırlık değişikliği yok). Ayrıntı: `docs/RECOMMENDATION_ENGINE.md`.
+- **Test altyapısı:** `BackupStartupTest` teardown sırası düzeltildi (Compose
+  dispose → DB close); `TmdbScreenDataFlowTest` paralel detay isteklerini yol
+  tabanlı dispatcher ile karşılar.
+- **Gerçek cihaz belirteci:** Canlı TMDB ve cihaz/emülatör doğrulaması hâlâ
+  **BLOCKED / NOT RUN**; API anahtarı istemcide yoktur.

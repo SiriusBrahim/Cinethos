@@ -110,7 +110,7 @@ dış sistem, durum.
 - **Dış sistem:** Vercel, TMDB anahtarı, GitHub variable/secret.
 - **Durum:** **BLOCKED** (ayrıntı: `docs/BLOCKED_EXTERNAL_TASKS.md`).
 
-### P1-2 — Hız sınırı yalnız sıcak instance belleğinde (PLANNED)
+### P1-2 — Hız sınırı yalnız sıcak instance belleğinde (PARTIAL — port hazır, Redis BLOCKED)
 
 - **Mevcut durum:** `SlidingWindowRateLimiter`, instance başına çalışır; soğuk
   başlangıçta sıfırlanır; Vercel'in birden çok instance'ı ortak kota paylaşmaz.
@@ -126,7 +126,7 @@ dış sistem, durum.
   eşzamanlı istek yarışı; depo hatası davranışı.
 - **Büyüklük:** M/L.
 - **Dış sistem:** Evet (Redis/Upstash veya Vercel WAF).
-- **Durum:** **PLANNED** (uygulama bilinçli olarak yapılmadı; mimari değişiklik).
+- **Durum:** **PARTIAL** — Round 22.4'te `RateLimitStore` portu, `InMemoryRateLimitStore` adaptörü ve fail-closed 503 sözleşmesi eklendi; deployment-geneli Redis/Upstash adaptörü kullanıcı onayı ve hesap olmadığı için **BLOCKED**.
 
 ### P2-1 — Kök ve standalone handler davranış farkı (DONE)
 
@@ -165,38 +165,46 @@ dış sistem, durum.
 - **Test:** Android birim testi; 439 test yeşil.
 - **Büyüklük:** S. **Dış sistem:** Hayır. **Durum:** **DONE** (`0fe43b1`).
 
-### P2-4 — OkHttp çağrısı coopertif iptal edilmiyor (PLANNED)
+### P2-4 — OkHttp çağrısı cooperative iptal ediliyor (DONE)
 
-- **Sorun:** `TmdbApi.get` `withContext(IO)` içinde bloklayan `execute()`
-  kullanır. Coroutine iptal edilse de çağrı zaman aşımına (30 sn) kadar sürer.
-- **Çözüm:** `enqueue` + `suspendCancellableCoroutine` veya OkHttp çağrısını
-  iptal eden sarmalayıcı; iptalde `call.cancel()`.
+- **Önceki sorun:** `TmdbApi.get` `withContext(IO)` içinde bloklayan `execute()`
+  kullanıyordu; coroutine iptal edilse de çağrı zaman aşımına (30 sn) kadar
+  sürebiliyordu.
+- **Çözüm:** `enqueue` + `suspendCancellableCoroutine`; iptalde `call.cancel()`;
+  OkHttp'nin `IOException` içine sardığı `CancellationException` `cause` ve
+  `suppressed` üzerinden tanınır ve normal ağ/parse hatasına dönüşmez.
 - **Dosyalar:** `android/.../core/network/TmdbApi.kt`, testler.
-- **Test:** MockWebServer gecikmeli yanıt + iptal; çağrının hızla bittiğini
-  doğrulama; ağ hatası eşlemesi gerilemesi.
-- **Büyüklük:** M. **Dış sistem:** Hayır. **Durum:** **PLANNED**.
+- **Test:** `TmdbResilienceTest.cancellingCoroutineCancelsTheUnderlyingOkHttpCall`
+  (OkHttp `Call.cancel()` doğrulaması), `cancellationIsRethrownInsteadOfBecomingAParseFailure`,
+  `TmdbDetailsConcurrencyTest`.
+- **Büyüklük:** M. **Dış sistem:** Hayır. **Durum:** **DONE** (Round 22.4).
 
-### P2-5 — İstemci yanıt gövdesinde boyut sınırı yok (PLANNED)
+### P2-5 — İstemci yanıt gövdesi sınırı (DONE)
 
-- **Sorun:** Proxy 10 MiB sınırı uygular, ancak Android `body?.string()` tüm
-  gövdeyi belleğe alır; yanlış/ele geçirilmiş bir uç büyük gövde döndürürse
-  bellek riski oluşur.
-- **Çözüm:** Yanıt gövdesini sınırlı kaynaktan okuma (üst sınır ~10 MiB +
-  küçük buffer) ve aşımda `CatalogError.Parse`/özel hata; test.
+- **Önceki sorun:** Proxy 10 MiB sınırı uyguluyordu, ancak Android `body?.string()`
+  tüm gövdeyi belleğe alıyordu; yanlış/ele geçirilmiş bir uç büyük gövde
+  döndürürse bellek riski oluşuyordu.
+- **Çözüm:** `readBoundedBody` akışlı okuma, 8 KiB tampon ve 4 MiB üst sınır;
+  aşımda `CatalogError.ResponseTooLarge`; `response.use` gövde ve bağlantıyı
+  her yolda kapatır; aşırı gövde cache'e yazılmaz.
 - **Dosyalar:** `TmdbApi.kt`, `CatalogError.kt`, testler.
-- **Test:** Sahte büyük gövde; başlıksız boyut; normal yanıtların bozulmaması.
-- **Büyüklük:** S/M. **Dış sistem:** Hayır. **Durum:** **PLANNED**.
+- **Test:** `oversizedResponseIsRejectedWithTypedErrorAndCacheIsNotPoisoned`,
+  `invalidJsonAndEmptyLiveBodyAreParseFailures`; normal yanıt regresyonları.
+- **Büyüklük:** S/M. **Dış sistem:** Hayır. **Durum:** **DONE** (Round 22.4).
 
-### P2-6 — Gateway'de suspend `runCatching` iptali yutabilir (PLANNED)
+### P2-6 — Gateway'de suspend `runCatching` iptali yutmuyor (DONE)
 
-- **Sorun:** `TmdbCatalogGateway` satır ~215, 248–251, 376, 505'te `runCatching`
-  askıya alınabilen repository/DAO çağrılarını sarar; iptal `Failure` sonucuna
-  dönüşebilir.
-- **Çözüm:** Ortak `rethrowCancellation` yardımcısı veya açık try/catch;
-  `CancellationException` önce yeniden fırlatılır.
-- **Dosyalar:** `android/.../ui/contract/TmdbCatalogGateway.kt`, testler.
-- **Test:** Gateway seviyesinde iptal testleri.
-- **Büyüklük:** S. **Dış sistem:** Hayır. **Durum:** **PLANNED**.
+- **Önceki sorun:** `TmdbCatalogGateway` ve bazı UI suspend yollarındaki
+  `runCatching`, `CancellationException`'ı `Failure` sonucuna çevirebiliyordu.
+- **Çözüm:** `core/coroutines/SuspendCatching.kt` içinde `runSuspendCatching`;
+  `CancellationException` yeniden fırlatılır, diğer hatalar `Result` olur.
+  Gateway, `CinethosApp`, `BackupScreen` ve `withTmdbEpisodeCount` yolları
+  dönüştürüldü. `DiscoverViewModel` iptalde busy/loading durumlarını temizler.
+- **Dosyalar:** `ui/contract/TmdbCatalogGateway.kt`, `ui/viewmodel/DiscoverViewModel.kt`,
+  `ui/CinethosApp.kt`, `ui/screens/BackupScreen.kt`, `core/coroutines/SuspendCatching.kt`.
+- **Test:** `TmdbGatewayCancellationTest`, `SeriesEpisodeCountSaveTest`,
+  `DiscoverViewModelOrchestrationTest`.
+- **Büyüklük:** S. **Dış sistem:** Hayır. **Durum:** **DONE** (Round 22.4).
 
 ### P2-7 — Öneri motoru gerçek veri parity'si (PARTIAL)
 
@@ -212,17 +220,22 @@ dış sistem, durum.
   `ui/contract/TmdbCatalogGateway.kt`, `docs/ANDROID_NATIVE_PARITY_TEST_MATRIX.md`.
 - **Test:** Altın fixture + skor toleransı + sıralama korelasyonu; canlı
   zenginleştirme (BLOCKED).
-- **Büyüklük:** M/L. **Dış sistem:** Canlı TMDB (kısmen). **Durum:** **PARTIAL**.
+- **Round 22.4:** `isLoved` düşük puanlı tamamlanmış yapıyı artık sevilen
+  saymaz; `RecommendationMetrics` (Precision/Recall/NDCG@K, coverage, tür
+  çeşitliliği, film/dizi dengesi, unique) ve 4 profilli sentetik
+  `GoldenRecommendationQualityTest` eklendi. Ağırlıklar/sıralama değişmedi.
+  Ayrıntı: `docs/RECOMMENDATION_ENGINE.md`.
+- **Büyüklük:** M/L. **Dış sistem:** Canlı TMDB (kısmen). **Durum:** **PARTIAL**
+  (sentetik ölçüm **DONE**; gerçek veri/canlı parity **BLOCKED**).
 
-### P2-8 — Proxy kaynağı iki kopya (DONE kısmi / PLANNED)
+### P2-8 — Proxy kaynağı iki kopya (DONE — ayna + `--check`)
 
-- **Mevcut:** `src/server/security.ts` ve `tmdb-proxy.ts` ile standalone
-  kopyaları aynı; yeni parity testi farkı yakalar. Ancak gerçek kaynak tektir
-  değil; senkronizasyon elle yapılır.
-- **Çözüm (uzun vade):** Tek kaynaklı paylaşılan modül veya build-time kopyalama
-  adımı; standalone paketini bundan üretmek.
-- **Dosyalar:** iki paket + CI. **Büyüklük:** S/M. **Durum:** **PLANNED**
-  (regresyon koruması **DONE**).
+- **Mevcut:** `src/server/security.ts` ve `tmdb-proxy.ts` kanonik kaynaktır;
+  standalone kopyaları `scripts/sync-tmdb-proxy.mjs` ile bayt-bayt aynalanır.
+  `--check` modu ve `R22.4` drift testi farkı yakalar. Standalone paket tek
+  fiziksel kaynağa indirilmedi (dağıtım paketi bağımsız kalıyor).
+- **Dosyalar:** `scripts/sync-tmdb-proxy.mjs`, iki paket. **Büyüklük:** S.
+  **Durum:** **DONE** (senkronizasyon otomatik; tek paket refaktörü **PLANNED**).
 
 ### P3 bulguları
 
@@ -435,3 +448,44 @@ Upstash hesabı + gizli bağlantı bilgisi (kullanıcı onayı). **Durum:** PLAN
 | API anahtarı APK'da yok | Gerçek (önceki tur + CI adımı) | Workflow DEX taraması; bu turda yerel tarama yok |
 | Canlı TMDB verisi Android'de gösteriliyor | **Doğrulanmadı** | Vercel SSO + adres yok; **BLOCKED** |
 | Emülatörde WebView göçü çalışıyor | **Doğrulanmadı (bu tur)** | Yerel emülatör yok; CI push işi bekleniyor |
+
+## 10. Round 22.4 — Üretim hazırlığı turu
+
+### Kapanan bulgular
+
+| Bulgu | Durum | Kanıt |
+| --- | --- | --- |
+| P2-4 cooperative cancellation | DONE | `TmdbResilienceTest`, `TmdbGatewayCancellationTest` |
+| P2-5 istemci gövde sınırı (4 MiB) | DONE | `oversizedResponseIsRejectedWithTypedErrorAndCacheIsNotPoisoned` |
+| P2-6 suspend `runCatching` iptal kaçışı | DONE | `runSuspendCatching`; `SeriesEpisodeCountSaveTest` |
+| Hata sınıflandırması (timeout/4xx/5xx/boyut/SSO/demo/stale/iptal) | DONE | `CatalogError.code`; `CatalogDiagnosticsTest` (15 kategori) |
+| PII'siz tanılama olayları | DONE | `CatalogDiagnosticEvent` allowlist; `CatalogDiagnosticsTest` |
+| ViewModel iptal/busy/retry ve geçici durum geri yükleme | DONE | `DiscoverViewModelOrchestrationTest`, `ScreenViewModelStateTest` |
+| Detay benzer/öneri paralel okuma | DONE | `TmdbDetailsConcurrencyTest` (maksimum eşzamanlı 2) |
+| `RateLimitStore` portu + bellek adaptörü + fail-closed | DONE | `security.ts`; `R22.4` sözleşme testleri |
+| Proxy ayna senkronizasyonu | DONE | `scripts/sync-tmdb-proxy.mjs --check` |
+| `isLoved` düşük puan hatası | DONE | `GoldenRecommendationQualityTest` |
+| Ölçülebilir öneri metrikleri + sentetik altın fixture | DONE | `RecommendationMetrics`, `GoldenRecommendationQualityTest` |
+| Test teardown sırası (`BackupStartupTest` DB close) | DONE | RuleChain: Compose dispose → DB close |
+
+### Yerel doğrulama (Round 22.4)
+
+- Android: **460 test / 0 hata / 0 atlama** (`:app:testDebugUnitTest
+  -PtmdbLiveExclude=true`, BUILD SUCCESSFUL); `:app:lintDebug` ve
+  `:app:assembleDebug` sonuçları final raporda.
+- Node: tam paket sonucu final raporda; yeni `R22.4` dosyası 7 test.
+- APK/DEX sır taraması: final raporda (yerel/CI).
+- Canlı TMDB / gerçek cihaz / emülatör: **BLOCKED / NOT RUN**.
+
+### Açık kalanlar
+
+- P0-1: `master`/PR #71 `CinethosExploreViewModel.kt:27` kaçış hatası (kapsam dışı).
+- P1-1: Canlı TMDB + gerçek cihaz doğrulaması (Vercel SSO/adres yok).
+- P1-2: Deployment-geneli Redis/Upstash adaptörü (port hazır; hesap/onay yok).
+- P2 performans: 500+ aday, Coil/cache, LazyColumn, recomposition ölçümleri
+  yapılmadı; hızlanma iddiası yok.
+- P3: `maintenance.yml` push kapsamı, env sıfır normalizasyonu, release/Play
+  yapılandırması, gerçek kullanıcı öneri kalibrasyonu.
+
+Ayrıntılı kontrol listesi: `docs/PRODUCTION_READINESS.md`.
+Öneri motoru: `docs/RECOMMENDATION_ENGINE.md`.

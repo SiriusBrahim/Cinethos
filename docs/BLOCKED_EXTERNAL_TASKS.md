@@ -233,3 +233,19 @@ dokunulmadı. Hiçbir gizli değer burada veya depoda tutulmaz.
    `Android Emulator Tests` yeşil.
 
 **Durum:** BLOCKED (bu görevin sınırı gereği dokunulmadı).
+
+---
+
+## Round 22.4 durum notu
+
+- **B-6 (Redis/Upstash):** `RateLimitStore` atomik `consume` portu,
+  `InMemoryRateLimitStore` adaptörü ve fail-closed 503 sözleşmesi kodlandı ve
+  test edildi. Harici hesap/onay olmadığı için gerçek redis adaptörü
+  eklenmedi; madde hâlâ **BLOCKED**.
+- **B-5 (gerçek cihaz/emülatör):** Bu turda da **NOT RUN**; yalnız Robolectric
+  ve MockWebServer testleri koştu. Canlı TMDB doğrulaması **BLOCKED**.
+- **B-1/B-2/B-3/B-4:** Değişiklik yok; Vercel Production Branch, SSO,
+  Deployment Protection ve proje ayarlarına dokunulmadı.
+- **B-9 (PR #71):** `master` kaynaklı Kotlin kaçış hatası bu dalda
+  düzeltilmedi; ayrı sahiplikte.
+- Ayrıntılı üretim kontrol listesi: `docs/PRODUCTION_READINESS.md` §9.

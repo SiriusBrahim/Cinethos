@@ -42,11 +42,17 @@ böylece "atlandı" satırı yeşil iş gibi görünmez. Canlı koşu ayrı işt
 ### Android kapsam haritası (öne çıkanlar)
 
 - Ağ sözleşmesi: `TmdbProxyModeTest` (HTTP/HTTPS kuralı, kimlik göndermeme,
-  redirect/SSO, kaynak başlığı, 429/Retry-After), `TmdbResilienceTest`
-  (ağ kesintisi, cache/stale, demo, 401, kullanıcı mesajlarında sır/URL yok,
-  **yeni iptal testi**), `TmdbCredentialBoundaryTest`, `TmdbPagingMappingTest`.
+  redirect/SSO, kaynak başlığı, 429/Retry-After, timeout ayrı sınıf),
+  `TmdbResilienceTest` (ağ kesintisi, cache/stale, demo, 401, kullanıcı
+  mesajlarında sır/URL yok, iptal, 4 MiB gövde reddi, 4xx/5xx, timeout),
+  `CatalogDiagnosticsTest` (PII'siz olaylar, hata kodları),
+  `TmdbCredentialBoundaryTest`, `TmdbPagingMappingTest`.
 - Detay: `TmdbDetailsRepositoryTest` (detay+credits+similar+recommendations,
-  cache fallback, gateway hata durumları).
+  cache fallback, gateway hata durumları), `TmdbDetailsConcurrencyTest`
+  (similar+recommendations paralel uçuşta).
+- İptal/gateway: `TmdbGatewayCancellationTest`, `SeriesEpisodeCountSaveTest`,
+  `DiscoverViewModelOrchestrationTest`, `ScreenViewModelStateTest`.
+- Öneri: `GoldenRecommendationQualityTest` (sentetik altın fixture + metrikler).
 - Ekran veri akışı: `TmdbScreenDataFlowTest`, `GemsMergedDiscoverTest`,
   `DiscoverGenreServerFilterTest`, `MediaImageUrlTest`.
 - Kütüphane/veri: Room, migration 1→2, backup, tombstone, birleştirme,
@@ -68,9 +74,11 @@ böylece "atlandı" satırı yeşil iş gibi görünmez. Canlı koşu ayrı işt
 - `tmdb-proxy-round22.2-trust-proxy.test.mjs` (14): `trustProxy` false/true,
   CIDR, hop, predicate, tek/iki parametreli callback, exception güvenliği,
   geçersiz sayısal yapılandırma, efektif limit başlıkları.
-- `tmdb-proxy-round22.3-parity.test.mjs` (5, yeni): kök/standalone kaynak
+- `tmdb-proxy-round22.3-parity.test.mjs` (5): kök/standalone kaynak
   eşitliği, paket/kilit `proxy-addr` tutarlılığı, `_vercel_share`, manual
   redirect, status kotasının tüketilmemesi (iki handler).
+- `tmdb-proxy-round22.4-rate-limit-store.test.mjs` (7, yeni): sözleşme,
+  fail-closed payload, ayna drift, maliyet parity, redirect/secret leak.
 - `image-proxy-hardening.test.mjs`: görsel proxy boyut/MIME/eşzamanlılık ve
   **SVG aktif içerik reddi** (raster-only allowlist) regresyonları.
 
@@ -114,8 +122,9 @@ değiştiği için tetiklenir.
   sonucu beklenir.
 - **Playwright E2E / production build / production smoke:** Bu turda yerelde
   koşulmadı; `ci.yml` push işinde koşar.
-- **APK DEX sır taraması:** Bu turda yerelde tekrarlanmadı; `android.yml`
-  push işinde koşar.
+- **APK DEX sır taraması:** Yerelde koşuldu (Round 22.4): debug APK 14 MB,
+  `BuildConfig` kimlik alanı içermiyor, `classes*.dex` içinde JWT deseni veya
+  `TMDB_*` sır alanı yok; `android.yml` push işi aynı taramayı yineler.
 
 ## 5. Yeni regresyon ekleme kuralları
 
@@ -130,3 +139,49 @@ değiştiği için tetiklenir.
 5. Root/standalone proxy dosyaları değişince parity testi güncel kalmalıdır.
 6. Test verisi `data/` dizinini değiştirmemelidir; data-guard kırmızıysa test
    düzeltilir, guard kapatılmaz.
+7. Sentetik öneri eşikleri (`GoldenRecommendationQualityTest`) gerçek kullanıcı
+   kanıtı değildir; değişiklikte önce baseline metrikleri ölçülür.
+
+## 6. Round 22.4 test güncellemeleri
+
+### Android (yerel, `-PtmdbLiveExclude=true`)
+
+- Tam birim test: **460 test / 0 hata / 0 atlama** (BUILD SUCCESSFUL).
+- Yeni dosyalar:
+  - `CatalogDiagnosticsTest` (4): yalnız izinli alanlar, sır/URL gövdesi
+    taşımama, 15 hata kategorisinin ayrı kodu, endpoint sınıflandırıcı.
+  - `TmdbDetailsConcurrencyTest` (1): `similar` + `recommendations` aynı anda
+    uçuşta (maksimum eşzamanlı 2; sıralı uygulama başarısız olur).
+  - `TmdbGatewayCancellationTest` (1): gateway `addToLibrary` iptali yutar değil.
+  - `GoldenRecommendationQualityTest` (5): 12 aday / 4 profil; determinizm,
+    NDCG/Precision/Recall/coverage/çeşitlilik/film-dizi dengesi, tekrar yok,
+    `isLoved` düşük puan, oyuncu/yönetmen etkisi.
+- Genişletilen dosyalar:
+  - `TmdbResilienceTest`: büyük gövde reddi + cache poison yok; geçersiz/boş
+    JSON; timeout'un offline'dan ayrılması; 4xx/5xx ayrımı; OkHttp
+    `Call.cancel()` doğrulaması.
+  - `TmdbDetailsRepositoryTest`: yol tabanlı dispatcher ile paralel güvenli.
+  - `DiscoverViewModelOrchestrationTest`: iptalde loading/busy temizliği ve
+    retry; süreç sonrası geçici durumların `Idle` başlaması.
+  - `ScreenViewModelStateTest`: geçici `Error`/`Content` → `Idle`; kalıcı
+    `NotConfigured`/`Unavailable` korunur.
+  - `TmdbProxyModeTest`: timeout artık `CatalogError.Timeout`.
+  - `TmdbScreenDataFlowTest`: detay istekleri yol tabanlı dispatcher.
+  - `BackupStartupTest`: Compose dispose → DB close sırası (RuleChain).
+  - `SeriesEpisodeCountSaveTest`: `withTmdbEpisodeCount` iptali yutar değil.
+
+### Node / proxy
+
+- Yeni `tests/tmdb-proxy-round22.4-rate-limit-store.test.mjs` (7):
+  `RateLimitStore` sözleşmesi, anahtar izolasyonu/maliyet, geçersiz alan
+  temizleme, fail-closed güvenli payload, ayna drift kontrolü, status/404
+  ücretsiz + maliyet parity, redirect/secret leak.
+- Node tam paket: **1135 test / 70 suite / 0 hata / 0 atlama**; `npm run lint`
+  PASSED; `npm run check:privacy` temiz; kök + standalone `npm audit` 0 bulgu;
+  `node scripts/sync-tmdb-proxy.mjs --check` temiz.
+
+### Çalıştırılmayan / engellenen
+
+- Canlı TMDB ve Android E2E: **BLOCKED / SKIPPED / NOT CONFIGURED**.
+- Gerçek emülatör/cihaz: **NOT RUN** (yerel); CI push işi beklenir.
+- 500+ aday ve UI performans benchmark'ları: **NOT RUN**; hızlanma iddiası yok.

@@ -83,12 +83,22 @@ Upstream fetch'leri `redirect: 'manual'` kullanır; 3xx başka origin'e gitmez v
   `person/{id}/combined_credits` 3, diğer 1.
 - 429 yanıtı pozitif tam sayı `Retry-After`, `X-RateLimit-Limit`,
   `X-RateLimit-Remaining` ve `code: rate_limit_exceeded` döner.
-- Kök ve standalone Vercel handler aynı `SlidingWindowRateLimiter` sınıfını
-  kullanır; `/api/tmdb-status` ve bilinmeyen yollar upstream kotasını tüketmez.
-- **Bilinen sınır:** Sayaç sıcak instance belleğindedir; deployment genelinde
-  ortak kota değildir, soğuk başlangıçta sıfırlanır. Küresel koruma için Vercel
-  Firewall/WAF veya Redis tabanlı adaptör gerekir (PLANNED; `TECHNICAL_AUDIT`
-  §6.A). Bu turda Redis/Upstash eklenmedi.
+- Kök ve standalone Vercel handler aynı `RateLimitStore` sözleşmesini kullanır;
+  varsayılan adaptör `InMemoryRateLimitStore` (içinde aynı kayan pencere);
+  `/api/tmdb-status` ve bilinmeyen yollar upstream kotasını tüketmez.
+- Round 22.4: `RateLimitStore.consume(RateLimitRequest): Promise<RateLimitDecision>`
+  atomik sözleşmesi eklendi (`key`, `cost`, `now` → `allowed`, `remaining`,
+  `retryAfterSeconds`). Gelecekte Redis/Upstash adaptörü aynı sözleşmeyi
+  uygulayacak; harici hesap kurulmadı (**BLOCKED**).
+- Depo reddederse handler'lar **fail-closed** davranır: HTTP 503,
+  `code: rate_limit_unavailable`, `Retry-After: 5`, `X-RateLimit-Remaining: 0`,
+  `X-CineTrack-Source: error`; upstream'e istek atılmaz. Kullanıcıya ham depo
+  hatası/URL dönmez (`rateLimitUnavailablePayload`).
+- **Bilinen sınır:** Varsayılan bellek adaptörü sıcak instance belleğindedir;
+  deployment genelinde ortak kota değildir, soğuk başlangıçta sıfırlanır.
+  Küresel koruma için Vercel Firewall/WAF (B-4) veya Redis tabanlı adaptör
+  (B-6) gerekir. Sözleşme hazır olduğundan adaptör eklemek endpoint
+  davranışını değiştirmez.
 - **Küçük yapılandırma farkı (P3):** Express middleware'de loopback'te
   `CINETRACK_TMDB_RATE_LIMIT=0` limiter'ı kapatır; Vercel handler'lar 0/geçersiz
   değeri güvenli varsayılan 60'a çevirir (Vercel'de her zaman açık).
@@ -121,6 +131,16 @@ cd tmdb-proxy-service && node --experimental-strip-types --input-type=module \
 
 Proxy odak testleri: `tests/tmdb-proxy-*.test.mjs` +
 `tests/image-proxy-hardening.test.mjs` (49 test). Canlı TMDB testi değildir.
+
+## 7b. Kaynak tekliği ve ayna (Round 22.4)
+
+- Kanonik kaynak: `src/server/security.ts` ve `src/server/tmdb-proxy.ts`.
+- Standalone paket kopyası: `tmdb-proxy-service/src/server/`.
+- `node scripts/sync-tmdb-proxy.mjs` kopyalar; `--check` farkta çıkış 1 verir.
+- `tests/tmdb-proxy-round22.4-rate-limit-store.test.mjs` drift'i ve iki
+  handler'ın maliyet/redirect/secret-leak davranışını doğrular.
+- Standalone paket bağımsız deploy edilebildiği için fiziksel tek paket
+  refaktörü yapılmadı (**PLANNED**); ayna + test koruması **DONE**.
 
 ## 8. Canlı doğrulama (BLOCKED)
 

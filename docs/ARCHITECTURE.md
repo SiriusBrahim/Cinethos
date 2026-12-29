@@ -62,9 +62,11 @@ Compose ekranı
   → ViewModel (SavedStateHandle)
     → TmdbCatalogGateway (ekran durumları, hata eşleme)
       → TmdbCatalogRepository (cache, stale fallback, iptal yayılımı)
-        → TmdbApi (OkHttp; HTTPS; redirect kapalı; api_key YOK)
+        → TmdbApi (OkHttp enqueue + suspendCancellableCoroutine; iptal call.cancel();
+                   HTTPS; redirect kapalı; api_key YOK; 4 MiB akışlı gövde sınırı;
+                   PII'siz CatalogDiagnosticsSink; detay similar+recommendations paralel)
           → [ /api/tmdb?path=... ]  (HTTPS proxy)
-            → tmdb-proxy.ts (allowlist, rate limit, cache, redirect manual)
+            → tmdb-proxy.ts (allowlist, RateLimitStore, cache, redirect manual)
               → https://api.themoviedb.org/3/... (api_key sunucuda eklenir)
         → Room CatalogCacheEntity (başarılı yanıt; 7 gün prune)
 ```
@@ -95,12 +97,35 @@ gider; TMDB proxy'si kişisel veri saklamaz.
 | İstemci IP güven sınırı ve `trust proxy` | `docs/SECURITY.md`, `TMDB_PROXY.md` |
 | Mobil erişim mimarisi A/B/C ve öneri | `docs/ANDROID_NATIVE_PROXY_SECURITY_REVIEW.md` §4 |
 | Veri sahipliği, tombstone, birleştirme | `docs/audits/phase3-data-integrity-audit.md`, `docs/architecture/DATA_MERGE_POLICY.md` |
-| Öneri motoru ve Faz 5 | `docs/mia/faz6-oneri-yoneticisi.md`, `docs/ANDROID_NATIVE_PARITY_TEST_MATRIX.md` |
+| Öneri motoru ve Faz 5 | `docs/mia/faz6-oneri-yoneticisi.md`, `docs/ANDROID_NATIVE_PARITY_TEST_MATRIX.md`, `docs/RECOMMENDATION_ENGINE.md` |
+| Rate limit deposu soyutlaması (bellek adaptörü; Redis BLOCKED) | `src/server/security.ts`, `docs/TMDB_PROXY.md` §5 |
+| Proxy kanonik kaynak + ayna senkronizasyonu | `scripts/sync-tmdb-proxy.mjs`, `docs/TMDB_PROXY.md` |
 
 ## 5. Bilinen sınırlar
 
 - Canlı TMDB/Android zinciri bu turda doğrulanmadı (**BLOCKED**).
-- Hız sınırı instance başına bellekte; küresel kota yok (**PLANNED**).
-- Proxy kaynağı iki pakette aynı içerikle kopya; parity testi korur, tek
-  kaynak değildir (**PLANNED**).
+- Hız sınırı instance başına bellekte; `RateLimitStore` portu ve fail-closed
+  sözleşme hazır, küresel Redis/Upstash adaptörü yok (**PARTIAL / BLOCKED**).
+- Proxy kaynağı iki pakette aynı içerikle kopya; `sync-tmdb-proxy.mjs --check`
+  ve testler drift'i yakalar, tek fiziksel paket değildir (**DONE ayna / PLANNED tek paket**).
+- 4 MiB istemci gövde sınırı, cooperative iptal ve gateway iptal güvenliği
+  eklendi (Round 22.4, **DONE**).
 - PR #71 merge-ref derleme hatası `master` kaynaklıdır (**BLOCKED**).
+- Performans ve öneri kalibrasyonu ölçümleri sınırlı: yalnız sentetik fixture
+  ve mock eşzamanlılık testi var; 500+ aday/gerçek cihaz ölçümü **NOT RUN**.
+
+## 6. Round 22.4 veri akışı notları
+
+- Ağ çağrısı OkHttp async callback ile tamamlanır; coroutine iptali
+  `Call.cancel()` çağırır. Zaman aşımı, çevrimdışı, 4xx, 5xx, SSO (3xx),
+  demo, stale cache, parse, boyut aşımı ve rate limit ayrı `CatalogError`
+  türleridir; kullanıcı mesajı URL/sır/stack trace içermez.
+- Detay ekranı taban yanıttan sonra `similar` ve `recommendations` isteklerini
+  `coroutineScope` + `async` ile paralel başlatır; iptal ikisine de yayılır.
+- `CatalogDiagnosticsSink` varsayılan olarak no-op'tur; yalnız izinli alanlar
+  (`requestId`, `endpointClass`, `status`, `source`, `errorCode`, `durationMs`,
+  `rateLimited`) taşınır. Dış izleme servisi yoktur.
+- Proxy handler'ları `RateLimitStore.consume()` üzerinden çalışır; depo
+  reddederse 503 + `code: rate_limit_unavailable` + `Retry-After: 5` döner.
+- `RecommendationMetrics` ve sentetik altın fixture öneri sıralamasını
+  ölçülebilir ve deterministik kılar; ağırlıklar değiştirilmedi.
