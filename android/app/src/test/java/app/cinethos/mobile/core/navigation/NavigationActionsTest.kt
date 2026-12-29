@@ -14,8 +14,6 @@ class NavigationActionsTest {
         val selectedDestination: androidx.compose.runtime.MutableState<PrimaryDestination>,
         val isSearchOpen: androidx.compose.runtime.MutableState<Boolean>,
         val selectedSearchDestination: androidx.compose.runtime.MutableState<app.cinethos.mobile.feature.search.SearchDestination?>,
-        val selectedAuxPage: androidx.compose.runtime.MutableState<app.cinethos.mobile.AuxiliaryPage?>,
-        val pageTransitionDirection: androidx.compose.runtime.MutableState<Int>,
         val isBottomBarVisible: androidx.compose.runtime.MutableState<Boolean>
     )
 
@@ -23,18 +21,14 @@ class NavigationActionsTest {
         val selectedDestination = mutableStateOf(PrimaryDestination.HOME)
         val isSearchOpen = mutableStateOf(false)
         val selectedSearchDestination = mutableStateOf<app.cinethos.mobile.feature.search.SearchDestination?>(null)
-        val selectedAuxPage = mutableStateOf<app.cinethos.mobile.AuxiliaryPage?>(null)
-        val pageTransitionDirection = mutableStateOf(1)
         val isBottomBarVisible = mutableStateOf(false)
         return Fixture(
             NavigationActions(
                 selectedDestination, isSearchOpen,
-                selectedSearchDestination,
-                selectedAuxPage, pageTransitionDirection, isBottomBarVisible
+                selectedSearchDestination, isBottomBarVisible
             ),
             selectedDestination, isSearchOpen,
-            selectedSearchDestination,
-            selectedAuxPage, pageTransitionDirection, isBottomBarVisible
+            selectedSearchDestination, isBottomBarVisible
         )
     }
 
@@ -43,7 +37,6 @@ class NavigationActionsTest {
         val f = fixture()
         f.isSearchOpen.value = true
         f.selectedSearchDestination.value = null
-        f.selectedAuxPage.value = app.cinethos.mobile.AuxiliaryPage.SETTINGS
         f.isBottomBarVisible.value = false
 
         f.actions.selectPrimaryDestination(PrimaryDestination.LIBRARY)
@@ -51,7 +44,6 @@ class NavigationActionsTest {
         assertEquals(PrimaryDestination.LIBRARY, f.selectedDestination.value)
         assertFalse(f.isSearchOpen.value)
         assertNull(f.selectedSearchDestination.value)
-        assertNull(f.selectedAuxPage.value)
         assertTrue(f.isBottomBarVisible.value)
     }
 
@@ -67,15 +59,4 @@ class NavigationActionsTest {
         assertFalse(f.isSearchOpen.value)
     }
 
-    @Test
-    fun auxiliaryPageTransitionsKeepTheirDirectionContract() {
-        val f = fixture()
-        f.actions.openAuxiliaryPage(app.cinethos.mobile.AuxiliaryPage.SETTINGS)
-        assertEquals(1, f.pageTransitionDirection.value)
-        assertEquals(app.cinethos.mobile.AuxiliaryPage.SETTINGS, f.selectedAuxPage.value)
-
-        f.actions.closeAuxiliaryPage()
-        assertEquals(-1, f.pageTransitionDirection.value)
-        assertNull(f.selectedAuxPage.value)
-    }
 }

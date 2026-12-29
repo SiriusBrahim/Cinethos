@@ -74,6 +74,28 @@ class RoutesTest {
     }
 
     @Test
+    fun buildsAuxiliaryRoutesForEveryPageAndRejectsUnknownArguments() {
+        app.cinethos.mobile.AuxiliaryPage.values().forEach { page ->
+            assertEquals("auxiliary/${page.name}", AuxiliaryNavigationRoutes.page(page))
+            assertEquals(page, AuxiliaryNavigationRoutes.fromRouteValue(page.name))
+        }
+        assertEquals(null, AuxiliaryNavigationRoutes.fromRouteValue("unknown"))
+        assertEquals(null, AuxiliaryNavigationRoutes.fromRouteValue(null))
+    }
+
+    @Test
+    fun buildsSeriesUniverseDetailRoutesWithEncodedTitles() {
+        assertEquals(
+            "series_universe/Marvel%20Cinematic%20Universe",
+            AuxiliaryNavigationRoutes.universe("Marvel Cinematic Universe")
+        )
+        assertEquals(
+            "series_universe/Ki%C5%9Filer%2F%C3%96zel",
+            AuxiliaryNavigationRoutes.universe("Kişiler/Özel")
+        )
+    }
+
+    @Test
     fun buildsSearchResultRoutesWithEncodedArguments() {
         assertEquals(
             "search_result/Christopher%20Nolan/Ki%C5%9Filer",

@@ -20,6 +20,8 @@ fun MainNavigationBackHandler(
     onCloseExploreShelf: () -> Unit,
     hasSelectedHomeCollection: Boolean,
     onCloseHomeCollection: () -> Unit,
+    hasSelectedUniverseDetail: Boolean,
+    onCloseUniverseDetail: () -> Unit,
     hasSelectedAuxiliaryPage: Boolean,
     onCloseAuxiliaryPage: () -> Unit,
     isSearchOpen: Boolean,
@@ -31,6 +33,7 @@ fun MainNavigationBackHandler(
             hasSelectedSearchDestination ||
             hasSelectedExploreShelf ||
             hasSelectedHomeCollection ||
+            hasSelectedUniverseDetail ||
             hasSelectedAuxiliaryPage ||
             isSearchOpen
     ) {
@@ -40,6 +43,7 @@ fun MainNavigationBackHandler(
             hasSelectedSearchDestination -> onCloseSearchDestination()
             hasSelectedExploreShelf -> onCloseExploreShelf()
             hasSelectedHomeCollection -> onCloseHomeCollection()
+            hasSelectedUniverseDetail -> onCloseUniverseDetail()
             hasSelectedAuxiliaryPage -> onCloseAuxiliaryPage()
             isSearchOpen -> onCloseSearch()
         }

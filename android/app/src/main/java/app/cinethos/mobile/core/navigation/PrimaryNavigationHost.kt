@@ -7,14 +7,14 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import app.cinethos.mobile.feature.search.SearchDestination
 import app.cinethos.mobile.HomeCollectionPage
+import app.cinethos.mobile.AuxiliaryPage
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 
 /**
- * Navigation Compose host for the persistent bottom-bar destinations.
- *
- * Transient destinations remain coordinated by AppNavHost until their
- * individual state and back-stack contracts are migrated.
+ * Navigation Compose host for primary and transient destinations.
+ * All destinations share one back stack so nested flows return to their
+ * actual parent instead of relying on parallel Compose state.
  */
 @Composable
 internal fun PrimaryNavigationHost(
@@ -25,7 +25,9 @@ internal fun PrimaryNavigationHost(
     searchResultContent: @Composable (SearchDestination) -> Unit,
     mediaContent: @Composable (String) -> Unit,
     homeCollectionContent: @Composable (HomeCollectionPage) -> Unit,
-    exploreShelfContent: @Composable (String) -> Unit
+    exploreShelfContent: @Composable (String) -> Unit,
+    auxiliaryContent: @Composable (AuxiliaryPage) -> Unit,
+    universeDetailContent: @Composable (String) -> Unit
 ) {
     NavHost(
         navController = navController,
@@ -65,6 +67,27 @@ internal fun PrimaryNavigationHost(
         ) { entry ->
             val shelfId = entry.arguments?.getString(ExploreShelfNavigationRoutes.SHELF_ID_ARGUMENT).orEmpty()
             exploreShelfContent(shelfId)
+        }
+        composable(
+            route = AuxiliaryNavigationRoutes.PAGE_PATTERN,
+            arguments = listOf(
+                navArgument(AuxiliaryNavigationRoutes.PAGE_ARGUMENT) { type = NavType.StringType }
+            )
+        ) { entry ->
+            val page = AuxiliaryNavigationRoutes.fromRouteValue(
+                entry.arguments?.getString(AuxiliaryNavigationRoutes.PAGE_ARGUMENT)
+            )
+            if (page != null) auxiliaryContent(page)
+        }
+        composable(
+            route = AuxiliaryNavigationRoutes.UNIVERSE_DETAIL_PATTERN,
+            arguments = listOf(
+                navArgument(AuxiliaryNavigationRoutes.TITLE_ARGUMENT) { type = NavType.StringType }
+            )
+        ) { entry ->
+            universeDetailContent(
+                entry.arguments?.getString(AuxiliaryNavigationRoutes.TITLE_ARGUMENT).orEmpty()
+            )
         }
         composable(route = SearchNavigationRoutes.SEARCH) {
             searchContent()

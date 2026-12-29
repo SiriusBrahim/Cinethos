@@ -211,6 +211,10 @@ internal fun AppNavHost(
     val isMediaDetailOpen = currentBackStackEntry?.destination?.route == MediaNavigationRoutes.DETAIL_PATTERN
     val isHomeCollectionOpen = currentBackStackEntry?.destination?.route == HomeCollectionNavigationRoutes.COLLECTION_PATTERN
     val isExploreShelfOpen = currentBackStackEntry?.destination?.route == ExploreShelfNavigationRoutes.SHELF_PATTERN
+    val isAuxiliaryPageOpen = currentBackStackEntry?.destination?.route == AuxiliaryNavigationRoutes.PAGE_PATTERN
+    val isUniverseDetailOpen = currentBackStackEntry?.destination?.route == AuxiliaryNavigationRoutes.UNIVERSE_DETAIL_PATTERN
+    val currentAuxiliaryPage = AuxiliaryNavigationRoutes.fromRouteValue(currentBackStackEntry?.arguments?.getString(AuxiliaryNavigationRoutes.PAGE_ARGUMENT))
+        ?: if (isUniverseDetailOpen) AuxiliaryNavigationRoutes.fromRouteValue(navController.previousBackStackEntry?.arguments?.getString(AuxiliaryNavigationRoutes.PAGE_ARGUMENT)) else null
     val openMedia: (String) -> Unit = { title ->
         navController.navigate(MediaNavigationRoutes.detail(title))
     }
@@ -221,8 +225,6 @@ internal fun AppNavHost(
         navController.navigate(ExploreShelfNavigationRoutes.shelf(shelf.id))
     }
     val selectedSearchDestinationState = remember { mutableStateOf<SearchDestination?>(null) }
-    val selectedAuxPageState = rememberSaveable { mutableStateOf<AuxiliaryPage?>(null) }
-    var selectedAuxPage by selectedAuxPageState
     var profileDisplayName by rememberSaveable { mutableStateOf("Sinema Tutkunu") }
     var profileHandle by rememberSaveable { mutableStateOf("@cinema.tutkunu") }
     var profileBio by rememberSaveable { mutableStateOf("Atmosferi güçlü hikâyeler, zihin açan bilim kurgu ve unutulmaz karakterler.") }
@@ -231,7 +233,7 @@ internal fun AppNavHost(
     var pageTransitionDirection by pageTransitionDirectionState
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val navigationActions = remember { NavigationActions(selectedDestinationState, isSearchOpenState, selectedSearchDestinationState, selectedAuxPageState, pageTransitionDirectionState, isBottomBarVisibleState) }
+    val navigationActions = remember { NavigationActions(selectedDestinationState, isSearchOpenState, selectedSearchDestinationState, isBottomBarVisibleState) }
     val navigateToPrimary: (PrimaryDestination) -> Unit = { destination ->
         selectedExploreShelf = null
         navigationActions.selectPrimaryDestination(destination)
@@ -241,13 +243,13 @@ internal fun AppNavHost(
             restoreState = true
         }
     }
-    val selectedDrawerItem = when (selectedAuxPage) {
+    val selectedDrawerItem = when (currentAuxiliaryPage) {
         AuxiliaryPage.SERIES -> SidebarDestination.SERIES
         AuxiliaryPage.STATS -> SidebarDestination.STATS
         AuxiliaryPage.OPERATIONS -> SidebarDestination.OPERATIONS
         AuxiliaryPage.SETTINGS -> SidebarDestination.SETTINGS
         AuxiliaryPage.ABOUT -> SidebarDestination.ABOUT
-        null -> if (selectedDestination == PrimaryDestination.PROFILE && !isSearchOpen && !isMediaDetailOpen) SidebarDestination.PROFILE else null
+        null -> if (selectedDestination == PrimaryDestination.PROFILE && !isSearchOpen && !isMediaDetailOpen && !isAuxiliaryPageOpen && !isUniverseDetailOpen) SidebarDestination.PROFILE else null
     }
 
     MainNavigationBackHandler(
@@ -261,8 +263,10 @@ internal fun AppNavHost(
         onCloseExploreShelf = { navController.popBackStack() },
         hasSelectedHomeCollection = isHomeCollectionOpen,
         onCloseHomeCollection = { navController.popBackStack() },
-        hasSelectedAuxiliaryPage = selectedAuxPage != null,
-        onCloseAuxiliaryPage = navigationActions::closeAuxiliaryPage,
+        hasSelectedUniverseDetail = isUniverseDetailOpen,
+        onCloseUniverseDetail = { pageTransitionDirection = -1; navController.popBackStack() },
+        hasSelectedAuxiliaryPage = isAuxiliaryPageOpen,
+        onCloseAuxiliaryPage = { pageTransitionDirection = -1; navController.popBackStack() },
         isSearchOpen = isSearchOpen,
         onCloseSearch = { navController.popBackStack() }
     )
@@ -284,7 +288,7 @@ internal fun AppNavHost(
                     onItemClick = { destination ->
                         when (destination) {
                             SidebarDestination.PROFILE -> navigateToPrimary(PrimaryDestination.PROFILE)
-                            else -> destination.page?.let(navigationActions::openAuxiliaryPage)
+                            else -> destination.page?.let { page -> pageTransitionDirection = 1; navController.navigate(AuxiliaryNavigationRoutes.page(page)) }
                         }
                         scope.launch { drawerState.close() }
                     },
@@ -301,7 +305,7 @@ internal fun AppNavHost(
                     .nestedScroll(bottomBarScrollConnection)
             ) {
                 AnimatedContent(
-                    targetState = selectedAuxPage,
+                    targetState = isAuxiliaryPageOpen || isUniverseDetailOpen,
                     modifier = Modifier.weight(1f),
                     transitionSpec = {
                         if (pageTransitionDirection >= 0) {
@@ -325,13 +329,9 @@ internal fun AppNavHost(
                         }
                     },
                     label = "sidebarPageNavigation"
-                ) { animatedAuxPage ->
+                ) { _ ->
                     Column(Modifier.fillMaxSize()) {
-                        val activeRoute = when {
-                            isMediaDetailOpen || isSearchOpen || isSearchResultOpen || isHomeCollectionOpen || isExploreShelfOpen -> AppRoute.Primary(selectedDestination)
-                            animatedAuxPage != null -> AppRoute.Auxiliary(animatedAuxPage)
-                            else -> AppRoute.Primary(selectedDestination)
-                        }
+                        val activeRoute = AppRoute.Primary(selectedDestination)
 
                         when (val route = activeRoute) {
                             is AppRoute.SearchResult -> {
@@ -376,27 +376,6 @@ internal fun AppNavHost(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                            is AppRoute.Auxiliary -> {
-                                CinethosAuxiliaryRoute(
-                                    page = route.page,
-                                    onBack = {
-                                        navigationActions.closeAuxiliaryPage()
-                                    },
-                                    onMediaClick = openMedia,
-                                    profileDisplayName = profileDisplayName,
-                                    profileHandle = profileHandle,
-                                    profileBio = profileBio,
-                                    onProfilePreviewUpdated = { name, handle, bio ->
-                                        profileDisplayName = name
-                                        profileHandle = handle
-                                        profileBio = bio
-                                    },
-                                    themeSettings = themeSettings,
-                                    onAppearanceModeChange = onAppearanceModeChange,
-                                    onAccentPaletteChange = onAccentPaletteChange,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
                             is AppRoute.Primary -> {
                                 PrimaryNavigationHost(
                                     navController = navController,
@@ -414,6 +393,36 @@ internal fun AppNavHost(
                                                 )
                                             }
                                         }
+                                    },
+                                    auxiliaryContent = { page ->
+                                        CinethosAuxiliaryRoute(
+                                            page = page,
+                                            onBack = { pageTransitionDirection = -1; navController.popBackStack() },
+                                            onOpenUniverse = { title ->
+                                                navController.navigate(AuxiliaryNavigationRoutes.universe(title))
+                                            },
+                                            onMediaClick = openMedia,
+                                            profileDisplayName = profileDisplayName,
+                                            profileHandle = profileHandle,
+                                            profileBio = profileBio,
+                                            onProfilePreviewUpdated = { name, handle, bio ->
+                                                profileDisplayName = name
+                                                profileHandle = handle
+                                                profileBio = bio
+                                            },
+                                            themeSettings = themeSettings,
+                                            onAppearanceModeChange = onAppearanceModeChange,
+                                            onAccentPaletteChange = onAccentPaletteChange,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    },
+                                    universeDetailContent = { title ->
+                                        CinethosUniverseDetailRoute(
+                                            universeTitle = title,
+                                            onBack = { navController.popBackStack() },
+                                            onMediaClick = openMedia,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
                                     },
                                     homeCollectionContent = { page ->
                                         CinethosHomeCollectionScreen(
@@ -489,7 +498,7 @@ internal fun AppNavHost(
                                                 profileUsername = profileHandle,
                                                 profileBio = profileBio,
                                                 onOpenSettings = {
-                                                    navigationActions.openAuxiliaryPage(AuxiliaryPage.SETTINGS)
+                                                    run { pageTransitionDirection = 1; navController.navigate(AuxiliaryNavigationRoutes.page(AuxiliaryPage.SETTINGS)) }
                                                 },
                                                 modifier = Modifier.weight(1f)
                                             )
@@ -516,7 +525,7 @@ internal fun AppNavHost(
                     hasSelectedSearchDestination = isSearchResultOpen,
                     hasSelectedExploreShelf = isExploreShelfOpen,
                     hasSelectedHomeCollection = isHomeCollectionOpen,
-                    hasSelectedAuxiliaryPage = selectedAuxPage != null,
+                    hasSelectedAuxiliaryPage = isAuxiliaryPageOpen || isUniverseDetailOpen,
                     isSearchOpen = isSearchOpen
                 )
                 AnimatedVisibility(visible = isPrimaryNavigation) {

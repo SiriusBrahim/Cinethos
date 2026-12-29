@@ -5,7 +5,9 @@ import app.cinethos.mobile.R
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -24,6 +26,25 @@ class MainActivityNavigationTest {
         composeRule
             .onNodeWithContentDescription(homeLabel)
             .assertIsSelected()
+    }
+
+    @Test
+    fun settingsSidebarDestinationUsesBackStackAndReturnsToPrimaryScreen() {
+        composeRule
+            .onNodeWithContentDescription("Navigasyon menüsünü aç")
+            .performClick()
+
+        composeRule
+            .onNodeWithText(composeRule.activity.getString(R.string.sidebar_settings))
+            .performClick()
+
+        composeRule.onNodeWithText("Ayarlar").assertExists()
+
+        pressBack()
+
+        composeRule
+            .onNodeWithContentDescription("Navigasyon menüsünü aç")
+            .assertExists()
     }
 
     @Test

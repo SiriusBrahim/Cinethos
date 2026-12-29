@@ -1,11 +1,5 @@
 package app.cinethos.mobile
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,19 +31,11 @@ internal enum class AuxiliaryPage(val title: String) {
 
 }
 
-@Immutable
-internal data class AuxRouteState(
-    val activePage: AuxiliaryPage,
-    val selectedUniverseId: String? = null
-) {
-    val isInSeriesDetail: Boolean
-        get() = activePage == AuxiliaryPage.SERIES && selectedUniverseId != null
-}
-
 @Composable
 internal fun CinethosAuxiliaryRoute(
     page: AuxiliaryPage,
     onBack: () -> Unit,
+    onOpenUniverse: (String) -> Unit = {},
     onMediaClick: (String) -> Unit = {},
     profileDisplayName: String = "Sinema Tutkunu",
     profileHandle: String = "@cinema.tutkunu",
@@ -74,7 +60,6 @@ internal fun CinethosAuxiliaryRoute(
         )
         return
     }
-
     if (errorMessage != null) {
         CinethosStatusPanel(
             CinethosStatusKind.ERROR,
@@ -86,7 +71,6 @@ internal fun CinethosAuxiliaryRoute(
         )
         return
     }
-
     if (isEmpty) {
         CinethosStatusPanel(
             CinethosStatusKind.EMPTY,
@@ -97,62 +81,45 @@ internal fun CinethosAuxiliaryRoute(
         return
     }
 
-    var routeState by remember(page) {
-        mutableStateOf(AuxRouteState(activePage = page))
-    }
-
-    BackHandler(enabled = routeState.isInSeriesDetail) {
-        routeState = routeState.copy(selectedUniverseId = null)
-    }
-
-    AnimatedContent(
-        targetState = routeState,
-        transitionSpec = {
-            fadeIn(animationSpec = tween(220)) togetherWith
-                fadeOut(animationSpec = tween(180))
-        },
-        label = "CinethosAuxiliaryTransition",
-        modifier = modifier.fillMaxSize().background(activePalette.background)
-    ) { current ->
-        when {
-            current.isInSeriesDetail -> {
-                val universeTitle = current.selectedUniverseId.orEmpty()
-                val detailState = remember(universeTitle) {
-                    seriesDetailUi(universeTitle)
-                }
-                CinethosSeriesDetailScreen(
-                    state = detailState,
-                    onBack = { routeState = routeState.copy(selectedUniverseId = null) },
-                    onEntryClick = onMediaClick,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-
-            else -> when (current.activePage) {
-                AuxiliaryPage.SERIES -> SeriesOverview(
-                    back = onBack,
-                    open = { universeTitle ->
-                        routeState = routeState.copy(selectedUniverseId = universeTitle)
-                    },
-                    modifier = Modifier
-                )
-                AuxiliaryPage.STATS -> StatisticsPage(back = onBack, modifier = Modifier)
-                AuxiliaryPage.OPERATIONS -> CinethosOperationsCenter(onExitToApp = onBack)
-                AuxiliaryPage.SETTINGS -> SettingsPage(
-                    back = onBack,
-                    profileDisplayName = profileDisplayName,
-                    profileHandle = profileHandle,
-                    profileBio = profileBio,
-                    onProfilePreviewUpdated = onProfilePreviewUpdated,
-                    themeSettings = themeSettings,
-                    onAppearanceModeChange = onAppearanceModeChange,
-                    onAccentPaletteChange = onAccentPaletteChange,
-                    modifier = Modifier
-                )
-                AuxiliaryPage.ABOUT -> AboutPage(back = onBack, modifier = Modifier)
-            }
+    Column(modifier.fillMaxSize().background(activePalette.background)) {
+        when (page) {
+            AuxiliaryPage.SERIES -> SeriesOverview(
+                back = onBack,
+                open = onOpenUniverse,
+                modifier = Modifier
+            )
+            AuxiliaryPage.STATS -> StatisticsPage(back = onBack, modifier = Modifier)
+            AuxiliaryPage.OPERATIONS -> CinethosOperationsCenter(onExitToApp = onBack)
+            AuxiliaryPage.SETTINGS -> SettingsPage(
+                back = onBack,
+                profileDisplayName = profileDisplayName,
+                profileHandle = profileHandle,
+                profileBio = profileBio,
+                onProfilePreviewUpdated = onProfilePreviewUpdated,
+                themeSettings = themeSettings,
+                onAppearanceModeChange = onAppearanceModeChange,
+                onAccentPaletteChange = onAccentPaletteChange,
+                modifier = Modifier
+            )
+            AuxiliaryPage.ABOUT -> AboutPage(back = onBack, modifier = Modifier)
         }
     }
+}
+
+@Composable
+internal fun CinethosUniverseDetailRoute(
+    universeTitle: String,
+    onBack: () -> Unit,
+    onMediaClick: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val detailState = remember(universeTitle) { seriesDetailUi(universeTitle) }
+    CinethosSeriesDetailScreen(
+        state = detailState,
+        onBack = onBack,
+        onEntryClick = onMediaClick,
+        modifier = modifier.fillMaxSize()
+    )
 }
 
 @Composable

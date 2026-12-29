@@ -46,8 +46,6 @@ internal sealed class AppRoute {
 
     data class SearchResult(val destination: SearchDestination) : AppRoute()
 
-    data class Auxiliary(val page: AuxiliaryPage) : AppRoute()
-
 
     data class HomeCollection(val page: HomeCollectionPage) : AppRoute()
 }
