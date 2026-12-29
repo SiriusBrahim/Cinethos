@@ -351,6 +351,19 @@ internal fun AppNavHost(
                                 },
                                 modifier = Modifier.weight(1f)
                             )
+                            is AppRoute.MediaDetail -> {
+                                CinethosDetailScreen(
+                                    viewModel = remember(route.title) {
+                                        CinethosDetailViewModel(
+                                            initialDetail = sampleDetailForTitle(route.title),
+                                            sharedBridge = CinethosSharedMediaStateBridge
+                                        )
+                                    },
+                                    onBackClick = { navController.popBackStack() },
+                                    onRelatedClick = openMedia,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                             is AppRoute.Auxiliary -> {
                                 CinethosAuxiliaryRoute(
                                     page = route.page,
