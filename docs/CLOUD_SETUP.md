@@ -1,9 +1,10 @@
 # Cinethos — Bulut Hesabı Kurulumu ve Canlı Doğrulama Rehberi
 
-**Durum:** Kod hazır; **canlı bağlantı ve çoklu cihaz testleri bu ortamda yapılmadı**, çünkü
+**Durum:** Web ve Android N-06 kodu hazır; **canlı bağlantı ve çoklu cihaz testleri bu ortamda yapılmadı**, çünkü
 Supabase projesi ve anahtarları yok. Bu belge eksik olan tek şeyi — yapılandırma — ve
 doğrulamanın nasıl yapılacağını adım adım tanımlar. Hiçbir gizli değer bu dosyaya, koda veya
-sohbete yazılmaz.
+sohbete yazılmaz. Android native kurulum ayrıntıları için
+`docs/ANDROID_N06_CLOUD_FOUNDATION.md` ve `docs/ANDROID_V2_ARCHITECTURE_STATUS.md` belgelerine bakın.
 
 ---
 
@@ -26,9 +27,13 @@ kullanılabilir; `.env.example` bu değişkenleri boş yer tutucu olarak belgele
 ## 2. Supabase projesi
 
 1. Supabase üzerinde **yeni bir proje** açın (bölge: kullanıcıya en yakın).
-2. **SQL Editor**'de `supabase/schema.sql` dosyasının tamamını çalıştırın. Bu dosya:
-   - `cloud_records` tablosunu (id, user_id, profile_id, kind, record_key, revision,
-     updated_at, deleted_at, device_id, payload) oluşturur,
+2. **SQL Editor**'de yeni proje için `supabase/schema.sql` dosyasının tamamını çalıştırın.
+   Daha önce bu şemayı uygulamış projelerde bir kez
+   `supabase/migrations/202612290001_cloud_records_account_isolation.sql` dosyasını çalıştırın.
+   Şema:
+   - `cloud_records` tablosunu (user_id, id, profile_id, kind, record_key, revision,
+     updated_at, deleted_at, device_id, payload) ve `(user_id, id)` bileşik birincil
+     anahtarını oluşturur; aynı profil kimliği iki hesapta çakışmaz,
    - **RLS'i zorunlu** kılar (`force row level security`) ve `auth.uid() = user_id`
      politikalarını ekler,
    - `anon` rolünün tabloya doğrudan erişimini kaldırır,
@@ -80,6 +85,12 @@ kapalıyken de yerel veri değişiklikleri 2 sn'lik debounce ile tek tura dönü
 işaretlenir ve bağlantı gelince yeniden denenir; base görüntüsü yalnızca başarılı
 yazma/okumalarla ilerler.
 
+**Android native:** `SUPABASE_URL` ve `SUPABASE_ANON_KEY` Gradle property/ortam değişkeni
+veya GitHub Actions secret olarak verilir; boşsa bulut kapalı kalır. `service_role`,
+`supabase_admin`, `sb_secret_*` ve veritabanı parolası Android istemcisine kesinlikle
+konmaz. Native WorkManager periyodik eşitleme, çevrimdışı bekleyen kuyruk, çakışma karar
+UI'si ve Keystore oturum deposu `docs/ANDROID_N06_CLOUD_FOUNDATION.md` içinde açıklanır.
+
 ---
 
 ## 5. RLS doğrulaması (iki test hesabıyla)
@@ -92,13 +103,16 @@ A_TOKEN=$(curl -s -X POST "https://<proje>.supabase.co/auth/v1/token?grant_type=
   -H "apikey: $ANON" -H "Content-Type: application/json" \
   -d '{"email":"a@example.test","password":"<test-sifre>"}' | jq -r .access_token)
 
-# 2) A bir satır yazar
-curl -s -X POST "https://<proje>.supabase.co/rest/v1/cloud_records" \
+# 2) A bir satır yazar (iyimser RPC; user_id istemciden gönderilmez)
+curl -s -X POST "https://<proje>.supabase.co/rest/v1/rpc/push_cloud_records" \
   -H "apikey: $ANON" -H "Authorization: Bearer $A_TOKEN" \
-  -H "Content-Type: application/json" -H "Prefer: resolution=merge-duplicates" \
-  -d '[{"id":"p1:item:movie:1","user_id":"<A-uid>","profile_id":"p1","kind":"item",
-        "record_key":"movie:1","revision":1,"updated_at":"2026-01-01T00:00:00Z",
-        "device_id":"dev-a","payload":{"title":"Deneme"}}]'
+  -H "Content-Type: application/json" \
+  -d '{"p_records":[{"id":"p1:item:movie:1","profile_id":"p1","kind":"item",
+        "record_key":"movie:1","revision":1,"expected_revision":0,
+        "updated_at":"2026-01-01T00:00:00Z","device_id":"dev-a",
+        "payload":{"title":"Deneme"}}]}'
+# Beklenen: {"accepted":["p1:item:movie:1"],"conflicts":[]}
+# Eski expected_revision ile ikinci yazım artık "conflicts" içinde güncel satırı döndürür.
 
 # 3) B hesabıyla oku — beklenen: 0 satır (RLS)
 B_TOKEN=...  # B ile giriş
@@ -131,7 +145,9 @@ Beklenen sonuçlar alınmadan "RLS doğrulandı" sayılmaz.
 6. **Çevrimdışı kuyruk**: ağı kapat, değişiklik yap → durum "Çevrimdışı — değişiklikler
    yerelde" olur; ağı aç → birkaç saniye içinde otomatik tur başlar ve sayaç artar.
 7. **Tekrarlanan istek**: aynı turu iki kez çalıştır (art arda "Şimdi eşitle"); satır sayısı
-   artmamalı (idempotent `on_conflict=id`).
+   artmamalı ve sürüm yükselmemeli (idempotent `push_cloud_records`).
+   **Eşzamanlı cihaz:** iki cihaz aynı sürümü okuyup farklı yazarsa ilk yazım kabul edilir,
+   ikinci yazım `revision-mismatch` çakışmasıyla reddedilir; sunucu satırı ezilmez.
 8. **Hesap silme**: "Hesabı sil" → bulut satırları ve hesap gider, **yerel veri kalır**.
 
 ---

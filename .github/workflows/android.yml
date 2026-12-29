@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - 'android/**'
+      - 'supabase/**'
       - 'src/**'
       - 'public/**'
       - 'package.json'
@@ -19,6 +20,7 @@ on:
     branches: [main, master, ANDROID_NATIVE, android-v2]
     paths:
       - 'android/**'
+      - 'supabase/**'
       - 'src/**'
       - 'public/**'
       - 'package.json'
@@ -107,6 +109,8 @@ jobs:
         working-directory: android
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           CINETHOS_DEBUG_STORE_PASSWORD: ${{ secrets.CINETHOS_DEBUG_STORE_PASSWORD }}
           CINETHOS_DEBUG_KEY_ALIAS: ${{ secrets.CINETHOS_DEBUG_KEY_ALIAS }}
           CINETHOS_DEBUG_KEY_PASSWORD: ${{ secrets.CINETHOS_DEBUG_KEY_PASSWORD }}
@@ -141,11 +145,60 @@ jobs:
             fi
           done
 
+      - name: Validate Supabase client configuration
+        env:
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, sys
+          key = os.environ.get('SUPABASE_ANON_KEY', '').strip()
+          if not key:
+              print('Supabase public configuration is empty; cloud features stay disabled.')
+              raise SystemExit(0)
+          if key.lower().startswith('sb_secret_'):
+              sys.exit('SUPABASE_ANON_KEY must not contain a Supabase secret key.')
+          parts = key.split('.')
+          if len(parts) >= 2:
+              try:
+                  payload = json.loads(base64.urlsafe_b64decode(parts[1] + '==='))
+              except Exception:
+                  payload = {}
+              if payload.get('role') in ('service_role', 'supabase_admin'):
+                  sys.exit('SUPABASE_ANON_KEY must not contain a privileged service_role JWT.')
+          print('Supabase public configuration looks client-safe.')
+          PY
+
       - name: Verify Room schema export
         run: |
-          SCHEMA=android/app/schemas/app.cinethos.mobile.data.local.CinethosDatabase/2.json
-          test -s "$SCHEMA"
-          echo "Room schema exported: $SCHEMA"
+          for version in 1 2 3; do
+            SCHEMA="android/app/schemas/app.cinethos.mobile.data.local.CinethosDatabase/$version.json"
+            test -s "$SCHEMA"
+            echo "Room schema exported: $SCHEMA"
+          done
+          grep -q '"version": 3' android/app/schemas/app.cinethos.mobile.data.local.CinethosDatabase/3.json
+
+      - name: Verify cloud security contract
+        run: |
+          test -s supabase/schema.sql
+          test -s supabase/migrations/202612290001_cloud_records_account_isolation.sql
+          test -s supabase/migrations/202612290002_cloud_records_push_rpc.sql
+          grep -q 'primary key (user_id, id)' supabase/schema.sql
+          grep -q 'force row level security' supabase/schema.sql
+          grep -q 'revoke all on public.cloud_records from public' supabase/schema.sql
+          grep -q 'revoke all on public.cloud_records from anon' supabase/schema.sql
+          for file in supabase/schema.sql supabase/migrations/202612290002_cloud_records_push_rpc.sql; do
+            grep -q 'create or replace function public.push_cloud_records' "$file"
+            grep -q 'security invoker' "$file"
+            grep -q 'for update' "$file"
+            grep -q 'auth.uid()' "$file"
+            grep -q 'grant execute on function public.push_cloud_records(jsonb) to authenticated' "$file"
+            grep -q 'revoke all on function public.push_cloud_records(jsonb) from anon' "$file"
+          done
+          grep -q 'cinethos_cloud_session.xml' android/app/src/main/res/xml/backup_rules.xml
+          grep -q 'cinethos_cloud_sync_state.xml' android/app/src/main/res/xml/backup_rules.xml
+          grep -q 'cinethos_cloud_session.xml' android/app/src/main/res/xml/data_extraction_rules.xml
+          grep -q 'cinethos_cloud_sync_state.xml' android/app/src/main/res/xml/data_extraction_rules.xml
+          echo 'Cloud security contract verified.'
 
       - name: Record the commit this APK was built from
         run: |
@@ -165,10 +218,17 @@ jobs:
           BUILD_CONFIG=$(find android/app/build/generated -name BuildConfig.java | head -1)
           test -n "$BUILD_CONFIG"
           grep -q 'TMDB_API_KEY = ' "$BUILD_CONFIG"
+          grep -q 'SUPABASE_URL = ' "$BUILD_CONFIG"
+          grep -q 'SUPABASE_ANON_KEY = ' "$BUILD_CONFIG"
           if grep -Eq 'TMDB_API_KEY = "[^"]+"' "$BUILD_CONFIG"; then
             echo "TMDB API key is configured in APK BuildConfig (value not displayed)."
           else
             echo "::notice::TMDB API key is not configured; live integration test will be skipped."
+          fi
+          if grep -Eq 'SUPABASE_ANON_KEY = "[^"]+"' "$BUILD_CONFIG"; then
+            echo "Supabase public configuration is present in BuildConfig (value not displayed)."
+          else
+            echo "::notice::Supabase is not configured; native cloud features stay disabled."
           fi
 
       - name: Run Room, backup and resilience tests with Robolectric
@@ -190,7 +250,7 @@ jobs:
             # Gradle may fail while resolving Robolectric's framework JAR,
             # before JUnit creates any XML result. Retry only an explicit
             # transient Maven Central HTTP 429/5xx fetch failure.
-            if grep -Eiq "Could not (GET|HEAD)|Could not download|Received status code (429|5[0-9][0-9])|HTTP (429|5[0-9][0-9])" /tmp/cinethos-robolectric-test.log; then
+            if grep -Eiq "Could not (GET|HEAD)|Could not download|Received status code (429|5[0-9][0-9])|HTTP (429|5[0-9][0-9])|MavenArtifactFetcher|HttpURLConnection|java\.io\.IOException" /tmp/cinethos-robolectric-test.log; then
               if [ "$attempt" -lt 3 ]; then
                 echo "::warning::Transient Maven artifact fetch failure; retrying in 20 seconds."
                 sleep 20
@@ -203,6 +263,41 @@ jobs:
               exit "$test_status"
             fi
           done
+
+      - name: Android lint
+        working-directory: android
+        run: |
+          for attempt in 1 2 3; do
+            echo "Android lint attempt $attempt/3"
+            set +e
+            ./gradlew :app:lintDebug --no-daemon --console=plain 2>&1 | tee /tmp/cinethos-android-lint.log
+            lint_status=${PIPESTATUS[0]}
+            set -e
+            if [ "$lint_status" -eq 0 ]; then
+              exit 0
+            fi
+            if grep -Eiq "Could not (GET|HEAD)|Could not download|Received status code (429|5[0-9][0-9])|HTTP (429|5[0-9][0-9])" /tmp/cinethos-android-lint.log; then
+              if [ "$attempt" -lt 3 ]; then
+                echo "::warning::Transient Maven artifact fetch failure during lint; retrying in 20 seconds."
+                sleep 20
+              else
+                echo "::error::Maven artifact fetch failed during lint after 3 attempts."
+                exit 1
+              fi
+            else
+              echo "::error::Android lint failed; see lint findings above."
+              exit "$lint_status"
+            fi
+          done
+
+      - name: Upload Android lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cinethos-Android-Lint
+          path: android/app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Live TMDB integration test
         working-directory: android

@@ -17,9 +17,11 @@
 import type {
   AuthResult,
   CloudGateway,
+  CloudPushResult,
   CloudRecord,
   CloudSession,
   SignUpResult,
+  SyncConflict,
 } from './types.ts';
 
 export interface SupabaseCloudOptions {
@@ -180,10 +182,9 @@ function mapRecordRow(row: Record<string, unknown>): CloudRecord | null {
   };
 }
 
-function mapRecordToRow(record: CloudRecord, userId: string): Record<string, unknown> {
+function mapRecordToRow(record: CloudRecord): Record<string, unknown> {
   return {
     id: record.id,
-    user_id: userId,
     profile_id: record.profileId,
     kind: record.kind,
     record_key: record.key,
@@ -284,28 +285,100 @@ export class SupabaseCloudGateway implements CloudGateway {
     await this.request<unknown>('/auth/v1/logout', { method: 'POST', accessToken });
   }
 
+
   async requestPasswordReset(email: string): Promise<void> {
     await this.request<unknown>('/auth/v1/recover', { method: 'POST', body: { email } });
   }
 
   async pullRecords(session: CloudSession): Promise<CloudRecord[]> {
-    const rows = await this.request<Record<string, unknown>[]>(
-      `/rest/v1/${this.table}?select=*&user_id=eq.${encodeURIComponent(session.userId)}`,
-      { accessToken: session.accessToken }
-    );
-    if (!Array.isArray(rows)) return [];
-    return rows.map(mapRecordRow).filter((record): record is CloudRecord => record !== null);
+    const pageSize = 500;
+    const records = new Map<string, CloudRecord>();
+    let offset = 0;
+    for (let page = 0; page < 100; page += 1) {
+      const rows = await this.request<Record<string, unknown>[]>(
+        `/rest/v1/${this.table}?select=*&user_id=eq.${encodeURIComponent(session.userId)}` +
+          `&order=user_id.asc,id.asc&limit=${pageSize}&offset=${offset}`,
+        { accessToken: session.accessToken }
+      );
+      if (!Array.isArray(rows)) {
+        throw new CloudRequestError('Bulut kayıt yanıtı geçersiz.', 200, 'invalid_response');
+      }
+      if (rows.length > pageSize) {
+        throw new CloudRequestError('Bulut sayfası beklenenden büyük.', 200, 'invalid_response');
+      }
+      for (const row of rows) {
+        const record = row && typeof row === 'object' ? mapRecordRow(row) : null;
+        if (!record) {
+          throw new CloudRequestError('Bulut kayıt yanıtı geçersiz.', 200, 'invalid_response');
+        }
+        if (!records.has(record.id)) records.set(record.id, record);
+      }
+      if (rows.length < pageSize) return [...records.values()];
+      offset += pageSize;
+    }
+    throw new CloudRequestError('Bulut kayıt sayısı güvenli sınırı aştı.', 200, 'too_many_records');
   }
 
-  async pushRecords(session: CloudSession, records: readonly CloudRecord[]): Promise<void> {
-    if (records.length === 0) return;
-    const rows = records.map((record) => mapRecordToRow(record, session.userId));
-    await this.request<unknown>(`/rest/v1/${this.table}?on_conflict=id`, {
-      method: 'POST',
-      accessToken: session.accessToken,
-      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: rows,
+  async pushRecords(
+    session: CloudSession,
+    records: readonly CloudRecord[],
+    expectedRevisions: Readonly<Record<string, number>> = {}
+  ): Promise<CloudPushResult> {
+    if (records.length === 0) return { acceptedIds: [], conflicts: [] };
+    const sentIds = new Set(records.map((record) => record.id));
+    if (sentIds.size !== records.length) {
+      throw new CloudRequestError('Aynı kayıt tek istekte iki kez gönderilemez.', 400, 'invalid_record');
+    }
+    const rows = records.map((record) => {
+      const expected = expectedRevisions[record.id] ?? 0;
+      if (!Number.isInteger(expected) || expected < 0) {
+        throw new CloudRequestError('Geçersiz beklenen sürüm.', 400, 'invalid_record');
+      }
+      return { ...mapRecordToRow(record), expected_revision: expected };
     });
+    const response = await this.request<Record<string, unknown>>(
+      '/rest/v1/rpc/push_cloud_records',
+      {
+        method: 'POST',
+        accessToken: session.accessToken,
+        body: { p_records: rows },
+      }
+    );
+    if (!response || !Array.isArray(response.accepted) || !Array.isArray(response.conflicts)) {
+      throw new CloudRequestError('Bulut yazma yanıtı geçersiz.', 200, 'invalid_response');
+    }
+    const acceptedIds: string[] = [];
+    for (const value of response.accepted) {
+      if (typeof value !== 'string' || !sentIds.has(value)) {
+        throw new CloudRequestError('Bulut yazma yanıtı geçersiz.', 200, 'invalid_response');
+      }
+      acceptedIds.push(value);
+    }
+    const conflicts: SyncConflict[] = [];
+    for (const value of response.conflicts) {
+      const entry = value && typeof value === 'object' ? (value as Record<string, unknown>) : null;
+      const id = entry && typeof entry.id === 'string' ? entry.id : '';
+      const reason = entry && typeof entry.reason === 'string' ? entry.reason : '';
+      const remoteRow = entry && entry.remote && typeof entry.remote === 'object'
+        ? mapRecordRow(entry.remote as Record<string, unknown>)
+        : null;
+      if (!id || !sentIds.has(id) || !reason || !remoteRow || remoteRow.id !== id) {
+        throw new CloudRequestError('Bulut yazma yanıtı geçersiz.', 200, 'invalid_response');
+      }
+      conflicts.push({
+        id,
+        reason: reason as SyncConflict['reason'],
+        local: null,
+        remote: remoteRow,
+      });
+    }
+    const conflictIds = new Set(conflicts.map((conflict) => conflict.id));
+    if (conflictIds.size !== conflicts.length ||
+        acceptedIds.some((id) => conflictIds.has(id)) ||
+        acceptedIds.length + conflicts.length !== sentIds.size) {
+      throw new CloudRequestError('Bulut yazma yanıtı geçersiz.', 200, 'invalid_response');
+    }
+    return { acceptedIds, conflicts };
   }
 
   async deleteAccount(session: CloudSession): Promise<void> {

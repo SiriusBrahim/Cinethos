@@ -484,13 +484,22 @@ test('REG-04: yarım kalmış Supabase veri katmanı kaldırılmış kalır; Aş
   assert.equal(fs.existsSync(path.join(root, 'src/server/user-data-repository.ts')), false);
   assert.equal(fs.existsSync(path.join(root, 'src/server/catalog-repository.ts')), false);
 
-  // Aşama 7: `supabase/` yeniden var olabilir, ancak yalnızca RLS politikalarını
-  // içeren belgelenmiş şema dosyasıyla. Gizli migration/repository katmanı,
-  // sunucu tarafında gizli bir veritabanı bağlantısı yok.
+  // Aşama 7 / N-06: `supabase/` yalnızca RLS politikalarını içeren şema ile
+  // sürümlenmiş SQL migration dosyalarını barındırır. Gizli repository veya
+  // sunucu tarafı veritabanı bağlantısı yoktur.
   const supabaseDir = path.join(root, 'supabase');
   if (fs.existsSync(supabaseDir)) {
     const entries = fs.readdirSync(supabaseDir, { recursive: true }).map(String);
-    assert.deepEqual(entries, ['schema.sql'], 'supabase/ yalnızca schema.sql içermeli');
+    assert.ok(
+      entries.every(
+        (entry) =>
+          entry === 'schema.sql' ||
+          entry === 'migrations' ||
+          /^migrations\/[0-9_a-z]+\.sql$/.test(entry)
+      ),
+      'supabase/ yalnızca schema.sql ve migrations/*.sql içermeli'
+    );
+    assert.ok(entries.includes('schema.sql'), 'supabase/schema.sql bulunmalı');
     const sql = fs.readFileSync(path.join(supabaseDir, 'schema.sql'), 'utf8');
     assert.match(sql, /enable row level security/i);
   }

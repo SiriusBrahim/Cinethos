@@ -67,9 +67,15 @@ class CinethosLocalRepositoryTest {
         val profileB = repository.createProfile("B", "stage3-profile-b")
         val original = Stage3RecordEntity("discoveryHistory", profileA.profileId, "snapshot", "{\"algorithmVersion\":7,\"unknown\":true}", 1L)
         val response = database.cinethosDao().applyStage3Write("stage3-write-1", "write:discoveryHistory:${profileA.profileId}", "{\"count\":1}", "discoveryHistory", profileA.profileId, listOf(original))
-        val replay = database.cinethosDao().applyStage3Write("stage3-write-1", "write:discoveryHistory:${profileA.profileId}", "{\"count\":99}", "discoveryHistory", profileA.profileId, listOf(original.copy(payloadJson = "{}")))
+        val replay = database.cinethosDao().applyStage3Write("stage3-write-1", "write:discoveryHistory:${profileA.profileId}", "{\"count\":99}", "discoveryHistory", profileA.profileId, listOf(original.copy(updatedAt = 9L)))
 
         assertEquals(response, replay)
+        assertEquals(original.payloadJson, database.cinethosDao().getStage3Records("discoveryHistory", profileA.profileId).single().payloadJson)
+        val conflict = runCatching {
+            database.cinethosDao().applyStage3Write("stage3-write-1", "write:discoveryHistory:${profileA.profileId}", "{\"count\":99}", "discoveryHistory", profileA.profileId, listOf(original.copy(payloadJson = "{}")))
+        }
+        assertTrue(conflict.isFailure)
+        assertEquals("IDEMPOTENCY_CONFLICT", conflict.exceptionOrNull()?.message)
         assertEquals(original.payloadJson, database.cinethosDao().getStage3Records("discoveryHistory", profileA.profileId).single().payloadJson)
         assertTrue(database.cinethosDao().getStage3Records("discoveryHistory", profileB.profileId).isEmpty())
         assertTrue(runCatching {

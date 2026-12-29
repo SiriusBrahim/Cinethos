@@ -91,6 +91,34 @@ test('şema: RLS her işlem için etkin ve anon erişimi kapalı', () => {
   assert.match(sql, /create or replace function public\.delete_my_account/i);
   assert.match(sql, /create or replace function public\.export_my_data/i);
   assert.match(sql, /security definer/i);
+  // Optimistic concurrency RPC'si: auth.uid(), kilitli satır, yalnızca authenticated.
+  assert.match(sql, /create or replace function public\.push_cloud_records\(p_records jsonb\)/i);
+  assert.match(sql, /security invoker/i);
+  assert.match(sql, /set search_path = public, pg_temp/i);
+  assert.match(sql, /for update/i);
+  assert.match(sql, /auth\.uid\(\)/i);
+  assert.match(sql, /grant execute on function public\.push_cloud_records\(jsonb\) to authenticated/i);
+  assert.match(sql, /revoke all on function public\.push_cloud_records\(jsonb\) from anon/i);
+  // Eski koşulsuz upsert istemci sözleşmesi kalmamalı.
+  assert.ok(!/merge-duplicates/i.test(sql));
   // Servis rolü anahtarı istemci şemasında yer almamalı.
   assert.ok(!/service_role/i.test(sql.replace(/--.*$/gm, '')));
+});
+
+test('migration: push RPC eski şema üzerinde güvenli ve yıkıcı değil', () => {
+  const migration = readFileSync(
+    new URL('../supabase/migrations/202612290002_cloud_records_push_rpc.sql', import.meta.url),
+    'utf8'
+  );
+  assert.match(migration, /create or replace function public\.push_cloud_records\(p_records jsonb\)/i);
+  assert.match(migration, /security invoker/i);
+  assert.match(migration, /for update/i);
+  assert.match(migration, /auth\.uid\(\)/i);
+  assert.match(migration, /revoke all on function public\.push_cloud_records\(jsonb\) from public/i);
+  assert.match(migration, /grant execute on function public\.push_cloud_records\(jsonb\) to authenticated/i);
+  const withoutComments = migration.replace(/--.*$/gm, '');
+  assert.ok(!/\bdelete\s+from\b/i.test(withoutComments), 'migration veri silmemeli');
+  assert.ok(!/\bdrop\s+table\b/i.test(withoutComments), 'migration tablo düşürmemeli');
+  assert.ok(!/\btruncate\b/i.test(withoutComments), 'migration tabloyu boşaltmamalı');
+  assert.ok(!/service_role/i.test(withoutComments), 'service_role istemci sözleşmesinde yok');
 });

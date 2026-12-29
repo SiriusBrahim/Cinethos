@@ -26,6 +26,7 @@ object Routes {
     const val SEARCH = "search"
     const val SETTINGS = "settings"
     const val BACKUP = "backup"
+    const val CLOUD = "cloud"
     const val DETAIL = "detail/{mediaType}/{mediaId}"
     const val DETAIL_ARG_TYPE = "mediaType"
     const val DETAIL_ARG_ID = "mediaId"

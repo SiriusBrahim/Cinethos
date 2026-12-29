@@ -17,7 +17,6 @@ import {
 import { recordManualBackupSuccess } from '../services/auto-backup-service.ts';
 import { resetDerivedCachesPreserveProfileAndStock } from '../services/idb-schema-version.ts';
 import { PROVIDER_OPTIONS } from '../utils/helpers.ts';
-import { isNativeAndroid } from '../services/native-android.ts';
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility.ts';
 import { ProfileStatsTab } from './ProfileStatsTab.tsx';
 import { CloudAccountPanel } from './CloudAccountPanel.tsx';
@@ -125,12 +124,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   const dialogRef = useDialogAccessibility(isOpen, onClose);
 
-  // Android tek-profil sürümünde eski tarayıcı yedeğinden kalan boş profil
-  // kabukları görünür/seçilebilir olmamalı; kaynak kayıtlar ise silinmez.
-  const visibleProfiles = useMemo(
-    () => isNativeAndroid() ? profiles.filter((profile) => profile.id === activeProfileId) : profiles,
-    [profiles, activeProfileId]
-  );
+  // Android'de de tüm gerçek Room profilleri görünür ve seçilebilir.
+  const visibleProfiles = useMemo(() => profiles, [profiles]);
   const otherProfiles = useMemo(
     () => visibleProfiles.filter((profile) => profile.id !== activeProfileId),
     [visibleProfiles, activeProfileId]
@@ -427,12 +422,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       );
                     })}
 
-                    {isNativeAndroid() && (
-                      <p className="provider-message">
-                        Cinethos Android bu sürümde tek kişisel profil ile çalışır. Ek profil oluşturma ve profil değiştirme kapalıdır.
-                        Eski yedekteki boş profil kayıtları kaynak veride korunur.
-                      </p>
-                    )}
+
                   </div>
                 </div>
 

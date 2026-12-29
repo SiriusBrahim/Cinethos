@@ -10,6 +10,27 @@ export interface Stage3Record<T = unknown> {
   payload: T;
 }
 
+/** Aynı grup/kapsam yazma ve silmelerini sıraya alır; eşzamanlı çağrılar birbirini ezmez. */
+const scopeChains = new Map<string, Promise<unknown>>();
+
+export async function serializeStage3Scope<T>(
+  group: Stage3Group,
+  scopeId: string,
+  task: () => Promise<T>,
+): Promise<T> {
+  const chainKey = `${group}\u0000${scopeId}`;
+  const previous = scopeChains.get(chainKey) ?? Promise.resolve();
+  const run = previous.then(task, task);
+  scopeChains.set(
+    chainKey,
+    run.then(
+      () => undefined,
+      () => undefined,
+    ),
+  );
+  return run;
+}
+
 function browserStorage(): Storage {
   if (typeof localStorage === 'undefined') throw new Error('Browser Storage is unavailable.');
   return localStorage;
@@ -21,9 +42,13 @@ function browserStorage(): Storage {
  * Browser Storage adapter. The five protected stores are not imported here.
  */
 export const stage3Persistence = {
-  async read<T = unknown>(group: Stage3Group, scopeId: string): Promise<Stage3Record<T>[]> {
+  async read<T = unknown>(
+    group: Stage3Group,
+    scopeId: string,
+    options?: { includeMissingProfile?: boolean },
+  ): Promise<Stage3Record<T>[]> {
     if (isNativeAndroid()) {
-      const result = await readNativeStage3Records(group, scopeId);
+      const result = await readNativeStage3Records(group, scopeId, options);
       const parsed: unknown = JSON.parse(result.recordsJson);
       if (!Array.isArray(parsed)) throw new Error('Stored persistence records are corrupt.');
       return parsed.map((row: unknown) => {
@@ -53,7 +78,9 @@ export const stage3Persistence = {
       if (typeof payload !== 'string' || payload.length > 500_000) throw new Error('Persistence payload is invalid or too large.');
     }
     if (isNativeAndroid()) {
-      await writeNativeStage3Records(group, scopeId, records, requestId);
+      await serializeStage3Scope(group, scopeId, () =>
+        writeNativeStage3Records(group, scopeId, records, requestId),
+      );
       return;
     }
     browserStorage().setItem(storageKey(group, scopeId), JSON.stringify(records));

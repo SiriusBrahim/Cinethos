@@ -36,6 +36,9 @@ const {
   deletedKeysStorageKey,
   favActorsStorageKey,
   hasPersistedProfilesInStorage,
+  hasLegacyProfileDataForAndroid,
+  loadLegacyProfilesForAndroid,
+  loadLegacyActiveProfileId,
   listStorageKey,
   loadActiveProfileId,
   loadInitialProfiles,
@@ -44,6 +47,46 @@ const {
 } = await import('../src/app/profile-storage.ts');
 
 test.beforeEach(() => localStorageStub.clear());
+
+test('Android legacy bootstrap fixture: profiles index olmadan profil kapsamlı Browser Storage anahtarları okunur', () => {
+  localStorageStub.setItem(PROFILE_STORAGE, 'Eski tek profil');
+  localStorageStub.setItem(listStorageKey('profile-old'), JSON.stringify([
+    { id: 77, media_type: 'movie', title: 'Legacy film', status: 'completed' },
+  ]));
+  localStorageStub.setItem(preferencesStorageKey('profile-old'), JSON.stringify({ mood: 'dark' }));
+  localStorageStub.setItem(ACTIVE_PROFILE_STORAGE, 'profile-old');
+  assert.equal(hasLegacyProfileDataForAndroid(), true);
+  const profiles = loadLegacyProfilesForAndroid();
+  assert.equal(profiles.length, 1);
+  assert.equal(profiles[0].id, 'PROFILE-OLD');
+  assert.equal(profiles[0].items[0].id, 77);
+  assert.equal(profiles[0].preferences.mood, 'dark');
+  assert.equal(loadLegacyActiveProfileId(profiles), 'PROFILE-OLD');
+  assert.equal(localStorageStub.getItem(listStorageKey('profile-old')) !== null, true, 'legacy source remains untouched');
+});
+
+test('Android legacy bootstrap: yalnız favori veya silme anahtarı bulunan profiller keşfedilir', () => {
+  localStorageStub.setItem(
+    favActorsStorageKey('profile-favorites-only'),
+    JSON.stringify([{ id: 31, name: 'Favori Oyuncu' }])
+  );
+  localStorageStub.setItem(
+    deletedKeysStorageKey('profile-tombstones-only'),
+    JSON.stringify({ 'movie:91': '2026-12-01T10:00:00.000Z' })
+  );
+  localStorageStub.setItem(ACTIVE_PROFILE_STORAGE, 'profile-tombstones-only');
+
+  assert.equal(hasLegacyProfileDataForAndroid(), true);
+  const profiles = loadLegacyProfilesForAndroid();
+  assert.equal(profiles.length, 2);
+  const favoritesOnly = profiles.find((profile) => profile.id === 'PROFILE-FAVORITES-ONLY');
+  const tombstonesOnly = profiles.find((profile) => profile.id === 'PROFILE-TOMBSTONES-ONLY');
+  assert.deepEqual(favoritesOnly.favoriteActors.map((actor) => actor.id), [31]);
+  assert.deepEqual(tombstonesOnly.deleted_keys, { 'movie:91': '2026-12-01T10:00:00.000Z' });
+  assert.equal(loadLegacyActiveProfileId(profiles), 'PROFILE-TOMBSTONES-ONLY');
+  assert.equal(localStorageStub.getItem(favActorsStorageKey('profile-favorites-only')) !== null, true);
+  assert.equal(localStorageStub.getItem(deletedKeysStorageKey('profile-tombstones-only')) !== null, true);
+});
 
 test('eski ham profil kimliğiyle yazılmış listeler kanonik kimliğe kayıpsız taşınır', () => {
   localStorageStub.setItem(
@@ -131,4 +174,39 @@ test('profil listeleri profil kimliğine göre izole okunur', () => {
   );
   assert.equal(loadProfileItems('PROFILE-A')[0].id, 1);
   assert.equal(loadProfileItems('PROFILE-B')[0].id, 2);
+});
+
+test('Android kurtarma: bozuk eski grup JSON sessizce boş sayılmaz ve kaynak değişmez', () => {
+  localStorageStub.setItem(
+    PROFILES_STORAGE,
+    JSON.stringify([{ id: 'profile-legacy', name: 'Eski Profil', createdAt: '2025-01-01' }])
+  );
+  localStorageStub.setItem(listStorageKey('profile-legacy'), '{bozuk-json');
+  const before = localStorageStub.getItem(listStorageKey('profile-legacy'));
+  assert.throws(() => loadLegacyProfilesForAndroid(), /geçersiz JSON/);
+  assert.equal(localStorageStub.getItem(listStorageKey('profile-legacy')), before, 'bozuk kaynak korunur');
+  // Web/PWA yolu mevcut toleransını korur.
+  assert.equal(loadInitialProfiles()[0].items.length, 0);
+});
+
+test('Android kurtarma: bozuk profil listesi JSON veya dizi olmayan veri hata raporlar', () => {
+  localStorageStub.setItem(PROFILES_STORAGE, '{bozuk');
+  assert.throws(() => loadLegacyProfilesForAndroid(), /geçersiz JSON/);
+  localStorageStub.setItem(PROFILES_STORAGE, JSON.stringify({ id: 'profil-nesnesi' }));
+  assert.throws(() => loadLegacyProfilesForAndroid(), /dizi değil/);
+});
+
+test('Android kurtarma: tercih/favori/tombstone verisi yanlış tipteyse hata raporlar', () => {
+  localStorageStub.setItem(
+    PROFILES_STORAGE,
+    JSON.stringify([{ id: 'PROFILE-A', name: 'A', createdAt: '2025-01-01' }])
+  );
+  localStorageStub.setItem(preferencesStorageKey('PROFILE-A'), JSON.stringify(['dizi-degil']));
+  assert.throws(() => loadLegacyProfilesForAndroid(), /nesne değil/);
+  localStorageStub.removeItem(preferencesStorageKey('PROFILE-A'));
+  localStorageStub.setItem(favActorsStorageKey('PROFILE-A'), JSON.stringify({ id: 1 }));
+  assert.throws(() => loadLegacyProfilesForAndroid(), /dizi değil/);
+  localStorageStub.removeItem(favActorsStorageKey('PROFILE-A'));
+  localStorageStub.setItem(deletedKeysStorageKey('PROFILE-A'), JSON.stringify([]));
+  assert.throws(() => loadLegacyProfilesForAndroid(), /nesne değil/);
 });

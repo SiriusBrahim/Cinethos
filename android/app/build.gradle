@@ -20,6 +20,12 @@ def tmdbApiKey = (project.findProperty('TMDB_API_KEY') ?: System.getenv('TMDB_AP
         .toString().replace('"', '')
 def tmdbReadToken = (project.findProperty('TMDB_READ_TOKEN') ?: System.getenv('TMDB_READ_TOKEN') ?: '')
         .toString().replace('"', '')
+// Supabase URL and public anon key are optional client configuration values.
+// Never place service_role or other privileged keys in Gradle properties.
+def supabaseUrl = (project.findProperty('SUPABASE_URL') ?: System.getenv('SUPABASE_URL') ?: '')
+        .toString().replace('"', '')
+def supabaseAnonKey = (project.findProperty('SUPABASE_ANON_KEY') ?: System.getenv('SUPABASE_ANON_KEY') ?: '')
+        .toString().replace('"', '')
 
 android {
     namespace "app.cinethos.mobile"
@@ -39,6 +45,8 @@ android {
         buildConfigField "String", "TMDB_READ_TOKEN", "\"${tmdbReadToken}\""
         buildConfigField "String", "TMDB_BASE_URL", "\"https://api.themoviedb.org/3/\""
         buildConfigField "String", "TMDB_IMAGE_BASE_URL", "\"https://image.tmdb.org/t/p/\""
+        buildConfigField "String", "SUPABASE_URL", "\"${supabaseUrl}\""
+        buildConfigField "String", "SUPABASE_ANON_KEY", "\"${supabaseAnonKey}\""
     }
 
     buildFeatures {
@@ -49,6 +57,7 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
         targetCompatibility JavaVersion.VERSION_21
+        coreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
@@ -99,6 +108,9 @@ android {
 }
 
 dependencies {
+    // java.time is used by existing date helpers on minSdk 23; desugaring keeps
+    // API 23-25 devices working without raising minSdk.
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
     // Capacitor BridgeActivity extends AppCompatActivity; include its runtime explicitly.
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation project(':capacitor-android')
@@ -117,6 +129,7 @@ dependencies {
     implementation 'androidx.room:room-ktx:2.6.1'
     kapt 'androidx.room:room-compiler:2.6.1'
     implementation 'androidx.datastore:datastore-preferences:1.1.1'
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
     implementation 'androidx.work:work-runtime-ktx:2.10.0'
 
     implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3'
@@ -133,6 +146,7 @@ dependencies {
     testImplementation 'androidx.test.ext:junit:1.2.1'
     testImplementation 'androidx.test:core-ktx:1.6.1'
     testImplementation 'androidx.room:room-testing:2.6.1'
+    testImplementation 'androidx.work:work-testing:2.10.0'
     androidTestImplementation platform('androidx.compose:compose-bom:2024.12.01')
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'androidx.room:room-testing:2.6.1'

@@ -21,7 +21,10 @@ import {
 } from '../src/server/sqlite-archive.ts';
 import { createCineTrackApp } from '../src/server/app.ts';
 
-const AS_OF = '2026-11-13T10:00:00.000Z';
+// Tombstone saklama süresi 30 gündür. Sabit bir geçmiş tarih kullanmak testi
+// takvimle birlikte bozar; fixture her çalıştırmada saklama penceresinin
+// içinde kalır. Doğrulanan davranış (tam gidiş-dönüş) değişmez.
+const AS_OF = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
 const PNG_BYTES = Buffer.concat([
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
   Buffer.from('stok-poster-verisi'),

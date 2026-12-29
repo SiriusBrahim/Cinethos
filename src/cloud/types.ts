@@ -12,7 +12,7 @@ export type CloudRecordKind = 'profile' | 'item';
 /**
  * Tek bir bulut kaydı. `id` deterministiktir (`<profileId>:<kind>:<key>`),
  * bu sayede aynı kayıt iki cihazda da aynı kimliği taşır ve sunucuda
- * `on_conflict=id` ile idempotent yazılır.
+ * `on_conflict=user_id,id` ile idempotent yazılır.
  */
 export interface CloudRecord {
   /** Determinist anahtar: `${profileId}:${kind}:${key}` */
@@ -65,27 +65,43 @@ export interface CloudAuthGateway {
   requestPasswordReset(email: string): Promise<void>;
 }
 
+export type SyncConflictReason =
+  | 'both-modified'
+  | 'deleted-remotely-but-edited-locally'
+  | 'revision-mismatch';
+
+/** Kullanıcıya gösterilecek çakışma; sessiz veri kaybı yerine karar noktası. */
+export interface SyncConflict {
+  readonly id: string;
+  readonly reason: SyncConflictReason;
+  readonly local: CloudRecord | null;
+  readonly remote: CloudRecord;
+}
+
+/** Sunucunun iyimser yazma yanıtı. */
+export interface CloudPushResult {
+  readonly acceptedIds: readonly string[];
+  readonly conflicts: readonly SyncConflict[];
+}
+
 export interface CloudDataGateway {
   /** Sunucudaki tüm kayıtlar (RLS ile yalnızca oturum sahibinin satırları). */
   pullRecords(session: CloudSession): Promise<CloudRecord[]>;
   /**
-   * Kayıtları idempotent biçimde yazar. Aynı `id` tekrar gönderilirse
-   * sunucuda ikinci bir satır oluşmaz (`on_conflict=id`).
+   * Kayıtları iyimser eşzamanlılıkla yazar. `expectedRevisions` her kayıt
+   * için istemcinin gördüğü sunucu sürümüdür (0 yeni kayıt). Sunucu sürümü
+   * uyuşmazsa yazım reddedilir ve güncel sunucu kaydı çakışma olarak döner.
    */
-  pushRecords(session: CloudSession, records: readonly CloudRecord[]): Promise<void>;
+  pushRecords(
+    session: CloudSession,
+    records: readonly CloudRecord[],
+    expectedRevisions?: Readonly<Record<string, number>>
+  ): Promise<CloudPushResult | void>;
   /** Hesabı ve tüm bulut verisini siler (kullanıcı talebiyle). */
   deleteAccount(session: CloudSession): Promise<void>;
 }
 
 export type CloudGateway = CloudAuthGateway & CloudDataGateway;
-
-/** Kullanıcıya gösterilecek çakışma; sessiz veri kaybı yerine karar noktası. */
-export interface SyncConflict {
-  readonly id: string;
-  readonly reason: 'both-modified' | 'deleted-remotely-but-edited-locally';
-  readonly local: CloudRecord | null;
-  readonly remote: CloudRecord;
-}
 
 export interface SyncPlan {
   /** Yerelde uygulanacak sunucu kayıtları. */
