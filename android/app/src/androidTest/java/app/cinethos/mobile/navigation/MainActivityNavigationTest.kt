@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.waitUntil
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -94,7 +93,8 @@ class MainActivityNavigationTest {
                     .onAllNodesWithContentDescription(label)
                     .fetchSemanticsNodes()
                     .any { node ->
-                        node.config.getOrNull(SemanticsProperties.Selected) == true
+                        node.config.contains(SemanticsProperties.Selected) &&
+                            node.config[SemanticsProperties.Selected]
                     }
             }
 
