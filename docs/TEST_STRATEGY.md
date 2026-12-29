@@ -13,9 +13,9 @@ ayrı işaretlenir ve adres yoksa dürüstçe `SKIPPED / NOT CONFIGURED` yazıl�
 | Komut | Kapsam | Bu tur sonucu |
 | --- | --- | --- |
 | `npm run lint` | ESLint (`--max-warnings 0`) + iki `tsc --noEmit` | PASSED |
-| `npm test` | Birim + entegrasyon (proxy, veri, arşiv, sunucu, Faz 1–7) | 1127/1127 PASSED |
+| `npm test` | Birim + entegrasyon (proxy, veri, arşiv, sunucu, Faz 1–7) | 1128/1128 PASSED |
 | `npm run test:taste` | Zevk motoru (Faz 5) | 440/440 PASSED |
-| `node --test tests/tmdb-proxy-*.test.mjs` | Proxy odak testleri (5 dosya) | 42/42 PASSED |
+| `node --test tests/tmdb-proxy-*.test.mjs tests/image-proxy-hardening.test.mjs` | Proxy + görsel odak testleri (6 dosya) | 49/49 PASSED |
 | `npm run build` | Vite production build | Bu turda çalıştırılmadı (CI) |
 | `npm run test:e2e` | Playwright E2E | Bu turda çalıştırılmadı (CI) |
 | `npm run check:privacy` | Kişisel veri/sır sızıntı kapısı | Bu turda çalıştırılmadı (CI) |
@@ -71,6 +71,8 @@ böylece "atlandı" satırı yeşil iş gibi görünmez. Canlı koşu ayrı işt
 - `tmdb-proxy-round22.3-parity.test.mjs` (5, yeni): kök/standalone kaynak
   eşitliği, paket/kilit `proxy-addr` tutarlılığı, `_vercel_share`, manual
   redirect, status kotasının tüketilmemesi (iki handler).
+- `image-proxy-hardening.test.mjs`: görsel proxy boyut/MIME/eşzamanlılık ve
+  **SVG aktif içerik reddi** (raster-only allowlist) regresyonları.
 
 ## 2. CI iş akışları
 

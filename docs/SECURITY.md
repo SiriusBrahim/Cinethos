@@ -46,7 +46,8 @@ Bu belge güncel güvenlik durumunu tek yerde özetler. Ayrıntılar:
   (`redirect: 'manual'`, `f6b590d`).
 - İstemci HTTP başlıkları upstream'e kopyalanmaz.
 - Boyut/zaman/eşzamanlılık sınırları: URL 2048, path 256, değer 512, yanıt
-  10 MiB, görsel 8 MiB + MIME allowlist, timeout 10 sn, eşzamanlı 16/8.
+  10 MiB, görsel 8 MiB + raster MIME allowlist (SVG ve diğer aktif içerik
+  reddedilir), timeout 10 sn, eşzamanlı 16/8.
 - Hata gövdesi redaksiyonu: yalnız güvenli alanlar; anahtar, Bearer, JWT,
   `api_key=` ve URL'ler maskelenir; loga yalnız güvenli hata sınıfı yazılır.
 - Hız sınırı: IP başına kayan pencere, endpoint maliyeti, 429 + pozitif tam
@@ -82,12 +83,12 @@ Bu belge güncel güvenlik durumunu tek yerde özetler. Ayrıntılar:
 
 ## 4. Doğrulama durumu
 
-- Çevrimdışı proxy güvenlik testleri: 42/42 PASSED (allowlist, traversal,
+- Çevrimdışı proxy güvenlik testleri: 49/49 PASSED (allowlist, traversal,
   header, boyut, timeout, concurrency, 429, trust proxy callback'leri,
-  IP spoofing, redirect, parity, kota parity).
+  IP spoofing, redirect, parity, kota parity, görsel SVG reddi).
 - Android: 439 birim testi / 0 hata; `TmdbProxyModeTest`,
   `TmdbCredentialBoundaryTest`, `TmdbResilienceTest` dahil; lint PASSED.
-- Node tam paket: 1127/1127; `npm audit` kök ve standalone: 0 bulgu.
+- Node tam paket: 1128/1128; `npm audit` kök ve standalone: 0 bulgu.
 - APK/DEX sır taraması: CI adımı mevcut; bu turda yerelde yeniden koşulmadı
   (`NOT RUN`; önceki turlarda temiz).
 - Canlı Vercel/WAF/IP başlığı davranışı: **BLOCKED / doğrulanmadı**.

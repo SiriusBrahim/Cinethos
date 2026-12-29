@@ -53,7 +53,7 @@ Fark oluşursa test kırmızı olur.
 | Query değeri | 512 (arama sorgusu 120) |
 | Sayfa | 1–500 |
 | Upstream yanıt gövdesi | 10 MiB (akış kontrollü) |
-| Görsel gövdesi | 8 MiB; MIME `image/*`; hedef yalnız `image.tmdb.org`/`img.tmdb.org` |
+| Görsel gövdesi | 8 MiB; yalnız raster MIME allowlist (`image/jpeg`, `image/png`, `image/webp`, `image/gif`, `image/avif`; **SVG reddedilir**); hedef yalnız `image.tmdb.org`/`img.tmdb.org` |
 | Upstream zaman aşımı | 10 sn |
 | Eşzamanlı upstream | 16 (görsel: 8); aşımda 429 + `Retry-After: 1` |
 | Cache | TMDB girişleri 500 (LRU), görsel 300, TTL endpoint tabanlı / 7 gün |
@@ -111,7 +111,7 @@ Upstream fetch'leri `redirect: 'manual'` kullanır; 3xx başka origin'e gitmez v
 ```bash
 npm ci
 npm run lint
-npm test                       # 1127/1127 (bu tur)
+npm test                       # 1128/1128 (bu tur)
 npm run test:taste             # 440/440
 npm ci --prefix tmdb-proxy-service
 npm audit --omit=dev --audit-level=high --prefix tmdb-proxy-service
@@ -119,8 +119,8 @@ cd tmdb-proxy-service && node --experimental-strip-types --input-type=module \
   -e "const h = await import('./api/[...path].ts'); if (typeof h.default !== 'function') process.exit(1)"
 ```
 
-Proxy odak testleri: `tests/tmdb-proxy-*.test.mjs` (42 test). Canlı TMDB testi
-değildir.
+Proxy odak testleri: `tests/tmdb-proxy-*.test.mjs` +
+`tests/image-proxy-hardening.test.mjs` (49 test). Canlı TMDB testi değildir.
 
 ## 8. Canlı doğrulama (BLOCKED)
 

@@ -10,7 +10,11 @@ Bu turdaki kod commit'leri:
 
 - `f6b590d` — `security(proxy): align handlers and block upstream redirects`
 - `0fe43b1` — `fix(android): propagate coroutine cancellation in TMDB repository`
-- Doküman commit'i bu dosyayla birlikte eklenir (son commit SHA raporun sonundadır).
+- `5fad699` — `docs(audit): add comprehensive audit, proxy and Android readiness docs`
+- `f916122` — uzak daldan gelen 3 SVG/MIME sertleştirme commit'inin merge'ü
+  (`13196fd`, `8b13840`, `50efba1`); `tmdb-proxy.ts` iki kopyada da güncellendi.
+
+Son commit SHA'sı raporun sonundadır.
 
 ## 1. Yöntem ve kanıt sınırı
 
@@ -22,9 +26,9 @@ Bu turdaki kod commit'leri:
 
 | Kontrol | Sonuç | Not |
 | --- | --- | --- |
-| `npm test` | **1127 / 1127 PASSED** | 0 failed, 0 skipped; data-guard OK |
+| `npm test` | **1128 / 1128 PASSED** | 0 failed, 0 skipped; data-guard OK |
 | `npm run test:taste` | **440 / 440 PASSED** | 0 failed, 0 skipped |
-| Proxy odak testleri (5 dosya) | **42 / 42 PASSED** | Yeni `round22.3-parity` dahil |
+| Proxy + görsel odak testleri (6 dosya) | **49 / 49 PASSED** | Yeni `round22.3-parity` + uzak SVG testi dahil |
 | `npm run lint` | **PASSED** | eslint `--max-warnings 0` + iki `tsc` |
 | `npm ci --prefix tmdb-proxy-service` | **PASSED** | 14 paket; 0 güvenlik açığı |
 | `npm audit --omit=dev --audit-level=high` | **PASSED** | Kök ve standalone: 0 bulgu |
@@ -44,6 +48,7 @@ yoktur; `TMDB_PROXY_BASE_URL` tanımlı değildir; cihaz/emülatör bu ortamda
 | İki Vercel handler'ın hız sınırı davranışı | **DONE** | Ortak `SlidingWindowRateLimiter`; status kotayı tüketmiyor |
 | `_vercel_share` önizleme parametresi | **DONE** | Kök handler artık yok sayıyor; test |
 | Upstream redirect güvenliği | **DONE** | `redirect: 'manual'`; 302 testi |
+| Görsel proxy SVG/aktif içerik reddi | **DONE** | Uzak dal commit'leri + `image-proxy-hardening.test.mjs`; raster MIME allowlist |
 | Android iptal (cancellation) davranışı | **DONE** | `CancellationException` yeniden fırlatılıyor; test |
 | APK'da TMDB sırrı olmaması | **DONE (önceki turlar + CI)** | BuildConfig/DEX taraması workflow'da; bu tur APK yeniden tarandı sayılmaz |
 | Canlı TMDB / Android uçtan uca | **BLOCKED** | Vercel SSO 302 + `TMDB_BASE_URL` yok; canlı test SKIPPED |
@@ -260,9 +265,9 @@ Yerel (bu tur, JDK 21 + SDK 35):
 
 | Komut | Sonuç |
 | --- | --- |
-| `npm test` | 1127/1127 PASSED, 0 failed, 0 skipped |
+| `npm test` | 1128/1128 PASSED, 0 failed, 0 skipped |
 | `npm run test:taste` | 440/440 PASSED |
-| `node --test` (5 proxy dosyası) | 42/42 PASSED |
+| `node --test` (5 proxy + görsel dosyası) | 49/49 PASSED |
 | `npm run lint` | PASSED |
 | `npm ci --prefix tmdb-proxy-service` + audit | PASSED (0 açık) |
 | `:app:testDebugUnitTest -PtmdbLiveExclude=true` | 439 test, 0 hata, 0 atlama |
