@@ -4,6 +4,7 @@ import app.cinethos.mobile.AuxiliaryPage
 import app.cinethos.mobile.HomeCollectionPage
 import app.cinethos.mobile.explore.ExploreCuratedShelf
 import app.cinethos.mobile.feature.search.SearchDestination
+import android.net.Uri
 
 /**
  * The five persistent destinations exposed by the primary bottom navigation.
@@ -51,4 +52,15 @@ internal sealed class AppRoute {
     data class ExploreShelf(val shelf: ExploreCuratedShelf) : AppRoute()
 
     data class HomeCollection(val page: HomeCollectionPage) : AppRoute()
+}
+
+
+internal object SearchNavigationRoutes {
+    const val SEARCH = "search"
+    const val SEARCH_RESULT_PATTERN = "search_result/{title}/{type}"
+    const val TITLE_ARGUMENT = "title"
+    const val TYPE_ARGUMENT = "type"
+
+    fun searchResult(title: String, type: String): String =
+        "search_result/${Uri.encode(title)}/${Uri.encode(type)}"
 }
