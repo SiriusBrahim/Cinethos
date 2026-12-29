@@ -5,9 +5,10 @@ import app.cinethos.mobile.R
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -88,9 +89,10 @@ class MainActivityNavigationTest {
                 .onNodeWithContentDescription(label)
                 .performClick()
 
+            val tabTag = "primary-navigation-tab-${destinations.indexOf(labelResource)}"
             composeRule.waitUntil(timeoutMillis = 5_000) {
                 composeRule
-                    .onAllNodesWithContentDescription(label)
+                    .onAllNodesWithTag(tabTag)
                     .fetchSemanticsNodes()
                     .any { node ->
                         node.config.contains(SemanticsProperties.Selected) &&
@@ -99,7 +101,7 @@ class MainActivityNavigationTest {
             }
 
             composeRule
-                .onNodeWithContentDescription(label)
+                .onNodeWithTag(tabTag)
                 .assertIsSelected()
         }
     }

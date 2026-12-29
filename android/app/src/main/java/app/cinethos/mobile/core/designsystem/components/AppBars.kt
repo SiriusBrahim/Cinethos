@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -467,7 +468,8 @@ internal fun BottomBar(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
                                         onClick = { onDestinationSelected(index) }
-                                    ),
+                                    )
+                                    .testTag("primary-navigation-tab-$index"),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(
