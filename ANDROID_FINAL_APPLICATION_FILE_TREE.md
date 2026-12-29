@@ -6,14 +6,14 @@
 **Takip dalı:** `Android_final`  
 **Ağaç satırı:** 303  
 **Dosya girdisi:** 162  
-**Durum dağılımı:** H=120, M=38, G=0, K=0, T=4, E=0, X=0
+**Durum dağılımı:** H=120, M=36, G=2, K=0, T=4, E=0, X=0
 **Güncelleme tarihi:** 2026-12-29  
-**Uygulama kaynaklarının kontrol edildiği HEAD:** `e11a8c7ea5ad1f139c1cfc4f877a53cc2080abc3`  
+**Uygulama kaynaklarının kontrol edildiği HEAD:** `7a922b7a91660c9354c81cb704ce3b7d5091996b`  
 
 
 ## İlerleme özeti
 
-- **Genel ilerleme:** **%8.33**
+- **Genel ilerleme:** **%8.95**
 - **Hesaplama:** `(dosya durum puanları toplamı / 162)`
 - **Bir dosyanın ağırlığı:** `100 / 162 = %0,6173`
 - **Bir durum basamağının genel katkısı:** `25 / 162 = %0,1543`
@@ -48,6 +48,7 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 - Search ekranı `MainActivity.kt` içinden hedef mimarideki `feature/search/SearchScreen.kt` konumuna ayrıştırıldı; `SearchResultDetailScreen` ve `SearchDestination` da aynı feature dosyasına taşındı. Eski `search/SearchScreen.kt` yolu kaldırıldı. `MainActivity.kt` hedef paket olan `app.cinethos.mobile.feature.search` üzerinden ekranı kullanıyor. [Run 52546404014](https://github.com/SiriusBrahim/Cinethos/actions/runs/52546404014) JVM birim testleri, Compose emülatör UI testleri ve debug APK derlemesinin üçünü de başarıyla tamamladığından `SearchScreen.kt` `[T]` seviyesine çıkarıldı.
 - `CinethosApp.kt` hedef yolunda oluşturuldu ve tema ile uygulama navigasyon kökünü `MainActivity.kt` dışına aldı. Ancak dosya hâlâ ana navigasyon state'i ve ekran yönlendirmesini tek composable içinde barındırıyor; hedefte belirtilen Coil/DI/log başlangıç sorumlulukları da henüz uygulanmadı. Bu nedenle işlevsel uygulama giriş karşılığı olarak `[M]` işaretlendi, `[T]` yapılmadı. `MainActivity.kt` artık Activity yaşam döngüsü, sistem çubukları, tema tercihlerinin gözlemlenmesi ve `setContent` girişini tutuyor; navigation host sorumluluğu henüz ayrıştırılmadı.
 - CI optimizasyonu `e11a8c7` commit'inde uygulandı: Gradle build cache etkinleştirildi; Debug APK üretimi push tetikleyicisinden çıkarılarak `workflow_dispatch` ile manuel hale getirildi. [Run 52550106737](https://github.com/SiriusBrahim/Cinethos/actions/runs/52550106737) JVM unit tests ve Compose UI emulator tests `success`; APK job'ı tasarım gereği `skipped`. Bu run, APK üretimini doğrulamaz.
+- `Routes.kt` ve `AppNavHost.kt` hedef konumlarında doğrulandı; `PrimaryDestination`/`AppRoute` modeli AppNavHost render akışına bağlandı ve `RoutesTest.kt` indeks eşleştirmelerini kapsıyor. [Run 52560579804](https://github.com/SiriusBrahim/Cinethos/actions/runs/52560579804) JVM Unit Tests ve Compose UI Tests `success`; APK job'ı workflow tasarımı gereği `skipped`. Bu kanıtla iki dosya `[G]` seviyesine alındı; gerçek `NavController`/Navigation Compose back stack henüz uygulanmış sayılmaz.
 - Kalan 121 hedef dosya girdisi için mevcut kodda yeterli işlevsel kanıt bulunmadı; bunlar `[H]` olarak korundu. Eksik olduğu varsayılarak hiçbir girdi `[X]` yapılmadı.
 
 
@@ -81,7 +82,7 @@ Cinethos/
 │       │   ├── java/app/cinethos/mobile/
 │       │   │   │
 │       │   │   ├── MainActivity.kt [M] (uygulamadaki: MainActivity.kt)
-│       │   │   ├── CinethosApp.kt [M] (uygulamadaki: CinethosApp.kt; tema + navigation root mevcut, Coil/DI/log başlangıcı ve navigation ayrıştırması eksik)
+│       │   │   ├── CinethosApp.kt [M] (uygulamadaki: CinethosApp.kt; tema wrapper'ı ve AppNavHost delegasyonu mevcut, Coil/DI/log başlangıcı eksik)
 │       │   │   │
 │       │   │   ├── core/
 │       │   │   │   │
