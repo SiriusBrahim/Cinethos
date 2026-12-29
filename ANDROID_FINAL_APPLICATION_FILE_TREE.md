@@ -5,18 +5,18 @@
 **Kaynak mimari ağacı:** [`uygulama ağacı.txt`](./uygulama%20a%C4%9Fac%C4%B1.txt)  
 **Takip dalı:** `Android_final`  
 **Ağaç satırı:** 303  
-**Dosya girdisi:** 161  
-**Durum dağılımı:** H=122, M=36, G=0, K=0, T=3, E=0, X=0
+**Dosya girdisi:** 162  
+**Durum dağılımı:** H=122, M=37, G=0, K=0, T=3, E=0, X=0
 **Güncelleme tarihi:** 2026-12-29  
-**Uygulama kaynaklarının kontrol edildiği HEAD:** `1191602cee27b178f8b5d78d63a68a422ff492e6`  
+**Uygulama kaynaklarının kontrol edildiği HEAD:** `316169c0d7ad582b3cbc7a38c8fb2b6f873ad5b1`  
 
 
 ## İlerleme özeti
 
-- **Genel ilerleme:** **%7.45**
-- **Hesaplama:** `(dosya durum puanları toplamı / 161)`
-- **Bir dosyanın ağırlığı:** `100 / 161 = %0,6211`
-- **Bir durum basamağının genel katkısı:** `25 / 161 = %0,1553`
+- **Genel ilerleme:** **%7.56**
+- **Hesaplama:** `(dosya durum puanları toplamı / 162)`
+- **Bir dosyanın ağırlığı:** `100 / 162 = %0,6173`
+- **Bir durum basamağının genel katkısı:** `25 / 162 = %0,1543`
 
 Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır sayısı hesaba katılmaz. Yüzde iki ondalık basamakla gösterilir; hesaplama yuvarlanmamış değerlerle yapılır. Dosya varlığı, birebir yol eşleşmesine ek olarak kaynak içeriğindeki işlevsel sorumluluk üzerinden de değerlendirilir. Yanlış konumdaki işlevsel karşılıklar `[M]` olarak işaretlenebilir; doğru hedef konumuna taşınmadan `[T]` olamaz.
 
@@ -373,13 +373,13 @@ Cinethos/
 
 
 
-## Eşleştirme denetimi — mevcut 43 dosya
+## Eşleştirme denetimi — mevcut 44 dosya
 
-43 dosyanın tamamı envantere alındı. İşlevsel karşılıklar hedef ağaçta `[M]` olarak işaretlendi; tek dosyada birden fazla sorumluluk bulunan durumlar ayrıştırma adayı olarak not edildi. Eşleştirmede birebir ad/path şartı aranmadı.
+44 dosyanın tamamı envantere alındı. İşlevsel karşılıklar hedef ağaçta `[M]` olarak işaretlendi; tek dosyada birden fazla sorumluluk bulunan durumlar ayrıştırma adayı olarak not edildi. Eşleştirmede birebir ad/path şartı aranmadı.
 
 | Mevcut dosya grubu | Denetim sonucu |
 |---|---|
-| `MainActivity.kt` | Activity yanında AppBars ve SidebarDrawer sorumlulukları da içeriyor. |
+| `MainActivity.kt` | Activity yanında kalan ekran yönlendirme/state sorumlulukları var; AppBars, SidebarDrawer ve geri tuşu dispatch sorumluluğu ayrı bileşenlere ayrıştırıldı. |
 | `CinethosTheme.kt` | Tema, palet ve tema tercihleri aynı dosyada. |
 | `HomeScreen.kt`, `HomeCollectionScreens.kt` | Ana ekran mevcut; koleksiyon bileşenleri ayrı dosyaya ayrıştırılmamış. |
 | `DetailScreen.kt` | Ekran, ViewModel, UI state ve modeller tek dosyada. |
