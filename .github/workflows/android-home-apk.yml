@@ -1,5 +1,9 @@
 name: Android Home APK and Tests
 
+concurrency:
+  group: android-final-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:
