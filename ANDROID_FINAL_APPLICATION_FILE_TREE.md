@@ -6,14 +6,14 @@
 **Takip dalı:** `Android_final`  
 **Ağaç satırı:** 303  
 **Dosya girdisi:** 161  
-**Durum dağılımı:** H=121, M=40, G=0, K=0, T=0, E=0, X=0
+**Durum dağılımı:** H=122, M=39, G=0, K=0, T=0, E=0, X=0
 **Güncelleme tarihi:** 2026-12-29  
 **Uygulama kaynaklarının kontrol edildiği HEAD:** `d425b6025c5b16f2ae1254b8bfd2410f2c739b7f`  
 
 
 ## İlerleme özeti
 
-- **Genel ilerleme:** **%6.21**
+- **Genel ilerleme:** **%6.06**
 - **Hesaplama:** `(dosya durum puanları toplamı / 161)`
 - **Bir dosyanın ağırlığı:** `100 / 161 = %0,6211`
 - **Bir durum basamağının genel katkısı:** `25 / 161 = %0,1553`
@@ -39,13 +39,13 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 
 ## Son gerçek kontrol
 
-- Kontrol edilen dal: `Android_final`; doğrulanan HEAD: `d425b6025c5b16f2ae1254b8bfd2410f2c739b7f`.
+- Kontrol edilen dal: `Android_final`; doğrulanan HEAD: `d425b6025c5b16f2ae1254b8bfd2410f2c739b7f` (kaynak envanteri).
 - Recursive Git tree: 84 kayıt (61 dosya blob'u, 23 klasör); `truncated=false`.
 - Gerçek depo envanteri: `android/app/` altında 43 dosya vardır; bunların 30'u Kotlin kaynak dosyasıdır. Ayrıca Android modülünün üst dizininde Groovy Gradle yapılandırmaları bulunur.
-- Bu denetimde 40 hedef dosya girdisinin işlevsel karşılığı mevcut kaynaklarda doğrulanarak `[M]` yapıldı. Bunların bir bölümü farklı fiziksel konumda, bir bölümü de birden fazla hedef sorumluluğunu tek Kotlin dosyasında topluyor.
+- Bu denetimde 39 hedef dosya girdisinin işlevsel karşılığı mevcut kaynaklarda doğrulanarak `[M]` yapıldı. Bunların bir bölümü farklı fiziksel konumda, bir bölümü de birden fazla hedef sorumluluğunu tek Kotlin dosyasında topluyor.
 - `[M]` artık birebir path eşleşmesi şartına bağlı değildir. Örneğin `CinethosTheme.kt`, `HomeScreen.kt`, `TasteScreen.kt`, `LibraryScreen.kt`, `DetailScreen.kt`, `ProfileScreen.kt`, `OperationsCenterScreen.kt` ve About/Explore ekranlarının işlevsel karşılıkları mevcut; ancak hedef mimarideki ayrı dosya/klasör düzenine henüz taşınmış değiller.
 - `android/app/` altındaki test kaynakları (`src/test/`, `src/androidTest/`) mevcut değildir. Bu nedenle dosyaların hiçbiri `[K]` veya `[T]` yapılmadı. Mevcut CI yalnızca debug APK derlemesini doğrular; unit/instrumentation test çalıştırmaz.
-- Kalan 121 hedef dosya girdisi için mevcut kodda yeterli işlevsel kanıt bulunmadı; bunlar `[H]` olarak korundu. Eksik olduğu varsayılarak hiçbir girdi `[X]` yapılmadı.
+- Kalan 122 hedef dosya girdisi için mevcut kodda yeterli işlevsel kanıt bulunmadı; bunlar `[H]` olarak korundu. Eksik olduğu varsayılarak hiçbir girdi `[X]` yapılmadı.
 
 
 
@@ -57,22 +57,28 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 - CI run'ının kaynak commit'i `34c9d06efd2590955fa535132d5e956950d35bc8`; bu commit ile mevcut HEAD karşılaştırıldığında tek değişiklik bu dosya ağacının eklenmesi. Dolayısıyla başarılı APK derlemesinden sonra uygulama kaynaklarında değişiklik görünmüyor.
 - Farklı konumdaki işlevsel karşılıklar `[M]` olarak sayıldı; hedef konumuna taşınmadan ve doğrulanmadan `[T]` olamaz.
 
+## Kaynak dosya eşleştirme gösterimi
+
+Ağaçta bir hedef satırın yanında `(uygulamadaki: ...)` yazıyorsa, parantez içindeki yol mevcut uygulama deposundaki gerçek kaynak dosyayı gösterir. Aynı uygulama dosyası birden fazla hedef satırda görünüyorsa, o dosya hedef mimarideki birden fazla sorumluluğu şu anda birlikte taşımaktadır; hedef dosyalar henüz fiziksel olarak ayrılmış değildir. Bu gösterim, dosyaların birebir kopyası veya ayrı ayrı mevcut olduğu anlamına gelmez. Yanlış konumdaki ve/veya birden fazla sorumluluğu birleştiren karşılıklar en fazla `[M]` düzeyindedir.
+
+Eşleştirme yalnızca kaynak içeriğinde görülebilen sınıf, fonksiyon, model veya kaynak yapılandırması sorumluluğuna dayanır. Kanıtlanamayan eşleştirmeler `[H]` bırakılır. Bu nedenle önceki işaretlemede bulunan `UniverseDetailScreen.kt` girdisi, mevcut kaynaklarda bu hedefe karşılık gelen bir ekran doğrulanamadığı için `[H]` olarak düzeltildi.
+
 ## Uygulama ağacı
 
 ```text
 Cinethos/
 │
 ├── app/
-│   ├── build.gradle.kts [M]
+│   ├── build.gradle.kts [M] (uygulamadaki: android/build.gradle) (uygulamadaki: android/app/build.gradle)
 │   ├── proguard-rules.pro [H]
 │   │
 │   └── src/
 │       ├── main/
-│       │   ├── AndroidManifest.xml [M]
+│       │   ├── AndroidManifest.xml [M] (uygulamadaki: AndroidManifest.xml)
 │       │   │
 │       │   ├── java/app/cinethos/mobile/
 │       │   │   │
-│       │   │   ├── MainActivity.kt [M]
+│       │   │   ├── MainActivity.kt [M] (uygulamadaki: MainActivity.kt)
 │       │   │   ├── CinethosApp.kt [H]
 │       │   │   │
 │       │   │   ├── core/
@@ -85,21 +91,21 @@ Cinethos/
 │       │   │   │   │
 │       │   │   │   ├── designsystem/
 │       │   │   │   │   ├── theme/
-│       │   │   │   │   │   ├── CinethosTheme.kt [M]
+│       │   │   │   │   │   ├── CinethosTheme.kt [M] (uygulamadaki: CinethosTheme.kt)
 │       │   │   │   │   │   ├── Color.kt [H]
 │       │   │   │   │   │   ├── Typography.kt [H]
 │       │   │   │   │   │   ├── Shapes.kt [H]
 │       │   │   │   │   │   ├── Dimensions.kt [H]
-│       │   │   │   │   │   └── ThemePreferences.kt [M]
+│       │   │   │   │   │   └── ThemePreferences.kt [M] (uygulamadaki: CinethosTheme.kt)
 │       │   │   │   │   │
 │       │   │   │   │   └── components/
-│       │   │   │   │       ├── AppBars.kt [M]
-│       │   │   │   │       ├── SidebarDrawer.kt [M]
+│       │   │   │   │       ├── AppBars.kt [M] (uygulamadaki: MainActivity.kt)
+│       │   │   │   │       ├── SidebarDrawer.kt [M] (uygulamadaki: MainActivity.kt)
 │       │   │   │   │       ├── MediaCards.kt [H]
 │       │   │   │   │       ├── MediaPoster.kt [H]
 │       │   │   │   │       ├── RatingComponents.kt [H]
 │       │   │   │   │       ├── CinethosControls.kt [H]
-│       │   │   │   │       ├── StatePanels.kt [M]
+│       │   │   │   │       ├── StatePanels.kt [M] (uygulamadaki: CinethosScreenStates.kt)
 │       │   │   │   │       ├── LoadingComponents.kt [H]
 │       │   │   │   │       └── DialogComponents.kt [H]
 │       │   │   │   │
@@ -191,27 +197,27 @@ Cinethos/
 │       │   │   ├── feature/
 │       │   │   │   │
 │       │   │   │   ├── home/
-│       │   │   │   │   ├── HomeScreen.kt [M]
+│       │   │   │   │   ├── HomeScreen.kt [M] (uygulamadaki: HomeScreen.kt)
 │       │   │   │   │   ├── HomeViewModel.kt [H]
 │       │   │   │   │   ├── HomeUiState.kt [H]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── explore/
-│       │   │   │   │   ├── ExploreScreen.kt [M]
-│       │   │   │   │   ├── ExploreViewModel.kt [M]
-│       │   │   │   │   ├── ExploreUiState.kt [M]
+│       │   │   │   │   ├── ExploreScreen.kt [M] (uygulamadaki: CinethosExploreScreen.kt)
+│       │   │   │   │   ├── ExploreViewModel.kt [M] (uygulamadaki: CinethosExploreViewModel.kt)
+│       │   │   │   │   ├── ExploreUiState.kt [M] (uygulamadaki: ExploreModels.kt)
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── taste/
-│       │   │   │   │   ├── TasteScreen.kt [M]
-│       │   │   │   │   ├── TasteViewModel.kt [M]
-│       │   │   │   │   ├── TasteUiState.kt [M]
+│       │   │   │   │   ├── TasteScreen.kt [M] (uygulamadaki: TasteScreen.kt)
+│       │   │   │   │   ├── TasteViewModel.kt [M] (uygulamadaki: TasteViewModel.kt)
+│       │   │   │   │   ├── TasteUiState.kt [M] (uygulamadaki: TasteModels.kt)
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── library/
-│       │   │   │   │   ├── LibraryScreen.kt [M]
-│       │   │   │   │   ├── LibraryViewModel.kt [M]
-│       │   │   │   │   ├── LibraryUiState.kt [M]
+│       │   │   │   │   ├── LibraryScreen.kt [M] (uygulamadaki: LibraryScreen.kt)
+│       │   │   │   │   ├── LibraryViewModel.kt [M] (uygulamadaki: LibraryScreen.kt)
+│       │   │   │   │   ├── LibraryUiState.kt [M] (uygulamadaki: LibraryScreen.kt)
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── search/
@@ -221,45 +227,45 @@ Cinethos/
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── detail/
-│       │   │   │   │   ├── DetailScreen.kt [M]
-│       │   │   │   │   ├── DetailViewModel.kt [M]
-│       │   │   │   │   ├── DetailUiState.kt [M]
+│       │   │   │   │   ├── DetailScreen.kt [M] (uygulamadaki: DetailScreen.kt)
+│       │   │   │   │   ├── DetailViewModel.kt [M] (uygulamadaki: DetailScreen.kt)
+│       │   │   │   │   ├── DetailUiState.kt [M] (uygulamadaki: DetailScreen.kt)
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── series/
-│       │   │   │   │   ├── SeriesDetailScreen.kt [M]
+│       │   │   │   │   ├── SeriesDetailScreen.kt [M] (uygulamadaki: SeriesDetailScreen.kt)
 │       │   │   │   │   ├── SeasonScreen.kt [H]
 │       │   │   │   │   ├── EpisodeScreen.kt [H]
-│       │   │   │   │   └── SeriesUiState.kt [M]
+│       │   │   │   │   └── SeriesUiState.kt [M] (uygulamadaki: SeriesDetailScreen.kt + AuxiliaryScreens.kt)
 │       │   │   │   │
 │       │   │   │   ├── universes/
 │       │   │   │   │   ├── UniversesScreen.kt [H]
-│       │   │   │   │   ├── UniverseDetailScreen.kt [M]
+│       │   │   │   │   ├── UniverseDetailScreen.kt [H]
 │       │   │   │   │   └── UniverseViewModel.kt [H]
 │       │   │   │   │
 │       │   │   │   ├── profile/
-│       │   │   │   │   ├── ProfileScreen.kt [M]
-│       │   │   │   │   ├── ProfileViewModel.kt [M]
-│       │   │   │   │   ├── ProfileUiState.kt [M]
+│       │   │   │   │   ├── ProfileScreen.kt [M] (uygulamadaki: ProfileScreen.kt)
+│       │   │   │   │   ├── ProfileViewModel.kt [M] (uygulamadaki: ProfileScreen.kt)
+│       │   │   │   │   ├── ProfileUiState.kt [M] (uygulamadaki: ProfileScreen.kt)
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── settings/
-│       │   │   │   │   ├── SettingsScreen.kt [M]
+│       │   │   │   │   ├── SettingsScreen.kt [M] (uygulamadaki: SettingsFlowScreen.kt)
 │       │   │   │   │   ├── SettingsViewModel.kt [H]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── operations/
-│       │   │   │   │   ├── OperationsCenterScreen.kt [M]
+│       │   │   │   │   ├── OperationsCenterScreen.kt [M] (uygulamadaki: OperationsCenterScreen.kt)
 │       │   │   │   │   ├── OperationsViewModel.kt [H]
 │       │   │   │   │   ├── OperationsUiState.kt [H]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   └── about/
-│       │   │   │       ├── AboutScreen.kt [M]
+│       │   │   │       ├── AboutScreen.kt [M] (uygulamadaki: CinethosAboutScreen.kt + CinethosAboutFlow.kt)
 │       │   │   │       ├── AboutViewModel.kt [H]
-│       │   │   │       ├── OpenSourceLicensesScreen.kt [M]
-│       │   │   │       ├── LegalDocumentsScreen.kt [M]
-│       │   │   │       └── FeedbackScreen.kt [M]
+│       │   │   │       ├── OpenSourceLicensesScreen.kt [M] (uygulamadaki: AboutSubscreens.kt)
+│       │   │   │       ├── LegalDocumentsScreen.kt [M] (uygulamadaki: AboutSubscreens.kt)
+│       │   │   │       └── FeedbackScreen.kt [M] (uygulamadaki: AboutSubscreens.kt)
 │       │   │   │
 │       │   │   ├── service/
 │       │   │   │   │
@@ -301,7 +307,7 @@ Cinethos/
 │       │   │
 │       │   ├── res/
 │       │   │   ├── drawable/
-│       │   │   │   ├── cinethos_mark.png [M]
+│       │   │   │   ├── cinethos_mark.png [M] (uygulamadaki: res/drawable-nodpi/cinethos_mark.png)
 │       │   │   │   ├── ic_home.xml [H]
 │       │   │   │   ├── ic_explore.xml [H]
 │       │   │   │   ├── ic_search.xml [H]
@@ -309,9 +315,9 @@ Cinethos/
 │       │   │   │   └── ic_profile.xml [H]
 │       │   │   ├── mipmap/
 │       │   │   ├── values/
-│       │   │   │   ├── strings.xml [M]
-│       │   │   │   ├── colors.xml [M]
-│       │   │   │   ├── themes.xml [M]
+│       │   │   │   ├── strings.xml [M] (uygulamadaki: res/values-tr/strings.xml) (uygulamadaki: res/values/strings.xml)
+│       │   │   │   ├── colors.xml [M] (uygulamadaki: res/values/colors.xml)
+│       │   │   │   ├── themes.xml [M] (uygulamadaki: res/values/styles.xml)
 │       │   │   │   └── dimens.xml [H]
 │       │   │   ├── values-tr/
 │       │   │   │   └── strings.xml [M]
@@ -358,7 +364,7 @@ Cinethos/
 │       │
 │       ├── gradle/
 │       ├── build.gradle.kts [M]
-│       ├── settings.gradle.kts [M]
+│       ├── settings.gradle.kts [M] (uygulamadaki: android/settings.gradle)
 │       ├── gradle.properties
 │       ├── gradle/libs.versions.toml [H]
 │       ├── .gitignore
