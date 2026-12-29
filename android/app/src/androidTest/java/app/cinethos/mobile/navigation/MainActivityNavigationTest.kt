@@ -3,7 +3,7 @@ package app.cinethos.mobile.navigation
 import app.cinethos.mobile.MainActivity
 import app.cinethos.mobile.R
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
