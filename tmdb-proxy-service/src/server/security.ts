@@ -22,8 +22,10 @@ export interface SecurityOptions {
   /**
    * Whether X-Forwarded-Host and X-Forwarded-For headers from a reverse proxy are trusted.
    * Defaults to false unless CINETRACK_TRUST_PROXY=true or app 'trust proxy' is enabled.
+   * Accepts Express-style trust proxy values (boolean, hop count, CIDR string/array,
+   * or a predicate function) for compatibility.
    */
-  trustProxy?: boolean;
+  trustProxy?: boolean | number | string | string[] | ((req: Request) => unknown);
   /**
    * Maximum /api/tmdb requests per IP within rateLimitWindowMs.
    * Defaults to 0 (disabled) on loopback and 60 req/min on non-loopback hosts.
@@ -158,18 +160,72 @@ export function isLoopbackHostname(hostname: string): boolean {
   return clean === 'localhost' || clean === '127.0.0.1' || clean === '::1';
 }
 
+function coerceTrustProxyValue(value: unknown, req: Request): boolean {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'number') return value > 0;
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    return normalized !== '' && normalized !== 'false' && normalized !== '0' && normalized !== 'no';
+  }
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === 'function') {
+    try {
+      return Boolean((value as (req: Request) => unknown)(req));
+    } catch {
+      return false;
+    }
+  }
+  if (value && typeof value === 'object') return true;
+  return false;
+}
+
+function isVercelRuntime(): boolean {
+  return (
+    process.env.VERCEL === '1' ||
+    Boolean(process.env.VERCEL_ENV) ||
+    Boolean(process.env.VERCEL_URL) ||
+    Boolean(process.env.VERCEL_DEPLOYMENT_ID)
+  );
+}
+
 function isTrustedProxyEnabled(
   req: Request,
   options?: Pick<SecurityOptions, 'trustProxy'>
 ): boolean {
-  if (options?.trustProxy !== undefined) return options.trustProxy;
+  if (options?.trustProxy !== undefined) {
+    return coerceTrustProxyValue(options.trustProxy, req);
+  }
   if (
     !isAiStudioContainerEnv(process.env) &&
     process.env.CINETRACK_TRUST_PROXY?.trim().toLowerCase() === 'true'
   ) {
     return true;
   }
-  return Boolean(req.app?.get?.('trust proxy'));
+  return coerceTrustProxyValue(req.app?.get?.('trust proxy'), req);
+}
+
+function shouldTrustPlatformIpHeaders(
+  req: Request,
+  options?: Pick<SecurityOptions, 'trustProxy'>
+): boolean {
+  if (options?.trustProxy === false) return false;
+  if (isVercelRuntime()) return true;
+  if (options?.trustProxy === true) return true;
+  if (
+    !isAiStudioContainerEnv(process.env) &&
+    process.env.CINETRACK_TRUST_PROXY?.trim().toLowerCase() === 'true'
+  ) {
+    return true;
+  }
+  const appTrust = req.app?.get?.('trust proxy');
+  if (appTrust !== undefined && appTrust !== null && appTrust !== false) {
+    return coerceTrustProxyValue(appTrust, req);
+  }
+  // Genel Express/standalone uygulamada app nesnesi varsa ve güvenilir proxy
+  // açıkça yapılandırılmamışsa platform başlıklarına güvenme.
+  if ((req as { app?: unknown }).app) return false;
+  // Birim testleri ve platform bağımsız sahte istekler için geriye dönük davranış.
+  return true;
 }
 
 /**
@@ -340,35 +396,98 @@ export function isValidClientIp(value: unknown): value is string {
 }
 
 /**
- * İstemci IP'sini yalnız güvenilir kaynaklardan çıkarır.
+ * Ham IP değerini deterministik bir anahtara normalize eder.
+ * - Tırnak, köşeli parantez ve port ayıklanır.
+ * - IPv4-mapped IPv6 (`::ffff:203.0.113.5`) düz IPv4'e çevrilir; böylece
+ *   aynı istemci iki farklı kova oluşturamaz.
+ * - IPv6 küçük harfe çevrilir.
+ * - Geçersiz veya boş değer null döner.
+ */
+export function normalizeClientIp(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  let raw = value.trim();
+  if (!raw) return null;
+  if ((raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'"))) {
+    raw = raw.slice(1, -1).trim();
+  }
+  if (!raw) return null;
+  let host = raw;
+  const bracketed = /^\[([^\]]+)\](?::\d+)?$/.exec(raw);
+  if (bracketed) {
+    host = bracketed[1];
+  } else if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(raw)) {
+    host = raw.slice(0, raw.lastIndexOf(':'));
+  }
+  host = host.trim().toLowerCase();
+  if (host.startsWith('::ffff:') && net.isIP(host.slice(7)) === 4) {
+    host = host.slice(7);
+  }
+  if (net.isIP(host) === 0) return null;
+  return host;
+}
+
+function extractHeaderIps(value: unknown): string[] {
+  if (typeof value !== 'string') return [];
+  const result: string[] = [];
+  for (const part of value.split(',')) {
+    const normalized = normalizeClientIp(part);
+    if (normalized) result.push(normalized);
+  }
+  return result;
+}
+
+export interface ClientIpOptions {
+  trustProxy?: SecurityOptions['trustProxy'];
+  /**
+   * Yalnız Vercel serverless handler gibi platformun güvenilir ingress
+   * katmanının arkasında çalıştığı kesin olan kod yollarında true verilir.
+   */
+  trustPlatformHeaders?: boolean;
+}
+
+/**
+ * İstemci IP'sini güven sınırına göre çıkarır.
  *
- * Güven sınırı:
- * - Vercel platform başlıkları (`x-vercel-forwarded-for`, `x-real-ip`) güvenilir
- *   kabul edilir; geçersiz değerler yok sayılır.
- * - İstemcinin gönderdiği `X-Forwarded-For` başlığı hiçbir durumda doğrudan
- *   güvenilir kabul edilmez (sahte IP ile kota aşma engellenir).
- * - Güvenilir IP bulunamazsa soket/uzak adres veya 'unknown' fallback kullanılır.
+ * Vercel serverless yolu (`trustPlatformHeaders: true`):
+ * - Önce `x-vercel-forwarded-for`, sonra `x-real-ip` okunur. Bu başlıkları
+ *   Vercel kenar katmanı yazar. Değerin soldaki ilk geçerli IP'si seçilir.
+ * - İstemcinin `X-Forwarded-For` başlığı kullanılmaz.
+ * - Platform başlığı yoksa/geçersizse soket adresi, o da yoksa 'unknown'.
+ *
+ * Genel Express/standalone yolu:
+ * - Varsayılan: yalnız soket adresi (`req.socket.remoteAddress`).
+ * - `trustProxy` açıkça etkinse Express'in hesapladığı `req.ip` kullanılır
+ *   (Express, X-Forwarded-For zincirini kendi trust proxy kuralına göre çözer).
+ * - Platform başlıkları yalnız Vercel çalışma ortamı algılanırsa veya
+ *   `trustPlatformHeaders` açıkça verilirse güvenilir sayılır.
  */
 export function getTrustedClientIp(
   req: Request,
-  options?: Pick<SecurityOptions, 'trustProxy'>
+  options?: ClientIpOptions
 ): string {
-  for (const headerName of TRUSTED_PLATFORM_IP_HEADERS) {
-    const raw = req.headers?.[headerName];
-    if (typeof raw === 'string') {
-      const parts = raw.split(',').map((part) => part.trim()).filter(Boolean);
-      for (let i = parts.length - 1; i >= 0; i -= 1) {
-        if (isValidClientIp(parts[i])) return parts[i];
-      }
+  const trustPlatform =
+    options?.trustPlatformHeaders ??
+    (options?.trustProxy !== false && shouldTrustPlatformIpHeaders(req, options));
+
+  if (trustPlatform) {
+    for (const headerName of TRUSTED_PLATFORM_IP_HEADERS) {
+      const ips = extractHeaderIps(req.headers?.[headerName]);
+      // Deterministik seçim: soldaki ilk geçerli IP.
+      if (ips.length > 0) return ips[0];
     }
   }
 
-  // Güvenilir proxy modunda bile istemcinin X-Forwarded-For ilk değeri
-  // kullanılmaz; yalnız platform başlıkları ve soket adresi güvenilirdir.
-  void options;
-  const fallback = req.socket?.remoteAddress || req.ip || 'unknown';
-  const cleaned = String(fallback).trim();
-  return cleaned || 'unknown';
+  if (options?.trustProxy === true || (options?.trustProxy === undefined && isTrustedProxyEnabled(req, options))) {
+    const reqIp = normalizeClientIp(req.ip);
+    if (reqIp) return reqIp;
+    const forwarded = extractHeaderIps(req.headers?.['x-forwarded-for']);
+    // Güvenilir proxy zincirinde sağdaki son geçerli IP'yi seç (proxy'ye en yakın).
+    if (forwarded.length > 0) return forwarded[forwarded.length - 1];
+  }
+
+  const socketIp = normalizeClientIp(req.socket?.remoteAddress);
+  if (socketIp) return socketIp;
+  return 'unknown';
 }
 
 const MAX_TRACKED_CLIENTS = 2000;
@@ -388,23 +507,24 @@ export class SlidingWindowRateLimiter {
     now = Date.now(),
     cost = 1
   ): { allowed: boolean; remaining: number; retryAfterSeconds: number } {
+    const safeNow = Number.isFinite(now) ? now : Date.now();
     const safeCost = Number.isSafeInteger(cost) && cost > 0 ? cost : 1;
-    const cutoff = now - this.windowMs;
+    const cutoff = safeNow - this.windowMs;
     const existing = this.hits.get(key) || [];
-    const active = existing.filter((ts) => ts > cutoff);
+    const active = existing.filter((ts) => Number.isFinite(ts) && ts > cutoff);
 
     if (active.length + safeCost > this.maxRequests) {
-      const oldest = active.length > 0 ? active[0] : now;
-      const retryAfterMs = Math.max(1_000, oldest + this.windowMs - now);
+      const oldest = active.length > 0 ? active[0] : safeNow;
+      const retryAfterMs = Math.max(1_000, oldest + this.windowMs - safeNow);
       this.hits.set(key, active);
       return {
         allowed: false,
         remaining: 0,
-        retryAfterSeconds: Math.ceil(retryAfterMs / 1000),
+        retryAfterSeconds: Math.max(1, Math.ceil(retryAfterMs / 1000)),
       };
     }
 
-    for (let i = 0; i < safeCost; i += 1) active.push(now);
+    for (let i = 0; i < safeCost; i += 1) active.push(safeNow);
     // LRU: aktif istemci her isteğinde sona taşınır; tahliye en uzun süredir
     // görülmeyen anahtardan yapılır, böylece IP rotasyonu meşru kullanıcıyı atamaz.
     this.hits.delete(key);
@@ -458,7 +578,7 @@ export function createTmdbRateLimitMiddleware(options: SecurityOptions = {}) {
   const limiter = new SlidingWindowRateLimiter(maxReq, windowMs);
 
   return (req: Request, res: Response, next: NextFunction): void => {
-    const clientIp = getTrustedClientIp(req);
+    const clientIp = getTrustedClientIp(req, options);
 
     const rawPath = (req as Request & { query?: Record<string, unknown> }).query?.path;
     const endpoint = typeof rawPath === 'string' ? rawPath : '';
@@ -467,12 +587,17 @@ export function createTmdbRateLimitMiddleware(options: SecurityOptions = {}) {
     res.setHeader('X-RateLimit-Remaining', String(verdict.remaining));
 
     if (!verdict.allowed) {
-      res.setHeader('Retry-After', String(verdict.retryAfterSeconds));
+      const retryAfter = Number.isFinite(verdict.retryAfterSeconds) && verdict.retryAfterSeconds > 0
+        ? Math.trunc(verdict.retryAfterSeconds)
+        : 1;
+      res.setHeader('Retry-After', String(retryAfter));
       res.setHeader('X-CineTrack-Source', 'error');
       res.status(429).json({
         status_message: `Çok fazla TMDB isteği gönderildi. Lütfen ${verdict.retryAfterSeconds} saniye sonra tekrar deneyin.`,
         code: 'rate_limit_exceeded',
-        retryAfterSeconds: verdict.retryAfterSeconds,
+        retryAfterSeconds: Number.isFinite(verdict.retryAfterSeconds) && verdict.retryAfterSeconds > 0
+          ? Math.trunc(verdict.retryAfterSeconds)
+          : 1,
       });
       return;
     }

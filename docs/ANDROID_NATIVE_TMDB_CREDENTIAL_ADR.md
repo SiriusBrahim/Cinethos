@@ -238,3 +238,11 @@ bağlanmamıştır; Vercel dağıtımı ve canlı smoke test beklemededir.
 - **Gizli bilgi taraması:** `default-debug`, `proxy-debug`,
   `release-unsigned` APK'larında gerçek anahtar/token bulunmadı.
 - **Durum:** Canlı TMDB doğrulaması **BLOCKED** (Vercel erişimi yok).
+
+## Ek — 2026-12-29: Round 22.1 IP, Retry-After ve proxy sınırları
+
+- Vercel ve genel Express/standalone IP güven sınırı ayrıştırıldı.
+- `trustProxy` gerçek anlamda uygulanır; kapalıyken client IP soket adresidir.
+- Retry-After her durumda en az 1 saniye pozitif tam sayıdır.
+- In-memory limiter instance bazlıdır; deployment-wide garanti vermez.
+- PR #71 Kotlin derleme hatası master base commit `8d692fb...` kaynaklıdır.

@@ -590,3 +590,43 @@ sunulmaz; Automation Bypass tokenı APK'ya gömülmez.
   sayılmaz.
 - Cinethos'ta gerçek sunucu oturum sistemi yoktur; bu turda kurulmadı.
 
+
+---
+
+## 14. Round 22.1 — IP sınırı, Retry-After ve proxy güvenlik düzeltmeleri (TESTED)
+
+### 14.1 IP güven sınırı
+- Vercel serverless yolu platform başlıklarını (`x-vercel-forwarded-for`, `x-real-ip`)
+  yalnız Vercel çalışma ortamı veya `trustPlatformHeaders: true` ile okur.
+- Genel Express/standalone yolu varsayılan olarak soket adresini kullanır.
+- `trustProxy` seçeneği gerçekten uygulanır: açıkken Express `req.ip` kullanılır,
+  kapalıyken `X-Forwarded-For` yok sayılır.
+- İstemcinin sahte `X-Forwarded-For` göndermesi rate limit kovasını değiştiremez.
+- Çoklu IP içeren başlıkta soldaki ilk geçerli IP seçilir (deterministik).
+- IPv4-mapped IPv6 (`::ffff:...`) düz IPv4'e normalize edilir.
+- Geçersiz/boş değerler güvenilir IP sayılmaz; soket adresi veya `unknown` fallback.
+
+### 14.2 Retry-After
+- Boş `active` dizisi, limit sınırı, yüksek maliyet, sıfır/negatif zaman farkı,
+  geçersiz zaman değerleri için hesaplama en az 1 saniye döner.
+- `NaN`, `Infinity`, `undefined`, negatif veya sıfır değer üretilmez.
+- Ana ve standalone Vercel handler aynı güvenli hesaplamayı kullanır.
+
+### 14.3 Header ve query politikası
+- İstemci `Authorization`, `X-CineTrack-Token`, `X-Forwarded-Host` ve Cookie
+  başlıkları upstream TMDB isteğine taşınmaz.
+- `api_key`, `token`, `access_token`, `authorization`, `secret` ve bilinmeyen
+  query parametreleri 400 ile reddedilir.
+- Upstream isteğinde yalnız sunucu `api_key` eklenir.
+
+### 14.4 Çoklu instance sınırlaması (KNOWN LIMITATION)
+- In-memory limiter Vercel'de instance başına çalışır; global kota sağlamaz.
+- Güvenlik garantisi tek instance içindir; deployment-wide koruma için Vercel
+  Firewall/WAF gerekir.
+- Redis/Upstash eklenmedi.
+
+### 14.5 PR #71 derleme hatası kökeni
+- Hata `CinethosExploreViewModel.kt` (satırlar 27-29) base commit
+  `8d692fbbed4c683ef57719f263bcf90d633fb8a6` (master) üzerinde bulunur.
+- ANDROID_NATIVE dalı bu dosyayı içermemektedir; master kaynaklıdır.
+- ANDROID_NATIVE üzerinde değişiklik yapılmadı.

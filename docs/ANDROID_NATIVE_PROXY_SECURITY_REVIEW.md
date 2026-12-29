@@ -221,3 +221,10 @@ doğrulanmamıştır: **BLOCKED**.
   güvenli hale getirildi.
 - Query yasakları reddedilir; istemci HTTP başlıkları upstream'e taşınmaz.
 - Release APK'da HTTP test istisnası bulunmaz; APK gizli bilgi taraması temiz.
+
+## Round 22.1 ek notları
+
+- IP spoofing, Retry-After NaN ve header/query politikası testlerle doğrulandı.
+- Vercel platform başlıkları yalnız platform/Vercel handler yolunda güvenilir.
+- Genel Express varsayılanı soket adresidir.
+- Çoklu instance sınırlaması dokümante edildi.

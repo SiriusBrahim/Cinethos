@@ -15,7 +15,10 @@ const rateLimitWindowMs = Number.isSafeInteger(configuredWindow) && configuredWi
 // instance; use Vercel Firewall for a deployment-wide limit if traffic grows.
 const requestTimes = new Map<string, number[]>();
 const rateLimit: RequestHandler = (req, res, next) => {
-  const clientIp = getTrustedClientIp(req as any);
+  const clientIp = getTrustedClientIp(req as any, {
+    trustPlatformHeaders: true,
+    trustProxy: false,
+  });
   const now = Date.now();
   const active = (requestTimes.get(clientIp) ?? []).filter((timestamp) => timestamp > now - rateLimitWindowMs);
   const rawPath = (req.query as Record<string, unknown> | undefined)?.path;
@@ -24,7 +27,11 @@ const rateLimit: RequestHandler = (req, res, next) => {
 
   if (active.length + cost > rateLimitMax) {
     const oldest = active.length > 0 ? active[0] : now;
-    const retryAfter = Math.max(1, Math.ceil((oldest + rateLimitWindowMs - now) / 1000));
+    const retryAfterMs = oldest + rateLimitWindowMs - now;
+    const retryAfter =
+      Number.isFinite(retryAfterMs) && retryAfterMs > 0
+        ? Math.max(1, Math.ceil(retryAfterMs / 1000))
+        : 1;
     res.setHeader('Retry-After', String(retryAfter));
     res.setHeader('X-RateLimit-Limit', String(rateLimitMax));
     res.setHeader('X-RateLimit-Remaining', '0');

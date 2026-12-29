@@ -62,7 +62,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const requestUrl = new URL(req.url ?? '/', 'https://cinethos.invalid');
   const endpointParam = requestUrl.searchParams.get('path');
   const cost = getTmdbRequestCost(endpointParam ?? '');
-  const clientIp = getTrustedClientIp(req as unknown as Request);
+  const clientIp = getTrustedClientIp(req as unknown as Request, {
+    trustPlatformHeaders: true,
+    trustProxy: false,
+  });
   const now = Date.now();
   const active = (requestTimes.get(clientIp) ?? []).filter(
     (timestamp) => timestamp > now - rateLimitWindowMs
@@ -70,7 +73,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   if (active.length + cost > rateLimitMax) {
     const oldest = active.length > 0 ? active[0] : now;
-    const retryAfter = Math.max(1, Math.ceil((oldest + rateLimitWindowMs - now) / 1000));
+    const retryAfterMs = oldest + rateLimitWindowMs - now;
+    const retryAfter =
+      Number.isFinite(retryAfterMs) && retryAfterMs > 0
+        ? Math.max(1, Math.ceil(retryAfterMs / 1000))
+        : 1;
     res.statusCode = 429;
     res.setHeader('Retry-After', String(retryAfter));
     res.setHeader('X-RateLimit-Limit', String(rateLimitMax));
