@@ -31,8 +31,10 @@ import app.cinethos.mobile.ui.screens.SearchScreen
 import app.cinethos.mobile.ui.theme.CinethosTheme
 import app.cinethos.mobile.ui.theme.ThemeMode
 import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -167,11 +169,25 @@ class TmdbScreenDataFlowTest {
         assertTrue(server.takeRequest().requestUrl!!.queryParameter("path")!!.startsWith("/discover/tv"))
     }
 
+    /** Similar and recommendations are fetched in parallel; route by request path. */
+    private fun serveDetailsByPath() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.requestUrl?.queryParameter("path").orEmpty()
+                return when (path) {
+                    "/movie/550" -> live(movieDetailBody)
+                    "/tv/1399" -> live(tvDetailBody)
+                    "/movie/550/similar", "/tv/1399/similar" -> live(similarBody)
+                    "/movie/550/recommendations", "/tv/1399/recommendations" -> live(recommendedBody)
+                    else -> MockResponse().setResponseCode(404).setBody("")
+                }
+            }
+        }
+    }
+
     @Test
     fun movieAndTvDetailsMapCastCrewSimilarRecommendationsAndBackdrops() = runBlocking {
-        server.enqueue(live(movieDetailBody))
-        server.enqueue(live(similarBody))
-        server.enqueue(live(recommendedBody))
+        serveDetailsByPath()
         val movie = gateway.details("movie", 550) as DetailsLoadState.Content
         val m = movie.details
         assertEquals("Dövüş Kulübü", m.title)
@@ -186,9 +202,6 @@ class TmdbScreenDataFlowTest {
         assertNotNull(m.backdropUrl)
         assertTrue(m.backdropUrl!!.startsWith("https://image.tmdb.org/t/p/w780/"))
 
-        server.enqueue(live(tvDetailBody))
-        server.enqueue(live(similarBody))
-        server.enqueue(live(recommendedBody))
         val tv = gateway.details("tv", 1399) as DetailsLoadState.Content
         val t = tv.details
         assertEquals("Taht Oyunları", t.title)
@@ -248,9 +261,7 @@ class TmdbScreenDataFlowTest {
 
     @Test
     fun detailScreenShowsFetchedCastCrewSimilarAndRecommended() = runBlocking<Unit> {
-        server.enqueue(live(movieDetailBody))
-        server.enqueue(live(similarBody))
-        server.enqueue(live(recommendedBody))
+        serveDetailsByPath()
         val details = (gateway.details("movie", 550) as DetailsLoadState.Content).details
         val base = FakeLocalStore.item(id = "550", title = "Dövüş Kulübü").toMediaUi()
         val item = base.withDetails(details)

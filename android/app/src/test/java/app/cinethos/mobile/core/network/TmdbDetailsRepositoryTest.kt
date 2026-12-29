@@ -6,8 +6,10 @@ import app.cinethos.mobile.data.repository.TmdbCatalogRepository
 import app.cinethos.mobile.ui.contract.DetailsLoadState
 import app.cinethos.mobile.ui.contract.TmdbCatalogGateway
 import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,12 +27,15 @@ import org.robolectric.annotation.Config
  *
  * Proxy `append_to_response` için yalnız `credits` kabul eder; benzer ve
  * önerilen listeler ayrı izinli uçlardan okunur. İstemci kimlik göndermez.
+ * Benzer ve önerilen istekler paralel atıldığı için yanıtlar sıraya değil
+ * istek yoluna göre dağıtılır.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class TmdbDetailsRepositoryTest {
     private lateinit var server: MockWebServer
     private lateinit var database: CinethosDatabase
+    private var baseMode: String = "live"
 
     private val detailBody = """
         {
@@ -63,7 +68,26 @@ class TmdbDetailsRepositoryTest {
 
     @Before
     fun setUp() {
+        baseMode = "live"
         server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.requestUrl?.queryParameter("path").orEmpty()
+                return when (path) {
+                    "/movie/550" -> when (baseMode) {
+                        "demo" -> MockResponse().setResponseCode(200)
+                            .setHeader("X-CineTrack-Source", "demo")
+                            .setBody(detailBody)
+                        "503" -> MockResponse().setResponseCode(503).setBody("")
+                        "401" -> MockResponse().setResponseCode(401).setBody("nope")
+                        else -> live(detailBody)
+                    }
+                    "/movie/550/similar" -> live(similarBody)
+                    "/movie/550/recommendations" -> live(recommendedBody)
+                    else -> MockResponse().setResponseCode(404).setBody("")
+                }
+            }
+        }
         server.start()
         database = Room.inMemoryDatabaseBuilder(
             RuntimeEnvironment.getApplication(),
@@ -79,10 +103,6 @@ class TmdbDetailsRepositoryTest {
 
     @Test
     fun detailsUseAllowedEndpointsAndMapCastCrewSimilarAndRecommended() = runBlocking {
-        server.enqueue(live(detailBody))
-        server.enqueue(live(similarBody))
-        server.enqueue(live(recommendedBody))
-
         val repository = TmdbCatalogRepository(
             config = proxyConfig(),
             api = TmdbApi(proxyConfig()),
@@ -102,28 +122,26 @@ class TmdbDetailsRepositoryTest {
         assertEquals("Önerilen Film", details.recommended.single().title)
         assertEquals("https://image.example/t/p/w780/b.jpg", details.backdropUrl)
 
-        val first = server.takeRequest()
-        val firstUrl = first.requestUrl!!
-        assertEquals("/api/tmdb", first.path!!.substringBefore('?'))
-        assertEquals("/movie/550", firstUrl.queryParameter("path"))
-        assertEquals("credits", firstUrl.queryParameter("append_to_response"))
-        assertNull("İstemci api_key göndermemeli.", firstUrl.queryParameter("api_key"))
-        assertNull(first.getHeader("Authorization"))
-
-        val secondUrl = server.takeRequest().requestUrl!!
-        assertEquals("/movie/550/similar", secondUrl.queryParameter("path"))
-        val thirdUrl = server.takeRequest().requestUrl!!
-        assertEquals("/movie/550/recommendations", thirdUrl.queryParameter("path"))
+        val requestsByPath = (0 until 3).associate {
+            val request = server.takeRequest()
+            request.requestUrl!!.queryParameter("path").orEmpty() to request
+        }
+        assertEquals(
+            setOf("/movie/550", "/movie/550/similar", "/movie/550/recommendations"),
+            requestsByPath.keys
+        )
+        val base = requestsByPath.getValue("/movie/550")
+        val baseUrl = base.requestUrl!!
+        assertEquals("/api/tmdb", base.path!!.substringBefore('?'))
+        assertEquals("credits", baseUrl.queryParameter("append_to_response"))
+        assertNull("İstemci api_key göndermemeli.", baseUrl.queryParameter("api_key"))
+        assertNull(base.getHeader("Authorization"))
         assertEquals(3, server.requestCount)
     }
 
     @Test
     fun demoDetailResponseIsNotTreatedAsLive() = runBlocking {
-        server.enqueue(
-            MockResponse().setResponseCode(200)
-                .setHeader("X-CineTrack-Source", "demo")
-                .setBody(detailBody)
-        )
+        baseMode = "demo"
         val repository = TmdbCatalogRepository(
             config = proxyConfig(),
             api = TmdbApi(proxyConfig()),
@@ -136,9 +154,6 @@ class TmdbDetailsRepositoryTest {
 
     @Test
     fun detailOutageReplaysCacheAndMarksItStale() = runBlocking {
-        server.enqueue(live(detailBody))
-        server.enqueue(live(similarBody))
-        server.enqueue(live(recommendedBody))
         val repository = TmdbCatalogRepository(
             config = proxyConfig(),
             api = TmdbApi(proxyConfig()),
@@ -146,7 +161,7 @@ class TmdbDetailsRepositoryTest {
         )
         assertFalse((repository.details("movie", 550) as CatalogResult.Success).fromCache)
 
-        server.enqueue(MockResponse().setResponseCode(503).setBody(""))
+        baseMode = "503"
         val cached = repository.details("movie", 550) as CatalogResult.Success
         assertTrue(cached.fromCache)
         assertTrue(cached.staleReason is CatalogError.Server)
@@ -156,9 +171,6 @@ class TmdbDetailsRepositoryTest {
 
     @Test
     fun gatewayMapsDetailSuccessAndHonestFailureStates() = runBlocking {
-        server.enqueue(live(detailBody))
-        server.enqueue(live(similarBody))
-        server.enqueue(live(recommendedBody))
         val gateway = TmdbCatalogGateway(
             TmdbCatalogRepository(proxyConfig(), TmdbApi(proxyConfig()), database.cinethosDao())
         )
@@ -167,7 +179,7 @@ class TmdbDetailsRepositoryTest {
         assertFalse(content.fromCache)
         assertEquals(550L, content.details.id)
 
-        server.enqueue(MockResponse().setResponseCode(401).setBody("nope"))
+        baseMode = "401"
         val error = gateway.details("movie", 550) as DetailsLoadState.Error
         assertTrue(error.message.isNotBlank())
         assertFalse(error.message.contains("http"))

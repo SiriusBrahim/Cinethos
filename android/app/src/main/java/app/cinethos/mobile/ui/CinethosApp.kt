@@ -49,6 +49,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.cinethos.mobile.core.coroutines.runSuspendCatching
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.domain.library.DuplicateCandidate
 import app.cinethos.mobile.domain.library.DuplicateDetector
@@ -159,25 +160,25 @@ fun CinethosApp(
 
     LaunchedEffect(profiles) {
         if (profiles.isEmpty()) {
-            runCatching { store.ensureDefaultProfile() }
+            runSuspendCatching { store.ensureDefaultProfile() }
                 .onSuccess { activeProfileId = it.profileId }
                 .onFailure { snackbar.showSnackbar(it.message ?: "Profil hazırlanamadı.") }
             return@LaunchedEffect
         }
         if (activeProfileId == null) {
-            activeProfileId = runCatching { store.activeProfileId() }.getOrNull()
+            activeProfileId = runSuspendCatching { store.activeProfileId() }.getOrNull()
         }
         val current = activeProfileId
         if (current == null || profiles.none { it.profileId == current }) {
             val chosen = profiles.first()
-            runCatching { store.selectProfile(chosen.profileId) }
+            runSuspendCatching { store.selectProfile(chosen.profileId) }
             activeProfileId = chosen.profileId
         }
     }
 
     LaunchedEffect(activeProfileId, profiles) {
         val profileId = activeProfileId ?: return@LaunchedEffect
-        specialStatuses = runCatching { store.getSpecialStatuses(profileId) }.getOrDefault(emptyMap())
+        specialStatuses = runSuspendCatching { store.getSpecialStatuses(profileId) }.getOrDefault(emptyMap())
     }
 
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -207,7 +208,7 @@ fun CinethosApp(
 
     fun report(block: suspend () -> Unit) {
         scope.launch {
-            runCatching { block() }
+            runSuspendCatching { block() }
                 .onFailure { snackbar.showSnackbar(it.message ?: "İşlem tamamlanamadı.") }
         }
     }
@@ -284,7 +285,7 @@ fun CinethosApp(
             try {
                 store.setSpecialStatus(savedItem, status)
             } catch (error: Throwable) {
-                runCatching { store.removeItem(savedItem) }
+                runSuspendCatching { store.removeItem(savedItem) }
                 throw error
             }
         }
@@ -501,7 +502,7 @@ fun CinethosApp(
                                 }
                             },
                             onCreateProfile = { name ->
-                                runCatching {
+                                runSuspendCatching {
                                     val profile = store.createProfile(name)
                                     store.selectProfile(profile.profileId)
                                     activeProfileId = profile.profileId
@@ -601,7 +602,7 @@ fun CinethosApp(
                                     return@LaunchedEffect
                                 }
                                 detailState = DetailsLoadState.Loading
-                                detailState = runCatching { catalog.details(mediaType, detailId) }
+                                detailState = runSuspendCatching { catalog.details(mediaType, detailId) }
                                     .getOrElse {
                                         DetailsLoadState.Error(
                                             it.message ?: "TMDB detayları alınamadı. Yeniden deneyin."

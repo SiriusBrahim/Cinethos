@@ -10,6 +10,7 @@ import app.cinethos.mobile.ui.contract.RecommendationLoadState
 import app.cinethos.mobile.ui.contract.SearchLoadState
 import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.state.DiscoverSessionState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -154,6 +155,91 @@ class DiscoverViewModelOrchestrationTest {
     }
 
     @Test
+    fun cancelledCatalogLoadResetsLoadingStateAndAllowsRetry() = runBlocking {
+        val vm = DiscoverViewModel(SavedStateHandle())
+        val session = DiscoverSessionState()
+        val gateway = CountingGateway(
+            catalogResult = CatalogLoadState.Content(listOf(media("5")), page = 1, hasMore = false)
+        )
+        gateway.cancelNextDiscover = true
+
+        var cancelled = false
+        try {
+            vm.loadCatalog(session, gateway, filters, CatalogMediaType.MOVIE, "popular", null, 0)
+        } catch (_: CancellationException) {
+            cancelled = true
+        }
+        assertTrue(cancelled)
+        assertTrue("Cancelled load must not leave Loading", session.catalogState.value is CatalogLoadState.Idle)
+        assertFalse(session.catalogLoadingMoreState.value)
+
+        // Same request key must be retryable after cancellation.
+        vm.loadCatalog(session, gateway, filters, CatalogMediaType.MOVIE, "popular", null, 0)
+        assertTrue(session.catalogState.value is CatalogLoadState.Content)
+        assertEquals(1, session.catalogItemsState.value.size)
+    }
+
+    @Test
+    fun cancelledNextPageAndForYouCallsClearBusyFlagsAndRetry() = runBlocking {
+        val vm = DiscoverViewModel(SavedStateHandle())
+        val session = DiscoverSessionState()
+        val gateway = CountingGateway(
+            catalogResult = CatalogLoadState.Content(listOf(media("8")), page = 2, hasMore = true)
+        )
+        session.catalogHasMoreState.value = true
+        gateway.cancelNextPage = true
+        var pageCancelled = false
+        try {
+            vm.loadNextCatalogPage(session, gateway, filters, CatalogMediaType.MOVIE, "popular", null, 2)
+        } catch (_: CancellationException) {
+            pageCancelled = true
+        }
+        assertTrue(pageCancelled)
+        assertFalse("Cancelled page load must clear loading flag", session.catalogLoadingMoreState.value)
+        vm.loadNextCatalogPage(session, gateway, filters, CatalogMediaType.MOVIE, "popular", null, 2)
+        assertEquals(2, session.catalogPageState.intValue)
+        assertEquals(1, session.catalogItemsState.value.size)
+
+        gateway.forYouResults += RecommendationLoadState.Content(listOf(item("3")), exhausted = true)
+        gateway.cancelNextForYou = true
+        var recoCancelled = false
+        try {
+            vm.loadForYou(session, gateway, "p1", CatalogMediaType.MOVIE, 0, 20)
+        } catch (_: CancellationException) {
+            recoCancelled = true
+        }
+        assertTrue(recoCancelled)
+        assertFalse(session.loadingMoreState.value)
+        assertTrue(session.forYouStateState.value is RecommendationLoadState.Idle)
+        vm.loadForYou(session, gateway, "p1", CatalogMediaType.MOVIE, 0, 20)
+        assertTrue(session.forYouStateState.value is RecommendationLoadState.Content)
+        assertEquals(listOf("movie:3"), session.accumulatedRecommendationsState.value.map { it.media.key })
+    }
+
+    @Test
+    fun restoredTransientLoadStatesStartIdleInsteadOfStuckSpinnerOrBlankError() {
+        val handle = SavedStateHandle()
+        val first = DiscoverViewModel(handle)
+        first.persistCatalogLoadState(CatalogLoadState.Loading)
+        first.persistRecommendationLoadState(RecommendationLoadState.Loading)
+        val restoredLoading = DiscoverViewModel(handle)
+        assertTrue("Loading state must not survive process death", restoredLoading.restoredCatalogLoadState() is CatalogLoadState.Idle)
+        assertTrue(restoredLoading.restoredRecommendationLoadState() is RecommendationLoadState.Idle)
+
+        first.persistCatalogLoadState(CatalogLoadState.Error("geçici hata"))
+        first.persistRecommendationLoadState(RecommendationLoadState.Error("geçici hata"))
+        val restoredError = DiscoverViewModel(handle)
+        assertTrue("Blank error state must not survive process death", restoredError.restoredCatalogLoadState() is CatalogLoadState.Idle)
+        assertTrue(restoredError.restoredRecommendationLoadState() is RecommendationLoadState.Idle)
+
+        first.persistCatalogLoadState(CatalogLoadState.NotConfigured())
+        first.persistRecommendationLoadState(RecommendationLoadState.Unavailable)
+        val restoredStable = DiscoverViewModel(handle)
+        assertTrue(restoredStable.restoredCatalogLoadState() is CatalogLoadState.NotConfigured)
+        assertEquals(RecommendationLoadState.Unavailable, restoredStable.restoredRecommendationLoadState())
+    }
+
+    @Test
     fun catalogFailureStatesClearItemsAndReachTheSession() = runBlocking {
         val vm = DiscoverViewModel(SavedStateHandle())
         val session = DiscoverSessionState()
@@ -205,6 +291,9 @@ class DiscoverViewModelOrchestrationTest {
         var discoverCalls = 0
         var pageCalls = 0
         var forYouCalls = 0
+        var cancelNextDiscover = false
+        var cancelNextPage = false
+        var cancelNextForYou = false
         val forYouResults = mutableListOf<RecommendationLoadState>()
 
         override suspend fun discover(
@@ -213,6 +302,10 @@ class DiscoverViewModelOrchestrationTest {
             genreId: Int?
         ): CatalogLoadState {
             discoverCalls++
+            if (cancelNextDiscover) {
+                cancelNextDiscover = false
+                throw CancellationException("cancelled discover")
+            }
             return catalogResult
         }
 
@@ -223,6 +316,10 @@ class DiscoverViewModelOrchestrationTest {
             genreId: Int?
         ): CatalogLoadState {
             pageCalls++
+            if (cancelNextPage) {
+                cancelNextPage = false
+                throw CancellationException("cancelled page")
+            }
             return catalogResult
         }
 
@@ -236,6 +333,10 @@ class DiscoverViewModelOrchestrationTest {
             limit: Int
         ): RecommendationLoadState {
             forYouCalls++
+            if (cancelNextForYou) {
+                cancelNextForYou = false
+                throw CancellationException("cancelled forYou")
+            }
             return if (forYouResults.isEmpty()) {
                 RecommendationLoadState.Empty()
             } else {

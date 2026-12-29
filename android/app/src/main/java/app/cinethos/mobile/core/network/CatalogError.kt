@@ -38,8 +38,18 @@ sealed class CatalogError(val userMessage: String) {
         }
     )
 
+    /** Proxy 2xx döndü ama canlı kaynak başlığı yok (ör. SSO login sayfası). */
+    data class UnexpectedSource(val source: String?) : CatalogError(
+        "TMDB proxy yanıtı canlı kaynak bilgisi taşımıyor. Proxy adresini ve erişim korumasını kontrol edin."
+    )
+
     data class Server(val status: Int) : CatalogError(
         "TMDB şu anda yanıt veremiyor (HTTP $status). Yerel kayıtlar kullanılabilir."
+    )
+
+    /** Diğer 4xx yanıtları; 5xx sunucu hatasından ve kimlik hatalarından ayrıdır. */
+    data class Client(val status: Int) : CatalogError(
+        "TMDB isteği reddedildi (HTTP $status). İstenen içerik veya sorgu geçersiz."
     )
 
     data class Network(val offline: Boolean = false) : CatalogError(
@@ -47,12 +57,36 @@ sealed class CatalogError(val userMessage: String) {
         else "Ağ isteği tamamlanamadı. Bağlantıyı kontrol edin."
     )
 
+    /** Bağlantı var ama istek zaman aşımına uğradı; ağ yokluğundan ayrıdır. */
+    data object Timeout : CatalogError(
+        "TMDB isteği zaman aşımına uğradı. Bağlantıyı kontrol edip yeniden deneyin."
+    )
+
     data object Parse : CatalogError("TMDB yanıtı okunamadı. Daha sonra yeniden deneyin.")
 
-    /** Proxy 2xx döndü ama canlı kaynak başlığı yok (ör. SSO login sayfası). */
-    data class UnexpectedSource(val source: String?) : CatalogError(
-        "TMDB proxy yanıtı canlı kaynak bilgisi taşımıyor. Proxy adresini ve erişim korumasını kontrol edin."
+    /** Yanıt gövdesi istemcinin güvenli sınırını aştı; gövde belleğe alınmadı. */
+    data object ResponseTooLarge : CatalogError(
+        "TMDB yanıtı güvenli boyut sınırını aştı. Daha sonra yeniden deneyin."
     )
+
+    /** Kararlı, PII içermeyen tanılama kodu. */
+    val code: String
+        get() = when (this) {
+            NotConfigured -> "not_configured"
+            Unauthorized -> "unauthorized"
+            DemoData -> "demo_data"
+            StaleCache -> "stale_cache"
+            AccessProtected -> "access_protected"
+            NotFound -> "not_found"
+            is RateLimited -> "rate_limited"
+            is Server -> "server_error"
+            is Client -> "client_error"
+            is Network -> if (offline) "offline" else "network_error"
+            Timeout -> "timeout"
+            Parse -> "parse_error"
+            ResponseTooLarge -> "response_too_large"
+            is UnexpectedSource -> "unexpected_source"
+        }
 }
 
 class CatalogException(val error: CatalogError, cause: Throwable? = null) : Exception(error.userMessage, cause)

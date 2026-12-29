@@ -1,5 +1,6 @@
 package app.cinethos.mobile.ui.contract
 
+import app.cinethos.mobile.core.coroutines.runSuspendCatching
 import app.cinethos.mobile.core.network.CatalogError
 import app.cinethos.mobile.core.network.CatalogResult
 import app.cinethos.mobile.data.local.dao.CinethosDao
@@ -212,7 +213,7 @@ class TmdbCatalogGateway(
         if (item.mediaType != "movie" && item.mediaType != "tv") {
             return Result.failure(IllegalArgumentException("Desteklenmeyen içerik türü."))
         }
-        return runCatching {
+        return runSuspendCatching {
             val enriched = withTmdbEpisodeCount(item) { mediaType, id ->
                 (repository.details(mediaType, id) as? CatalogResult.Success)?.data
             }
@@ -245,10 +246,10 @@ class TmdbCatalogGateway(
             ?: return RecommendationLoadState.Unavailable
         val dao = dao ?: return RecommendationLoadState.Unavailable
 
-        val saved = runCatching { dao.getSavedItems(profile) }.getOrDefault(emptyList())
-        val profileEntity = runCatching { dao.getProfile(profile) }.getOrNull()
+        val saved = runSuspendCatching { dao.getSavedItems(profile) }.getOrDefault(emptyList())
+        val profileEntity = runSuspendCatching { dao.getProfile(profile) }.getOrNull()
         val preferences = TasteProfileBuilder.preferencesFromJson(profileEntity?.preferencesJson)
-        val tombstones = runCatching { dao.getTombstones(profile) }.getOrDefault(emptyList())
+        val tombstones = runSuspendCatching { dao.getTombstones(profile) }.getOrDefault(emptyList())
             .map { it.mediaKey }
 
         val pool = candidatePool(type)
@@ -373,7 +374,7 @@ class TmdbCatalogGateway(
             val enriched = budgeted.map { summary ->
                 async {
                     permits.withPermit {
-                        val details = runCatching {
+                        val details = runSuspendCatching {
                             (repository.details(summary.mediaType, summary.id) as? CatalogResult.Success)?.data
                         }.getOrNull()
                         if (details != null) {
@@ -502,7 +503,7 @@ internal suspend fun withTmdbEpisodeCount(
 ): MediaUi {
     if (item.mediaType != "tv" || item.numberOfEpisodes != null) return item
     val id = item.mediaId.toLongOrNull() ?: return item
-    val details = runCatching { loadDetails(item.mediaType, id) }.getOrNull() ?: return item
+    val details = runSuspendCatching { loadDetails(item.mediaType, id) }.getOrNull() ?: return item
     val episodes = details.numberOfEpisodes?.takeIf { it > 0 } ?: return item
     return item.copy(numberOfEpisodes = episodes)
 }

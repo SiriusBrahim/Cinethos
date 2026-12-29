@@ -15,11 +15,12 @@ import app.cinethos.mobile.ui.store.RepositoryLocalStore
 import app.cinethos.mobile.ui.theme.CinethosTheme
 import app.cinethos.mobile.ui.theme.ThemeMode
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -33,8 +34,19 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], qualifiers = "w360dp-h640dp-xhdpi")
 class BackupStartupTest {
 
+    private val compose = createComposeRule()
+
+    /**
+     * Compose must dispose its collectors before the in-memory database is
+     * closed; closing first makes Room's invalidation flow query a closed pool
+     * during rule teardown.
+     */
     @get:Rule
-    val compose = createComposeRule()
+    val rules: RuleChain = RuleChain.outerRule(object : ExternalResource() {
+        override fun after() {
+            if (::database.isInitialized) database.close()
+        }
+    }).around(compose)
 
     private lateinit var context: Context
     private lateinit var database: CinethosDatabase
@@ -52,11 +64,6 @@ class BackupStartupTest {
             database.cinethosDao(),
             context.getSharedPreferences("cinethos-local-settings", Context.MODE_PRIVATE)
         )
-    }
-
-    @After
-    fun tearDown() {
-        database.close()
     }
 
     @Test

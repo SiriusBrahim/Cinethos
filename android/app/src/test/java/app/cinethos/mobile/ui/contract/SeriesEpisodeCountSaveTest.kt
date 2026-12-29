@@ -8,12 +8,14 @@ import app.cinethos.mobile.domain.model.MediaDetails
 import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.toLibraryPayload
 import app.cinethos.mobile.ui.model.toMediaUi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -108,6 +110,19 @@ class SeriesEpisodeCountSaveTest {
         assertEquals(item, withTmdbEpisodeCount(item) { _, _ -> null })
         assertEquals(item, withTmdbEpisodeCount(item) { _, _ -> throw IllegalStateException("ağ yok") })
         assertNull(JSONObject(item.toLibraryPayload()).optInt("number_of_episodes")?.takeIf { it > 0 })
+    }
+
+    @Test
+    fun cancellationPropagatesThroughEpisodeLookup() = runBlocking {
+        var propagated = false
+        try {
+            withTmdbEpisodeCount(show()) { _, _ ->
+                throw CancellationException("caller cancelled")
+            }
+        } catch (_: CancellationException) {
+            propagated = true
+        }
+        assertTrue("withTmdbEpisodeCount must not swallow cancellation", propagated)
     }
 
     @Test

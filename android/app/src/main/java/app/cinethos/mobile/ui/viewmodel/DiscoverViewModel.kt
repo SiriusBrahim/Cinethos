@@ -11,6 +11,7 @@ import app.cinethos.mobile.ui.contract.CatalogMediaType
 import app.cinethos.mobile.ui.contract.appendCatalogPage
 import app.cinethos.mobile.ui.contract.RecommendationLoadState
 import app.cinethos.mobile.ui.state.DiscoverSessionState
+import kotlinx.coroutines.CancellationException
 
 /**
  * P1-3 / A14 — Keşfet ekranı kapsam/filtre/tür seçimi, sayfa ilerlemesi ve
@@ -189,10 +190,24 @@ class DiscoverViewModel(
             ?: return
         setCatalogState(session, CatalogLoadState.Loading)
         catalogRequestCount++
-        val loaded = if (mediaType == null) {
-            gateway.discoverAll(filter, genreId)
-        } else {
-            gateway.discover(mediaType, filter, genreId)
+        val loaded = try {
+            if (mediaType == null) {
+                gateway.discoverAll(filter, genreId)
+            } else {
+                gateway.discover(mediaType, filter, genreId)
+            }
+        } catch (cancelled: CancellationException) {
+            // İptal hata değildir; yarım kalan istek anahtarı sonraki girişi engellemez.
+            lastCatalogRequestKey = null
+            lastCatalogPageRequestKey = null
+            session.catalogLoadingMoreState.value = false
+            setCatalogState(session, CatalogLoadState.Idle)
+            throw cancelled
+        } catch (_: Exception) {
+            lastCatalogRequestKey = null
+            session.catalogLoadingMoreState.value = false
+            setCatalogState(session, CatalogLoadState.Error("Katalog yüklenemedi. Lütfen yeniden deneyin."))
+            return
         }
         if (loaded is CatalogLoadState.Content) {
             session.catalogItemsState.value = loaded.items
@@ -234,10 +249,22 @@ class DiscoverViewModel(
         session.catalogLoadingMoreState.value = true
         catalogRequestCount++
         val nextPage = session.catalogPageState.intValue + 1
-        val next = if (mediaType == null) {
-            gateway.discoverAllPage(filter, nextPage, genreId)
-        } else {
-            gateway.discoverPage(mediaType, filter, nextPage, genreId)
+        val next = try {
+            if (mediaType == null) {
+                gateway.discoverAllPage(filter, nextPage, genreId)
+            } else {
+                gateway.discoverPage(mediaType, filter, nextPage, genreId)
+            }
+        } catch (cancelled: CancellationException) {
+            session.catalogLoadingMoreState.value = false
+            lastCatalogPageRequestKey = null
+            throw cancelled
+        } catch (_: Exception) {
+            session.catalogLoadingMoreState.value = false
+            lastCatalogPageRequestKey = null
+            session.catalogHasMoreState.value = false
+            persistCatalogLoadState(CatalogLoadState.Error("Sonraki sayfa yüklenemedi. Lütfen yeniden deneyin."))
+            return
         }
         if (next is CatalogLoadState.Content) {
             session.catalogItemsState.value =
@@ -278,7 +305,19 @@ class DiscoverViewModel(
         }
         val seen = session.seenKeysState.value
         forYouRequestCount++
-        val next = gateway.forYou(profileId, mediaType, seen, limit)
+        val next = try {
+            gateway.forYou(profileId, mediaType, seen, limit)
+        } catch (cancelled: CancellationException) {
+            session.loadingMoreState.value = false
+            lastForYouRequestKey = null
+            if (accumulated.isEmpty()) setRecommendationState(session, RecommendationLoadState.Idle)
+            throw cancelled
+        } catch (_: Exception) {
+            session.loadingMoreState.value = false
+            lastForYouRequestKey = null
+            setRecommendationState(session, RecommendationLoadState.Error("Öneriler yüklenemedi. Lütfen yeniden deneyin."))
+            return
+        }
         when (next) {
             is RecommendationLoadState.Content -> {
                 val additions = next.items.filter { candidate ->
@@ -376,13 +415,12 @@ class DiscoverViewModel(
             is CatalogLoadState.Error -> "Error"
         }
 
+        // Yalnız süreç ölümünden sonra anlamlı kalan durumlar geri gelir.
+        // Loading/Content/Empty/Error ağ çağrısına bağlıdır; boş spinner veya
+        // boş hata mesajı göstermemek için Idle olarak başlar.
         private fun catalogLoadStateFromTag(tag: String?): CatalogLoadState = when (tag) {
             "NotConfigured" -> CatalogLoadState.NotConfigured()
-            "Loading" -> CatalogLoadState.Loading
             "Offline" -> CatalogLoadState.Offline
-            "Content" -> CatalogLoadState.Content(emptyList())
-            "Empty" -> CatalogLoadState.Empty()
-            "Error" -> CatalogLoadState.Error("")
             else -> CatalogLoadState.Idle
         }
 
@@ -400,10 +438,6 @@ class DiscoverViewModel(
             when (tag) {
                 "NotConfigured" -> RecommendationLoadState.NotConfigured
                 "Unavailable" -> RecommendationLoadState.Unavailable
-                "Loading" -> RecommendationLoadState.Loading
-                "Content" -> RecommendationLoadState.Content(emptyList())
-                "Empty" -> RecommendationLoadState.Empty()
-                "Error" -> RecommendationLoadState.Error("")
                 else -> RecommendationLoadState.Idle
             }
     }

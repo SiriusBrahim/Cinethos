@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import app.cinethos.mobile.core.coroutines.runSuspendCatching
 import app.cinethos.mobile.ui.components.ErrorPanel
 import app.cinethos.mobile.ui.components.FilterPill
 import app.cinethos.mobile.ui.components.NoticeCard
@@ -71,7 +72,7 @@ fun BackupScreen(
         message = null
         scope.launch {
             busy = true
-            runCatching { gateway.inspect(uri, restoreMode) }
+            runSuspendCatching { gateway.inspect(uri, restoreMode) }
                 .onSuccess { preview = it }
                 .onFailure { error = it.message ?: "Yedek dosyası okunamadı." }
             busy = false
@@ -84,7 +85,7 @@ fun BackupScreen(
             busy = true
             error = null
             message = null
-            runCatching { gateway.restore(uri, mode) }
+            runSuspendCatching { gateway.restore(uri, mode) }
                 .onSuccess {
                     message = "${it.message} (${it.profileCount} profil, ${it.itemCount} kayıt)"
                     preview = null
@@ -112,7 +113,7 @@ fun BackupScreen(
                 busy = true
                 error = null
                 message = null
-                runCatching { gateway.export(uri.toString()) }
+                runSuspendCatching { gateway.export(uri.toString()) }
                     .onSuccess {
                         message = "${it.message} (${it.profileCount} profil, ${it.itemCount} kayıt)"
                     }

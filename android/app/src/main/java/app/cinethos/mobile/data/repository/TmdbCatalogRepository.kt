@@ -143,6 +143,7 @@ class TmdbCatalogRepository(
             when (val reason = error.error) {
                 is CatalogError.Network,
                 is CatalogError.Server,
+                CatalogError.Timeout,
                 CatalogError.StaleCache -> cachedDetail(cacheKey, reason)
                 else -> CatalogResult.Failure(reason)
             }
@@ -157,7 +158,12 @@ class TmdbCatalogRepository(
         error: CatalogException
     ): CatalogResult<CatalogPage> {
         val reason = error.error
-        if (reason !is CatalogError.Network && reason !is CatalogError.Server && reason !is CatalogError.StaleCache) {
+        if (
+            reason !is CatalogError.Network &&
+            reason !is CatalogError.Server &&
+            reason != CatalogError.Timeout &&
+            reason != CatalogError.StaleCache
+        ) {
             return CatalogResult.Failure(reason)
         }
         val cached = readCached(cacheKey)

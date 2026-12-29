@@ -262,7 +262,7 @@ class TmdbProxyModeTest {
     }
 
     @Test
-    fun timeoutIsReportedAsControlledNetworkFailure() = runBlocking {
+    fun timeoutIsReportedAsControlledTimeoutFailure() = runBlocking {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
         val client = OkHttpClient.Builder()
             .connectTimeout(250, TimeUnit.MILLISECONDS)
@@ -274,7 +274,7 @@ class TmdbProxyModeTest {
 
         val error = runCatching { TmdbApi(proxyConfig(), client).discover("movie") }
             .exceptionOrNull() as CatalogException
-        assertEquals(CatalogError.Network(offline = false), error.error)
+        assertEquals("Timeout must be its own category, not generic network", CatalogError.Timeout, error.error)
     }
 
     @Test

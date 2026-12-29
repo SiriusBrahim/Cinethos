@@ -4,10 +4,19 @@ import androidx.room.Room
 import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.repository.TmdbCatalogRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.Call
+import okhttp3.EventListener
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -205,6 +214,112 @@ class TmdbResilienceTest {
         }
         assertTrue("Detail cancellation must propagate.", detailCancelled)
         assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun oversizedResponseIsRejectedWithTypedErrorAndCacheIsNotPoisoned() = runBlocking {
+        val config = TmdbConfig(
+            baseUrl = server.url("/").toString().trimEnd('/'),
+            imageBaseUrl = "https://image.example/t/p/",
+            keylessProxy = true,
+            allowInsecureLoopbackForTests = true
+        )
+        val limited = TmdbCatalogRepository(
+            config = config,
+            api = TmdbApi(config, maxResponseBytes = 64),
+            dao = database.cinethosDao()
+        )
+        server.enqueue(live(pageBody))
+
+        val failure = limited.discover("movie") as CatalogResult.Failure
+        assertEquals(CatalogError.ResponseTooLarge, failure.error)
+        assertFalse(failure.error.userMessage.contains("http"))
+        assertTrue("Large response must not be cached", database.cinethosDao().getCached("discover:movie:popularity.desc:tr-TR:1") == null)
+    }
+
+    @Test
+    fun invalidJsonAndEmptyLiveBodyAreParseFailures() = runBlocking {
+        server.enqueue(live("bu json degil"))
+        val invalid = repository.discover("movie") as CatalogResult.Failure
+        assertEquals(CatalogError.Parse, invalid.error)
+
+        server.enqueue(live(""))
+        val empty = repository.discover("movie", page = 2) as CatalogResult.Failure
+        assertEquals(CatalogError.Parse, empty.error)
+    }
+
+    @Test
+    fun timeoutIsDistinctFromOfflineNetworkFailure() = runBlocking {
+        val config = TmdbConfig(
+            baseUrl = server.url("/").toString().trimEnd('/'),
+            imageBaseUrl = "https://image.example/t/p/",
+            keylessProxy = true,
+            allowInsecureLoopbackForTests = true
+        )
+        val shortTimeout = OkHttpClient.Builder()
+            .readTimeout(100, TimeUnit.MILLISECONDS)
+            .build()
+        val repositoryWithTimeout = TmdbCatalogRepository(
+            config = config,
+            api = TmdbApi(config, client = shortTimeout),
+            dao = database.cinethosDao()
+        )
+        server.enqueue(live(pageBody).setHeadersDelay(400, TimeUnit.MILLISECONDS))
+
+        val failure = repositoryWithTimeout.discover("movie") as CatalogResult.Failure
+        assertEquals(CatalogError.Timeout, failure.error)
+        assertFalse("Timeout must not be reported as offline", failure.error is CatalogError.Network)
+    }
+
+    @Test
+    fun http4xxAnd5xxAreClassifiedSeparately() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(400).setBody(""))
+        val badRequest = repository.discover("movie") as CatalogResult.Failure
+        assertEquals(CatalogError.Client(400), badRequest.error)
+
+        server.enqueue(MockResponse().setResponseCode(422).setBody(""))
+        val unprocessable = repository.discover("movie", page = 2) as CatalogResult.Failure
+        assertEquals(CatalogError.Client(422), unprocessable.error)
+
+        server.enqueue(MockResponse().setResponseCode(502).setBody(""))
+        val gatewayError = repository.discover("movie", page = 3) as CatalogResult.Failure
+        assertEquals(CatalogError.Server(502), gatewayError.error)
+    }
+
+    @Test
+    fun cancellingCoroutineCancelsTheUnderlyingOkHttpCall() = runBlocking {
+        val config = TmdbConfig(
+            baseUrl = server.url("/").toString().trimEnd('/'),
+            imageBaseUrl = "https://image.example/t/p/",
+            keylessProxy = true,
+            allowInsecureLoopbackForTests = true
+        )
+        val callCanceled = AtomicBoolean(false)
+        val client = OkHttpClient.Builder()
+            .eventListener(object : EventListener() {
+                override fun canceled(call: Call) {
+                    callCanceled.set(true)
+                }
+            })
+            .build()
+        val api = TmdbApi(config, client = client)
+        server.enqueue(live(pageBody).setBodyDelay(5, TimeUnit.SECONDS))
+
+        val job = async(Dispatchers.IO) {
+            runCatching { api.discover("movie") }
+        }
+        delay(200)
+        withTimeout(2_000) { job.cancelAndJoin() }
+        var sawCanceled = false
+        repeat(20) {
+            if (callCanceled.get() || sawCanceled) {
+                sawCanceled = true
+                return@repeat
+            }
+            delay(25)
+        }
+        assertTrue("Cancelling the coroutine must call OkHttp Call.cancel()", callCanceled.get())
+        assertTrue(job.isCancelled)
     }
 
     @Test
