@@ -88,6 +88,8 @@ export interface RoomProfileView {
   preferences: Preferences;
   favoriteActors: FavoriteActorInfo[];
   deletedKeys: Record<string, string>;
+  /** Room'da grup kaydı var mı? Kayıt varsa boş payload bile otoritatiftir. */
+  present?: Record<RecoveryGroup, boolean>;
 }
 
 export type ProfileViewFn = (profileId: string) => Promise<RoomProfileView>;
@@ -281,6 +283,15 @@ function hasMeaningfulFavoriteActors(favoriteActors: FavoriteActorInfo[] | undef
   return Array.isArray(favoriteActors) && favoriteActors.length > 0;
 }
 
+/**
+ * Room'da grup kaydı varlığını döndürür. Kayıt yoksa false; kayıt varsa
+ * payload boş olsa bile true. Özel görünüm sağlayan eski çağıranlar için
+ * `present` yoksa içerik var kabul edilir (güvenli: boş veri ezilmez).
+ */
+function isGroupPresent(view: RoomProfileView, group: RecoveryGroup): boolean {
+  return view.present ? view.present[group] !== false : true;
+}
+
 function hasMeaningfulDeletedKeys(deletedKeys: Record<string, string> | undefined): boolean {
   return Boolean(
     deletedKeys &&
@@ -357,7 +368,10 @@ async function planLegacyRecovery(
     let recoverTombstones = false;
     let tombstonesValue: Record<string, string> | undefined;
 
-    if (!hasMeaningfulItems(view.items)) {
+    // Yalnızca Room'da hiç satırı olmayan grup kurtarılabilir. Kayıt mevcut
+    // ve payload boşsa (kullanıcı temizlemiş veya yedekten boş gelmiş olabilir)
+    // bu değer otoritatiftir; eski kaynaktan doldurulmaz.
+    if (!isGroupPresent(view, 'savedItems')) {
       if (hasMeaningfulItems(legacyProfile?.items)) {
         recoverItems = true;
         itemsValue = legacyProfile?.items;
@@ -366,7 +380,7 @@ async function planLegacyRecovery(
         itemsValue = roomProfile.items;
       }
     }
-    if (!hasMeaningfulPreferences(view.preferences)) {
+    if (!isGroupPresent(view, 'preferences')) {
       if (hasMeaningfulPreferences(legacyProfile?.preferences)) {
         recoverPreferences = true;
         preferencesValue = legacyProfile?.preferences;
@@ -375,7 +389,7 @@ async function planLegacyRecovery(
         preferencesValue = roomProfile.preferences;
       }
     }
-    if (!hasMeaningfulFavoriteActors(view.favoriteActors)) {
+    if (!isGroupPresent(view, 'favoriteActors')) {
       if (hasMeaningfulFavoriteActors(legacyProfile?.favoriteActors)) {
         recoverFavorites = true;
         favoritesValue = legacyProfile?.favoriteActors;
@@ -384,7 +398,7 @@ async function planLegacyRecovery(
         favoritesValue = roomProfile.favoriteActors;
       }
     }
-    if (!hasMeaningfulDeletedKeys(view.deletedKeys)) {
+    if (!isGroupPresent(view, 'tombstones')) {
       if (hasMeaningfulDeletedKeys(legacyProfile?.deleted_keys)) {
         recoverTombstones = true;
         tombstonesValue = legacyProfile?.deleted_keys;
@@ -428,12 +442,12 @@ async function planLegacyRecovery(
     if (roomIds.has(legacyProfile.id)) continue;
     if (appended.some((profile) => profile.id === legacyProfile.id)) continue;
     // Room satırı olmayan eski profilin mevcut Stage 3 grupları korunur;
-    // yalnızca boş gruplar eski profilden kurtarılır.
+    // yalnızca hiç satırı olmayan gruplar eski profilden kurtarılır.
     const legacyView = await readTolerantProfileView(read, legacyProfile.id);
-    const existingItems = hasMeaningfulItems(legacyView.items);
-    const existingPreferences = hasMeaningfulPreferences(legacyView.preferences);
-    const existingFavorites = hasMeaningfulFavoriteActors(legacyView.favoriteActors);
-    const existingTombstones = hasMeaningfulDeletedKeys(legacyView.deletedKeys);
+    const existingItems = isGroupPresent(legacyView, 'savedItems');
+    const existingPreferences = isGroupPresent(legacyView, 'preferences');
+    const existingFavorites = isGroupPresent(legacyView, 'favoriteActors');
+    const existingTombstones = isGroupPresent(legacyView, 'tombstones');
     const appendItems = !existingItems && hasMeaningfulItems(legacyProfile.items);
     const appendPreferences = !existingPreferences && hasMeaningfulPreferences(legacyProfile.preferences);
     const appendFavorites = !existingFavorites && hasMeaningfulFavoriteActors(legacyProfile.favoriteActors);
@@ -526,12 +540,20 @@ function buildRoomProfileView(
   if (prefs !== undefined && (typeof prefs !== 'object' || prefs === null || Array.isArray(prefs))) {
     throw new Error('Room tercih verisi bozuk.');
   }
+  const hasRow = (rows: readonly Stage3RecordLike<unknown>[] | null, key: string) =>
+    rows !== null && rows.some((row) => row && row.key === key);
   return {
     items: Array.isArray(items) ? items : [],
     preferences:
       prefs && typeof prefs === 'object' && !Array.isArray(prefs) ? prefs : emptyPreferences(),
     favoriteActors: Array.isArray(favs) ? favs : [],
     deletedKeys: tombs && typeof tombs === 'object' ? tombs : {},
+    present: {
+      savedItems: hasRow(savedRows, 'savedItems'),
+      preferences: hasRow(prefRows, 'preferences'),
+      favoriteActors: hasRow(favRows, 'favoriteActors'),
+      tombstones: hasRow(tombRows, 'tombstones'),
+    },
   };
 }
 

@@ -580,6 +580,11 @@ const emptyView = () => ({
   deletedKeys: {},
 });
 
+/** Room'da grup satırını tamamen kaldırır: gerçekten eksik migration kaydı. */
+function removeRoomGroups(harness, profileId, groups) {
+  for (const group of groups) delete harness.table[`${group}:${profileId}`];
+}
+
 /**
  * Room tablosunu, kayıt köprüsünü ve okuyucuyu birlikte taklit eder. `views`
  * verilen profillerin grup kayıtlarını tabloya yazar; verilmeyen gruplar boştur.
@@ -675,6 +680,8 @@ test('Kurtarma 2: Room A dolu, B boş kabuk -> eski veri kabuğa aktarılır', a
     profiles: [roomA, shellB],
     views: { 'PROFILE-A': { ...emptyView(), items: [{ id: 9 }] } },
   });
+  // Kabuk yalnızca profil satırıdır; grup satırları hiç yoktur (eksik migration).
+  removeRoomGroups(harness, 'PROFILE-B', ['savedItems', 'preferences', 'favoriteActors', 'tombstones']);
   const { read } = readStub(roomSnapshot([roomA, shellB]));
   const hydration = await loadRoomProfileHydration(
     read,
@@ -726,6 +733,7 @@ test('Kurtarma 4: varsayılan kabuk ile aynı kimlikli eski profil duplicate ür
   const shell = fakeProfile({ id: 'PROFILE-DEFAULT', name: 'Profilim' });
   const legacy = fakeProfile({ id: 'PROFILE-DEFAULT', name: 'Eski Profil', items: [{ id: 7 }] });
   const harness = roomHarness({ profiles: [shell] });
+  removeRoomGroups(harness, 'PROFILE-DEFAULT', ['savedItems', 'preferences', 'favoriteActors', 'tombstones']);
   const { read } = readStub(roomSnapshot([shell]));
   const hydration = await loadRoomProfileHydration(read, harness.readView, legacySourceStub([legacy], 'PROFILE-DEFAULT'));
   assert.equal(hydration.status, 'needs-registration');
@@ -844,6 +852,7 @@ test('Kurtarma 8: kurtarma sonrası ikinci açılış yeniden import etmez', asy
   const legacyA = fakeProfile({ id: 'PROFILE-A', items: [{ id: 1 }] });
   const legacyB = fakeProfile({ id: 'PROFILE-B', items: [{ id: 2 }] });
   const harness = roomHarness({ profiles: [shell] });
+  removeRoomGroups(harness, 'PROFILE-A', ['savedItems', 'preferences', 'favoriteActors', 'tombstones']);
   const firstRead = readStub(roomSnapshot([shell]));
   const first = await loadRoomProfileHydration(firstRead.read, harness.readView, legacySourceStub([legacyA, legacyB], 'PROFILE-A'));
   assert.equal(first.status, 'needs-registration');
@@ -910,6 +919,7 @@ test('Grup kurtarma 1: savedItems dolu, favorites boş -> yalnız favoriteActors
     profiles: [roomA],
     views: { 'PROFILE-A': { ...emptyView(), items: roomItems } },
   });
+  removeRoomGroups(harness, 'PROFILE-A', ['favoriteActors']);
   const legacy = fakeProfile({
     id: 'PROFILE-A',
     items: [{ id: 99, title: 'Eski öğe' }],
@@ -937,6 +947,7 @@ test('Grup kurtarma 2: savedItems dolu, tombstones boş -> yalnız tombstones ku
     profiles: [roomA],
     views: { 'PROFILE-A': { ...emptyView(), items: roomItems } },
   });
+  removeRoomGroups(harness, 'PROFILE-A', ['tombstones']);
   const legacy = fakeProfile({
     id: 'PROFILE-A',
     items: [{ id: 99 }],
@@ -958,6 +969,7 @@ test('Grup kurtarma 3: savedItems dolu, preferences boş -> yalnız preferences 
     profiles: [roomA],
     views: { 'PROFILE-A': { ...emptyView(), items: roomItems } },
   });
+  removeRoomGroups(harness, 'PROFILE-A', ['preferences']);
   const legacyPrefs = meaningfulPrefs('eski');
   const legacy = fakeProfile({
     id: 'PROFILE-A',
@@ -981,6 +993,7 @@ test('Grup kurtarma 4: favoriteActors dolu, savedItems boş -> yalnız savedItem
     profiles: [roomA],
     views: { 'PROFILE-A': { ...emptyView(), favoriteActors: roomFavorites } },
   });
+  removeRoomGroups(harness, 'PROFILE-A', ['savedItems']);
   const legacy = fakeProfile({
     id: 'PROFILE-A',
     items: [{ id: 7 }],
@@ -1012,6 +1025,7 @@ test('Grup kurtarma 5: birden fazla boş grup -> yalnız eksik gruplar kurtarıl
       },
     },
   });
+  removeRoomGroups(harness, 'PROFILE-A', ['favoriteActors', 'tombstones']);
   const legacy = fakeProfile({
     id: 'PROFILE-A',
     items: [{ id: 99 }],
@@ -1068,6 +1082,7 @@ test('Grup kurtarma 7: mevcut dolu grupların içeriği değişmez, profil kimli
     profiles: [roomA],
     views: { 'PROFILE-A': { ...emptyView(), items: roomItems, preferences: roomPrefs } },
   });
+  removeRoomGroups(harness, 'PROFILE-A', ['favoriteActors', 'tombstones']);
   const beforeItems = JSON.stringify(harness.table['savedItems:PROFILE-A'][0].payload);
   const beforePrefs = JSON.stringify(harness.table['preferences:PROFILE-A'][0].payload);
   const legacy = fakeProfile({
@@ -1100,6 +1115,7 @@ test('Grup kurtarma 8: preferences readback uyuşmazlığı hata üretir', async
     profiles: [shell],
     dropGroups: ['preferences'],
   });
+  removeRoomGroups(harness, 'PROFILE-A', ['preferences']);
   const legacy = fakeProfile({
     id: 'PROFILE-A',
     preferences: meaningfulPrefs('eski'),
@@ -1149,6 +1165,7 @@ test('Grup kurtarma 10: ikinci açılış duplicate veya tekrar import oluşturm
     profiles: [roomA],
     views: { 'PROFILE-A': { ...emptyView(), items: roomItems } },
   });
+  removeRoomGroups(harness, 'PROFILE-A', ['favoriteActors']);
   const legacy = [
     fakeProfile({
       id: 'PROFILE-A',
@@ -1810,6 +1827,263 @@ test('Denetim 17: mevcut Room satırında boş tercih/tombstone grubu eski JSON 
   assert.deepEqual(result.profiles[0].items, []);
   assert.deepEqual(result.profiles[0].favoriteActors, []);
   assert.equal(result.profiles[0].deleted_keys, undefined);
+});
+
+test('P0 1: mevcut satırda boş savedItems, dolu legacy watchlist ile korunur', async () => {
+  const harness = roomHarness({ profiles: [fakeProfile({ id: 'PROFILE-A' })] });
+  const legacy = fakeProfile({ id: 'PROFILE-A', items: [{ id: 99, title: 'Eski kayıt' }] });
+  const hydration = await loadRoomProfileHydration(
+    harness.read,
+    harness.readView,
+    legacySourceStub([legacy], 'PROFILE-A'),
+  );
+  assert.equal(hydration.status, 'loaded');
+  assert.equal(harness.calls.length, 0, 'boş kayıt mevcut olduğu için yazım yapılmamalı');
+  assert.deepEqual(hydration.profiles[0].items, []);
+  assert.deepEqual(harness.table['savedItems:PROFILE-A'][0].payload, []);
+});
+
+test('P0 2: mevcut satırda boş preferences, dolu legacy tercihleri ile korunur', async () => {
+  const harness = roomHarness({ profiles: [fakeProfile({ id: 'PROFILE-A' })] });
+  const legacy = fakeProfile({ id: 'PROFILE-A', preferences: meaningfulPrefs('eski') });
+  const hydration = await loadRoomProfileHydration(
+    harness.read,
+    harness.readView,
+    legacySourceStub([legacy], 'PROFILE-A'),
+  );
+  assert.equal(hydration.status, 'loaded');
+  assert.equal(harness.calls.length, 0);
+  assert.deepEqual(hydration.profiles[0].preferences, emptyView().preferences);
+  assert.deepEqual(harness.table['preferences:PROFILE-A'][0].payload, emptyView().preferences);
+});
+
+test('P0 3: mevcut satırda boş favoriteActors, dolu legacy favorileri ile korunur', async () => {
+  const harness = roomHarness({ profiles: [fakeProfile({ id: 'PROFILE-A' })] });
+  const legacy = fakeProfile({ id: 'PROFILE-A', favoriteActors: [{ id: 77, name: 'Eski Oyuncu' }] });
+  const hydration = await loadRoomProfileHydration(
+    harness.read,
+    harness.readView,
+    legacySourceStub([legacy], 'PROFILE-A'),
+  );
+  assert.equal(hydration.status, 'loaded');
+  assert.equal(harness.calls.length, 0);
+  assert.deepEqual(hydration.profiles[0].favoriteActors, []);
+  assert.deepEqual(harness.table['favoriteActors:PROFILE-A'][0].payload, []);
+});
+
+test('P0 4: mevcut satırda boş tombstones, dolu legacy tombstone ile korunur', async () => {
+  const harness = roomHarness({ profiles: [fakeProfile({ id: 'PROFILE-A' })] });
+  const legacy = fakeProfile({ id: 'PROFILE-A', deleted_keys: { 'movie:77': '2025-01-01' } });
+  const hydration = await loadRoomProfileHydration(
+    harness.read,
+    harness.readView,
+    legacySourceStub([legacy], 'PROFILE-A'),
+  );
+  assert.equal(hydration.status, 'loaded');
+  assert.equal(harness.calls.length, 0);
+  assert.equal(hydration.profiles[0].deleted_keys, undefined);
+  assert.deepEqual(harness.table['tombstones:PROFILE-A'][0].payload, {});
+});
+
+test('P0 5: yalnızca tamamen eksik grup legacy kaynaktan kurtarılır', async () => {
+  const harness = roomHarness({ profiles: [fakeProfile({ id: 'PROFILE-A' })] });
+  removeRoomGroups(harness, 'PROFILE-A', ['favoriteActors']);
+  const legacy = fakeProfile({
+    id: 'PROFILE-A',
+    items: [{ id: 99 }],
+    preferences: meaningfulPrefs('eski'),
+    favoriteActors: [{ id: 5 }],
+    deleted_keys: { 'movie:3': '2026-02-01' },
+  });
+  const hydration = await recoverAndRegister(harness, [legacy], 'PROFILE-A');
+  assert.equal(hydration.status, 'needs-registration');
+  assert.deepEqual(groupsOf(hydration.legacyRecords), ['favoriteActors']);
+  assert.deepEqual(groupsOf(harness.calls[0].records), ['favoriteActors']);
+  assert.deepEqual(harness.table['favoriteActors:PROFILE-A'][0].payload, [{ id: 5 }]);
+  assert.deepEqual(harness.table['savedItems:PROFILE-A'][0].payload, []);
+  assert.deepEqual(harness.table['preferences:PROFILE-A'][0].payload, emptyView().preferences);
+  assert.deepEqual(harness.table['tombstones:PROFILE-A'][0].payload, {});
+});
+
+test('P0 6: dört grup da mevcut ve boşken hiçbir legacy veri geri gelmez', async () => {
+  const roomA = fakeProfile({ id: 'PROFILE-A', name: 'Room A' });
+  const harness = roomHarness({ profiles: [roomA] });
+  const legacy = fakeProfile({
+    id: 'PROFILE-A',
+    items: [{ id: 99 }],
+    preferences: meaningfulPrefs('eski'),
+    favoriteActors: [{ id: 5 }],
+    deleted_keys: { 'movie:3': '2026-02-01' },
+  });
+  const beforeProfiles = JSON.stringify(harness.table['profiles:global'][0].payload);
+  const hydration = await loadRoomProfileHydration(
+    harness.read,
+    harness.readView,
+    legacySourceStub([legacy], 'PROFILE-A'),
+  );
+  assert.equal(hydration.status, 'loaded');
+  assert.equal(harness.calls.length, 0);
+  assert.deepEqual(hydration.profiles[0].items, []);
+  assert.deepEqual(hydration.profiles[0].preferences, emptyView().preferences);
+  assert.deepEqual(hydration.profiles[0].favoriteActors, []);
+  assert.equal(hydration.profiles[0].deleted_keys, undefined);
+  assert.equal(JSON.stringify(harness.table['profiles:global'][0].payload), beforeProfiles);
+  assert.deepEqual(harness.table['savedItems:PROFILE-A'][0].payload, []);
+  assert.deepEqual(harness.table['preferences:PROFILE-A'][0].payload, emptyView().preferences);
+  assert.deepEqual(harness.table['favoriteActors:PROFILE-A'][0].payload, []);
+  assert.deepEqual(harness.table['tombstones:PROFILE-A'][0].payload, {});
+});
+
+test('P0 7: migration sonrası watchlist temizlenince yeniden açılışta eski kayıtlar dönmez', async () => {
+  const harness = roomHarness({ profiles: [fakeProfile({ id: 'PROFILE-A' })] });
+  removeRoomGroups(harness, 'PROFILE-A', ['savedItems', 'preferences', 'favoriteActors', 'tombstones']);
+  const legacy = fakeProfile({
+    id: 'PROFILE-A',
+    items: [{ id: 99, title: 'Eski kayıt' }],
+    favoriteActors: [{ id: 5 }],
+  });
+  const first = await recoverAndRegister(harness, [legacy], 'PROFILE-A');
+  assert.equal(first.status, 'needs-registration');
+  assert.deepEqual(harness.table['savedItems:PROFILE-A'][0].payload, [{ id: 99, title: 'Eski kayıt' }]);
+  assert.equal(harness.calls.length, 1);
+
+  // Kullanıcı tüm watchlist'i temizler: Room'da boş kayıt yazılır.
+  harness.table['savedItems:PROFILE-A'] = [{ key: 'savedItems', payload: [] }];
+  const second = await loadRoomProfileHydration(
+    harness.read,
+    harness.readView,
+    legacySourceStub([legacy], 'PROFILE-A'),
+  );
+  assert.equal(second.status, 'loaded');
+  assert.equal(harness.calls.length, 1, 'temizleme sonrası legacy tekrar yazılmamalı');
+  assert.deepEqual(second.profiles[0].items, []);
+  assert.deepEqual(harness.table['savedItems:PROFILE-A'][0].payload, []);
+});
+
+test('P0 8: migration sonrası tercihler temizlenince yeniden açılışta eski tercihler dönmez', async () => {
+  const harness = roomHarness({ profiles: [fakeProfile({ id: 'PROFILE-A' })] });
+  removeRoomGroups(harness, 'PROFILE-A', ['preferences']);
+  const legacy = fakeProfile({ id: 'PROFILE-A', preferences: meaningfulPrefs('eski') });
+  const first = await recoverAndRegister(harness, [legacy], 'PROFILE-A');
+  assert.equal(first.status, 'needs-registration');
+  assert.deepEqual(harness.table['preferences:PROFILE-A'][0].payload, meaningfulPrefs('eski'));
+  assert.equal(harness.calls.length, 1);
+
+  harness.table['preferences:PROFILE-A'] = [{ key: 'preferences', payload: emptyView().preferences }];
+  const second = await loadRoomProfileHydration(
+    harness.read,
+    harness.readView,
+    legacySourceStub([legacy], 'PROFILE-A'),
+  );
+  assert.equal(second.status, 'loaded');
+  assert.equal(harness.calls.length, 1, 'temizlenen tercihler legacy ile doldurulmamalı');
+  assert.deepEqual(second.profiles[0].preferences, emptyView().preferences);
+  assert.deepEqual(harness.table['preferences:PROFILE-A'][0].payload, emptyView().preferences);
+});
+
+test('P0 9: native backup overwrite ile boş grup sonrası legacy veri geri gelmez', async () => {
+  // REPLACE_ALL importu profil satırıyla birlikte dört boş grup kaydı yazar.
+  const harness = roomHarness({ profiles: [fakeProfile({ id: 'PROFILE-A', name: 'Yedek Profil' })] });
+  const legacy = fakeProfile({
+    id: 'PROFILE-A',
+    items: [{ id: 99 }],
+    preferences: meaningfulPrefs('eski'),
+    favoriteActors: [{ id: 5 }],
+    deleted_keys: { 'movie:3': '2026-03-03' },
+  });
+  const hydration = await loadRoomProfileHydration(
+    harness.read,
+    harness.readView,
+    legacySourceStub([legacy], 'PROFILE-A'),
+  );
+  assert.equal(hydration.status, 'loaded');
+  assert.equal(harness.calls.length, 0);
+  assert.deepEqual(hydration.profiles[0].items, []);
+  assert.deepEqual(hydration.profiles[0].preferences, emptyView().preferences);
+  assert.deepEqual(hydration.profiles[0].favoriteActors, []);
+  assert.equal(hydration.profiles[0].deleted_keys, undefined);
+});
+
+test('P0 10: profil satırı eksikken mevcut Stage 3 grupları korunur, yalnız eksikler kurtarılır', async () => {
+  const existingItems = [{ id: 10, title: 'Mevcut Room öğesi' }];
+  const existingPrefs = meaningfulPrefs('room');
+  const legacy = fakeProfile({
+    id: 'PROFILE-A',
+    name: 'Eski A',
+    items: [{ id: 99 }],
+    preferences: meaningfulPrefs('eski'),
+    favoriteActors: [{ id: 5 }],
+    deleted_keys: { 'movie:3': '2026-03-03' },
+  });
+  const harness = auditHarness({
+    profiles: [legacy],
+    activeProfileId: 'PROFILE-A',
+    views: { 'PROFILE-A': { ...emptyView(), items: existingItems, preferences: existingPrefs } },
+    missingRowIds: ['PROFILE-A'],
+    missingRowGroups: { 'PROFILE-A': ['savedItems', 'preferences'] },
+  });
+  const beforeItems = JSON.stringify(harness.table['savedItems:PROFILE-A'][0].payload);
+  const beforePrefs = JSON.stringify(harness.table['preferences:PROFILE-A'][0].payload);
+  const result = await runAuditStartup(harness);
+  assert.equal(harness.calls.length, 1);
+  assert.deepEqual(harness.calls[0].profiles.map((profile) => profile.id), ['PROFILE-A']);
+  assert.deepEqual(groupsOf(harness.calls[0].records), ['favoriteActors', 'tombstones']);
+  assert.equal(JSON.stringify(harness.table['savedItems:PROFILE-A'][0].payload), beforeItems);
+  assert.equal(JSON.stringify(harness.table['preferences:PROFILE-A'][0].payload), beforePrefs);
+  assert.deepEqual(harness.table['favoriteActors:PROFILE-A'][0].payload, [{ id: 5 }]);
+  assert.deepEqual(harness.table['tombstones:PROFILE-A'][0].payload, { 'movie:3': '2026-03-03' });
+  assert.deepEqual(profileIds(result.profiles), ['PROFILE-A']);
+});
+
+test('P0 11: aynı migration iki kez çalışınca duplicate veya veri dirilmesi oluşmaz', async () => {
+  const harness = roomHarness({ profiles: [fakeProfile({ id: 'PROFILE-A' })] });
+  removeRoomGroups(harness, 'PROFILE-A', ['savedItems', 'preferences', 'favoriteActors', 'tombstones']);
+  const legacy = fakeProfile({
+    id: 'PROFILE-A',
+    items: [{ id: 99 }],
+    preferences: meaningfulPrefs('eski'),
+    favoriteActors: [{ id: 5 }],
+    deleted_keys: { 'movie:3': '2026-03-03' },
+  });
+  const first = await recoverAndRegister(harness, [legacy], 'PROFILE-A');
+  assert.equal(first.status, 'needs-registration');
+  assert.equal(harness.calls.length, 1);
+  assert.deepEqual(groupsOf(harness.calls[0].records), ['favoriteActors', 'preferences', 'savedItems', 'tombstones']);
+
+  const second = await loadRoomProfileHydration(
+    harness.read,
+    harness.readView,
+    legacySourceStub([legacy], 'PROFILE-A'),
+  );
+  assert.equal(second.status, 'loaded');
+  assert.equal(second.legacyRecords, undefined);
+  assert.equal(harness.calls.length, 1, 'ikinci migration yazım yapmamalı');
+  assert.deepEqual(profileIds(second.profiles), ['PROFILE-A']);
+  for (const group of ['savedItems', 'preferences', 'favoriteActors', 'tombstones']) {
+    assert.equal(harness.table[`${group}:PROFILE-A`].length, 1, `${group} tekil kalmalı`);
+  }
+});
+
+test('P0 12: legacy kaynak bozuksa fail-closed olur, yazım yapılmaz ve kaynak değişmez', async () => {
+  const harness = roomHarness({ profiles: [fakeProfile({ id: 'PROFILE-A' })] });
+  removeRoomGroups(harness, 'PROFILE-A', ['favoriteActors']);
+  const before = JSON.stringify(harness.table);
+  const legacy = fakeProfile({ id: 'PROFILE-A', favoriteActors: [{ id: 5 }] });
+  const legacyBefore = JSON.stringify(legacy);
+  const corruptSource = {
+    hasData: () => true,
+    load: () => {
+      throw new Error('legacy verisi geçersiz JSON; kurtarma durduruldu.');
+    },
+    activeProfileId: () => 'PROFILE-A',
+  };
+  await assert.rejects(
+    loadRoomProfileHydration(harness.read, harness.readView, corruptSource),
+    /legacy verisi geçersiz JSON/,
+  );
+  assert.equal(harness.calls.length, 0);
+  assert.equal(JSON.stringify(harness.table), before);
+  assert.equal(JSON.stringify(legacy), legacyBefore);
 });
 
 test('Denetim 9: App.tsx açılışı seçicisiz tam kayıt çağırmadan startup akışını kullanır', () => {
