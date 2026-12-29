@@ -44,7 +44,7 @@ Bu bölüm 2026-12-29 tarihinde GitHub üzerinden doğrudan `Android_final` dal�
 |---|---|
 | Depo / dal | `SiriusBrahim/Cinethos` / `Android_final` |
 | HEAD commit | `e099344a1dcc72f51ce6123f9a211aa0d0053e1f` |
-| HEAD mesajı | Immersive navigation bar değişikliği (MainActivity) |
+| Kaynak denetimi commit mesajı | Immersive navigation bar değişikliği (MainActivity) |
 | HEAD tarihi | 2026-12-29 |
 | Dal dosya envanteri | 84 kayıt: 61 dosya blob'u + 23 klasör; recursive Git tree `truncated=false` |
 | Android uygulama yolu | `android/` |
