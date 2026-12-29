@@ -322,8 +322,6 @@ internal fun AppNavHost(
                     Column(Modifier.fillMaxSize()) {
                         val activeRoute = when {
                             selectedMediaTitle != null -> AppRoute.MediaDetail(selectedMediaTitle!!)
-                            isSearchResultOpen -> AppRoute.SearchResult(SearchDestination(currentBackStackEntry?.arguments?.getString(SearchNavigationRoutes.TITLE_ARGUMENT).orEmpty(), currentBackStackEntry?.arguments?.getString(SearchNavigationRoutes.TYPE_ARGUMENT).orEmpty()))
-                            isSearchOpen -> AppRoute.Search
                             animatedAuxPage != null -> AppRoute.Auxiliary(animatedAuxPage)
                             selectedExploreShelf != null -> AppRoute.ExploreShelf(selectedExploreShelf!!)
                             selectedHomeCollection != null -> AppRoute.HomeCollection(selectedHomeCollection!!)
@@ -478,7 +476,7 @@ internal fun AppNavHost(
                 }
                 val isPrimaryNavigation = isPrimaryNavigationDestination(
                     hasSelectedMedia = selectedMediaTitle != null,
-                    hasSelectedSearchDestination = selectedSearchDestination != null,
+                    hasSelectedSearchDestination = isSearchResultOpen,
                     hasSelectedExploreShelf = selectedExploreShelf != null,
                     hasSelectedHomeCollection = selectedHomeCollection != null,
                     hasSelectedAuxiliaryPage = selectedAuxPage != null,
