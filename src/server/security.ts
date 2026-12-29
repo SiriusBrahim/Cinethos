@@ -599,16 +599,23 @@ export function createTmdbRateLimitMiddleware(options: SecurityOptions = {}) {
   const parsedEnvLimit =
     rawEnvLimit !== undefined && rawEnvLimit.trim() !== '' ? Number(rawEnvLimit) : NaN;
 
-  const maxReq =
+  const defaultMaxReq = !isLoopbackHostname(bindHost) ? 60 : 0;
+  const configuredMaxReq =
     options.tmdbRateLimitMax !== undefined
       ? options.tmdbRateLimitMax
       : options.rateLimitMaxRequests !== undefined
         ? options.rateLimitMaxRequests
         : Number.isFinite(parsedEnvLimit) && parsedEnvLimit >= 0
           ? parsedEnvLimit
-          : !isLoopbackHostname(bindHost)
-            ? 60
-            : 0;
+          : undefined;
+  // Keep the advertised limit identical to the effective limiter configuration.
+  // Explicit zero/negative values retain the documented disabled behavior.
+  const maxReq =
+    configuredMaxReq === undefined || !Number.isFinite(configuredMaxReq)
+      ? defaultMaxReq
+      : configuredMaxReq <= 0
+        ? 0
+        : Math.max(1, Math.floor(configuredMaxReq));
 
   // Localhost personal default: disabled (no-op) unless explicitly enabled via options, env, or non-loopback host
   if (maxReq <= 0) {
