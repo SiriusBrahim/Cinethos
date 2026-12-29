@@ -591,6 +591,66 @@ export class SlidingWindowRateLimiter {
   }
 }
 
+/**
+ * Deployment-wide rate-limit port (P1-2 / Aşama B).
+ *
+ * `InMemoryRateLimitStore` keeps the current single-instance behaviour. A
+ * future Redis/Upstash adapter must implement the same atomic `consume`
+ * contract: one operation checks and records the cost, returns a positive
+ * integer `retryAfterSeconds` when blocked, and rejects on infrastructure
+ * failure. Callers must fail closed (503) when the store rejects; the limiter
+ * must never fail open silently.
+ */
+export interface RateLimitRequest {
+  /** Normalized, non-raw client key (already IP-normalized by the caller). */
+  key: string;
+  /** Endpoint cost; defaults to 1 when invalid. */
+  cost: number;
+  /** Epoch milliseconds. */
+  now: number;
+}
+
+export interface RateLimitDecision {
+  allowed: boolean;
+  remaining: number;
+  retryAfterSeconds: number;
+}
+
+export interface RateLimitStore {
+  consume(request: RateLimitRequest): Promise<RateLimitDecision>;
+}
+
+export class InMemoryRateLimitStore implements RateLimitStore {
+  private readonly limiter: SlidingWindowRateLimiter;
+
+  constructor(maxRequests = 180, windowMs = 60_000) {
+    this.limiter = new SlidingWindowRateLimiter(maxRequests, windowMs);
+  }
+
+  async consume(request: RateLimitRequest): Promise<RateLimitDecision> {
+    const key = typeof request?.key === 'string' && request.key.trim()
+      ? request.key.trim()
+      : 'unknown';
+    const now = Number.isFinite(request?.now) ? request.now : Date.now();
+    const cost = Number.isSafeInteger(request?.cost) && request.cost > 0 ? request.cost : 1;
+    return this.limiter.check(key, now, cost);
+  }
+}
+
+export const RATE_LIMIT_UNAVAILABLE_RETRY_AFTER_SECONDS = 5;
+
+/** Safe fail-closed response used when a rate-limit store rejects. */
+export function rateLimitUnavailablePayload(): { retryAfterSeconds: number; body: Record<string, unknown> } {
+  return {
+    retryAfterSeconds: RATE_LIMIT_UNAVAILABLE_RETRY_AFTER_SECONDS,
+    body: {
+      status_message: 'Hız sınırı deposu geçici olarak kullanılamıyor. Lütfen kısa süre sonra tekrar deneyin.',
+      code: 'rate_limit_unavailable',
+      retryAfterSeconds: RATE_LIMIT_UNAVAILABLE_RETRY_AFTER_SECONDS,
+    },
+  };
+}
+
 export function createTmdbRateLimitMiddleware(options: SecurityOptions = {}) {
   const bindHost = (options.bindHost ?? '127.0.0.1').trim() || '127.0.0.1';
   const rawEnvLimit = isAiStudioContainerEnv(process.env)
