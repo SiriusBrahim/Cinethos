@@ -154,11 +154,11 @@ enum class TasteMatchCategory(
     val label: String,
     val badgeColor: Color
 ) {
-    SIGNATURE_MATCH("Tam Zevk İmzası", DetailColors.Accent),
-    STRONG_MATCH("Güçlü Uyum", Color(0xFF8FAFA5)),
-    BALANCED_OVERLAP("Dengeli Kesişim", Color(0xFFB6A77C)),
-    CAUTIOUS_EXPLORATION("Temkinli Keşif", Color(0xFF8EA6B8)),
-    OUT_OF_TASTE_EXPERIMENT("Zevk Dışı Deney", Color(0xFFB48E96));
+    SIGNATURE_MATCH("Tam Zevk İmzası", Color(0xFF22C55E)),
+    STRONG_MATCH("Güçlü Uyum", Color(0xFF14B8A6)),
+    BALANCED_OVERLAP("Dengeli Kesişim", Color(0xFFEAB308)),
+    CAUTIOUS_EXPLORATION("Temkinli Keşif", Color(0xFFF97316)),
+    OUT_OF_TASTE_EXPERIMENT("Zevk Dışı Deney", Color(0xFFEF4444));
 
     companion object {
         fun fromPercent(percent: Int): TasteMatchCategory {
@@ -174,13 +174,7 @@ enum class TasteMatchCategory(
     }
 }
 
-private fun TasteMatchCategory.toPaletteColor(palette: CinethosPalette): Color = when (this) {
-    TasteMatchCategory.SIGNATURE_MATCH -> palette.success
-    TasteMatchCategory.STRONG_MATCH -> palette.success.copy(alpha = 0.82f)
-    TasteMatchCategory.BALANCED_OVERLAP -> palette.warning
-    TasteMatchCategory.CAUTIOUS_EXPLORATION -> palette.accentMuted
-    TasteMatchCategory.OUT_OF_TASTE_EXPERIMENT -> palette.error
-}
+private fun TasteMatchCategory.toPaletteColor(): Color = badgeColor
 
 data class StandardPosterCardUiModel(
     val title: String,
@@ -1011,7 +1005,7 @@ private fun CinethosInsightCard(
 ) {
     val cinethosPalette = LocalCinethosPalette.current
     val animatedColor by animateColorAsState(
-        targetValue = category.toPaletteColor(cinethosPalette),
+        targetValue = category.toPaletteColor(),
         animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing),
         label = "insightCategoryColor"
     )
@@ -1358,7 +1352,7 @@ var menuExpanded by remember { mutableStateOf(false) }
                 fallbackBottom = item.posterBottom
             )
             item.tasteMatchPercent?.let { matchPercent ->
-                val matchColor = TasteMatchCategory.fromPercent(matchPercent).toPaletteColor(cinethosPalette)
+                val matchColor = TasteMatchCategory.fromPercent(matchPercent).toPaletteColor()
                 Text(
                     text = "%$matchPercent",
                     color = matchColor,
