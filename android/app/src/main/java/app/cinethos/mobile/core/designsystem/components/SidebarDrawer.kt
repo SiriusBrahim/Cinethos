@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -63,7 +65,11 @@ internal fun CinethosSidebarContent(
     onItemClick: (SidebarDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier.fillMaxHeight().fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)) {
+    Column(
+        modifier.fillMaxHeight().fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 16.dp)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -92,7 +98,7 @@ internal fun CinethosSidebarContent(
             MinimalSidebarRow(stringResource(item.labelRes), selectedItem == item) { onItemClick(item) }
             Spacer(Modifier.height(2.dp))
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(24.dp))
         sidebarBottomItems.forEach { item ->
             MinimalSidebarRow(stringResource(item.labelRes), selectedItem == item) { onItemClick(item) }
             Spacer(Modifier.height(2.dp))

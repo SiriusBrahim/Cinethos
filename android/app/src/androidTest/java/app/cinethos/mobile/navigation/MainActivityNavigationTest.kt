@@ -85,11 +85,11 @@ class MainActivityNavigationTest {
         destinations.forEach { labelResource ->
             val label = composeRule.activity.getString(labelResource)
 
-            composeRule
-                .onNodeWithContentDescription(label)
-                .performClick()
-
             val tabTag = "primary-navigation-tab-${destinations.indexOf(labelResource)}"
+
+            composeRule
+                .onNodeWithTag(tabTag)
+                .performClick()
             composeRule.waitUntil(timeoutMillis = 5_000) {
                 composeRule
                     .onAllNodesWithTag(tabTag)
