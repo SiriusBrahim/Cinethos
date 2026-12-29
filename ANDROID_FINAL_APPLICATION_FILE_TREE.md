@@ -9,7 +9,7 @@
 **Durum dağılımı:** H=121, M=40, G=0, K=0, T=0, E=0, X=0
 **Güncelleme tarihi:** 2026-12-29  
 **Uygulama kaynaklarının kontrol edildiği HEAD:** `d425b6025c5b16f2ae1254b8bfd2410f2c739b7f`  
-**Belge güncellemesinin hedeflendiği branch HEAD:** `2fd1fff72241c53d31146323962a118f6d887e35`
+**Belge güncellemesinin hedeflendiği branch HEAD:** `05a9484d48a2b7eb75bf2a6aca16f28177561d0e`
 
 ## İlerleme özeti
 
@@ -41,9 +41,13 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 
 - Kontrol edilen dal: `Android_final`; doğrulanan HEAD: `d425b6025c5b16f2ae1254b8bfd2410f2c739b7f`.
 - Recursive Git tree: 84 kayıt (61 dosya blob'u, 23 klasör); `truncated=false`.
-- Gerçek depo envanteri: 43 dosya `android/app/` altında; bunların 30'u Kotlin kaynak dosyasıdır. Ana kaynaklar ağırlıklı olarak `app.cinethos.mobile` paketinde ve birkaç alt pakette yer alıyor.
-- Hedef ağaçtaki 161 dosya girdisinden yalnızca 5'inin hedef göreli yolu gerçek depoda doğrulandı: `AndroidManifest.xml`, `MainActivity.kt`, İngilizce `strings.xml`, `colors.xml`, Türkçe `strings.xml`. Bu beş dosya `[M]` durumundadır.
-- Ek olarak 10 dosyada aynı adlı muhtemel uygulama karşılığı bulundu; ancak hedeflenen yol ile gerçek yol farklı olduğu için bunlar `[M]` yapılmadı ve taşınma kanıtı olmadan `[X]` de verilmedi:
+- Gerçek depo envanteri: `android/app/` altında 43 dosya vardır; bunların 30'u Kotlin kaynak dosyasıdır. Ayrıca Android modülünün üst dizininde Groovy Gradle yapılandırmaları bulunur.
+- Bu denetimde 40 hedef dosya girdisinin işlevsel karşılığı mevcut kaynaklarda doğrulanarak `[M]` yapıldı. Bunların bir bölümü farklı fiziksel konumda, bir bölümü de birden fazla hedef sorumluluğunu tek Kotlin dosyasında topluyor.
+- `[M]` artık birebir path eşleşmesi şartına bağlı değildir. Örneğin `CinethosTheme.kt`, `HomeScreen.kt`, `TasteScreen.kt`, `LibraryScreen.kt`, `DetailScreen.kt`, `ProfileScreen.kt`, `OperationsCenterScreen.kt` ve About/Explore ekranlarının işlevsel karşılıkları mevcut; ancak hedef mimarideki ayrı dosya/klasör düzenine henüz taşınmış değiller.
+- `android/app/` altındaki test kaynakları (`src/test/`, `src/androidTest/`) mevcut değildir. Bu nedenle dosyaların hiçbiri `[K]` veya `[T]` yapılmadı. Mevcut CI yalnızca debug APK derlemesini doğrular; unit/instrumentation test çalıştırmaz.
+- Kalan 121 hedef dosya girdisi için mevcut kodda yeterli işlevsel kanıt bulunmadı; bunlar `[H]` olarak korundu. Eksik olduğu varsayılarak hiçbir girdi `[X]` yapılmadı.
+
+
 
 | Hedef ağaçtaki dosya | Gerçek depoda bulunan aynı adlı dosya |
 |---|---|
