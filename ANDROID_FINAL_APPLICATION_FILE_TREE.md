@@ -6,16 +6,18 @@
 **Takip dalı:** `Android_final`  
 **Ağaç satırı:** 303  
 **Dosya girdisi:** 161  
-**Güncelleme tarihi:** 2026-12-29
+**Durum dağılımı:** H=156, M=5, G=0, K=0, T=0, E=0, X=0  
+**Güncelleme tarihi:** 2026-12-29  
+**Doğrulanan Android_final HEAD:** `5e93c042eb1c24806f04924efcabcf0a75c9f9e3`
 
 ## İlerleme özeti
 
-- **Genel ilerleme:** **%0,00**
+- **Genel ilerleme:** **%0.78**
 - **Hesaplama:** `(dosya durum puanları toplamı / 161)`
 - **Bir dosyanın ağırlığı:** `100 / 161 = %0,6211`
 - **Bir durum basamağının genel katkısı:** `25 / 161 = %0,1553`
 
-Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır sayısı hesaba katılmaz. Yüzde iki ondalık basamakla gösterilir; hesaplama yuvarlanmamış değerlerle yapılır.
+Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır sayısı hesaba katılmaz. Yüzde iki ondalık basamakla gösterilir; hesaplama yuvarlanmamış değerlerle yapılır. Bu denetimde hedef ağaçtaki `app/` yolları gerçek depodaki `android/app/` köküyle eşleştirildi; yalnızca tam göreli yolu birebir bulunan dosyalar `[M]` yapıldı. Dosya adı benzerliği tek başına eşleşme kabul edilmedi.
 
 ## Durum kodları
 
@@ -34,6 +36,14 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 - `[X]`: Eski yol ağaçta geçmiş kaydı olarak tutulur ancak paydada sayılmaz. Taşınan dosyanın yeni yolu ayrı satırda izlenir ve normal dosya puanı alır. Silinmiş ve yerine geçmeyen dosya kapsamdan çıkarılır.
 - `[H]`–`[T]` durumları arasındaki her geçiş 25 puanlık eşit adımdır.
 
+## Son gerçek kontrol
+
+- Recursive Git tree: 84 kayıt (61 dosya blob'u, 23 klasör); `truncated=false`.
+- Hedef ağaçtaki 161 durumlu dosya girdisinden 5 tanesinin gerçek yolu doğrulandı: `AndroidManifest.xml`, `MainActivity.kt`, İngilizce `strings.xml`, `colors.xml`, Türkçe `strings.xml`.
+- Bu 5 dosya yalnızca `[M]` olarak işaretlendi. Derleme başarısı dosya bazında tamamlanma veya test kabulü anlamına gelmediği için `[K]`/`[T]` verilmedi.
+- Başarılı CI: [Android Home APK — run 52416765242](https://github.com/SiriusBrahim/Cinethos/actions/runs/52416765242). `Build native Home APK` işi ve `Assemble debug APK` adımı başarılı. Bu workflow unit/instrumentation test çalıştırmıyor.
+- Hedef ağaçtaki diğer dosyalar gerçek depoda farklı ad/konumda veya henüz bulunamadı; ek kanıt olmadan `[X]` taşındı olarak işaretlenmedi.
+
 ## Uygulama ağacı
 
 ```text
@@ -45,11 +55,11 @@ Cinethos/
 │   │
 │   └── src/
 │       ├── main/
-│       │   ├── AndroidManifest.xml [H]
+│       │   ├── AndroidManifest.xml [M]
 │       │   │
 │       │   ├── java/app/cinethos/mobile/
 │       │   │   │
-│       │   │   ├── MainActivity.kt [H]
+│       │   │   ├── MainActivity.kt [M]
 │       │   │   ├── CinethosApp.kt [H]
 │       │   │   │
 │       │   │   ├── core/
@@ -286,12 +296,12 @@ Cinethos/
 │       │   │   │   └── ic_profile.xml [H]
 │       │   │   ├── mipmap/
 │       │   │   ├── values/
-│       │   │   │   ├── strings.xml [H]
-│       │   │   │   ├── colors.xml [H]
+│       │   │   │   ├── strings.xml [M]
+│       │   │   │   ├── colors.xml [M]
 │       │   │   │   ├── themes.xml [H]
 │       │   │   │   └── dimens.xml [H]
 │       │   │   ├── values-tr/
-│       │   │   │   └── strings.xml [H]
+│       │   │   │   └── strings.xml [M]
 │       │   │   └── raw/
 │       │   │
 │       │   ├── test/                                      // Unit testler
