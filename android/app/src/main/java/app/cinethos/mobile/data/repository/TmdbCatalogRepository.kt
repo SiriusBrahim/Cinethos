@@ -135,8 +135,9 @@ class TmdbCatalogRepository(
             CatalogResult.Success(details)
         } catch (error: CatalogException) {
             when (val reason = error.error) {
-                is CatalogError.Network -> cachedDetail(cacheKey, reason)
-                is CatalogError.Server -> cachedDetail(cacheKey, reason)
+                is CatalogError.Network,
+                is CatalogError.Server,
+                CatalogError.StaleCache -> cachedDetail(cacheKey, reason)
                 else -> CatalogResult.Failure(reason)
             }
         } catch (error: Exception) {
@@ -149,8 +150,9 @@ class TmdbCatalogRepository(
         mediaType: String?,
         error: CatalogException
     ): CatalogResult<CatalogPage> {
-        if (error.error !is CatalogError.Network && error.error !is CatalogError.Server) {
-            return CatalogResult.Failure(error.error)
+        val reason = error.error
+        if (reason !is CatalogError.Network && reason !is CatalogError.Server && reason !is CatalogError.StaleCache) {
+            return CatalogResult.Failure(reason)
         }
         val cached = runCatching { dao.getCached(cacheKey) }.getOrNull()
             ?: return CatalogResult.Failure(error.error)

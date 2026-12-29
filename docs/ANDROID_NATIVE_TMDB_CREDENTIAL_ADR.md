@@ -18,8 +18,10 @@ bir yapının test edilmesini imkânsız kılıyordu.
    `TMDB_BASE_URL`, `TMDB_IMAGE_BASE_URL`, `TMDB_PROXY_MODE`.
 2. `TMDB_API_KEY` ve `TMDB_READ_TOKEN` APK'ya hiçbir biçimde yazılmaz.
 3. Uygulama iki modda çalışır:
-   - **Proxy modu:** derlemede `TMDB_BASE_URL=<proxy adresi>` ve
-     `TMDB_PROXY_MODE=true`. İstemci anahtarı bilmez; anahtar proxy'de durur.
+   - **Proxy modu:** derlemede tek giriş `TMDB_PROXY_BASE_URL=<proxy kökü>`
+     (Round 20; Gradle özelliği veya ortam değişkeni). BuildConfig'e
+     `TMDB_BASE_URL` ve `TMDB_PROXY_MODE=true` olarak yansır. İstemci anahtarı
+     bilmez; anahtar proxy'de durur.
    - **Yapılandırılmamış mod:** varsayılan TMDB adresi + anahtar yok → uygulama
      "TMDB kataloğu henüz bağlı değil" durumunu gösterir, çökmez. Yerel
      kütüphane, yedek ve öneri motorunun yerel kısmı çalışmaya devam eder.
@@ -64,7 +66,7 @@ Proxy bu depoda **zaten var**; bu turda istemci ona bağlandı ve 429 başlığ�
 
 ### İstemci
 
-- Derleme: `TMDB_BASE_URL=https://<sunucu-kökü>` ve `TMDB_PROXY_MODE=true`.
+- Derleme (Round 20): tek giriş `TMDB_PROXY_BASE_URL=https://<sunucu-kökü>`.
   Taban URL sunucunun köküdür; istemci `/api/tmdb` ekler.
 - `TmdbApi.get` proxy modunda `path` parametresiyle çağırır; `api_key` ve
   `Authorization` **göndermez**. Anahtar boşken boş `api_key=` de gönderilmez.
@@ -74,8 +76,8 @@ Proxy bu depoda **zaten var**; bu turda istemci ona bağlandı ve 429 başlığ�
 
 1. Sunucuyu yayına al: `npm ci && npm run build`, sonra `TMDB_API_KEY=<anahtar> NODE_ENV=production node server.ts`.
 2. Sunucuyu HTTPS arkasına koy (ters proxy). Android istemcisi düz HTTP kabul etmez.
-3. APK'yı proxy adresiyle derle:
-   `./gradlew :app:assembleDebug -PTMDB_BASE_URL=https://<alan-adı> -PTMDB_PROXY_MODE=true`.
+3. APK'yı proxy adresiyle derle (Round 20 tek giriş):
+   `./gradlew :app:assembleDebug -PTMDB_PROXY_BASE_URL=https://<alan-adı>`.
 4. Doğrula: `curl 'https://<alan-adı>/api/tmdb?path=/discover/movie&with_genres=28'` 200 döner ve gövdede `_source` alanı bulunur.
 
 ### Durum

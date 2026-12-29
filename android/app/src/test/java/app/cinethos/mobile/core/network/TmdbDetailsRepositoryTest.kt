@@ -131,7 +131,7 @@ class TmdbDetailsRepositoryTest {
         )
 
         val failure = repository.details("movie", 550) as CatalogResult.Failure
-        assertEquals(CatalogError.NotConfigured, failure.error)
+        assertEquals(CatalogError.DemoData, failure.error)
     }
 
     @Test

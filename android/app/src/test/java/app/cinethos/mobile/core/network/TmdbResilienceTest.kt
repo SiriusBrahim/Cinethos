@@ -119,6 +119,36 @@ class TmdbResilienceTest {
     }
 
     @Test
+    fun staleCacheSourceIsNeverLiveAndFallsBackToLocalCache() = runBlocking {
+        server.enqueue(live(pageBody))
+        val live = repository.discover("movie") as CatalogResult.Success
+        assertFalse(live.fromCache)
+
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("X-CineTrack-Source", "stale-cache")
+                .setBody(pageBody)
+        )
+        val cached = repository.discover("movie") as CatalogResult.Success
+        assertTrue(cached.fromCache)
+        assertEquals(CatalogError.StaleCache, cached.staleReason)
+    }
+
+    @Test
+    fun demoSourceIsNotLiveAndIsNotServedAsCachedSuccess() = runBlocking {
+        server.enqueue(live(pageBody))
+        repository.discover("movie")
+
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("X-CineTrack-Source", "demo")
+                .setBody(pageBody)
+        )
+        val failure = repository.discover("movie", page = 2) as CatalogResult.Failure
+        assertEquals(CatalogError.DemoData, failure.error)
+    }
+
+    @Test
     fun connectionDropIsReportedAsOfflineAndFallsBackToCache() = runBlocking {
         server.enqueue(live(pageBody))
         repository.discover("movie")

@@ -111,15 +111,20 @@ curl -si 'https://katalog.example.com/api/tmdb?path=/discover/movie&with_genres=
 
 ## 5. APK'yı proxy'ye bağlama
 
+Round 20'den itibaren tek yapılandırma girişi `TMDB_PROXY_BASE_URL`'dir
+(Gradle özelliği, yerel `gradle.properties` veya CI ortam değişkeni):
+
 ```bash
 cd android
 ./gradlew :app:assembleDebug \
-  -PTMDB_BASE_URL=https://katalog.example.com \
-  -PTMDB_PROXY_MODE=true
+  -PTMDB_PROXY_BASE_URL=https://katalog.example.com
 ```
 
-Anahtar APK'ya girmez. `TMDB_BASE_URL` verilmezse uzak katalog kapalıdır ve
-Keşfet ekranı "TMDB kataloğu henüz bağlı değil" durumunu gösterir.
+Bu adres BuildConfig'e yalnız `TMDB_BASE_URL` (değer) ve `TMDB_PROXY_MODE=true`
+olarak yansır. Anahtar, kısa ömürlü token veya kullanıcıya özel sır bu alana
+konmaz. Adres verilmezse `TMDB_PROXY_MODE=false` olur; uzak katalog kapalıdır ve
+Keşfet ekranı "TMDB kataloğu henüz bağlı değil" durumunu gösterir. Eski
+`TMDB_BASE_URL` + `TMDB_PROXY_MODE` derleme girişi kaldırıldı.
 
 ## 6. Canlı istemci testi (ayrı CI işi)
 
@@ -272,5 +277,111 @@ Android Emulator Tests) **başarılıdır**. Aynı commit'in `pull_request`
 düşmektedir. Yerelde yeniden üretilen kök neden: `master` tarafındaki
 `android/app/src/main/java/app/cinethos/mobile/explore/CinethosExploreViewModel.kt`
 27–29. satırlarda Kotlin dizelerinde kaçışlı `\"` karakterleri var; bu dosya
-`ANDROID_NATIVE` dalında yoktur. PR #71'e ve `master` dalına dokunulmadı; bu
-hata PR #71 kapsamı dışında ayrı düzeltme gerektirir.
+`ANDROID_NATIVE` dalında yoktur. PR #71'e ve `master` dalına dokunulmadı; bu hata PR #71 kapsamı dışında ayrı düzeltme gerektirir.
+
+## 11. Round 20 — güvenli mobil erişim hazırlığı (2026-12-29)
+
+### Proxy yapılandırması (tek giriş noktası)
+
+- **Tek giriş:** `TMDB_PROXY_BASE_URL`. Gradle özelliği (`-PTMDB_PROXY_BASE_URL=...`),
+  yerel `gradle.properties` veya CI ortam değişkeni olarak verilir. Değer boşsa
+  `TMDB_PROXY_MODE=false` olur; yapılandırılmamış mod dürüstçe kapalı kalır.
+- **BuildConfig:** Yalnız sır olmayan `TMDB_BASE_URL`, `TMDB_IMAGE_BASE_URL`,
+  `TMDB_PROXY_MODE`. Proxy adresi kaynak kodda sabit değildir.
+- **Çalışma zamanı yapılandırması:** Değerlendirildi, bu turda uygulanmadı.
+  Kullanıcının girdiği URL, cihazda çalıntı trafik için kötü amaçlı bir proxy'ye
+  yönlendirme riski taşır; üstelik kullanıcıya özel token APK'ya konmamalıdır.
+  Adres değişikliği yeni derleme ile yapılır.
+- **Doğrulama:** Boş, sorgu/fragman içeren veya geçersiz şemalı adres
+  yapılandırılmış sayılmaz; istek atılmaz ve kontrollü `NotConfigured` durumu
+  gösterilir (`TmdbConfig.isValidProxyBaseUrl`).
+
+### İstemci denetimi ve düzeltmeler
+
+| Konu | Durum |
+| --- | --- |
+| Proxy adresi tek nokta | `TMDB_PROXY_BASE_URL`; debug/release aynı alanları taşır. |
+| Boş/geçersiz adres | `isConfigured=false`; istek yok, kontrollü hata. |
+| SSO 302 | OkHttp yönlendirmeyi izlemez; 3xx `CatalogError.AccessProtected` olur. |
+| SSO HTML 200 | `X-CineTrack-Source` yok/`live` değilse `UnexpectedSource`; JSON/canlı sayılmaz. |
+| `X-CineTrack-Source` | Yalnız `live` canlı kabul edilir. |
+| Demo / bayat / hata | `DemoData`, `StaleCache`, `Server` ayrı tipler; hiçbiri canlı değil. |
+| Bozuk JSON | Tipli `CatalogError.Parse`; ham istisna UI'ya çıkmaz. |
+| Zaman aşımı/ağ kopması | Tipli `Network`; kontrollü hata ve önbellek yedeği. |
+| Yeniden deneme | Keşfet, Arama, Detay ve Sana Özel hata/çevrimdışı durumlarında var. |
+
+### Mobil API mimarisi — A / B / C
+
+| Ölçüt | A. Herkese açık proxy + güçlü sunucu hız sınırı | B. Sunucu tarafı doğrulamalı proxy | C. Uygulama backend'i + kullanıcı oturumu |
+| --- | --- | --- | --- |
+| Güvenlik | Anahtar sunucuda kalır; kötüye kullanım hız sınırına bağlıdır. | Uygulama kanıtı/kısa ömürlü bilet ile en güçlü istemci ayrımı. | Kullanıcı oturumu güçlü kimlik verir; backend ek saldırı yüzeyi. |
+| Kullanıcı yetkilendirmesi | Yok; anonim okuma. | İsteğe bağlı hesap + uygulama kanıtı. | Zorunlu giriş; kullanıcı hesabı gerekir. |
+| API anahtarı gizliliği | İstemcide yok; yalnız sunucu ortamında. | İstemcide yok; geçitte ve proxy'de. | İstemcide yok; backend'de. |
+| Rate limiting | Vercel Firewall + fonksiyon içi IP sınırı; küresel kota sınırlıdır. | Geçit seviyesinde cihaz/uygulama/küresel sınır. | Backend ve oturum başına sınır. |
+| Kötüye kullanım riski | Orta; IP değiştiren istemci sınırı aşabilir. | Düşük-orta; kanıt ve kota ile azalır. | Düşük; hesap kapatma ve audit ile yönetilir. |
+| Maliyet | Düşük (mevcut Vercel planı). | Orta-yüksek (geçit/SDK). | Yüksek (backend + kimlik + veritabanı). |
+| Uygulama karmaşıklığı | Düşük; yalnız HTTPS taban URL. | Orta; SDK/kanıt akışı ve bilet yönetimi. | Yüksek; giriş, oturum yenileme, backend istemcisi. |
+| Bakım | Kolay; tek proxy. | Orta; iki katman ve anahtar döngüsü. | Zor; kullanıcı ve oturum verisi bakımı. |
+
+**Not:** APK'ya sabit bir uygulama tokenı gömmek gerçek kimlik doğrulama
+sağlamaz. Token APK'dan çıkarılabilir ve tüm cihazlar aynı sırrı paylaşır;
+bu yalnız gizlenmiş bir paylaşılan sır sunar. Gerçek doğrulama sunucu tarafında
+imzalı kısa ömürlü bilet veya uygulama/cihaz kanıtı ister.
+
+**Öneri:** Kısa vadede **A** (yalnız proxy'nin bulunduğu, herkese açık HTTPS
+Production ucu + sıkı hız sınırı ve yanıt boyutu sınırı). Kötüye kullanım veya
+hesap özellikleri gelirse **B** yükseltme yolu; **C** yalnız kullanıcı hesabı,
+tercih senkronizasyonu gibi gerçek sunucu hesabı gerekince seçilmelidir. C
+seçilse bile TMDB anahtarı istemciye girmez.
+
+### Vercel'de kullanıcı tarafından yapılacak işler (biz yapmadık)
+
+Hedef proje: Round 18/19'da API-only dağıtılan mevcut Vercel projesi
+(`cinethos-tmdb-2i7q9ox0b-ai-whispers.vercel.app` kısa adresiyle raporlanan
+proje). Yeni proje oluşturulmadı, ayar değiştirilmedi, dağıtım yapılmadı.
+
+1. **Doğru projeyi seçin.** Production ortamının bu depodaki `api/[...path].ts`
+   fonksiyonunu ve `/api/tmdb`, `/api/tmdb-status` uçlarını içermesi gerekir.
+2. **Ortam değişkeni:** Production (ve gerekirse Preview) ortamında yalnız
+   sunucu tarafında `TMDB_API_KEY` tanımlayın. Değeri kimseye/rapora yazmayın;
+   istemciye veya GitHub action'a girmesin. Preview ve Production ortam
+   değişkenleri ayrıdır; Preview'a anahtar koymak Production'ı yapılandırmaz.
+3. **Deployment Protection:** Production dağıtımı için Vercel Authentication /
+   SSO'yu kapatın veya Standard Protection'da Production'ı kapsam dışı bırakın
+   (ya da yalnız `/api/*` için korumasız bir yol/alan adı tanımlayın). Neden:
+   mobil API istemcisi tarayıcı oturumu açamaz; 302 + SSO HTML canlı veri değildir.
+   Automation Bypass tokenını APK'ya gömmeyin — bu SSO'yu aşmak ve sırrı dağıtmak
+   olur. Preview korumaları mobil istemciyi etkilemez; istemci Production
+   adresini kullanır. Koruma açıksa `/api/tmdb-status` 302 döner ve tüm canlı
+   doğrulama BLOCKED kalır.
+4. **Hız sınırı ve maliyet:** Vercel Firewall / WAF kuralıyla IP başına istek
+   sınırı koyun; fonksiyon içi `CINETRACK_TMDB_RATE_LIMIT` ikincil sınırdır.
+   Yanıt önbelleği ve 10 MiB sınırı kötüye kullanımı azaltır; yine de küresel
+   kota değildir. Trafik artarsa B mimarisine geçişi değerlendirin.
+5. **Dağıtım:** Production'a dağıtın ve genel HTTPS adresini alın (Vercel domaini
+   veya bağlı alan adı). Adresi gizli tutmayın; istemciye gömülen sır değildir.
+6. **Doğrulama:** Adres elde sonra `node scripts/check-tmdb-proxy.mjs https://<adres>`
+   çıkış 0 ve tüm uçlarda `source=live` vermeli. Ardından APK'yı
+   `-PTMDB_PROXY_BASE_URL=https://<adres>` ile derleyin veya GitHub repo
+   variable/secret `TMDB_PROXY_BASE_URL` olarak ekleyin ve canlı işi koşturun.
+   Başarısızlıkta 302/HTML yanıtını canlı saymayın.
+
+### Round 20 doğrulama sonuçları (2026-12-29)
+
+- Android birim testleri (canlı sınıf hariç): **433 test, 0 hata, 0 atlanan — PASSED**.
+  Yeni: `TmdbProxyModeTest` 19, `TmdbResilienceTest` 9, `TmdbDetailsRepositoryTest` 4,
+  `TmdbCredentialBoundaryTest` 6, `TmdbScreenDataFlowTest` 6.
+- Node tam test paketi: **1090/1090 PASSED**.
+- `lintDebug`, `assembleDebugAndroidTest`, `legacy-fixture:assembleDebug`: **PASSED**.
+- APK taraması (`default-debug`, `proxy-debug`, `release-unsigned`): BuildConfig
+  yalnız proxy URL/bayrak/resim tabanı taşır; DEX'te `TMDB_API_KEY`,
+  `TMDB_READ_TOKEN`, `TMDB_DIRECT_API_KEY`, `tmdbEmbedApiKey`, `api_key=`,
+  `Bearer`, JWT deseni ve test sahte anahtarı **yok**.
+- `node scripts/check-tmdb-proxy.mjs <Vercel adresi>`: **0 geçti, 8 başarısız**
+  (hepsi HTTP 302).
+- Android canlı proxy testi: **6 test, 6 FAILED, 0 skipped** (SSO 302 nedeniyle).
+- Emülatör: yerel ortamda KVM, sistem imajı ve cihaz yok — **NOT RUN**;
+  GitHub Actions emülatör işi commit sonrası CI'da koşar.
+- Gerçek TMDB verisi Android ekranlarında **doğrulanmadı**; ekran akışı yalnız
+  MockWebServer ile simüle edildi. Kod hazırlığı, canlı entegrasyonun tamamlandığı
+  anlamına gelmez.

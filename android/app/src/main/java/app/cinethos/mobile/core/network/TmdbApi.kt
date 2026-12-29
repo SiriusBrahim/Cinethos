@@ -2,6 +2,7 @@ package app.cinethos.mobile.core.network
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -26,10 +27,18 @@ class TmdbApi(
     @Volatile
     private var lastRetryAfterSeconds: Int? = null
 
-    private val baseUrl = config.baseUrl.trimEnd('/')
+    private val baseUrl = config.baseUrl.trim().trimEnd('/')
+
+    private fun <T> decode(deserializer: DeserializationStrategy<T>, raw: String): T =
+        try {
+            json.decodeFromString(deserializer, raw)
+        } catch (error: Exception) {
+            // Bozuk JSON veya beklenmeyen gövde tipli ve güvenli hataya döner.
+            throw CatalogException(CatalogError.Parse, error)
+        }
 
     suspend fun searchMulti(query: String, page: Int = 1, language: String = "tr-TR"): TmdbPageDto =
-        json.decodeFromString(
+        decode(
             TmdbPageDto.serializer(),
             get(
                 "search/multi",
@@ -63,7 +72,7 @@ class TmdbApi(
             "vote_count.gte" to "50"
         )
         params.putAll(extra)
-        return json.decodeFromString(
+        return decode(
             TmdbPageDto.serializer(),
             get("discover/$mediaType", params)
         )
@@ -74,7 +83,7 @@ class TmdbApi(
         // Proxy sözleşmesi `append_to_response` için yalnız `credits`, `videos`,
         // `keywords` kabul eder. Benzer ve önerilen listeler ayrı izinli
         // uçlardan okunur; böylece istek 400 ile reddedilmez.
-        val base = json.decodeFromString(
+        val base = decode(
             TmdbDetailsDto.serializer(),
             get(
                 "$mediaType/$id",
@@ -99,7 +108,7 @@ class TmdbApi(
     }
 
     private suspend fun page(path: String, query: Map<String, String>): TmdbPageDto =
-        json.decodeFromString(TmdbPageDto.serializer(), get(path, query))
+        decode(TmdbPageDto.serializer(), get(path, query))
 
     /** Raw JSON body; throws [CatalogException] with a typed, safe error. */
     suspend fun get(path: String, query: Map<String, String> = emptyMap()): String =
@@ -131,7 +140,7 @@ class TmdbApi(
             } catch (error: UnknownHostException) {
                 throw CatalogException(CatalogError.Network(offline = true), error)
             } catch (error: SocketTimeoutException) {
-                throw CatalogException(CatalogError.Network(offline = true), error)
+                throw CatalogException(CatalogError.Network(offline = false), error)
             } catch (error: IOException) {
                 throw CatalogException(CatalogError.Network(offline = false), error)
             }
@@ -145,8 +154,8 @@ class TmdbApi(
                     val source = result.header(SOURCE_HEADER)?.trim()?.lowercase()
                     when (source) {
                         SOURCE_LIVE -> Unit
-                        SOURCE_DEMO -> throw CatalogException(CatalogError.NotConfigured)
-                        SOURCE_STALE -> throw CatalogException(CatalogError.Network(offline = false))
+                        SOURCE_DEMO -> throw CatalogException(CatalogError.DemoData)
+                        SOURCE_STALE -> throw CatalogException(CatalogError.StaleCache)
                         SOURCE_ERROR -> throw CatalogException(CatalogError.Server(result.code))
                         // 2xx tek başına canlı kanıt değildir. SSO/login HTML
                         // sayfası veya bilinmeyen kaynak canlı sayılmaz.
@@ -155,6 +164,8 @@ class TmdbApi(
                     return@withContext body
                 }
                 when (result.code) {
+                    // Proxy yönlendirmesi (ör. Vercel SSO) API yanıtı değildir.
+                    in 300..399 -> throw CatalogException(CatalogError.AccessProtected)
                     401, 403 -> throw CatalogException(CatalogError.Unauthorized)
                     404 -> throw CatalogException(CatalogError.NotFound)
                     429 -> {
@@ -190,6 +201,10 @@ class TmdbApi(
             .readTimeout(20, TimeUnit.SECONDS)
             .callTimeout(30, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
+            // API yanıtı bekliyoruz; 3xx SSO/login sayfasına yönlendirmedir.
+            // Yönlendirmeyi izlemek yerine 3xx'ü erişim koruması olarak bildir.
+            .followRedirects(false)
+            .followSslRedirects(false)
             .build()
 
         fun defaultJson(): Json = Json {

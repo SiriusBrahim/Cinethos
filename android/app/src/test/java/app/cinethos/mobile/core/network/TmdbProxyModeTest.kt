@@ -1,8 +1,10 @@
 package app.cinethos.mobile.core.network
 
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,6 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.TimeUnit
 
 /**
  * P1-8 / A1 ve P3-5: proxy modu sözleşmesi.
@@ -127,8 +130,8 @@ class TmdbProxyModeTest {
         val error = runCatching { TmdbApi(proxyConfig()).discover("movie") }
             .exceptionOrNull() as CatalogException
         assertEquals(
-            "Demo verisi canlı katalog sayılmamalı.",
-            CatalogError.NotConfigured,
+            "Demo verisi canlı katalog sayılmamalı ve ayrı hata olmalı.",
+            CatalogError.DemoData,
             error.error
         )
     }
@@ -143,9 +146,10 @@ class TmdbProxyModeTest {
 
         val error = runCatching { TmdbApi(proxyConfig()).discover("movie") }
             .exceptionOrNull() as CatalogException
-        assertTrue(
-            "Bayat önbellek canlı veri gibi gösterilmemeli.",
-            error.error is CatalogError.Network
+        assertEquals(
+            "Bayat önbellek canlı veri gibi gösterilmemeli ve ayrı hata olmalı.",
+            CatalogError.StaleCache,
+            error.error
         )
     }
 
@@ -201,8 +205,106 @@ class TmdbProxyModeTest {
 
         val error = runCatching { TmdbApi(proxyConfig()).discover("movie") }
             .exceptionOrNull() as CatalogException
-        assertTrue(error.error is CatalogError.UnexpectedSource)
-        assertEquals("Yönlendirme sonrası iki istek yapılmalı.", 2, server.requestCount)
+        assertEquals(CatalogError.AccessProtected, error.error)
+        assertEquals(
+            "302 yönlendirmesi izlenmemeli; SSO sayfasına ikinci istek atılmamalı.",
+            1,
+            server.requestCount
+        )
+    }
+
+    @Test
+    fun vercelSsoRedirectIsDetectedAsAccessProtection() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(302)
+                .setHeader("Location", "https://vercel.com/sso-api?nonce=test")
+        )
+
+        val error = runCatching { TmdbApi(proxyConfig()).discover("movie") }
+            .exceptionOrNull() as CatalogException
+        assertEquals(CatalogError.AccessProtected, error.error)
+        assertEquals(1, server.requestCount)
+        assertFalse(error.error.userMessage.contains("vercel.com"))
+    }
+
+    @Test
+    fun authErrors401And403AreUnauthorized() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(401).setBody("nope"))
+        server.enqueue(MockResponse().setResponseCode(403).setBody("nope"))
+        val api = TmdbApi(proxyConfig())
+
+        val first = runCatching { api.discover("movie") }.exceptionOrNull() as CatalogException
+        val second = runCatching { api.discover("movie") }.exceptionOrNull() as CatalogException
+        assertEquals(CatalogError.Unauthorized, first.error)
+        assertEquals(CatalogError.Unauthorized, second.error)
+    }
+
+    @Test
+    fun serverError500IsReportedAsServerError() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(500).setBody("boom"))
+
+        val error = runCatching { TmdbApi(proxyConfig()).discover("movie") }
+            .exceptionOrNull() as CatalogException
+        assertEquals(CatalogError.Server(500), error.error)
+    }
+
+    @Test
+    fun malformedJsonWithLiveSourceIsParseError() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("X-CineTrack-Source", "live")
+                .setBody("{this is not json")
+        )
+
+        val error = runCatching { TmdbApi(proxyConfig()).discover("movie") }
+            .exceptionOrNull() as CatalogException
+        assertEquals(CatalogError.Parse, error.error)
+    }
+
+    @Test
+    fun timeoutIsReportedAsControlledNetworkFailure() = runBlocking {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        val client = OkHttpClient.Builder()
+            .connectTimeout(250, TimeUnit.MILLISECONDS)
+            .readTimeout(250, TimeUnit.MILLISECONDS)
+            .callTimeout(1, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(false)
+            .followRedirects(false)
+            .build()
+
+        val error = runCatching { TmdbApi(proxyConfig(), client).discover("movie") }
+            .exceptionOrNull() as CatalogException
+        assertEquals(CatalogError.Network(offline = false), error.error)
+    }
+
+    @Test
+    fun connectionDropIsReportedAsControlledNetworkFailure() = runBlocking {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
+        val client = OkHttpClient.Builder()
+            .connectTimeout(1, TimeUnit.SECONDS)
+            .readTimeout(1, TimeUnit.SECONDS)
+            .callTimeout(2, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(false)
+            .followRedirects(false)
+            .build()
+
+        val error = runCatching { TmdbApi(proxyConfig(), client).discover("movie") }
+            .exceptionOrNull() as CatalogException
+        assertTrue(error.error is CatalogError.Network)
+    }
+
+    @Test
+    fun invalidProxyUrlIsNotConfiguredAndSendsNoRequest() = runBlocking {
+        server.enqueue(livePage())
+        val broken = TmdbConfig(
+            baseUrl = "not a url",
+            imageBaseUrl = "https://image.example/t/p/",
+            keylessProxy = true
+        )
+        val error = runCatching { TmdbApi(broken).discover("movie") }
+            .exceptionOrNull() as CatalogException
+        assertEquals(CatalogError.NotConfigured, error.error)
+        assertEquals(0, server.requestCount)
     }
 
     @Test

@@ -170,7 +170,8 @@ class TmdbCatalogGateway(
         if (query.isBlank()) return SearchLoadState.Idle
         return when (val result = repository.search(query)) {
             is CatalogResult.Failure -> when (val error = result.error) {
-                is CatalogError.Network -> SearchLoadState.Offline
+                is CatalogError.Network,
+                CatalogError.StaleCache -> SearchLoadState.Offline
                 is CatalogError.NotConfigured -> SearchLoadState.NotConfigured
                 else -> SearchLoadState.Error(error.userMessage)
             }
@@ -187,7 +188,8 @@ class TmdbCatalogGateway(
         if (!repository.isConfigured) return DetailsLoadState.NotConfigured
         return when (val result = repository.details(mediaType, id)) {
             is CatalogResult.Failure -> when (val error = result.error) {
-                is CatalogError.Network -> DetailsLoadState.Offline
+                is CatalogError.Network,
+                CatalogError.StaleCache -> DetailsLoadState.Offline
                 is CatalogError.NotConfigured -> DetailsLoadState.NotConfigured
                 else -> DetailsLoadState.Error(error.userMessage)
             }
@@ -398,8 +400,11 @@ class TmdbCatalogGateway(
 
     private fun stateFor(result: CatalogResult.Failure): CatalogLoadState =
         when (val error = result.error) {
-            is CatalogError.Network -> CatalogLoadState.Offline
+            is CatalogError.Network,
+            CatalogError.StaleCache -> CatalogLoadState.Offline
             is CatalogError.NotConfigured -> CatalogLoadState.NotConfigured()
+            // DemoData, AccessProtected, Unauthorized, Parse ve Server ayrı
+            // mesajlarla hata durumuna gider; hiçbiri canlı katalog sayılmaz.
             else -> CatalogLoadState.Error(error.userMessage)
         }
 

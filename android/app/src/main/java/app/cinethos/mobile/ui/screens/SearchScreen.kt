@@ -255,7 +255,12 @@ fun SearchScreen(
                     SearchLoadState.Offline -> item {
                         NoticeCard(
                             title = "Çevrimdışı",
-                            message = "Uzak arama için bağlantı yok. Yerel kütüphane araması kullanılabilir."
+                            message = "Uzak arama için bağlantı yok. Yerel kütüphane araması kullanılabilir.",
+                            actionLabel = "Tekrar dene",
+                            onAction = {
+                                retryToken++
+                                remoteState = SearchLoadState.Loading
+                            }
                         )
                     }
 

@@ -39,6 +39,38 @@ class TmdbCredentialBoundaryTest {
     }
 
     @Test
+    fun blankOrInvalidProxyBaseUrlIsNotConfigured() {
+        val invalid = listOf(
+            "   ",
+            "not a url",
+            "ftp://proxy.example",
+            "https://",
+            "https://proxy.example?token=abc",
+            "https://proxy.example#fragment"
+        )
+        invalid.forEach { value ->
+            assertFalse(
+                "Geçersiz proxy adresi yapılandırılmış sayılmamalı: '$value'",
+                TmdbConfig(
+                    baseUrl = value,
+                    imageBaseUrl = "https://image.example/t/p/",
+                    keylessProxy = true
+                ).isConfigured
+            )
+        }
+    }
+
+    @Test
+    fun validHttpsProxyBaseUrlIsConfigured() {
+        val valid = TmdbConfig(
+            baseUrl = "https://proxy.example",
+            imageBaseUrl = "https://image.example/t/p/",
+            keylessProxy = true
+        )
+        assertTrue(valid.isConfigured)
+    }
+
+    @Test
     fun directBaseUrlWithoutProxyFlagIsNeverConfigured() {
         val direct = TmdbConfig(
             baseUrl = "https://api.themoviedb.org/3/",

@@ -14,15 +14,16 @@ kapt {
 
 // Normal builds keep TMDB credentials out of the APK. Proxy mode keeps the key
 // server-side; there is no build option to embed a TMDB credential.
+// Round 20: the proxy base URL is the single build-time configuration point.
+// Set it through a Gradle property, local gradle.properties or CI environment
+// variable named TMDB_PROXY_BASE_URL. No secret or per-user token belongs here.
 // Decision and risk: docs/ANDROID_NATIVE_TMDB_CREDENTIAL_ADR.md
-def tmdbBaseUrl = (project.findProperty('TMDB_BASE_URL')
-        ?: System.getenv('TMDB_BASE_URL')
-        ?: 'https://api.themoviedb.org/3/')
-        .toString().replace('"', '')
-def tmdbProxyMode = (project.findProperty('TMDB_PROXY_MODE')
-        ?: System.getenv('TMDB_PROXY_MODE')
-        ?: 'false')
-        .toString().toBoolean()
+def tmdbProxyBaseUrl = (project.findProperty('TMDB_PROXY_BASE_URL')
+        ?: System.getenv('TMDB_PROXY_BASE_URL')
+        ?: '')
+        .toString().trim().replace('"', '').replaceAll('/+$', '')
+def tmdbBaseUrl = tmdbProxyBaseUrl
+def tmdbProxyMode = !tmdbProxyBaseUrl.isEmpty()
 
 android {
     namespace "app.cinethos.mobile"

@@ -79,7 +79,8 @@ jobs:
         uses: gradle/actions/wrapper-validation@v4
 
       # P1-1 / A9: the APK carries no TMDB credential, so assemble does not need
-      # the secret. Only the test JVM reads it (live integration step below).
+      # the secret. Round 20: the proxy base URL is the single build input
+      # (TMDB_PROXY_BASE_URL); the test JVM receives it for the live check.
       - name: Assemble native debug APK
         working-directory: android
         env:
@@ -172,8 +173,10 @@ jobs:
             echo "::error::A TMDB credential field is present in $BUILD_CONFIG"
             exit 1
           fi
-          grep -Eq 'TMDB_BASE_URL = "[^"]+"' "$BUILD_CONFIG" \
+          grep -Eq 'TMDB_BASE_URL = "' "$BUILD_CONFIG" \
             || { echo "::error::TMDB_BASE_URL missing from $BUILD_CONFIG"; exit 1; }
+          grep -Eq 'TMDB_PROXY_MODE = (true|false)' "$BUILD_CONFIG" \
+            || { echo "::error::TMDB_PROXY_MODE missing from $BUILD_CONFIG"; exit 1; }
           echo "APK BuildConfig carries no TMDB credential (base URL + proxy flag only)."
           # P3-6: kontrol yalnız BuildConfig.java dosyasina bakmaz; derlenmis
           # APK'nin dex dosyalarinda da kimlik deseni aranir.

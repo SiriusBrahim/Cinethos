@@ -1,5 +1,7 @@
 package app.cinethos.mobile.core.network
 
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+
 /**
  * TMDB configuration.
  *
@@ -20,7 +22,7 @@ data class TmdbConfig(
     val keylessProxy: Boolean = false
 ) {
     val isConfigured: Boolean
-        get() = keylessProxy && baseUrl.isNotBlank()
+        get() = keylessProxy && isValidProxyBaseUrl(baseUrl)
 
     fun posterUrl(path: String?, size: String = "w500"): String? {
         if (path.isNullOrBlank()) return null
@@ -29,6 +31,20 @@ data class TmdbConfig(
     }
 
     companion object {
+        /**
+         * Boş veya geçersiz proxy adresi yapılandırılmış sayılmaz; böylece
+         * uygulama istek atmadan kontrollü "TMDB bağlı değil" durumunu gösterir.
+         */
+        fun isValidProxyBaseUrl(value: String): Boolean {
+            val trimmed = value.trim()
+            if (trimmed.isEmpty()) return false
+            val parsed = trimmed.toHttpUrlOrNull() ?: return false
+            if (parsed.scheme != "https" && parsed.scheme != "http") return false
+            if (parsed.host.isBlank()) return false
+            if (parsed.query != null || parsed.fragment != null) return false
+            return true
+        }
+
         fun fromBuildConfig(): TmdbConfig = TmdbConfig(
             baseUrl = BuildConfigFields.tmdbBaseUrl(),
             imageBaseUrl = BuildConfigFields.tmdbImageBaseUrl(),

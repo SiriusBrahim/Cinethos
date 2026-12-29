@@ -10,7 +10,22 @@ sealed class CatalogError(val userMessage: String) {
     )
 
     data object Unauthorized : CatalogError(
-        "TMDB kimlik bilgisi reddedildi. Ayarlardaki anahtarı kontrol edin."
+        "TMDB proxy'si isteği reddetti. Proxy yapılandırmasını kontrol edin."
+    )
+
+    /** Proxy canlı TMDB yerine demo verisi döndürdü; canlı katalog sayılmaz. */
+    data object DemoData : CatalogError(
+        "TMDB proxy'si demo verisi döndürdü; bu canlı katalog değil. Sunucuda TMDB anahtarı tanımlanmalı."
+    )
+
+    /** Proxy TMDB'ye ulaşamadı ve yalnız bayat önbelleği döndürdü; canlı sayılmaz. */
+    data object StaleCache : CatalogError(
+        "TMDB proxy'si canlı veriye ulaşamadı ve bayat önbellek döndürdü. Bağlantıyı kontrol edip yeniden deneyin."
+    )
+
+    /** Proxy 3xx ile SSO/erişim korumasına yönlendirdi; API yanıtı alınamadı. */
+    data object AccessProtected : CatalogError(
+        "TMDB proxy erişim korumalı (SSO/Deployment Protection). Proxy adresi herkese açık API için yapılandırılmalı."
     )
 
     data object NotFound : CatalogError("İçerik TMDB'de bulunamadı.")
