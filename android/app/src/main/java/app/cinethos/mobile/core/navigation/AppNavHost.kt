@@ -423,7 +423,7 @@ internal fun AppNavHost(
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
-                                }
+                                },
                                     content = { primaryDestination ->
                                     Column(Modifier.fillMaxSize()) {
                                         TopBar(
