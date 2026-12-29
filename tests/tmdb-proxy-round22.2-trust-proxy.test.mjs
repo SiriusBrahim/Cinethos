@@ -4,7 +4,7 @@ import http from 'node:http';
 import express from 'express';
 
 import { getTrustedClientIp, compileTrustProxyValue } from '../src/server/security.ts';
-import { createTmdbRateLimitMiddleware } from '../src/server/security.ts';
+import { createTmdbRateLimitMiddleware, SlidingWindowRateLimiter } from '../src/server/security.ts';
 
 function listen(app) {
   return new Promise((resolve) => {
@@ -128,4 +128,21 @@ test('R22.3: trust callback exception güvenli biçimde false kabul edilir', () 
     throw new Error('untrusted callback failure');
   });
   assert.equal(trust?.('127.0.0.1', 0), false);
+});
+
+
+test('R22.4: invalid limiter configuration falls back to safe defaults', () => {
+  const limiter = new SlidingWindowRateLimiter(Number.NaN, Number.POSITIVE_INFINITY);
+  for (let i = 0; i < 180; i += 1) {
+    assert.equal(limiter.check('client-a', 10_000).allowed, true);
+  }
+  const blocked = limiter.check('client-a', 10_000);
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.remaining, 0);
+});
+
+test('R22.4: fractional request limits are rounded down', () => {
+  const limiter = new SlidingWindowRateLimiter(1.9, 1_000);
+  assert.equal(limiter.check('client-b', 20_000).allowed, true);
+  assert.equal(limiter.check('client-b', 20_000).allowed, false);
 });
