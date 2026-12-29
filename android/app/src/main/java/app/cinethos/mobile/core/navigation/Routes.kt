@@ -8,18 +8,25 @@ import app.cinethos.mobile.feature.search.SearchDestination
 /**
  * The five persistent destinations exposed by the primary bottom navigation.
  *
- * The explicit index preserves the ordering currently used by BottomBar.
+ * [route] is a stable Navigation Compose destination identifier. It is
+ * deliberately independent from the bottom-bar index and display label.
  */
-internal enum class PrimaryDestination(val index: Int) {
-    HOME(0),
-    EXPLORE(1),
-    TASTE(2),
-    LIBRARY(3),
-    PROFILE(4);
+internal enum class PrimaryDestination(
+    val index: Int,
+    val route: String
+) {
+    HOME(0, "home"),
+    EXPLORE(1, "explore"),
+    TASTE(2, "taste"),
+    LIBRARY(3, "library"),
+    PROFILE(4, "profile");
 
     companion object {
         fun fromIndex(index: Int): PrimaryDestination =
             values().firstOrNull { it.index == index } ?: HOME
+
+        fun fromRoute(route: String?): PrimaryDestination =
+            values().firstOrNull { it.route == route } ?: HOME
     }
 }
 
