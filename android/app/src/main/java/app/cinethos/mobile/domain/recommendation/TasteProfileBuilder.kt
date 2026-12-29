@@ -224,8 +224,13 @@ object TasteProfileBuilder {
         val signalDateMs: Long?
     ) {
         val mediaKey: String get() = "$mediaType:$mediaId"
+        /**
+         * Yalnız tamamlanmış ve iyi puanlanmış (veya puansız) yapımlar "sevilen"
+         * sayılır. Tamamlanmış ama düşük puanlı bir yapım sevilen benzerlik
+         * sinyalini ve franchise/token havuzunu kirletmez.
+         */
         val isLoved: Boolean
-            get() = (status == "completed" && (rating ?: 0.0) >= 8.0) || status == "completed"
+            get() = status == "completed" && (rating == null || rating >= 8.0)
 
         companion object {
             fun parse(entity: SavedItemEntity): ItemSignals? {
