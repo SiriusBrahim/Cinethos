@@ -18,6 +18,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -88,6 +89,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -637,9 +639,15 @@ internal fun sampleDetailForTitle(title: String): MediaDetailUiModel {
         "Shutter Island" -> TechnicalInfoUiModel("ABD", "İngilizce", "Phoenix Pictures", "19 Şubat 2010")
         else -> TechnicalInfoUiModel("—", "—", "—", "—")
     }
+    val relatedFallback = sampleDuneDetail.relatedItems
+        .filterNot { it.title.equals(title, ignoreCase = true) }
+        .take(4)
+        .map { it.copy(relationReason = "Zevk profiline göre") }
+
     return base.copy(
         title = title,
         technicalInfo = technicalInfo,
+        relatedItems = base.relatedItems.ifEmpty { relatedFallback },
         initialState = CinethosSharedMediaStateBridge.watchStateFor(
             title,
             when (title) {
@@ -1693,12 +1701,47 @@ fun CinethosDetailScreen(
             "Bu içerik artık mevcut değil veya bağlantı geçersiz.",
             modifier.fillMaxSize().padding(20.dp), "Geri Dön", onBackClick
         )
-        else -> LazyColumn(
+        else -> Box(
             modifier = modifier
                 .fillMaxSize()
-                .background(cinethosPalette.background),
-            contentPadding = PaddingValues(bottom = 36.dp)
+                .background(cinethosPalette.background)
+                .pointerInput(onBackClick) {
+                    var startX = 0f
+                    var totalDrag = 0f
+                    var backTriggered = false
+                    val edgeWidth = 28.dp.toPx()
+                    val backThreshold = 88.dp.toPx()
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            startX = it.x
+                            totalDrag = 0f
+                            backTriggered = false
+                        },
+                        onHorizontalDrag = { change, dragAmount ->
+                            if (startX <= edgeWidth && dragAmount > 0f && !backTriggered) {
+                                totalDrag += dragAmount
+                                change.consume()
+                                if (totalDrag >= backThreshold) {
+                                    backTriggered = true
+                                    onBackClick()
+                                }
+                            }
+                        },
+                        onDragEnd = {
+                            startX = 0f
+                            totalDrag = 0f
+                        },
+                        onDragCancel = {
+                            startX = 0f
+                            totalDrag = 0f
+                        }
+                    )
+                }
         ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 36.dp)
+            ) {
         item(key = "1_backdrop_title") {
             Box(
                 modifier = Modifier
@@ -1732,24 +1775,9 @@ fun CinethosDetailScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
-                        onClick = onBackClick,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.45f))
-                            .border(1.dp, Color.White.copy(alpha = 0.15f), CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Geri dön",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
@@ -2065,7 +2093,26 @@ fun CinethosDetailScreen(
                 TechnicalSpecRow(label = "Vizyon Tarihi", value = detail.technicalInfo.releaseDate)
             }
         }
-    }
+            }
+            IconButton(
+                onClick = onBackClick,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .statusBarsPadding()
+                    .padding(start = 16.dp, top = 8.dp)
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(cinethosPalette.surface.copy(alpha = 0.92f))
+                    .border(1.dp, cinethosPalette.divider, CircleShape)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = "Geri dön",
+                    tint = cinethosPalette.textPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
     }
     if (showRatingSheet) {
         AlertDialog(
