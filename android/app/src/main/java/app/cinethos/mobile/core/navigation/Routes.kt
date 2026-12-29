@@ -88,3 +88,18 @@ internal object HomeCollectionNavigationRoutes {
     fun fromRouteValue(value: String?): HomeCollectionPage? =
         HomeCollectionPage.values().firstOrNull { it.name == value }
 }
+
+internal object AuxiliaryNavigationRoutes {
+    const val PAGE_PATTERN = "auxiliary/{page}"
+    const val PAGE_ARGUMENT = "page"
+    const val UNIVERSE_DETAIL_PATTERN = "series_universe/{title}"
+    const val TITLE_ARGUMENT = "title"
+
+    fun page(page: AuxiliaryPage): String = "auxiliary/${page.name}"
+
+    fun fromRouteValue(value: String?): AuxiliaryPage? =
+        AuxiliaryPage.values().firstOrNull { it.name == value }
+
+    fun universe(title: String): String =
+        "series_universe/${URLEncoder.encode(title, "UTF-8").replace("+", "%20")}"
+}
