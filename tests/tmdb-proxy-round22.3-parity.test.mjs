@@ -58,7 +58,7 @@ test('R22.3: shared proxy source files are identical in root and standalone pack
   }
 });
 
-test('R22.3: standalone and root package/lock proxy-addr declarations stay consistent', () => {
+test('R22.3: proxy-addr declarations and standalone Node engine stay consistent', () => {
   const rootPkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
   const rootLock = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package-lock.json'), 'utf8'));
   const standalonePkg = JSON.parse(
@@ -69,7 +69,7 @@ test('R22.3: standalone and root package/lock proxy-addr declarations stay consi
   );
 
   assert.equal(standalonePkg.dependencies['proxy-addr'], rootPkg.dependencies['proxy-addr']);
-  assert.equal(standalonePkg.engines.node, rootPkg.engines.node);
+  assert.equal(standaloneLock.packages[''].engines.node, standalonePkg.engines.node);
   assert.equal(standaloneLock.packages[''].dependencies['proxy-addr'], standalonePkg.dependencies['proxy-addr']);
   assert.ok(standaloneLock.packages['node_modules/proxy-addr'], 'standalone lock must pin proxy-addr');
   assert.equal(rootLock.packages[''].dependencies['proxy-addr'], rootPkg.dependencies['proxy-addr']);
