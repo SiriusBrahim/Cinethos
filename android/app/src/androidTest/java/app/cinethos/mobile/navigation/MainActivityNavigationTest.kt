@@ -91,6 +91,31 @@ class MainActivityNavigationTest {
                 .onNodeWithTag(tabTag)
                 .performClick()
             composeRule.waitUntil(timeoutMillis = 5_000) {
+                val expandedTabSelected = composeRule
+                    .onAllNodesWithTag(tabTag)
+                    .fetchSemanticsNodes()
+                    .any { node ->
+                        node.config.contains(SemanticsProperties.Selected) &&
+                            node.config[SemanticsProperties.Selected]
+                    }
+                val compactBarVisible = composeRule
+                    .onAllNodesWithTag("primary-navigation-compact")
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+                expandedTabSelected || compactBarVisible
+            }
+
+            if (composeRule
+                    .onAllNodesWithTag(tabTag)
+                    .fetchSemanticsNodes()
+                    .isEmpty()
+            ) {
+                composeRule
+                    .onNodeWithTag("primary-navigation-compact")
+                    .performClick()
+            }
+
+            composeRule.waitUntil(timeoutMillis = 5_000) {
                 composeRule
                     .onAllNodesWithTag(tabTag)
                     .fetchSemanticsNodes()

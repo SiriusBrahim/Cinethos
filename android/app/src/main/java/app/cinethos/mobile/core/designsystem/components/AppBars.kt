@@ -340,8 +340,8 @@ internal fun BottomBar(
                                 onClick = onCompactClick
                             )
                             .semantics {
-                                contentDescription =
-                                    selectedLabel
+                                testTag = "primary-navigation-compact"
+                                contentDescription = selectedLabel
                                 role = Role.Tab
                                 selected = true
                             }
