@@ -38,15 +38,15 @@
 
 ## 2. Android_final dalı — doğrulanmış başlangıç fotoğrafı
 
-Bu bölüm 2026-12-29 tarihinde GitHub üzerinden doğrudan `Android_final` dalı incelenerek oluşturuldu.
+Bu bölüm 2026-12-29 tarihinde GitHub üzerinden doğrudan `Android_final` dalı incelenerek oluşturuldu; envanter/HEAD satırları aynı günün son doğrulamasıyla yenilendi.
 
 | Alan | Doğrulanan bilgi |
 |---|---|
 | Depo / dal | `SiriusBrahim/Cinethos` / `Android_final` |
-| HEAD commit | `c2c312a282f818926154f1a688a73e5eeb27bd0e` |
-| HEAD mesajı | `docs(android): add native progress tracker` |
-| HEAD tarihi | 2026-12-28 |
-| Dal dosya envanteri | 59 dosya; recursive Git tree sonucu `truncated=false` |
+| HEAD commit | `e099344a1dcc72f51ce6123f9a211aa0d0053e1f` |
+| HEAD mesajı | Immersive navigation bar değişikliği (MainActivity) |
+| HEAD tarihi | 2026-12-29 |
+| Dal dosya envanteri | 84 kayıt: 61 dosya blob'u + 23 klasör; recursive Git tree `truncated=false` |
 | Android uygulama yolu | `android/` |
 | Uygulama dili / UI | Kotlin + Jetpack Compose |
 | Application ID | `app.cinethos.mobile` |
@@ -54,7 +54,7 @@ Bu bölüm 2026-12-29 tarihinde GitHub üzerinden doğrudan `Android_final` dal�
 | Java / Kotlin hedefi | JVM 21 |
 | Gradle | 8.11.1 workflow yapılandırması |
 | CI | `Android Home APK` workflow'u mevcut |
-| Son doğrulanan başarılı workflow | Run `52412135211`, commit `a015ff00c5`, sonuç: success |
+| Son doğrulanan başarılı workflow | [Run `52506550366`](https://github.com/SiriusBrahim/Cinethos/actions/runs/52506550366), HEAD `e099344a1dcc72f51ce6123f9a211aa0d0053e1f`, sonuç: success |
 | Fiziksel cihaz | Bu incelemede doğrulanmadı |
 | Room / Supabase / TMDB | Mevcut dalda tamamlanmış entegrasyon olarak doğrulanmadı |
 
@@ -67,9 +67,21 @@ Bu bölüm 2026-12-29 tarihinde GitHub üzerinden doğrudan `Android_final` dal�
 - `.github/workflows/android-home-apk.yml` Android_final push'larında debug APK derlemesi çalıştıracak şekilde tanımlı.
 - `docs/` altında Android_final yol haritası, uygulama blueprint'i, tasarım sistemi, Aşama 0 teknik belgeleri ve UI/interaction audit belgeleri bulunuyor.
 
+
+### 2.3 Güncel son kaynak doğrulaması — 29 Aralık 2026
+
+- Son doğrulanan HEAD: `e099344a1dcc72f51ce6123f9a211aa0d0053e1f`.
+- Recursive tree: 84 kayıt (61 blob + 23 klasör), `truncated=false`; `android/app/` altında 43 dosya ve 30 Kotlin kaynak dosyası.
+- Önemli kaynak boyutları: `MainActivity.kt` 1.197 satır; `HomeScreen.kt` 836 satır; `DetailScreen.kt` 2.109 satır.
+- `ExploreRepository.kt` içinde `SampleExploreDataSource` bulunuyor; Zevkim ViewModel örnek veri kullanıyor. Bunlar canlı TMDB/kullanıcı verisi entegrasyonu değildir.
+- Gradle yapılandırmasında Compose/Material3, DataStore, lifecycle ve Coil bağımlılıkları var; Navigation Compose, Room, WorkManager ve gerçek HTTP/TMDB istemcisi doğrulanmadı.
+- `src/test/` ve `src/androidTest/` kaynakları yok.
+- Son workflow [52506550366](https://github.com/SiriusBrahim/Cinethos/actions/runs/52506550366) başarılı; debug APK assemble ve artifact upload adımları geçti. Artifact: `cinethos-home-debug-apk`.
+- Bu doğrulama gerçek cihaz testi, unit/UI testi, canlı servis entegrasyonu veya yayın kabulü değildir.
+
 ### 2.2 Dosya envanterinde henüz görülmeyenler
 
-Mevcut 59 dosyalık Git ağacında aşağıdaki tamamlanmış altyapıların varlığı doğrulanamadı:
+Mevcut 84 kayıtlı Git ağacında aşağıdaki tamamlanmış altyapıların varlığı doğrulanamadı:
 
 - Room database / entity / DAO / migration katmanı.
 - Supabase Auth, profile/library remote repository, RLS ve sync/outbox uygulaması.
@@ -152,7 +164,7 @@ Aşağıdaki durumlar `Android_final` dalının gerçek kaynakları ve `docs/AND
 - Workflow dosyası JDK 21, Android SDK 35 ve Gradle 8.11.1 kuruyor.
 - APK görevi `android/` dizininde `gradle assembleDebug --no-daemon` çalıştırıyor.
 - Kalıcı debug signing için GitHub Actions secrets bekleniyor.
-- 2026-12-28 tarihli son doğrulanmış başarılı run: [52412135211](https://github.com/SiriusBrahim/Cinethos/actions/runs/52412135211), head commit `a015ff00c5`.
+- 2026-12-29 tarihli son doğrulanmış başarılı run: [52506550366](https://github.com/SiriusBrahim/Cinethos/actions/runs/52506550366), head commit `e099344a1dcc72f51ce6123f9a211aa0d0053e1f`. `Assemble debug APK` ve `Upload debug APK` adımları başarılı; `cinethos-home-debug-apk` artifact'i yüklendi.
 - Önceki bazı workflow çalışmaları başarısız; son başarılı run bunları izleyen düzeltmelerden sonra alınmış. Başarısız run kayıtları silinmemeli.
 
 ### Henüz kanıtlanmayanlar
@@ -195,9 +207,9 @@ Her anlamlı iş paketi için aşağıdaki bilgiler kaydedilir:
 | Tarih | Karar / bulgu | Etki | Takip |
 |---|---|---|---|
 | 2026-12-29 | Bu takip dosyasının tek uygulama ve ilerleme kaynağı `Android_final` dalıdır. | `ANDROID_NATIVE` üzerindeki ilerleme Android_final'e otomatik aktarılmaz. | Her oturumda Android_final HEAD'ini yeniden doğrula. |
-| 2026-12-29 | `Android_final` dalında 59 dosyalık gerçek kaynak ağacı ve Kotlin/Compose uygulama kodu bulundu. | Eski takip dosyasındaki “ANDROID_NATIVE durumlarını temel al” yaklaşımı geçersizdir. | Aşama durumlarını yalnız Android_final kanıtlarıyla güncelle. |
-| 2026-12-29 | `Android_final` için Android Home APK workflow'unda `a015ff00c5` commit'inde başarılı build run'ı doğrulandı. | Debug APK üretim hattı çalışıyor; bu, test veya cihaz kabulü değildir. | Test ve cihaz kanıtlarını ayrı ekle. |
-| 2026-12-29 | `docs/ANDROID_FINAL_ROADMAP.md` içinde “yalnızca planlama / uygulama kodu değiştirilmedi” ve “Android_final yalnızca beş planlama belgesi tutar” gibi ifadeler mevcut gerçek kaynak ağacıyla artık uyuşmuyor. | Ana yol haritası ile takip panosu farklı durum anlatıyor. | Ana yol haritasını Android_final commit geçmişiyle uzlaştır. |
+| 2026-12-29 | `Android_final` dalında 61 dosya blob'u içeren gerçek kaynak ağacı ve Kotlin/Compose uygulama kodu bulundu. | Eski takip dosyasındaki “ANDROID_NATIVE durumlarını temel al” yaklaşımı geçersizdir. | Aşama durumlarını yalnız Android_final kanıtlarıyla güncelle. |
+| 2026-12-29 | `Android_final` için Android Home APK workflow'unda `e099344a1dcc72f51ce6123f9a211aa0d0053e1f` commit'inde başarılı build run'ı doğrulandı. | Debug APK üretim hattı çalışıyor; bu, test veya cihaz kabulü değildir. | Test ve cihaz kanıtlarını ayrı ekle. |
+| 2026-12-29 | Ana yol haritası ve blueprint, mevcut Compose kaynaklarıyla uzlaştırıldı. | Tarihsel 12 Aralık planlama notları güncel durumdan ayrıldı. | Gelecek oturumlarda HEAD ve CI kanıtını yenile. |
 | 2026-12-29 | Hedef `uygulama ağacı.txt` bir mimari hedef belgesidir; mevcut kaynak ağacı değildir. | Hedefteki Room/Supabase/TMDB dosyaları varmış gibi tamamlandı işaretlenemez. | Gerçek ağaç ve hedef ağaç farkını ayrıca denetle. |
 
 ---
