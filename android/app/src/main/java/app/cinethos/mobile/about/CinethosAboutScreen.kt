@@ -29,7 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.cinethos.mobile.CinethosBrandMark
+import app.cinethos.mobile.core.designsystem.components.CinethosBrandMark
 
 @Immutable
 data class ProjectLinks(
