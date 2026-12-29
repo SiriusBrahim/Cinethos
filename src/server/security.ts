@@ -31,7 +31,7 @@ export interface SecurityOptions {
    * Accepts Express-style trust proxy values (boolean, hop count, CIDR string/array,
    * or a predicate function) for compatibility.
    */
-  trustProxy?: boolean | number | string | string[] | ((req: Request) => unknown);
+  trustProxy?: boolean | number | string | string[] | ((address: string, index: number) => boolean);
   /**
    * Maximum /api/tmdb requests per IP within rateLimitWindowMs.
    * Defaults to 0 (disabled) on loopback and 60 req/min on non-loopback hosts.
@@ -186,10 +186,7 @@ function resolveTrustProxySetting(
   return undefined;
 }
 
-export function compileTrustProxyValue(
-  value: unknown,
-  req?: Request
-): TrustProxyFunction | null {
+export function compileTrustProxyValue(value: unknown): TrustProxyFunction | null {
   if (value === undefined || value === null) return null;
   if (value === false) return () => false;
   if (value === true) return () => true;
@@ -219,21 +216,17 @@ export function compileTrustProxyValue(
     }
   }
   if (typeof value === 'function') {
-    const trustFunction = value as (...args: unknown[]) => unknown;
-    // Express güven fonksiyonları (addr, index) imzası kullanır.
-    if (trustFunction.length >= 2) {
-      return (address, index) => Boolean(trustFunction(address, index));
-    }
-    // Geriye dönük istek koşulu: güvenilir ise tüm proxy zincirine güven.
-    let trusted = false;
-    if (req) {
+    // Express trust proxy callback semantiği: (address, hopIndex) => boolean.
+    // Tek parametreli callback'ler de address alır; Request callback API'si
+    // bilinçli olarak desteklenmez, çünkü imza belirsizliği güven sınırını bozar.
+    const trustFunction = value as (address: string, index: number) => unknown;
+    return (address, index) => {
       try {
-        trusted = Boolean(trustFunction(req));
+        return trustFunction(address, index) === true;
       } catch {
-        trusted = false;
+        return false;
       }
-    }
-    return trusted ? () => true : () => false;
+    };
   }
   return null;
 }
@@ -253,7 +246,7 @@ function isTrustedProxyEnabled(
   options?: Pick<SecurityOptions, 'trustProxy'>
 ): boolean {
   if (options?.trustProxy === false) return false;
-  const trust = compileTrustProxyValue(resolveTrustProxySetting(req, options), req);
+  const trust = compileTrustProxyValue(resolveTrustProxySetting(req, options));
   if (!trust) return false;
   const socketAddress = req.socket?.remoteAddress ?? '';
   try {
@@ -525,7 +518,7 @@ export function getTrustedClientIp(
   // Genel Express/standalone güven sınırı: Express'in trust proxy politikasını
   // aynen uygula. Ham X-Forwarded-For listesinden gelişigüzel IP seçme.
   const trustSetting = resolveTrustProxySetting(req, options);
-  const trustFunction = compileTrustProxyValue(trustSetting, req);
+  const trustFunction = compileTrustProxyValue(trustSetting);
   const effectiveTrust = trustFunction ?? (() => false);
   let resolvedIp: string | null = null;
   try {
