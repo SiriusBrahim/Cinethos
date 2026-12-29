@@ -34,14 +34,18 @@ class SupabaseCloudGateway(
         if (parsed.scheme != "https" && parsed.host !in setOf("localhost", "127.0.0.1")) {
             throw CloudConfigurationException("Bulut adresi HTTPS olmalıdır.")
         }
-        if (parsed.host.isNullOrBlank() || parsed.userInfo != null || parsed.query != null || parsed.fragment != null) {
+        if (parsed.host.isNullOrBlank() || parsed.userInfo != null || parsed.query != null || parsed.fragment != null ||
+            (parsed.path.isNotBlank() && parsed.path != "/")) {
             throw CloudConfigurationException("Bulut adresi geçersiz.")
         }
         if (anonKey.isBlank()) throw CloudConfigurationException("Bulut public anahtarı yapılandırılmamış.")
+        if (anonKey.startsWith("sb_secret_", ignoreCase = true)) {
+            throw CloudConfigurationException("Supabase secret anahtarı istemcide kullanılamaz.")
+        }
         if (isPrivilegedJwt(anonKey)) {
             throw CloudConfigurationException("service_role anahtarı istemcide kullanılamaz.")
         }
-        baseUrl = parsed.toString().trimEnd('/')
+        baseUrl = "${parsed.scheme}://${parsed.rawAuthority}"
         require(table.matches(Regex("[A-Za-z_][A-Za-z0-9_]*"))) { "Geçersiz tablo adı." }
     }
 
