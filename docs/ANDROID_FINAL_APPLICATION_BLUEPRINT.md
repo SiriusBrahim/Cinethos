@@ -7,6 +7,8 @@
 
 > Bu belge uygulamanın nasıl görünmesi ve davranması gerektiğini, her işlevin hangi dosya/katmanda yaşaması gerektiğini tarif eder. Dosya adları mevcut native kodda varsa mevcut dosyayı; yoksa önerilen yeni dosyayı belirtir. Bir dosyanın mevcut olması, ilgili özelliğin tamamlandığı anlamına gelmez.
 
+> **Güncel uygulama durumu — 29 Aralık 2026:** Bu blueprint hedef mimari ve ürün davranışı belgesidir; mevcut kod envanterinin yerine geçmez. `Android_final` HEAD: `e099344a1dcc72f51ce6123f9a211aa0d0053e1f`. Native Kotlin/Compose ekranları ve CI debug APK hattı mevcuttur. Mevcut uygulamada `MainActivity.kt` (1.197 satır), `HomeScreen.kt` (836 satır) ve `DetailScreen.kt` (2.109 satır) birden fazla sorumluluğu birlikte taşımaktadır. Room, TMDB istemcisi, Supabase Auth/sync, WorkManager ve test kaynakları henüz mevcut ağaçta doğrulanmamıştır. Dosya bazlı gerçek/hedef eşleştirme için [ANDROID_FINAL_APPLICATION_FILE_TREE.md](../ANDROID_FINAL_APPLICATION_FILE_TREE.md) kullanılır. Son başarılı debug APK CI: [run 52506550366](https://github.com/SiriusBrahim/Cinethos/actions/runs/52506550366).
+
 ---
 
 ## 1. İncelenen dallar ve kaynakların değerlendirilmesi
@@ -830,11 +832,11 @@ Kodlamaya geçmeden önce aşağıdaki kararlar netleştirilmeli:
 
 ## 10. Onay ve çalışma protokolü
 
-- Bu belge yalnızca planlama çıktısıdır.
+- Bu belge hedef mimari/ürün davranışı çıktısıdır; mevcut uygulamanın dosya envanteri ve tamamlanma kanıtı değildir.
 - Bu belge hazırlanırken `Android_final` dışındaki hiçbir dal değiştirilmemiştir.
 - Hiçbir PR merge edilmemiştir.
-- Kodlama, dosya taşıma, cherry-pick veya mimari refactor için ayrıca kullanıcı onayı alınır.
-- Kullanıcı onayından sonra ilk iş, seçilen native referans tabanının sabit commit SHA'sını belirlemek ve Android_final'e nasıl aktarılacağını ayrı bir entegrasyon planıyla kararlaştırmaktır.
+- Yeni kodlama/refactor adımlarında kapsam, etkilenecek dosyalar, testler ve riskler önceden raporlanır; onay gerektiren kapsamlar için kullanıcı onayı alınır.
+- Mevcut Android_final Compose kaynakları doğrudan güncel uygulama tabanıdır. Diğer dallardaki kod otomatik devralınmaz; yalnızca açıkça seçilen davranış/teknik referanslar incelenir.
 - Her geliştirme adımı önce inceleme, sonra değişiklik, test, rapor ve kullanıcı onayı sırasıyla yürütülür.
 - Geliştirme ekran/modül bazında dikey dilimler halinde yapılır; ilk çalışan arayüz yalnızca Ana Sayfa'dır.
 - Bir modülün dosyaları kendi sorumluluklarıyla tamamlanır. Başka modüllere ait dosyalar, o modülün geliştirme sırası gelmeden önceden oluşturulmaz.
