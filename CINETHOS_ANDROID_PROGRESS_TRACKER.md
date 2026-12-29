@@ -68,7 +68,7 @@ Bu bölüm 2026-12-29 tarihinde GitHub üzerinden doğrudan `Android_final` dal�
 - `docs/` altında Android_final yol haritası, uygulama blueprint'i, tasarım sistemi, Aşama 0 teknik belgeleri ve UI/interaction audit belgeleri bulunuyor.
 
 
-### 2.3 Güncel son kaynak doğrulaması — 29 Aralık 2026
+### 2.2 Güncel son kaynak doğrulaması — 29 Aralık 2026
 
 - Son doğrulanan HEAD: `e099344a1dcc72f51ce6123f9a211aa0d0053e1f`.
 - Recursive tree: 84 kayıt (61 blob + 23 klasör), `truncated=false`; `android/app/` altında 43 dosya ve 30 Kotlin kaynak dosyası.
@@ -79,7 +79,7 @@ Bu bölüm 2026-12-29 tarihinde GitHub üzerinden doğrudan `Android_final` dal�
 - Son workflow [52506550366](https://github.com/SiriusBrahim/Cinethos/actions/runs/52506550366) başarılı; debug APK assemble ve artifact upload adımları geçti. Artifact: `cinethos-home-debug-apk`.
 - Bu doğrulama gerçek cihaz testi, unit/UI testi, canlı servis entegrasyonu veya yayın kabulü değildir.
 
-### 2.2 Dosya envanterinde henüz görülmeyenler
+### 2.3 Dosya envanterinde henüz görülmeyenler
 
 Mevcut 84 kayıtlı Git ağacında aşağıdaki tamamlanmış altyapıların varlığı doğrulanamadı:
 
@@ -96,11 +96,11 @@ Bu maddeler, dosya ağacının mevcut incelemesine dayalıdır; sonraki commit'l
 
 ## 3. Aşama bazlı ilerleme panosu
 
-Aşağıdaki durumlar `Android_final` dalının gerçek kaynakları ve `docs/ANDROID_FINAL_ROADMAP.md` içeriği birlikte değerlendirilerek verilmiştir. Ana yol haritasında bazı eski planlama ifadeleri mevcut kod ağacıyla çelişmektedir; bu çelişki 7. bölümde ayrıca kayıt altındadır.
+Aşağıdaki durumlar `Android_final` dalının gerçek kaynakları, güncel ana yol haritası ve son CI kanıtı birlikte değerlendirilerek verilmiştir. Tarihsel 12 Aralık notları güncel durumdan ayrılmıştır.
 
 | Aşama | Kapsam | Android_final durumu | Kalan temel kabul kapısı |
 |---|---|---|---|
-| 0 | Mevcut projeyi inceleme ve mimariyi kesinleştirme | **DEVAM EDİYOR** | Mimari karar kaydının son kullanıcı onayı; yol haritasındaki eski durum ifadelerinin güncellenmesi |
+| 0 | Mevcut projeyi inceleme ve mimariyi kesinleştirme | **DEVAM EDİYOR** | Mimari karar kaydının son kullanıcı onayı ve teknik taslakların nihai kabulü |
 | 1 | Android_final temelini oluşturma | **DEVAM EDİYOR** | Uygulama kabuğu/tema/navigasyonun kararlı hâle gelmesi; test altyapısı, build tekrarlanabilirliği ve temel kalite kapıları |
 | 2 | Veri mimarisi ve yerel kalıcılık | **PLANLANDI** | Tek profil invariant'ı, Room şeması/migration, JSON yedekleme ve Supabase tasarımının kodlanması ve test edilmesi |
 | 3 | Ekran bazlı dikey dilimler — ilk dilim Ana Sayfa | **DEVAM EDİYOR** | Ana Sayfa'nın gerçek veri, kalıcı kullanıcı verisi, loading/empty/error/offline akışlarıyla uçtan uca tamamlanması |
@@ -117,7 +117,7 @@ Aşağıdaki durumlar `Android_final` dalının gerçek kaynakları ve `docs/AND
 ### P0 — Mimari ve temel uygulama
 
 - [ ] Aşama 0 mimari karar kaydını güncel kullanıcı kararlarıyla kapat.
-- [ ] `ANDROID_FINAL_ROADMAP.md` içindeki “yalnızca planlama / uygulama kodu değiştirilmedi” gibi artık güncel olmayan ifadeleri gerçek `Android_final` commit'leriyle uzlaştır.
+- [x] `ANDROID_FINAL_ROADMAP.md`, blueprint, UI audit ve interaction audit belgelerini güncel `Android_final` kaynaklarıyla uzlaştır.
 - [ ] Uygulama kabuğu, navigasyon ve tema davranışını tek bir kararlı yapı altında toparla.
 - [ ] Unit ve instrumentation test altyapısını oluştur; mevcut kod için ilk smoke/UI testlerini ekle.
 - [ ] Gradle/JDK/SDK yapılandırmasını CI ile aynı tut; debug APK üretimini tekrarlanabilir kıl.
@@ -209,7 +209,7 @@ Her anlamlı iş paketi için aşağıdaki bilgiler kaydedilir:
 | 2026-12-29 | Bu takip dosyasının tek uygulama ve ilerleme kaynağı `Android_final` dalıdır. | `ANDROID_NATIVE` üzerindeki ilerleme Android_final'e otomatik aktarılmaz. | Her oturumda Android_final HEAD'ini yeniden doğrula. |
 | 2026-12-29 | `Android_final` dalında 61 dosya blob'u içeren gerçek kaynak ağacı ve Kotlin/Compose uygulama kodu bulundu. | Eski takip dosyasındaki “ANDROID_NATIVE durumlarını temel al” yaklaşımı geçersizdir. | Aşama durumlarını yalnız Android_final kanıtlarıyla güncelle. |
 | 2026-12-29 | `Android_final` için Android Home APK workflow'unda `e099344a1dcc72f51ce6123f9a211aa0d0053e1f` commit'inde başarılı build run'ı doğrulandı. | Debug APK üretim hattı çalışıyor; bu, test veya cihaz kabulü değildir. | Test ve cihaz kanıtlarını ayrı ekle. |
-| 2026-12-29 | Ana yol haritası ve blueprint, mevcut Compose kaynaklarıyla uzlaştırıldı. | Tarihsel 12 Aralık planlama notları güncel durumdan ayrıldı. | Gelecek oturumlarda HEAD ve CI kanıtını yenile. |
+| 2026-12-29 | Ana yol haritası, blueprint, UI audit, interaction audit, ilerleme tracker ve dosya bazlı takip belgesi mevcut Compose kaynaklarıyla uzlaştırıldı. | Tarihsel 12 Aralık planlama notları güncel durumdan ayrıldı; dosya bazlı durum puanları değiştirilmedi. | Gelecek oturumlarda HEAD ve CI kanıtını yenile. |
 | 2026-12-29 | Hedef `uygulama ağacı.txt` bir mimari hedef belgesidir; mevcut kaynak ağacı değildir. | Hedefteki Room/Supabase/TMDB dosyaları varmış gibi tamamlandı işaretlenemez. | Gerçek ağaç ve hedef ağaç farkını ayrıca denetle. |
 
 ---
