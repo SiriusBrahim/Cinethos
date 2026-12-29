@@ -81,3 +81,26 @@ Durum desteği eklenen ekranlar: Ana Sayfa, Arama, Keşfet, Zevkim, Kütüphane,
 Poster ve backdrop gösterimleri Ana Sayfa, Keşfet, Zevkim, Kütüphane ve İçerik Detayı ekranlarında ortak görsel bileşenine geçirildi. Bu sayede URL boş, ağ beklemede veya görsel hatalı olduğunda boş siyah alan yerine kontrollü tasarım gösterilir.
 
 **Not:** A1 hâlâ örnek verilerle çalıştığından yükleniyor/hata durumları entegrasyon için hazır UI durumlarıdır; gerçek ağ isteği başlatmaz. Yeniden deneme davranışı mevcut prototip durumunu temizler. Gerçek retry, veri kaynağı bağlandığında ilgili repository çağrısına bağlanacaktır.
+
+
+---
+
+## Güncel kaynak denetimi — 29 Aralık 2026
+
+**Kontrol edilen HEAD:** `e099344a1dcc72f51ce6123f9a211aa0d0053e1f`  
+**Kapsam:** Son arayüz commit'leri sonrası kaynak ağacı ve CI kanıtı; bu bölüm fiziksel cihaz testi değildir.
+
+### Doğrulanan son değişiklikler
+
+- İçerik detayında UYUM/TMDB/IMDb/CİNETHOS metrikleri kompakt düzene alındı; uyum puanına dokunulduğunda açıklama gösteriliyor.
+- Uyum yüzdesi renk eşikleri 90+ yeşil, 75–89 turkuaz, 55–74 sarı, 35–54 turuncu, 0–34 kırmızı olarak tanımlandı.
+- Detay ekranında geri düğmesi kaydırmadan bağımsız overlay olarak yerleştirildi; kenar sürükleme ile geri davranışı eklendi.
+- Son MainActivity değişikliğinde Android navigation bar immersive olarak gizleniyor; kullanıcı kaydırmasıyla geçici görünür olabiliyor. Status bar görünür bırakıldı.
+- Son değişikliklerin CI doğrulaması: [run 52506550366](https://github.com/SiriusBrahim/Cinethos/actions/runs/52506550366) başarılı; `Assemble debug APK` ve `Upload debug APK` adımları geçti, `cinethos-home-debug-apk` artifact'i mevcut.
+
+### Devam eden sınırlar
+
+- Bu CI yalnızca debug APK derler; unit test, Compose UI test veya instrumentation test çalıştırmaz.
+- Navigation bar'ın farklı OEM/Android sürümlerindeki davranışı ve detay ekranının son kaydırma alanı gerçek cihazda ayrıca doğrulanmalıdır.
+- Örnek katalog/veri kullanan ekranlar gerçek TMDB veya kalıcı Room verisi sunmaz.
+- Bu denetim, önceki 21 Aralık ekran envanterinin yerine geçmez; son commit'lerdeki değişiklikleri ekler. Eski envanterdeki her etkileşim bu turda yeniden cihaz üzerinde test edilmiş sayılmaz.
