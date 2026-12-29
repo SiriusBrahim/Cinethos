@@ -13,7 +13,6 @@ class NavigationActionsTest {
         val actions: NavigationActions,
         val selectedDestination: androidx.compose.runtime.MutableState<PrimaryDestination>,
         val isSearchOpen: androidx.compose.runtime.MutableState<Boolean>,
-        val selectedMediaTitle: androidx.compose.runtime.MutableState<String?>,
         val selectedHomeCollection: androidx.compose.runtime.MutableState<app.cinethos.mobile.HomeCollectionPage?>,
         val selectedExploreShelf: androidx.compose.runtime.MutableState<app.cinethos.mobile.explore.ExploreCuratedShelf?>,
         val selectedSearchDestination: androidx.compose.runtime.MutableState<app.cinethos.mobile.feature.search.SearchDestination?>,
@@ -25,7 +24,6 @@ class NavigationActionsTest {
     private fun fixture(): Fixture {
         val selectedDestination = mutableStateOf(PrimaryDestination.HOME)
         val isSearchOpen = mutableStateOf(false)
-        val selectedMediaTitle = mutableStateOf<String?>(null)
         val selectedHomeCollection = mutableStateOf<app.cinethos.mobile.HomeCollectionPage?>(null)
         val selectedExploreShelf = mutableStateOf<app.cinethos.mobile.explore.ExploreCuratedShelf?>(null)
         val selectedSearchDestination = mutableStateOf<app.cinethos.mobile.feature.search.SearchDestination?>(null)
@@ -34,11 +32,11 @@ class NavigationActionsTest {
         val isBottomBarVisible = mutableStateOf(false)
         return Fixture(
             NavigationActions(
-                selectedDestination, isSearchOpen, selectedMediaTitle,
+                selectedDestination, isSearchOpen,
                 selectedHomeCollection, selectedExploreShelf, selectedSearchDestination,
                 selectedAuxPage, pageTransitionDirection, isBottomBarVisible
             ),
-            selectedDestination, isSearchOpen, selectedMediaTitle,
+            selectedDestination, isSearchOpen,
             selectedHomeCollection, selectedExploreShelf, selectedSearchDestination,
             selectedAuxPage, pageTransitionDirection, isBottomBarVisible
         )
@@ -48,7 +46,6 @@ class NavigationActionsTest {
     fun selectingPrimaryDestinationClearsTransientDestinationsAndRestoresBottomBar() {
         val f = fixture()
         f.isSearchOpen.value = true
-        f.selectedMediaTitle.value = "Arrival"
         f.selectedSearchDestination.value = null
         f.selectedAuxPage.value = app.cinethos.mobile.AuxiliaryPage.SETTINGS
         f.selectedHomeCollection.value = app.cinethos.mobile.HomeCollectionPage.PERSONALIZED
@@ -58,7 +55,6 @@ class NavigationActionsTest {
 
         assertEquals(PrimaryDestination.LIBRARY, f.selectedDestination.value)
         assertFalse(f.isSearchOpen.value)
-        assertNull(f.selectedMediaTitle.value)
         assertNull(f.selectedSearchDestination.value)
         assertNull(f.selectedAuxPage.value)
         assertNull(f.selectedHomeCollection.value)
@@ -67,16 +63,15 @@ class NavigationActionsTest {
     }
 
     @Test
-    fun openingMediaClosesSearchAndClosingMediaClearsSelection() {
+    fun searchCanBeOpenedAndClosedWithoutChangingPrimaryDestination() {
         val f = fixture()
         f.actions.openSearch()
-        f.actions.openMedia("Arrival")
 
-        assertEquals("Arrival", f.selectedMediaTitle.value)
+        assertTrue(f.isSearchOpen.value)
+        assertEquals(PrimaryDestination.HOME, f.selectedDestination.value)
+
+        f.actions.closeSearch()
         assertFalse(f.isSearchOpen.value)
-
-        f.actions.closeMedia()
-        assertNull(f.selectedMediaTitle.value)
     }
 
     @Test
