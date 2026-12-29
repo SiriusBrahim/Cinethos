@@ -6,14 +6,14 @@
 **Takip dalı:** `Android_final`  
 **Ağaç satırı:** 303  
 **Dosya girdisi:** 162  
-**Durum dağılımı:** H=121, M=37, G=0, K=0, T=4, E=0, X=0
+**Durum dağılımı:** H=120, M=38, G=0, K=0, T=4, E=0, X=0
 **Güncelleme tarihi:** 2026-12-29  
-**Uygulama kaynaklarının kontrol edildiği HEAD:** `33ed1fcfd0326b9d3a529c0721194c861548ed54`  
+**Uygulama kaynaklarının kontrol edildiği HEAD:** `e11a8c7ea5ad1f139c1cfc4f877a53cc2080abc3`  
 
 
 ## İlerleme özeti
 
-- **Genel ilerleme:** **%8.18**
+- **Genel ilerleme:** **%8.33**
 - **Hesaplama:** `(dosya durum puanları toplamı / 162)`
 - **Bir dosyanın ağırlığı:** `100 / 162 = %0,6173`
 - **Bir durum basamağının genel katkısı:** `25 / 162 = %0,1543`
@@ -46,6 +46,8 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 - `[M]` artık birebir path eşleşmesi şartına bağlı değildir. Örneğin `CinethosTheme.kt`, `HomeScreen.kt`, `TasteScreen.kt`, `LibraryScreen.kt`, `DetailScreen.kt`, `ProfileScreen.kt`, `OperationsCenterScreen.kt` ve About/Explore ekranlarının işlevsel karşılıkları mevcut; ancak hedef mimarideki ayrı dosya/klasör düzenine henüz taşınmış değiller.
 - Test kaynakları eklendi: `feature/TasteMatchCategoryTest.kt` ve `navigation/MainActivityNavigationTest.kt`. AppBars ayrıştırmasında eksik `@Composable` anotasyonu `6d0f679` commit'inde düzeltildi. `52513891441` numaralı CI çalıştırmasında JVM birim testleri, Compose emülatör UI testleri ve debug APK derlemesi başarıyla tamamlandı. Böylece `AppBars.kt` `[T]` seviyesine çıkarıldı. Ardından SidebarDrawer sorumluluğu `MainActivity.kt` içinden `core/designsystem/components/SidebarDrawer.kt` dosyasına ayrıştırıldı. İlk doğrulama `52515119554` üç işte de başarısız oldu: `CinethosBrandMark` eski paketinden import edilmeye devam ediyordu. Ortak bileşen `CinethosBrandMark.kt` dosyasına çıkarıldı; `SidebarDrawer.kt`, `AppBars.kt` ve `CinethosAboutScreen.kt` importları güncellendi. Düzeltmeler `1191602` commit'inde tamamlandı. Sonraki CI çalıştırması `52516382941` üç işin tamamında başarıyla sonuçlandı; bu nedenle `SidebarDrawer.kt` ve `CinethosBrandMark.kt` `[T]` seviyesine çıkarıldı. Sonraki navigation refaktöründe geri tuşu öncelik sırası `core/navigation/MainNavigationBackHandler.kt` dosyasına, birincil navigasyon görünürlük kararı `core/navigation/MainNavigationVisibility.kt` dosyasına ayrıştırıldı. Her iki yardımcı dosya `MainActivity.kt` tarafından kullanılıyor. `52540150979` ve `52541422892` CI çalıştırmalarında JVM testleri, Compose emülatör testleri ve APK derlemesi başarılı oldu. Bu iki yardımcı dosya hedef ağaçta ayrı hedef dosya girdisi olarak tanımlanmadığından 162 dosyalık hedef envantere eklenmedi; ilgili `MainActivity.kt` hedef sorumluluğunun ayrıştırılmasına katkı sağlayan uygulama içi destek dosyaları olarak izleniyor.
 - Search ekranı `MainActivity.kt` içinden hedef mimarideki `feature/search/SearchScreen.kt` konumuna ayrıştırıldı; `SearchResultDetailScreen` ve `SearchDestination` da aynı feature dosyasına taşındı. Eski `search/SearchScreen.kt` yolu kaldırıldı. `MainActivity.kt` hedef paket olan `app.cinethos.mobile.feature.search` üzerinden ekranı kullanıyor. [Run 52546404014](https://github.com/SiriusBrahim/Cinethos/actions/runs/52546404014) JVM birim testleri, Compose emülatör UI testleri ve debug APK derlemesinin üçünü de başarıyla tamamladığından `SearchScreen.kt` `[T]` seviyesine çıkarıldı.
+- `CinethosApp.kt` hedef yolunda oluşturuldu ve tema ile uygulama navigasyon kökünü `MainActivity.kt` dışına aldı. Ancak dosya hâlâ ana navigasyon state'i ve ekran yönlendirmesini tek composable içinde barındırıyor; hedefte belirtilen Coil/DI/log başlangıç sorumlulukları da henüz uygulanmadı. Bu nedenle işlevsel uygulama giriş karşılığı olarak `[M]` işaretlendi, `[T]` yapılmadı. `MainActivity.kt` artık Activity yaşam döngüsü, sistem çubukları, tema tercihlerinin gözlemlenmesi ve `setContent` girişini tutuyor; navigation host sorumluluğu henüz ayrıştırılmadı.
+- CI optimizasyonu `e11a8c7` commit'inde uygulandı: Gradle build cache etkinleştirildi; Debug APK üretimi push tetikleyicisinden çıkarılarak `workflow_dispatch` ile manuel hale getirildi. [Run 52550106737](https://github.com/SiriusBrahim/Cinethos/actions/runs/52550106737) JVM unit tests ve Compose UI emulator tests `success`; APK job'ı tasarım gereği `skipped`. Bu run, APK üretimini doğrulamaz.
 - Kalan 121 hedef dosya girdisi için mevcut kodda yeterli işlevsel kanıt bulunmadı; bunlar `[H]` olarak korundu. Eksik olduğu varsayılarak hiçbir girdi `[X]` yapılmadı.
 
 
@@ -79,7 +81,7 @@ Cinethos/
 │       │   ├── java/app/cinethos/mobile/
 │       │   │   │
 │       │   │   ├── MainActivity.kt [M] (uygulamadaki: MainActivity.kt)
-│       │   │   ├── CinethosApp.kt [H]
+│       │   │   ├── CinethosApp.kt [M] (uygulamadaki: CinethosApp.kt; tema + navigation root mevcut, Coil/DI/log başlangıcı ve navigation ayrıştırması eksik)
 │       │   │   │
 │       │   │   ├── core/
 │       │   │   │   │
@@ -380,7 +382,8 @@ Cinethos/
 
 | Mevcut dosya grubu | Denetim sonucu |
 |---|---|
-| `MainActivity.kt` | Activity yanında kalan ekran yönlendirme/state sorumlulukları var; AppBars ve SidebarDrawer ayrıştırıldı. Geri tuşu öncelik dispatch'i `core/navigation/MainNavigationBackHandler.kt`, birincil navigasyon görünürlüğü `core/navigation/MainNavigationVisibility.kt` dosyalarına çıkarıldı. MainActivity'nin hedef mimarideki navigation host ve uygulama giriş sorumlulukları henüz tamamlanmadığından `[M]` korunuyor. |
+| `MainActivity.kt` | Activity artık `setContent`, tema tercihlerinin gözlemlenmesi ve sistem çubukları yönetimini tutuyor. Tema + `MainNavigationRoot` `CinethosApp.kt` dosyasına çıkarıldı. Geri tuşu ve primary-navigation görünürlüğü yardımcıları ayrı dosyalarda. Hedefteki sade Activity sınırına yaklaşmış olsa da tema tercihi bağlama ve sistem UI sorumlulukları henüz daha fazla ayrıştırılabilir; `[M]` korunuyor. |
+| `CinethosApp.kt` | Hedef konumda uygulama composable girişi ve tema sarmalayıcısı mevcut; fakat `MainNavigationRoot` state, drawer, route seçimi ve ekran kompozisyonunu hâlâ tek yerde topluyor. Coil/DI/log başlatma sorumlulukları da henüz yok. `[M]` düzeyinde. |
 | `CinethosTheme.kt` | Tema, palet ve tema tercihleri aynı dosyada. |
 | `HomeScreen.kt`, `HomeCollectionScreens.kt` | Ana ekran mevcut; koleksiyon bileşenleri ayrı dosyaya ayrıştırılmamış. |
 | `feature/search/SearchScreen.kt` | SearchScreen, SearchResultDetailScreen ve SearchDestination hedef feature paketinde; MainActivity yalnızca çağırıyor. Run 52546404014 tüm CI işlerinde başarılı. |
