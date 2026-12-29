@@ -6,6 +6,9 @@ import app.cinethos.mobile.explore.ExploreShelfListScreen
 import app.cinethos.mobile.taste.CinethosTasteRoute
 import app.cinethos.mobile.CinethosLibraryRoute
 import app.cinethos.mobile.CinethosProfileRoute
+import app.cinethos.mobile.core.designsystem.components.BottomBar
+import app.cinethos.mobile.core.designsystem.components.PageTopBar
+import app.cinethos.mobile.core.designsystem.components.TopBar
 
 import android.os.Bundle
 import androidx.compose.animation.AnimatedContent
