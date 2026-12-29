@@ -8,7 +8,7 @@
 **Dosya girdisi:** 161  
 **Durum dağılımı:** H=156, M=5, G=0, K=0, T=0, E=0, X=0  
 **Güncelleme tarihi:** 2026-12-29  
-**Doğrulanan Android_final HEAD:** `5e93c042eb1c24806f04924efcabcf0a75c9f9e3`
+**Doğrulanan Android_final HEAD:** `d425b6025c5b16f2ae1254b8bfd2410f2c739b7f`
 
 ## İlerleme özeti
 
@@ -38,11 +38,30 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 
 ## Son gerçek kontrol
 
+- Kontrol edilen dal: `Android_final`; doğrulanan HEAD: `d425b6025c5b16f2ae1254b8bfd2410f2c739b7f`.
 - Recursive Git tree: 84 kayıt (61 dosya blob'u, 23 klasör); `truncated=false`.
-- Hedef ağaçtaki 161 durumlu dosya girdisinden 5 tanesinin gerçek yolu doğrulandı: `AndroidManifest.xml`, `MainActivity.kt`, İngilizce `strings.xml`, `colors.xml`, Türkçe `strings.xml`.
-- Bu 5 dosya yalnızca `[M]` olarak işaretlendi. Derleme başarısı dosya bazında tamamlanma veya test kabulü anlamına gelmediği için `[K]`/`[T]` verilmedi.
-- Başarılı CI: [Android Home APK — run 52416765242](https://github.com/SiriusBrahim/Cinethos/actions/runs/52416765242). `Build native Home APK` işi ve `Assemble debug APK` adımı başarılı. Bu workflow unit/instrumentation test çalıştırmıyor.
-- Hedef ağaçtaki diğer dosyalar gerçek depoda farklı ad/konumda veya henüz bulunamadı; ek kanıt olmadan `[X]` taşındı olarak işaretlenmedi.
+- Gerçek depo envanteri: 43 dosya `android/app/` altında; bunların 30'u Kotlin kaynak dosyasıdır. Ana kaynaklar ağırlıklı olarak `app.cinethos.mobile` paketinde ve birkaç alt pakette yer alıyor.
+- Hedef ağaçtaki 161 dosya girdisinden yalnızca 5'inin hedef göreli yolu gerçek depoda doğrulandı: `AndroidManifest.xml`, `MainActivity.kt`, İngilizce `strings.xml`, `colors.xml`, Türkçe `strings.xml`. Bu beş dosya `[M]` durumundadır.
+- Ek olarak 10 dosyada aynı adlı muhtemel uygulama karşılığı bulundu; ancak hedeflenen yol ile gerçek yol farklı olduğu için bunlar `[M]` yapılmadı ve taşınma kanıtı olmadan `[X]` de verilmedi:
+
+| Hedef ağaçtaki dosya | Gerçek depoda bulunan aynı adlı dosya |
+|---|---|
+| `app/src/main/java/app/cinethos/mobile/core/designsystem/theme/CinethosTheme.kt` | `android/app/src/main/java/app/cinethos/mobile/CinethosTheme.kt` |
+| `app/src/main/java/app/cinethos/mobile/feature/home/HomeScreen.kt` | `android/app/src/main/java/app/cinethos/mobile/HomeScreen.kt` |
+| `app/src/main/java/app/cinethos/mobile/feature/taste/TasteScreen.kt` | `android/app/src/main/java/app/cinethos/mobile/taste/TasteScreen.kt` |
+| `app/src/main/java/app/cinethos/mobile/feature/taste/TasteViewModel.kt` | `android/app/src/main/java/app/cinethos/mobile/taste/TasteViewModel.kt` |
+| `app/src/main/java/app/cinethos/mobile/feature/library/LibraryScreen.kt` | `android/app/src/main/java/app/cinethos/mobile/LibraryScreen.kt` |
+| `app/src/main/java/app/cinethos/mobile/feature/detail/DetailScreen.kt` | `android/app/src/main/java/app/cinethos/mobile/DetailScreen.kt` |
+| `app/src/main/java/app/cinethos/mobile/feature/series/SeriesDetailScreen.kt` | `android/app/src/main/java/app/cinethos/mobile/SeriesDetailScreen.kt` |
+| `app/src/main/java/app/cinethos/mobile/feature/profile/ProfileScreen.kt` | `android/app/src/main/java/app/cinethos/mobile/ProfileScreen.kt` |
+| `app/src/main/java/app/cinethos/mobile/feature/operations/OperationsCenterScreen.kt` | `android/app/src/main/java/app/cinethos/mobile/OperationsCenterScreen.kt` |
+| `app/src/main/res/drawable/cinethos_mark.png` | `android/app/src/main/res/drawable-nodpi/cinethos_mark.png` |
+
+- Gradle dosyalarında da yapı farkı var: hedef ağaç Kotlin DSL (`.gradle.kts`) öngörürken depoda `android/app/build.gradle`, `android/build.gradle` ve `android/settings.gradle` Groovy DSL olarak bulunuyor. Hedefteki `gradle/libs.versions.toml` ve Gradle wrapper dosyaları mevcut ağaçta bulunamadı.
+- Test envanteri: `src/test/` ve `src/androidTest/` altında dosya yok; recursive tree'de test kaynağı bulunamadı. Bu nedenle hiçbir dosya `[K]` veya `[T]` yapılmadı.
+- CI: [Android Home APK — run 52416765242](https://github.com/SiriusBrahim/Cinethos/actions/runs/52416765242) başarılı. `Build native Home APK`, `Assemble debug APK` ve artifact yükleme adımları başarılı. Workflow yalnızca `gradle assembleDebug --no-daemon` çalıştırıyor; unit/instrumentation test çalıştırmıyor.
+- CI run'ının kaynak commit'i `34c9d06efd2590955fa535132d5e956950d35bc8`; bu commit ile mevcut HEAD karşılaştırıldığında tek değişiklik bu dosya ağacının eklenmesi. Dolayısıyla başarılı APK derlemesinden sonra uygulama kaynaklarında değişiklik görünmüyor.
+- Aynı adlı fakat farklı yoldaki 10 dosya, Gradle DSL farkları ve eksik test dosyaları yalnızca denetim bulgusu olarak kaydedildi; dosya durumları kanıtlanmış hedef yol varlığına göre korunuyor.
 
 ## Uygulama ağacı
 
