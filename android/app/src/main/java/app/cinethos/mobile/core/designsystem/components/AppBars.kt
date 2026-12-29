@@ -253,6 +253,7 @@ private fun MinimalDrawerButton(onClick: () -> Unit, modifier: Modifier = Modifi
 }
 
 
+@Composable
 internal fun BottomBar(
     selectedIndex: Int,
     onDestinationSelected: (Int) -> Unit,
