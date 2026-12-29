@@ -53,8 +53,7 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 
 - Gradle dosyalarında da yapı farkı var: hedef ağaç Kotlin DSL (`.gradle.kts`) öngörürken depoda `android/app/build.gradle`, `android/build.gradle` ve `android/settings.gradle` Groovy DSL olarak bulunuyor. Hedefteki `gradle/libs.versions.toml` ve Gradle wrapper dosyaları mevcut ağaçta bulunamadı.
 - Test envanteri: `src/test/` ve `src/androidTest/` altında dosya yok; recursive tree'de test kaynağı bulunamadı. Bu nedenle hiçbir dosya `[K]` veya `[T]` yapılmadı.
-- CI: [Android Home APK — run 52506550366](https://github.com/SiriusBrahim/Cinethos/actions/runs/52506550366) başarılı. `Build native Home APK`, `Assemble debug APK` ve artifact yükleme adımları başarılı. Workflow yalnızca `gradle assembleDebug --no-daemon` çalıştırıyor; unit/instrumentation test çalıştırmıyor.
-- CI run `52506550366`, güncel HEAD `e099344a1dcc72f51ce6123f9a211aa0d0053e1` üzerinde başarılıdır. `Assemble debug APK` ve `Upload debug APK` adımları geçti; artifact `cinethos-home-debug-apk` yüklendi. Bu CI yalnızca derlemeyi doğrular, test çalıştırmaz.
+- CI: [Android Home APK — run 52506550366](https://github.com/SiriusBrahim/Cinethos/actions/runs/52506550366) güncel uygulama kaynak denetimi commit'i `e099344a1dcc72f51ce6123f9a211aa0d0053e1` üzerinde başarılıdır. `Assemble debug APK` ve `Upload debug APK` adımları geçti; `cinethos-home-debug-apk` artifact'i yüklendi. Workflow yalnızca `gradle assembleDebug --no-daemon` çalıştırır; unit/instrumentation test çalıştırmaz.
 - Farklı konumdaki işlevsel karşılıklar `[M]` olarak sayıldı; hedef konumuna taşınmadan ve doğrulanmadan `[T]` olamaz.
 
 ## Kaynak dosya eşleştirme gösterimi
