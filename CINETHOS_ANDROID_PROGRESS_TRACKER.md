@@ -445,6 +445,13 @@ Kod commit'leri:
 ### 12.5 Bir sonraki oturum için sıra
 
 1. Önce bu dokümanların son HEAD ile eşleştiğini doğrula.
-2. Ardından Navigation Compose paketinin kalan mimari risklerini (özellikle aynı NavController'ın birden fazla host ile eşzamanlı composition ihtimali ve geçiş animasyonu) kaynak kodunda incele; yalnızca gerçek sorun doğrulanırsa düzelt.
-3. Bu inceleme tamamlanmadan yeni mimari pakete başlama.
+2. Kaynak incelemesinde somut bir risk doğrulandı: AppNavHost.kt içindeki dış AnimatedContent, targetState değişse de lambda parametresini kullanmıyor ve her iki animasyon içeriğinde de aynı PrimaryNavigationHost/NavHost'u aynı NavController ile oluşturuyor. Yardımcı rota geçişlerinde animasyon süresince iki NavHost'un eşzamanlı composition'a girmesi mümkün. CI'nin başarılı olması bu geçici çift-host durumunu dışlamaz.
+3. Yeni mimari pakete geçmeden önce bu çift-host riskini, gezinme geçişini koruyarak tek NavHost composition olacak biçimde düzelt ve geri tuşu/yardımcı rota emulator testleriyle doğrula.
 4. Sonraki paket için dosya kapsamı, kabul kriteri ve test matrisi belirle; işi bütünlüklü paket olarak uygula.
+
+
+### 12.6 Son kaynak incelemesi — açık mimari risk
+
+29.12.2026 tarihinde `AppNavHost.kt` ve `PrimaryNavigationHost.kt` doğrudan okundu. Dış `AnimatedContent` hedefi `isAuxiliaryPageOpen || isUniverseDetailOpen` olarak değişiyor; ancak içerik lambda'sı bu state'i kullanmıyor ve her iki tarafta da aynı `PrimaryNavigationHost` çağrısını üretiyor. Böylece yardımcı sayfa açılıp kapanırken aynı `NavController` ile iki `NavHost` örneğinin animasyon boyunca birlikte compose edilmesi olası.
+
+Bu durum son CI'nin başarısız olduğu anlamına gelmez; CI başarılıdır. Ancak geçiş anındaki composition/lifecycle davranışı için test kanıtı yoktur. Bu nedenle bir sonraki kod işi yeni özellik değil, bu mimari riskin giderilmesi ve hedefli emulator testidir. Mevcut animasyon davranışı korunmalı; testleri kaldırarak veya animasyonları sessizce devre dışı bırakarak çözüm üretilmemelidir.
