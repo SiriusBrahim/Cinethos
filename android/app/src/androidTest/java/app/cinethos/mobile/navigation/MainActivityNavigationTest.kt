@@ -82,52 +82,29 @@ class MainActivityNavigationTest {
             R.string.nav_profile
         )
 
-        destinations.forEach { labelResource ->
-            val label = composeRule.activity.getString(labelResource)
+        destinations.forEachIndexed { index, _ ->
+            val tabTag = "primary-navigation-tab-$index"
+            val compactTag = "primary-navigation-compact"
 
-            val tabTag = "primary-navigation-tab-${destinations.indexOf(labelResource)}"
-
-            composeRule
-                .onNodeWithTag(tabTag)
-                .performClick()
-            composeRule.waitUntil(timeoutMillis = 5_000) {
-                val expandedTabSelected = composeRule
-                    .onAllNodesWithTag(tabTag)
-                    .fetchSemanticsNodes()
-                    .any { node ->
-                        node.config.contains(SemanticsProperties.Selected) &&
-                            node.config[SemanticsProperties.Selected]
-                    }
-                val compactBarVisible = composeRule
-                    .onAllNodesWithTag("primary-navigation-compact")
-                    .fetchSemanticsNodes()
-                    .isNotEmpty()
-                expandedTabSelected || compactBarVisible
-            }
-
-            if (composeRule
-                    .onAllNodesWithTag(tabTag)
-                    .fetchSemanticsNodes()
-                    .isEmpty()
-            ) {
-                composeRule
-                    .onNodeWithTag("primary-navigation-compact")
-                    .performClick()
+            // Expand the compact navigation before looking up an individual tab.
+            if (composeRule.onAllNodesWithTag(compactTag).fetchSemanticsNodes().isNotEmpty()) {
+                composeRule.onNodeWithTag(compactTag).performClick()
             }
 
             composeRule.waitUntil(timeoutMillis = 5_000) {
-                composeRule
-                    .onAllNodesWithTag(tabTag)
-                    .fetchSemanticsNodes()
-                    .any { node ->
-                        node.config.contains(SemanticsProperties.Selected) &&
-                            node.config[SemanticsProperties.Selected]
-                    }
+                composeRule.onAllNodesWithTag(tabTag).fetchSemanticsNodes().isNotEmpty()
             }
 
-            composeRule
-                .onNodeWithTag(tabTag)
-                .assertIsSelected()
+            composeRule.onNodeWithTag(tabTag).performClick()
+
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithTag(tabTag).fetchSemanticsNodes().any { node ->
+                    node.config.contains(SemanticsProperties.Selected) &&
+                        node.config[SemanticsProperties.Selected]
+                }
+            }
+
+            composeRule.onNodeWithTag(tabTag).assertIsSelected()
         }
     }
-}
+}}
