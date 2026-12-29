@@ -399,8 +399,8 @@ internal fun AppNavHost(
                             is AppRoute.Primary -> {
                                 PrimaryNavigationHost(
                                     navController = navController,
-                                    modifier = Modifier.weight(1f)
-                                , searchContent = {
+                                    modifier = Modifier.weight(1f),
+                                    searchContent = {
                                     SearchScreen(
                                         onBack = { navController.popBackStack() },
                                         onResultClick = { title, type ->
