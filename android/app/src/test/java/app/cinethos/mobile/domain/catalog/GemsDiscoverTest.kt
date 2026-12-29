@@ -91,7 +91,8 @@ class GemsDiscoverTest {
         val config = TmdbConfig(
             baseUrl = server.url("/").toString().trimEnd('/'),
             imageBaseUrl = "https://image.example/t/p/",
-            keylessProxy = true
+            keylessProxy = true,
+            allowInsecureLoopbackForTests = true
         )
         val api = TmdbApi(config)
 

@@ -195,3 +195,29 @@ sunucu tarafında anahtarı tutan proxy üzerinden okunur.
 Environment Variables alanında `TMDB_API_KEY` tanımlanmalıdır. GitHub Actions
 secret'ı Vercel'e otomatik aktarılmaz. Android istemcisi henüz proxy'ye
 bağlanmamıştır; Vercel dağıtımı ve canlı smoke test beklemededir.
+
+## Ek — 2026-12-29: Round 21 güvenlik sıkılaştırması
+
+- **HTTPS zorunluluğu:** `TmdbConfig.isValidProxyBaseUrl` üretimde yalnız
+  `https` kabul eder; `http`, diğer şemalar, boş adres, query/fragment ve URL
+  kullanıcı bilgisi reddedilir. Test istisnası yalnız açık
+  `allowInsecureLoopbackForTests=true` ile ve yalnız loopback host için geçerlidir;
+  `fromBuildConfig()` bu bayrağı asla açmaz. BuildConfig alanları değişmedi:
+  yalnız `TMDB_BASE_URL`, `TMDB_IMAGE_BASE_URL`, `TMDB_PROXY_MODE`.
+- **Sunucu endpoint/parametre allowlist'i:** `ALLOWED_TMDB_PATH` medya tipi
+  eşleşmeleri sabit olacak şekilde daraltıldı; her endpoint için ayrı query
+  parametresi allowlist'i uygulanır. Path traversal, çift kodlama, encoded slash,
+  mutlak URL, `api_key`, `Authorization`, `Host`, yinelenen ve bilinmeyen
+  parametreler 400 döner. Anahtar yalnız sunucuda en son eklenir.
+- **Güvenli hata yanıtları:** Upstream hata gövdesi ham geçmez; yalnız güvenli
+  alanlar ve redakte edilmiş kısa mesaj döner. Ağ hatası/timeout/aşırı boyut 502
+  ile güvenli kod döner; ham hata mesajı loga/istemciye yazılmaz. 429
+  `Retry-After` korunur.
+- **Sınırlar:** Path 256, URL 2048, değer 512 karakter; yanıt 10 MiB; timeout
+  10 sn; eşzamanlı upstream 16; IP rate limit 60/dk (örnek başına, ortak kota
+  değil); endpoint maliyeti search/detay/similar 2, combined_credits 3.
+- **Testler:** Yeni `tests/tmdb-proxy-security.test.mjs` 10 test geçti; tam Node
+  paketi 1100/1100; Android birim testleri (canlı sınıf hariç) 438/438 geçti.
+  Gizli bilgi taraması: APK/DEX/kaynakta gerçek anahtar veya token yok.
+- **Durum:** Canlı TMDB doğrulaması Vercel erişimi/Deployment Protection nedeniyle
+  **BLOCKED**; bu tur kod hazırlığıdır, canlı entegrasyon değildir.

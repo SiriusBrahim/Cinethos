@@ -294,6 +294,40 @@ class TmdbProxyModeTest {
     }
 
     @Test
+    fun httpProxyUrlIsRejectedInProductionConfigurationAndSendsNoRequest() = runBlocking {
+        server.enqueue(livePage())
+        val insecure = TmdbConfig(
+            baseUrl = server.url("/").toString().trimEnd('/'),
+            imageBaseUrl = "https://image.example/t/p/",
+            keylessProxy = true
+        )
+        val error = runCatching { TmdbApi(insecure).discover("movie") }
+            .exceptionOrNull() as CatalogException
+        assertEquals(CatalogError.NotConfigured, error.error)
+        assertEquals("HTTP üretim yapılandırmasında istek atmamalı.", 0, server.requestCount)
+    }
+
+    @Test
+    fun unknownHostIsReportedAsOfflineNetworkFailure() = runBlocking {
+        val client = OkHttpClient.Builder()
+            .dns(object : okhttp3.Dns {
+                override fun lookup(hostname: String): List<java.net.InetAddress> {
+                    throw java.net.UnknownHostException(hostname)
+                }
+            })
+            .followRedirects(false)
+            .build()
+        val config = TmdbConfig(
+            baseUrl = "https://proxy.example",
+            imageBaseUrl = "https://image.example/t/p/",
+            keylessProxy = true
+        )
+        val error = runCatching { TmdbApi(config, client).discover("movie") }
+            .exceptionOrNull() as CatalogException
+        assertEquals(CatalogError.Network(offline = true), error.error)
+    }
+
+    @Test
     fun invalidProxyUrlIsNotConfiguredAndSendsNoRequest() = runBlocking {
         server.enqueue(livePage())
         val broken = TmdbConfig(
@@ -327,6 +361,7 @@ class TmdbProxyModeTest {
     private fun proxyConfig() = TmdbConfig(
         baseUrl = server.url("/").toString().trimEnd('/'),
         imageBaseUrl = "https://image.example/t/p/",
-        keylessProxy = true
+        keylessProxy = true,
+        allowInsecureLoopbackForTests = true
     )
 }

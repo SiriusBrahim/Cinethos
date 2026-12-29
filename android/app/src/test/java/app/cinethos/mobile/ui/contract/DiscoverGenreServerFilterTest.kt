@@ -45,7 +45,8 @@ class DiscoverGenreServerFilterTest {
         val config = TmdbConfig(
             baseUrl = server.url("/").toString().trimEnd('/'),
             imageBaseUrl = "https://image.example/t/p/",
-            keylessProxy = true
+            keylessProxy = true,
+            allowInsecureLoopbackForTests = true
         )
         repository = TmdbCatalogRepository(
             config = config,

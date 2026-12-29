@@ -15,7 +15,8 @@ Bu ikisi sağlanınca aşağıdaki adımlar tek seferde yeterlidir.
 - Kimlik yalnız sunucu ortam değişkeni `TMDB_API_KEY` ile verilir.
 - Yalnız `ALLOWED_TMDB_PATH` yolları ve `ALLOWED_TMDB_QUERY_KEYS`
   parametreleri geçer; diğerleri 400 döner. İstemciden `api_key` gelirse 400.
-- Durum kodu ve gövde aynen döner; 429 için `Retry-After` başlığı korunur.
+- Başarılı yanıt gövdesi aynen döner. Hata yanıtlarında durum kodu korunur;
+  gövde güvenli alanlara indirgenir ve 429 için `Retry-After` başlığı korunur.
 - Her yanıt `X-CineTrack-Source` başlığı taşır.
 
 ### Canlı ve demo ayrımı
@@ -385,3 +386,93 @@ proje). Yeni proje oluşturulmadı, ayar değiştirilmedi, dağıtım yapılmad�
 - Gerçek TMDB verisi Android ekranlarında **doğrulanmadı**; ekran akışı yalnız
   MockWebServer ile simüle edildi. Kod hazırlığı, canlı entegrasyonun tamamlandığı
   anlamına gelmez.
+
+## 12. Round 21 — güvenlik ve üretim hazırlığı (2026-12-29)
+
+Ayrıntılı değerlendirme: `docs/ANDROID_NATIVE_PROXY_SECURITY_REVIEW.md`.
+Bu bölüm yalnız özet ve kanıt sınırını verir.
+
+### 12.1 Kodda uygulanan güvenlik önlemleri
+
+- **HTTPS zorunluluğu:** `TmdbConfig.isValidProxyBaseUrl` üretimde yalnız HTTPS
+  kabul eder. HTTP, FTP, dosya şemaları, query/fragment ve URL kullanıcı bilgisi
+  reddedilir. HTTP yalnız açık `allowInsecureLoopbackForTests=true` test bayrağı
+  ve yalnız loopback host (`localhost`, `127.0.0.1`, `::1`) için kabul edilir;
+  `fromBuildConfig()` bu bayrağı hiçbir zaman açmaz. Manifest'te
+  `usesCleartextTraffic` açık değildir; `targetSdk 35` cleartext HTTP'yi
+  platformda da engeller.
+- **Endpoint allowlist:** `ALLOWED_TMDB_PATH` yalnız uygulamanın kullandığı
+  uçları kabul eder; medya tipi eşleşmesi sabittir. Path regex'i tamamen
+  çapalıdır; `../`, çift kodlama, ters slash, mutlak URL, `//host` ve encoded
+  slash 400 döner.
+- **Query doğrulaması:** Her endpoint için ayrı parametre allowlist'i vardır
+  (`getAllowedQueryKeys`). `api_key`, `Authorization`, `Host`, bilinmeyen ve
+  yinelenen parametreler 400 döner. `api_key` sunucuda en son eklenir.
+- **İstek sınırları:** Path 256, tam istek adresi 2048, parametre değeri 512
+  karakter; upstream yanıtı 10 MiB; upstream zaman aşımı 10 sn; eşzamanlı
+  upstream isteği varsayılan 16; aynı cache anahtarı için tek-uçuş paylaşımı.
+- **Güvenli hata yanıtları:** Upstream hata gövdesi ham geçmez; yalnız
+  `status_code`, `status_message`, `success`, `code` alanları alınır. Anahtar,
+  `Bearer`/JWT token, `api_key=` ve `http(s)` URL'leri redakte edilir. Ağ
+  hatası/zaman aşımı/aşırı boyut 502 ile güvenli `code` döner; ham hata mesajı
+  loga ve istemciye yazılmaz. Bayat önbellek nedeni de güvenli sınıf kodudur.
+- **Rate limiting:** IP başına kayan pencere (`CINETRACK_TMDB_RATE_LIMIT`,
+  varsayılan 60/dk); 429 + `Retry-After`; endpoint maliyeti (search 2, detay 2,
+  similar/recommendations 2, combined_credits 3, diğer 1). Bellek tabanlı sayaç
+  sıcak örnek başına çalışır; birden fazla örnek arasında ortak kota değildir.
+  Redis/Upstash eklenmedi.
+- **Android istemcisi:** Round 20 davranışları korunur: tek yapılandırma girişi,
+  geçersiz adreste istek yok, SSO 302 izlenmez, SSO HTML `UnexpectedSource`,
+  yalnız `X-CineTrack-Source: live` canlı, `DemoData`/`StaleCache`/`Server`/
+  `Parse`/`Network` ayrı; `api_key`/`Authorization` gönderilmez.
+
+### 12.2 Testlerle doğrulananlar (çevrimdışı / simüle)
+
+| Test | Sayı | Sonuç | Tür |
+| --- | --- | --- | --- |
+| `tests/tmdb-proxy-security.test.mjs` | 10 | PASSED | Sahte `fetchImpl`/Mock |
+| `tests/tmdb-proxy-retry-after.test.mjs` | 5 | PASSED | Sahte `fetchImpl`/Mock |
+| Tam Node paketi | 1100 | PASSED (1100/1100) | Çevrimdışı |
+| Android birim testleri (canlı sınıf hariç) | 438 | PASSED (0 hata, 0 atlanan) | MockWebServer/Robolectric/JVM |
+| `TmdbProxyModeTest` | 21 | PASSED | MockWebServer |
+| `TmdbCredentialBoundaryTest` | 9 | PASSED | JVM |
+| `TmdbResilienceTest` | 9 | PASSED | MockWebServer/Robolectric |
+| `TmdbDetailsRepositoryTest` | 4 | PASSED | MockWebServer/Robolectric |
+| `TmdbScreenDataFlowTest` | 6 | PASSED | MockWebServer/Robolectric |
+| `npm run lint` (eslint + tsc) | — | PASSED | Statik |
+| `lintDebug`, `assembleDebug`, `assembleDebugAndroidTest`, `legacy-fixture:assembleDebug` | — | PASSED | Derleme |
+| APK/DEX gizli bilgi taraması (`default-debug`, `proxy-debug`, `release-unsigned`) | 3 APK | PASSED | Statik |
+
+Gizli bilgi taraması: APK'ların BuildConfig'inde yalnız `TMDB_BASE_URL`,
+`TMDB_IMAGE_BASE_URL`, `TMDB_PROXY_MODE` var. DEX dosyalarında `TMDB_API_KEY`,
+`TMDB_READ_TOKEN`, `TMDB_DIRECT_API_KEY`, `tmdbEmbedApiKey`, `api_key=`,
+`Bearer`, JWT deseni, test sahte anahtarları ve `server-secret-test-key-123`
+yok. `proxy-debug` DEX'inde yalnız test amaçlı `https://proxy.example.invalid`
+vardır; sır değildir. Kaynak taramasında yalnız CI workflow'daki secret
+referansları ve tarama desenleri eşleşti.
+
+### 12.3 Vercel'de kullanıcı tarafından yapılması gerekenler
+
+Vercel paneline erişilmedi; hiçbir Vercel ayarı değiştirilmedi, dağıtım ve yeni
+proje yapılmadı, Deployment Protection/SSO kaldırılmadı ve token gömülmedi.
+Kullanıcı Production ortamında `TMDB_API_KEY` tanımlamalı, mobil API
+istemcisinin erişebileceği bir HTTPS API adresi (korunan yol/alan adı veya
+herkese açık proxy ucu) sağlamalı, Vercel Firewall/WAF ile IP sınırı koymalı ve
+`node scripts/check-tmdb-proxy.mjs https://<adres>` çıkış 0 / `source=live`
+kanıtını vermelidir. Deployment Protection'ı kaldırmak varsayılan çözüm olarak
+sunulmaz; Automation Bypass tokenı APK'ya gömülmez.
+
+### 12.4 Henüz uygulanmayanlar ve doğrulanamayanlar
+
+- A/B/C mimari karşılaştırması ve öneri: güvenlik değerlendirme belgesinde.
+  Kısa vadede A (herkese açık HTTPS proxy + sıkı sınırlar); B yükseltme yolu;
+  C yalnız gerçek sunucu hesabı gerekince. APK'ya sabit token, User-Agent veya
+  özel başlık gerçek kimlik doğrulama sayılmaz. Cinethos'ta gerçek sunucu
+  oturum sistemi yoktur; bu turda kurulmadı.
+- Vercel Firewall/WAF etkinliği, Production `source=live`, Deployment
+  Protection durumu ve uçtan uca APK → proxy → TMDB zinciri **BLOCKED**/
+  doğrulanamadı.
+- Yerel emülatör bu ortamda yok (KVM ve sistem imajı yok): emülatör testi
+  **NOT RUN**; CI emülatör işi commit sonrası koşar.
+- Gerçek TMDB verisi Android ekranlarında **doğrulanmadı — BLOCKED**.
+

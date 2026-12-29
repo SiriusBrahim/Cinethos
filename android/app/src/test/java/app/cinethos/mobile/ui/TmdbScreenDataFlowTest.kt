@@ -125,7 +125,8 @@ class TmdbScreenDataFlowTest {
         val config = TmdbConfig(
             baseUrl = server.url("/").toString().trimEnd('/'),
             imageBaseUrl = "https://image.tmdb.org/t/p/",
-            keylessProxy = true
+            keylessProxy = true,
+            allowInsecureLoopbackForTests = true
         )
         gateway = TmdbCatalogGateway(
             TmdbCatalogRepository(

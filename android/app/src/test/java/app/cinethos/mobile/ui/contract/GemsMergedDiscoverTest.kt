@@ -42,7 +42,8 @@ class GemsMergedDiscoverTest {
         val config = TmdbConfig(
             baseUrl = server.url("/").toString().trimEnd('/'),
             imageBaseUrl = "https://image.example/t/p/",
-            keylessProxy = true
+            keylessProxy = true,
+            allowInsecureLoopbackForTests = true
         )
         gateway = TmdbCatalogGateway(
             TmdbCatalogRepository(config = config, api = TmdbApi(config), dao = database.cinethosDao())

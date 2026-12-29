@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Request, Response } from 'express';
-import { createTmdbProxyService } from '../src/server/tmdb-proxy.ts';
+import { createTmdbProxyService, getTmdbRequestCost } from '../src/server/tmdb-proxy.ts';
 
 type QueryValue = string | string[];
 type ProxyRequest = Request & { query: Record<string, QueryValue> };
@@ -58,6 +58,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return;
   }
 
+  const requestUrl = new URL(req.url ?? '/', 'https://cinethos.invalid');
+  const endpointParam = requestUrl.searchParams.get('path');
+  const cost = getTmdbRequestCost(endpointParam ?? '');
   const forwardedFor = req.headers['x-forwarded-for'];
   const clientIp =
     (typeof forwardedFor === 'string' ? forwardedFor.split(',')[0].trim() : '') ||
@@ -68,7 +71,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     (timestamp) => timestamp > now - rateLimitWindowMs
   );
 
-  if (active.length >= rateLimitMax) {
+  if (active.length + cost > rateLimitMax) {
     const retryAfter = Math.max(1, Math.ceil((active[0] + rateLimitWindowMs - now) / 1000));
     res.statusCode = 429;
     res.setHeader('Retry-After', String(retryAfter));
@@ -84,7 +87,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return;
   }
 
-  active.push(now);
+  for (let i = 0; i < cost; i += 1) active.push(now);
   requestTimes.set(clientIp, active);
   if (requestTimes.size > 5_000) {
     for (const [ip, times] of requestTimes) {
@@ -97,7 +100,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   const proxyReq = Object.assign(req, { query: readQuery(req) }) as ProxyRequest;
   const proxyRes = createResponseAdapter(res);
-  const requestPath = new URL(req.url ?? '/', 'https://cinethos.invalid').pathname;
+  const requestPath = requestUrl.pathname;
 
   if (requestPath === '/api/tmdb-status') {
     proxy.handleStatus(proxyReq, proxyRes);

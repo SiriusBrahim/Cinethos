@@ -43,10 +43,13 @@ class TmdbCredentialBoundaryTest {
         val invalid = listOf(
             "   ",
             "not a url",
+            "http://proxy.example",
             "ftp://proxy.example",
+            "file:///etc/passwd",
             "https://",
             "https://proxy.example?token=abc",
-            "https://proxy.example#fragment"
+            "https://proxy.example#fragment",
+            "https://user:pass@proxy.example"
         )
         invalid.forEach { value ->
             assertFalse(
@@ -68,6 +71,58 @@ class TmdbCredentialBoundaryTest {
             keylessProxy = true
         )
         assertTrue(valid.isConfigured)
+    }
+
+    @Test
+    fun httpProxyBaseUrlIsRejectedInProductionConfiguration() {
+        assertFalse(
+            "Üretim proxy adresi HTTP kabul etmemeli.",
+            TmdbConfig.isValidProxyBaseUrl("http://proxy.example")
+        )
+        assertFalse(
+            TmdbConfig(
+                baseUrl = "http://proxy.example",
+                imageBaseUrl = "https://image.example/t/p/",
+                keylessProxy = true
+            ).isConfigured
+        )
+    }
+
+    @Test
+    fun httpIsAllowedOnlyWithExplicitTestFlagAndLoopbackHost() {
+        assertTrue(
+            "Test bayrağı loopback HTTP MockWebServer için açıkça izin vermeli.",
+            TmdbConfig(
+                baseUrl = "http://127.0.0.1:8080",
+                imageBaseUrl = "https://image.example/t/p/",
+                keylessProxy = true,
+                allowInsecureLoopbackForTests = true
+            ).isConfigured
+        )
+        assertTrue(
+            TmdbConfig.isValidProxyBaseUrl("http://localhost:8080", allowInsecureLoopbackForTests = true)
+        )
+        assertFalse(
+            "Test bayrağı loopback dışı HTTP'yi açmamalı.",
+            TmdbConfig(
+                baseUrl = "http://proxy.example",
+                imageBaseUrl = "https://image.example/t/p/",
+                keylessProxy = true,
+                allowInsecureLoopbackForTests = true
+            ).isConfigured
+        )
+        assertFalse(
+            "Test bayrağı olsa bile HTTPS dışı özel bir host kabul edilmemeli.",
+            TmdbConfig.isValidProxyBaseUrl("http://192.168.1.10:8080", allowInsecureLoopbackForTests = true)
+        )
+    }
+
+    @Test
+    fun buildConfigNeverEnablesInsecureLoopbackTestFlag() {
+        assertFalse(
+            "fromBuildConfig test istisnasını asla etkinleştirmemeli.",
+            TmdbConfig.fromBuildConfig().allowInsecureLoopbackForTests
+        )
     }
 
     @Test

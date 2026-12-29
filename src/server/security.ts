@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { isAiStudioContainerEnv } from './config.ts';
+import { getTmdbRequestCost } from './tmdb-proxy.ts';
 
 export interface SecurityOptions {
   /**
@@ -335,12 +336,17 @@ export class SlidingWindowRateLimiter {
     this.windowMs = Math.max(1_000, windowMs);
   }
 
-  check(key: string, now = Date.now()): { allowed: boolean; remaining: number; retryAfterSeconds: number } {
+  check(
+    key: string,
+    now = Date.now(),
+    cost = 1
+  ): { allowed: boolean; remaining: number; retryAfterSeconds: number } {
+    const safeCost = Number.isSafeInteger(cost) && cost > 0 ? cost : 1;
     const cutoff = now - this.windowMs;
     const existing = this.hits.get(key) || [];
     const active = existing.filter((ts) => ts > cutoff);
 
-    if (active.length >= this.maxRequests) {
+    if (active.length + safeCost > this.maxRequests) {
       const oldest = active[0] || now;
       const retryAfterMs = Math.max(1_000, oldest + this.windowMs - now);
       this.hits.set(key, active);
@@ -351,7 +357,7 @@ export class SlidingWindowRateLimiter {
       };
     }
 
-    active.push(now);
+    for (let i = 0; i < safeCost; i += 1) active.push(now);
     // LRU: aktif istemci her isteğinde sona taşınır; tahliye en uzun süredir
     // görülmeyen anahtardan yapılır, böylece IP rotasyonu meşru kullanıcıyı atamaz.
     this.hits.delete(key);
@@ -414,7 +420,9 @@ export function createTmdbRateLimitMiddleware(options: SecurityOptions = {}) {
       ? (forwarded.split(',')[0] || req.ip || req.socket?.remoteAddress || 'local').trim()
       : (req.socket?.remoteAddress || req.ip || 'local').trim();
 
-    const verdict = limiter.check(clientIp);
+    const rawPath = (req as Request & { query?: Record<string, unknown> }).query?.path;
+    const endpoint = typeof rawPath === 'string' ? rawPath : '';
+    const verdict = limiter.check(clientIp, Date.now(), getTmdbRequestCost(endpoint));
     res.setHeader('X-RateLimit-Limit', String(maxReq));
     res.setHeader('X-RateLimit-Remaining', String(verdict.remaining));
 

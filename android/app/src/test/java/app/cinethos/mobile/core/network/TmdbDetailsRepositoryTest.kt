@@ -185,7 +185,8 @@ class TmdbDetailsRepositoryTest {
     private fun proxyConfig() = TmdbConfig(
         baseUrl = server.url("/").toString().trimEnd('/'),
         imageBaseUrl = "https://image.example/t/p/",
-        keylessProxy = true
+        keylessProxy = true,
+        allowInsecureLoopbackForTests = true
     )
 
     private fun live(body: String): MockResponse =
