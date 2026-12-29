@@ -39,6 +39,7 @@ const ROOM_GROUPS: readonly RecoveryGroup[] = [
 export type Stage3ReadFn = <T = unknown>(
   group: Stage3Group,
   scopeId: string,
+  options?: { includeMissingProfile?: boolean },
 ) => Promise<Stage3RecordLike<T>[]>;
 
 export type Stage3WriteFn = (
@@ -561,9 +562,21 @@ async function readGroupOrMissing<T>(
   profileId: string,
 ): Promise<Stage3RecordLike<T>[] | null> {
   try {
-    return await read<T>(group, profileId);
+    // Eksik profil satırında bile mevcut grup kayıtları korunur.
+    return await read<T>(group, profileId, { includeMissingProfile: true });
   } catch (error) {
     if (isProfileNotFoundError(error)) return null;
+    throw error;
+  }
+}
+
+/** Profilin gerçek Room satırı yoksa true döner; diğer okuma hataları fırlatılır. */
+async function isProfileRowMissing(read: Stage3ReadFn, profileId: string): Promise<boolean> {
+  try {
+    await readRoomProfileView(read, profileId);
+    return false;
+  } catch (error) {
+    if (isProfileNotFoundError(error)) return true;
     throw error;
   }
 }
@@ -881,7 +894,12 @@ export async function registerRoomProfiles(
     for (const profile of profiles) {
       if (createIds.has(profile.id)) {
         if (beforeProfiles.has(profile.id)) {
-          throw new Error(`Profil satırı zaten Room'da var: ${profile.id}`);
+          // `profiles` aynası satırı içerebilir; gerçek Room satırı yoksa
+          // eksik satır olarak onarılır, varsa ikinci satır/ezme engellenir.
+          if (!(await isProfileRowMissing(verify.read, profile.id))) {
+            throw new Error(`Profil satırı zaten Room'da var: ${profile.id}`);
+          }
+          beforeProfiles.delete(profile.id);
         }
       } else if (!beforeProfiles.has(profile.id)) {
         throw new Error(`Room profil satırı eksik: ${profile.id}`);

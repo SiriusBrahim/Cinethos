@@ -355,6 +355,77 @@ class Stage3ProfilePersistenceTest {
     }
 
     @Test
+    fun sameRequestIdWithDifferentRegisterPayloadIsRejectedAndWritesNothing() = runBlocking {
+        val dao = database.cinethosDao()
+        val targetA = profile("PROFILE-A", "A")
+        dao.registerProfilesWithRecords("req-register-diff", listOf(targetA), "PROFILE-A", profileRecords("PROFILE-A"))
+        val mirrorBefore = dao.getStage3Records("profiles", "global").single().payloadJson
+
+        val replay = runCatching {
+            dao.registerProfilesWithRecords(
+                "req-register-diff",
+                listOf(profile("PROFILE-B", "B")),
+                "PROFILE-B",
+                profileRecords("PROFILE-B")
+            )
+        }
+
+        assertTrue("Farklı kayıt payload aynı requestId ile reddedilmeli.", replay.isFailure)
+        assertEquals("IDEMPOTENCY_CONFLICT", replay.exceptionOrNull()?.message)
+        assertEquals(1, dao.countProfiles())
+        assertNull(dao.getProfile("PROFILE-B"))
+        assertTrue(dao.getStage3Records("savedItems", "PROFILE-B").isEmpty())
+        assertEquals(mirrorBefore, dao.getStage3Records("profiles", "global").single().payloadJson)
+    }
+
+    @Test
+    fun singleProfileSnapshotWriteUpdatesOnlyTargetAndRebuildsMirrorWithoutTouchingOtherProfile() = runBlocking {
+        val dao = database.cinethosDao()
+        val existingB = profile(
+            id = "PROFILE-B",
+            name = "Korunan B",
+            createdAt = "2023-01-01T00:00:00.000Z",
+            preferencesJson = """{"mood":"b"}""",
+            isDemo = true,
+            sourceSchemaVersion = 2
+        )
+        dao.insertProfile(existingB)
+        val updatedA = profile(
+            id = "PROFILE-A",
+            name = "Yeni A",
+            createdAt = "2025-05-05T00:00:00.000Z",
+            preferencesJson = """{"mood":"yeni"}"""
+        )
+        dao.registerProfilesWithRecords("req-seed-a", listOf(updatedA), "PROFILE-A", profileRecords("PROFILE-A"))
+        val beforeB = dao.getProfile("PROFILE-B")
+        val nextA = updatedA.copy(name = "Güncel A", preferencesJson = """{"mood":"guncel"}""")
+        val payload = Stage3ProfileRecords.encodeProfiles(listOf(nextA))
+
+        dao.applyStage3Write(
+            "req-update-a",
+            "write:profiles:global",
+            "{}",
+            "profiles",
+            "global",
+            listOf(Stage3RecordEntity("profiles", "global", "profiles", payload, 2L)),
+            profilesToUpsert = Stage3ProfileRecords.parseProfiles(payload)
+        )
+
+        assertEquals(beforeB, dao.getProfile("PROFILE-B"))
+        assertEquals("Güncel A", dao.getProfile("PROFILE-A")?.name)
+        assertEquals("""{"mood":"guncel"}""", dao.getProfile("PROFILE-A")?.preferencesJson)
+        val mirror = JSONArray(dao.getStage3Records("profiles", "global").single().payloadJson)
+        assertEquals(2, mirror.length())
+        val mirroredB = (0 until mirror.length())
+            .map { mirror.getJSONObject(it) }
+            .single { it.getString("id") == "PROFILE-B" }
+        assertEquals("Korunan B", mirroredB.getString("name"))
+        assertEquals("b", mirroredB.getJSONObject("preferences").getString("mood"))
+        assertTrue(mirroredB.getBoolean("isDemo"))
+        assertEquals(2, mirroredB.getInt("sourceSchemaVersion"))
+    }
+
+    @Test
     fun profileSnapshotMapperRoundTripsAndRejectsInvalidIds() {
         val payload = Stage3ProfileRecords.encodeProfiles(listOf(profile("profile-a", "Profil A")))
         val parsed = Stage3ProfileRecords.parseProfiles(payload)

@@ -72,6 +72,17 @@ function stableBackupValue(value: unknown): string {
     ? Object.fromEntries(Object.keys(item).sort().map((key) => [key, item[key]])) : item);
 }
 
+/** Kalıcılık sonucu açıkça başarısızsa hata üretir; başarısız import başarı sayılmaz. */
+export function backupPersistenceFailure(result: unknown): string | null {
+  if (!result || typeof result !== 'object') return null;
+  const candidate = result as { ok?: unknown; failures?: unknown };
+  if (candidate.ok !== false) return null;
+  const failures = Array.isArray(candidate.failures)
+    ? candidate.failures.map((failure) => String(failure)).filter(Boolean).join(', ')
+    : '';
+  return failures || 'Yedek kalıcılığı doğrulanamadı.';
+}
+
 function verifyRoomBackup(expected: Profile[], activeId: string, actual: Awaited<ReturnType<typeof loadRoomProfileHydration>>) {
   if (actual.status !== 'loaded' || actual.activeProfileId !== activeId || actual.profiles.length !== expected.length) throw new Error('Room readback profil kümesi doğrulanamadı.');
   for (const profile of expected) {
@@ -238,10 +249,18 @@ export function useProfileBackupCoordinator(options: UseProfileBackupCoordinator
         if (preview.profileCount !== nextProfilesWithKunye.length || preview.activeProfileId !== nextActiveId) throw new Error('Native yedek önizlemesi uyuşmadı.');
         const result = await importNativeBackupDocument({ ...input, confirmed: true });
         if (result.profileCount !== nextProfilesWithKunye.length || result.activeProfileId !== nextActiveId) throw new Error('Room import sonucu uyuşmadı.');
-        const view = await loadRoomProfileHydration(stage3Persistence.read, (id) => readRoomProfileView(stage3Persistence.read, id));
+        // Doğrulama yalnızca Room'un gerçek içeriğini okur; eski WebView
+        // kaynağı burada kurtarma planı tetiklememeli.
+        const view = await loadRoomProfileHydration(
+          stage3Persistence.read,
+          (id) => readRoomProfileView(stage3Persistence.read, id),
+          null,
+        );
         verifyRoomBackup(nextProfilesWithKunye, nextActiveId, view);
       } else {
-        await persistProfiles?.(nextProfilesWithKunye);
+        const persistResult = await persistProfiles?.(nextProfilesWithKunye);
+        const persistFailure = backupPersistenceFailure(persistResult);
+        if (persistFailure) throw new Error(persistFailure);
       }
     } catch (error) {
       showToast('Yedek içe aktarılamadı: ' + (error instanceof Error ? error.message : 'Room kalıcılık hatası.') + ' Mevcut profil ekranı korundu.');
@@ -311,9 +330,13 @@ export function useProfileBackupCoordinator(options: UseProfileBackupCoordinator
    * açılmaz, seçilen mod ile doğrudan uygulanır.
    */
   const handleImportBackupFileWithMode = useCallback(async (file: File, mode: BackupImportMode) => {
-    const text = await file.text();
-    await applyBackupDocument(parseBackupText(text), mode);
-  }, [applyBackupDocument]);
+    try {
+      const text = await file.text();
+      await applyBackupDocument(parseBackupText(text), mode);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Yedek dosyası okunamadı.');
+    }
+  }, [applyBackupDocument, showToast]);
 
   return {
     handleExportBackup,

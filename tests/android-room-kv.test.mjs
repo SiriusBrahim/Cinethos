@@ -107,6 +107,31 @@ test('Android Room KV: eşzamanlı yazımlar tüm kayıtları korur', async () =
   assert.deepEqual(await androidRoomGet('candidatePoolUserData', 'PROFILE-A', 'tv', facade), { items: [2] });
 });
 
+test('Android Room KV: aynı kapsam eşzamanlı yazımları sıraya alınır, örtüşmez', async () => {
+  const order = [];
+  let active = 0;
+  let overlap = false;
+  const facade = {
+    async read() {
+      return [];
+    },
+    async write(group, scopeId, records) {
+      if (active > 0) overlap = true;
+      active += 1;
+      order.push(`start:${records[0].payload.v}`);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      order.push(`end:${records[0].payload.v}`);
+      active -= 1;
+    },
+  };
+  await Promise.all([
+    androidRoomSet('preferences', 'PROFILE-A', 'preferences', { v: 1 }, facade),
+    androidRoomSet('preferences', 'PROFILE-A', 'preferences', { v: 2 }, facade),
+  ]);
+  assert.equal(overlap, false, 'aynı kapsam yazımları üst üste çalışmamalı');
+  assert.deepEqual(order, ['start:1', 'end:1', 'start:2', 'end:2']);
+});
+
 test('Android depo eşlemesi: global gruplar global kapsamda kalır', () => {
   assert.deepEqual(storageTarget('ct_stock', 'stock_main'), {
     group: 'stockUserData', scopeId: 'global', recordKey: 'stock',

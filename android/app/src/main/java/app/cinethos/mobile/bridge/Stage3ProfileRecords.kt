@@ -45,6 +45,7 @@ internal object Stage3ProfileRecords {
             require(seen.add(profileId)) { "PROFILE_SNAPSHOT_INVALID" }
             val preferences = row.opt("preferences")
             require(preferences == null || preferences is JSONObject) { "PROFILE_SNAPSHOT_INVALID" }
+            val sourceSchemaVersion = row.optInt("sourceSchemaVersion", 3).let { if (it in 1..3) it else 3 }
             profiles += ProfileEntity(
                 profileId = profileId,
                 name = row.optString("name", "").trim().ifBlank { "Profilim" }.take(40),
@@ -52,7 +53,7 @@ internal object Stage3ProfileRecords {
                 preferencesJson = (preferences as? JSONObject)?.toString()
                     ?: JSONObject(DEFAULT_PREFERENCES).toString(),
                 isDemo = row.optBoolean("isDemo", false),
-                sourceSchemaVersion = 3
+                sourceSchemaVersion = sourceSchemaVersion
             )
         }
         return profiles

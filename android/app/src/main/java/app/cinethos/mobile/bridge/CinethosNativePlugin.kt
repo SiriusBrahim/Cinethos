@@ -332,6 +332,7 @@ class CinethosNativePlugin : Plugin() {
         val requestId = call.getString("requestId")
         val group = call.getString("group")
         val scopeId = call.getString("scopeId") ?: "global"
+        val includeMissingProfile = call.getBoolean("includeMissingProfile", false) == true
         val app = activity.application as? CinethosApplication
         if (requestId.isNullOrBlank() || group !in STAGE3_GROUPS || app == null ||
             !scopeId.matches(Regex("[A-Za-z0-9_-]{1,100}")) ||
@@ -367,15 +368,16 @@ class CinethosNativePlugin : Plugin() {
                         call.resolve(BridgeContract.success(data, requestId)); return@launch
                     }
                 }
-                // Profil satırı eksik olsa bile mevcut Stage 3 grup kayıtları
-                // okunur; böylece kayıt onarımı dolu grupları ezmez. Hiç kayıt
-                // yoksa PROFIL_NOT_FOUND döner ve eksik satır tespit edilir.
+                // Profil satırı eksikse normal okuma her zaman PROFILE_NOT_FOUND
+                // döner; gruplar dolu olsa bile satır eksikliği gizlenmez. Kurtarma
+                // planlayıcısı mevcut grupları `includeMissingProfile=true` ile
+                // ayrıca okur; böylece dolu gruplar ezilmez.
                 val profileRowMissing =
                     (group in PROFILE_STAGE3_GROUPS || scopeId != "global") && dao.getProfile(scopeId) == null
-                val rows = dao.getStage3Records(group!!, scopeId)
-                if (profileRowMissing && rows.isEmpty()) {
+                if (profileRowMissing && !includeMissingProfile) {
                     call.resolve(BridgeContract.failure("PROFILE_NOT_FOUND", "İstenen profil bulunamadı.", requestId = requestId)); return@launch
                 }
+                val rows = dao.getStage3Records(group!!, scopeId)
                 val json = JSONArray()
                 rows.forEach { json.put(JSONObject().put("key", it.recordKey).put("payloadJson", it.payloadJson)) }
                 val data = JSObject().put("schemaVersion", 1).put("group", group).put("scopeId", scopeId).put("recordsJson", json.toString())
@@ -552,6 +554,7 @@ class CinethosNativePlugin : Plugin() {
         val array = JSONArray(raw)
         require(array.length() <= 5000) { "INVALID_PERSISTENCE_REQUEST" }
         val now = System.currentTimeMillis()
+        val seen = mutableSetOf<String>()
         return (0 until array.length()).map { index ->
             val row = array.getJSONObject(index)
             val group = row.getString("group")
@@ -561,7 +564,9 @@ class CinethosNativePlugin : Plugin() {
             require(group != "profiles" && group != "activeProfile") { "INVALID_PERSISTENCE_REQUEST" }
             require(group in STAGE3_GROUPS) { "INVALID_PERSISTENCE_REQUEST" }
             require(scopeId.matches(Regex("[A-Za-z0-9_-]{1,100}"))) { "INVALID_PERSISTENCE_REQUEST" }
+            require(!(group in GLOBAL_ONLY_STAGE3_GROUPS && scopeId != "global")) { "INVALID_PERSISTENCE_REQUEST" }
             require(key.isNotBlank() && key.length <= 240 && payload.length <= 500_000) { "INVALID_PERSISTENCE_REQUEST" }
+            require(seen.add("$group\u0000$scopeId\u0000$key")) { "INVALID_PERSISTENCE_REQUEST" }
             JSONTokener(payload).nextValue()
             Stage3RecordEntity(group, scopeId, key, payload, now)
         }

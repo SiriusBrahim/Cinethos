@@ -15,7 +15,7 @@
  */
 
 import { deleteNativeStage3Record, isNativeAndroid, type Stage3Group } from './native-android.ts';
-import { stage3Persistence } from './stage3-persistence.ts';
+import { serializeStage3Scope, stage3Persistence } from './stage3-persistence.ts';
 
 export interface AndroidRoomWriteResult {
   persisted: boolean;
@@ -38,29 +38,6 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/**
- * Aynı grup/kapsam için işlemleri sıraya alır. Room yazımı upsert olsa da
- * okuma-değiştirme-yazma ve silme adımları arasında yarış olmamalıdır.
- */
-const scopeChains = new Map<string, Promise<unknown>>();
-
-async function serializeScope<T>(
-  group: Stage3Group,
-  scopeId: string,
-  task: () => Promise<T>,
-): Promise<T> {
-  const chainKey = `${group}\u0000${scopeId}`;
-  const previous = scopeChains.get(chainKey) ?? Promise.resolve();
-  const run = previous.then(task, task);
-  scopeChains.set(
-    chainKey,
-    run.then(
-      () => undefined,
-      () => undefined,
-    ),
-  );
-  return run;
-}
 
 /** Tek kaydı Room'dan okur; kayıt yoksa null döner. Okuma hatası fırlatılır. */
 export async function androidRoomGet<T>(
@@ -92,9 +69,14 @@ export async function androidRoomSet<T>(
     return { persisted: false, error: 'Android Room deposu etkin değil.' };
   }
   try {
-    await serializeScope(group, scopeId, () =>
-      facade.write<T>(group, scopeId, [{ key: recordKey, payload }]),
-    );
+    const writeTask = () => facade.write<T>(group, scopeId, [{ key: recordKey, payload }]);
+    // `stage3Persistence.write` kendi kapsam sırasını uygular; çift sıra kilidi
+    // oluşturmamak için doğrudan çağrılır.
+    if (facade === stage3Persistence) {
+      await writeTask();
+    } else {
+      await serializeStage3Scope(group, scopeId, writeTask);
+    }
     return { persisted: true };
   } catch (error) {
     const message = errorMessage(error);
@@ -114,7 +96,7 @@ export async function androidRoomDelete(
     return { persisted: false, error: 'Android Room deposu etkin değil.' };
   }
   try {
-    await serializeScope(group, scopeId, async () => {
+    await serializeStage3Scope(group, scopeId, async () => {
       if (facade === stage3Persistence) {
         await deleteNativeStage3Record(group, scopeId, recordKey);
         return;

@@ -48,7 +48,7 @@ interface CinethosNativePlugin {
   inspectBackupDocument(options: { requestId: string; content: string; fileName: string; mode: 'MERGE' | 'REPLACE_ALL' }): Promise<NativeBridgeResponse<NativeBackupPreview>>;
   importBackupDocument(options: { requestId: string; content: string; fileName: string; mode: 'MERGE' | 'REPLACE_ALL'; confirmed: boolean }): Promise<NativeBridgeResponse<NativeBackupImportResult>>;
   saveTextFile(options: { requestId: string; fileName: string; mimeType: string; content: string }): Promise<NativeBridgeResponse<{ fileName: string; savedLocation: string; byteLength: number }>>;
-  readStage3Records(options: { requestId: string; group: Stage3Group; scopeId: string }): Promise<NativeBridgeResponse<Stage3ReadResult>>;
+  readStage3Records(options: { requestId: string; group: Stage3Group; scopeId: string; includeMissingProfile?: boolean }): Promise<NativeBridgeResponse<Stage3ReadResult>>;
   writeStage3Records(options: { requestId: string; group: Stage3Group; scopeId: string; recordsJson: string }): Promise<NativeBridgeResponse<Stage3WriteResult>>;
   deleteStage3Records(options: { requestId: string; group: Stage3Group; scopeId: string; recordKey: string }): Promise<NativeBridgeResponse<Stage3DeleteResult>>;
   createRoomProfile(options: { requestId: string; profilesJson: string; activeProfileId: string; initialRecordsJson: string }): Promise<NativeBridgeResponse<NativeProfileRegistrationResult>>;
@@ -227,7 +227,11 @@ async function withNativePersistenceTimeout<T>(promise: Promise<T>, timeoutMs = 
     return await Promise.race([
       promise,
       new Promise<T>((_, reject) => {
-        timer = setTimeout(() => reject(new NativeBridgeError({ code: 'NATIVE_TIMEOUT', message: 'Android kalıcı veri isteği zaman aşımına uğradı.', retryable: true })), timeoutMs);
+        timer = setTimeout(() => reject(new NativeBridgeError({
+          code: 'NATIVE_TIMEOUT',
+          message: 'Android kalıcı veri isteği zaman aşımına uğradı; işlem sonucu belirsiz olabilir. Aynı veriyi yeniden göndermeden önce kaydı doğrulayın.',
+          retryable: false,
+        })), timeoutMs);
       }),
     ]);
   } finally {
@@ -235,10 +239,22 @@ async function withNativePersistenceTimeout<T>(promise: Promise<T>, timeoutMs = 
   }
 }
 
-export async function readNativeStage3Records(group: Stage3Group, scopeId: string): Promise<Stage3ReadResult> {
+export async function readNativeStage3Records(
+  group: Stage3Group,
+  scopeId: string,
+  options?: { includeMissingProfile?: boolean },
+): Promise<Stage3ReadResult> {
   if (!isNativeAndroid()) throw new Error('Native persistence is available only on Android.');
   const requestId = createRequestId();
-  const value = unwrapNativeResponse(await withNativePersistenceTimeout(NativeBridge.readStage3Records({ requestId, group, scopeId })), requestId);
+  const includeMissingProfile = options?.includeMissingProfile === true;
+  const value = unwrapNativeResponse(
+    await withNativePersistenceTimeout(
+      NativeBridge.readStage3Records(
+        includeMissingProfile ? { requestId, group, scopeId, includeMissingProfile: true } : { requestId, group, scopeId },
+      ),
+    ),
+    requestId,
+  );
   if (value.schemaVersion !== 1 || value.group !== group || value.scopeId !== scopeId || typeof value.recordsJson !== 'string') throw new Error('Native persistence response schema is invalid.');
   return value;
 }

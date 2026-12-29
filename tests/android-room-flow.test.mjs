@@ -1679,6 +1679,115 @@ test('Denetim 13: native köprü ve DAO hedef satırları INSERT eder, tüm prof
   );
 });
 
+test('Denetim 14: platfom davranışı — profil satırı yokken dolu gruplar korunur ve yalnızca eksik satırlar eklenir', async () => {
+  const mirrorA = fakeProfile({
+    id: 'PROFILE-A',
+    name: 'A',
+    items: [{ id: 1 }],
+    preferences: meaningfulPrefs('mirror-a'),
+    favoriteActors: [{ id: 3 }],
+    deleted_keys: { 'movie:1': '2026-01-01' },
+  });
+  const mirrorB = fakeProfile({
+    id: 'PROFILE-B',
+    name: 'B',
+    items: [{ id: 2 }],
+    preferences: meaningfulPrefs('mirror-b'),
+    favoriteActors: [{ id: 4 }],
+    deleted_keys: { 'movie:2': '2026-02-02' },
+  });
+  const groups = {};
+  for (const profile of [mirrorA, mirrorB]) {
+    groups[`savedItems:${profile.id}`] = [{ key: 'savedItems', payload: profile.items }];
+    groups[`preferences:${profile.id}`] = [{ key: 'preferences', payload: profile.preferences }];
+    groups[`favoriteActors:${profile.id}`] = [{ key: 'favoriteActors', payload: profile.favoriteActors }];
+    groups[`tombstones:${profile.id}`] = [{ key: 'tombstones', payload: profile.deleted_keys }];
+  }
+  const realProfiles = [];
+  const calls = [];
+  // Native köprü davranışı: satır eksikken normal okuma PROFILE_NOT_FOUND döner;
+  // mevcut gruplar yalnızca includeMissingProfile isteğiyle okunur.
+  const read = async (group, scopeId, options = {}) => {
+    if (group === 'profiles' && scopeId === 'global') {
+      return [{ key: 'profiles', payload: realProfiles.length > 0 ? realProfiles : [mirrorA, mirrorB] }];
+    }
+    if (group === 'activeProfile' && scopeId === 'global') {
+      return [{ key: 'activeProfile', payload: 'PROFILE-B' }];
+    }
+    const hasRow = realProfiles.some((profile) => profile.id === scopeId);
+    if (!hasRow && !options?.includeMissingProfile) {
+      const error = new Error('İstenen profil bulunamadı.');
+      error.code = 'PROFILE_NOT_FOUND';
+      throw error;
+    }
+    return groups[`${group}:${scopeId}`] ?? [];
+  };
+  const create = async (input) => {
+    calls.push(input);
+    for (const target of input.profiles) {
+      if (realProfiles.some((profile) => profile.id === target.id)) throw new Error('PROFILE_ALREADY_EXISTS');
+      realProfiles.push({ ...target });
+    }
+    for (const record of input.records) {
+      const key = `${record.group}:${record.scopeId}`;
+      if (groups[key]?.some((row) => row.key === record.key && !emptyGroupPayload(row.payload))) {
+        throw new Error('STAGE3_RECORD_EXISTS');
+      }
+      groups[key] = [{ key: record.key, payload: record.payload }];
+    }
+    return { activeProfileId: input.activeProfileId };
+  };
+  const beforeGroups = structuredClone(groups);
+  const result = await hydrateRoomProfilesForStartup({
+    read,
+    create,
+    legacySource: { hasData: () => false, load: () => [], activeProfileId: () => '' },
+  });
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].profiles.map((profile) => profile.id).sort(), ['PROFILE-A', 'PROFILE-B']);
+  assert.equal(calls[0].records.length, 0, 'dolu gruplar yeniden yazılmamalı');
+  assert.deepEqual(groups, beforeGroups, 'mevcut dolu grup kayıtları değişmemeli');
+  assert.equal(result.activeProfileId, 'PROFILE-B');
+  assert.deepEqual(profileIds(result.profiles), ['PROFILE-A', 'PROFILE-B']);
+  assertUniqueIds(result.profiles);
+});
+
+test('Denetim 15: profil güncellemesi yalnızca etkin profil satırını ve gruplarını yazar', async () => {
+  const active = fakeProfile({
+    id: 'PROFILE-A',
+    name: 'Yeni Ad',
+    preferences: meaningfulPrefs('guncel'),
+    favoriteActors: [{ id: 5 }],
+    deleted_keys: { 'movie:1': '2026-01-01' },
+    isDemo: true,
+  });
+  const writes = [];
+  const failures = await persistProfileSnapshots([active], {
+    isAndroid: true,
+    storage: null,
+    roomWrite: async (group, scopeId, records) => {
+      writes.push([group, scopeId, records]);
+    },
+    writeUserLists: async () => {},
+  });
+  assert.deepEqual(failures, []);
+  assert.deepEqual([...new Set(writes.map(([, scopeId]) => scopeId))].sort(), ['PROFILE-A', 'global']);
+  assert.equal(writes[0][0], 'profiles');
+  assert.deepEqual(writes[0][2][0].payload, [active]);
+  const payloadOf = (group) => writes.find(([candidate]) => candidate === group)[2][0].payload;
+  assert.deepEqual(payloadOf('preferences'), active.preferences);
+  assert.deepEqual(payloadOf('favoriteActors'), active.favoriteActors);
+  assert.deepEqual(payloadOf('tombstones'), active.deleted_keys);
+  assert.deepEqual(payloadOf('savedItems'), []);
+});
+
+test('Denetim 16: App.tsx etkin profil değişikliklerini Room\'a tek profille yazar', () => {
+  const source = fs.readFileSync(path.join(REPO_ROOT, 'src/App.tsx'), 'utf8');
+  assert.match(source, /persistProfilesBestEffort\(\[snapshot\]\)/);
+  assert.match(source, /Profil değişiklikleri Room\\'a kaydedilemedi/);
+  assert.match(source, /roomProfileSyncSignatureRef/);
+});
+
 test('Denetim 9: App.tsx açılışı seçicisiz tam kayıt çağırmadan startup akışını kullanır', () => {
   const source = fs.readFileSync(path.join(REPO_ROOT, 'src/App.tsx'), 'utf8');
   assert.match(source, /hydrateRoomProfilesForStartup\(/);

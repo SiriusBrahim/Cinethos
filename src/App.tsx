@@ -387,6 +387,8 @@ export function App() {
   const isPushingRef = useRef<boolean>(false);
   const inFlightPushRef = useRef<Promise<void> | null>(null);
   const savedItemsRef = useRef(savedItems);
+  const roomProfileSyncIdRef = useRef<string | null>(null);
+  const roomProfileSyncSignatureRef = useRef<string | null>(null);
   savedItemsRef.current = savedItems;
   const preferencesRef = useRef(preferences);
   preferencesRef.current = preferences;
@@ -1439,6 +1441,70 @@ export function App() {
       }
     })();
   }, [activeProfileId, savedItems, roomHydrated, showToast]);
+
+  // Android: etkin profilin adı, demo durumu, tercihleri, favorileri ve
+  // tombstone'ları değiştiğinde yalnızca bu profil satırı ve grupları Room'a
+  // yazılır; diğer profillere dokunulmaz. İlk hidrasyon yazımı atlanır.
+  useEffect(() => {
+    if (!isNativeAndroid() || !roomHydrated) {
+      roomProfileSyncIdRef.current = null;
+      roomProfileSyncSignatureRef.current = null;
+      return;
+    }
+    const active = profiles.find((profile) => profile.id === activeProfileId);
+    if (!active) return;
+    const snapshot = {
+      ...active,
+      name: profileName,
+      items: savedItems,
+      preferences,
+      favoriteActors,
+      deleted_keys: deletedKeys,
+      isDemo: Boolean(active.isDemo),
+    };
+    const signature = JSON.stringify([
+      snapshot.id,
+      snapshot.name,
+      snapshot.createdAt,
+      snapshot.preferences,
+      snapshot.favoriteActors,
+      snapshot.deleted_keys,
+      snapshot.isDemo,
+    ]);
+    if (roomProfileSyncIdRef.current !== activeProfileId) {
+      // Profil değişimi/oluşturma zaten kendi yazımını yaptı.
+      roomProfileSyncIdRef.current = activeProfileId;
+      roomProfileSyncSignatureRef.current = signature;
+      return;
+    }
+    if (roomProfileSyncSignatureRef.current === null) {
+      roomProfileSyncSignatureRef.current = signature;
+      return;
+    }
+    if (roomProfileSyncSignatureRef.current === signature) return;
+    const previousSignature = roomProfileSyncSignatureRef.current;
+    roomProfileSyncSignatureRef.current = signature;
+    void (async () => {
+      const result = await persistProfilesBestEffort([snapshot]);
+      if (!result.ok) {
+        if (roomProfileSyncSignatureRef.current === signature) {
+          roomProfileSyncSignatureRef.current = previousSignature;
+        }
+        showToast('Profil değişiklikleri Room\'a kaydedilemedi.', 'error');
+      }
+    })();
+  }, [
+    activeProfileId,
+    profileName,
+    preferences,
+    favoriteActors,
+    deletedKeys,
+    savedItems,
+    profiles,
+    roomHydrated,
+    persistProfilesBestEffort,
+    showToast,
+  ]);
 
   // Header and Catalog Section Titles (F5.1-01: saf üretici app/catalog-titles.ts içinde)
   const { title: catalogTitle, description: catalogDescription } = getCatalogTitles({

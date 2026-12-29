@@ -85,12 +85,29 @@ class Stage3GroupPersistenceTest {
         seedProfiles()
         val dao = database.cinethosDao()
         val first = listOf(Stage3RecordEntity("tasteMap", "PROFILE-A", "tasteMap", """{"v":1}""", 1L))
-        val second = listOf(Stage3RecordEntity("tasteMap", "PROFILE-A", "tasteMap", """{"v":2}""", 2L))
+        val samePayload = listOf(Stage3RecordEntity("tasteMap", "PROFILE-A", "tasteMap", """{"v":1}""", 2L))
 
         dao.applyStage3Write("req-repeat", "write:tasteMap:PROFILE-A", "first", "tasteMap", "PROFILE-A", first)
-        val replay = dao.applyStage3Write("req-repeat", "write:tasteMap:PROFILE-A", "second", "tasteMap", "PROFILE-A", second)
+        val replay = dao.applyStage3Write("req-repeat", "write:tasteMap:PROFILE-A", "second", "tasteMap", "PROFILE-A", samePayload)
 
         assertEquals("first", replay)
+        assertEquals("""{"v":1}""", dao.getStage3Records("tasteMap", "PROFILE-A").single().payloadJson)
+    }
+
+    @Test
+    fun sameRequestIdWithDifferentPayloadIsRejectedSafely() = runBlocking {
+        seedProfiles()
+        val dao = database.cinethosDao()
+        val first = listOf(Stage3RecordEntity("tasteMap", "PROFILE-A", "tasteMap", """{"v":1}""", 1L))
+        val different = listOf(Stage3RecordEntity("tasteMap", "PROFILE-A", "tasteMap", """{"v":2}""", 2L))
+
+        dao.applyStage3Write("req-diff", "write:tasteMap:PROFILE-A", "first", "tasteMap", "PROFILE-A", first)
+        val replay = runCatching {
+            dao.applyStage3Write("req-diff", "write:tasteMap:PROFILE-A", "second", "tasteMap", "PROFILE-A", different)
+        }
+
+        assertTrue("Farklı payload aynı requestId ile reddedilmeli.", replay.isFailure)
+        assertEquals("IDEMPOTENCY_CONFLICT", replay.exceptionOrNull()?.message)
         assertEquals("""{"v":1}""", dao.getStage3Records("tasteMap", "PROFILE-A").single().payloadJson)
     }
 
@@ -237,7 +254,7 @@ class Stage3GroupPersistenceTest {
         val replay = dao.applyStage3Write(
             "req-replay-entries", "write:surfacedHistory:global", "second",
             "surfacedHistory", "global",
-            listOf(Stage3RecordEntity("surfacedHistory", "global", "surfaced_entries", "{\"v\":9}", 9L))
+            listOf(Stage3RecordEntity("surfacedHistory", "global", "surfaced_entries", "{\"v\":1}", 9L))
         )
 
         assertEquals("first", replay)

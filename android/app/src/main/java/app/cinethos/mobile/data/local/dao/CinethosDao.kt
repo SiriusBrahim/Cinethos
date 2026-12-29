@@ -21,6 +21,7 @@ import app.cinethos.mobile.domain.library.ItemTimestamps
 import kotlinx.coroutines.flow.Flow
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.MessageDigest
 
 @Dao
 interface CinethosDao {
@@ -444,9 +445,21 @@ interface CinethosDao {
         profilesToUpsert: List<ProfileEntity> = emptyList(),
         activateProfileId: String? = null
     ): String {
+        val storedOperation = fingerprintedOperation(
+            operation,
+            groupName,
+            scopeId,
+            activateProfileId.orEmpty(),
+            records.joinToString("|") { "${it.groupName},${it.scopeId},${it.recordKey}=${it.payloadJson}" },
+            profilesToUpsert.joinToString("|") {
+                "${it.profileId},${it.name},${it.createdAt},${it.preferencesJson},${it.isDemo},${it.sourceSchemaVersion}"
+            }
+        )
         val prior = getStage3Idempotency(requestId)
         if (prior != null) {
-            check(prior.operation == operation) { "IDEMPOTENCY_CONFLICT" }
+            // Eski kayıtlar parmak izsiz işlem adı taşır; aynı işlem idempotent kalır.
+            if (prior.operation == operation) return prior.responseJson
+            check(prior.operation == storedOperation) { "IDEMPOTENCY_CONFLICT" }
             return prior.responseJson
         }
         // Gerçek profil satırları grup kayıtlarıyla aynı transaction'da yazılır:
@@ -456,8 +469,20 @@ interface CinethosDao {
             require(getProfile(activateProfileId) != null) { "PROFILE_NOT_FOUND" }
             putMetadata(listOf(DocumentMetadataEntity("activeProfileId", activateProfileId)))
         }
-        if (records.isNotEmpty()) upsertStage3Records(records)
-        insertStage3Idempotency(Stage3IdempotencyEntity(requestId, operation, responseJson, System.currentTimeMillis()))
+        if (records.isNotEmpty()) {
+            // `profiles` aynası gerçek Room satırlarından yeniden kurulur; tek
+            // profil güncellemesi diğer profilleri veya aynayı bozamaz.
+            val recordsToWrite = if (groupName == "profiles" && profilesToUpsert.isNotEmpty()) {
+                val mirrorJson = Stage3ProfileRecords.encodeProfiles(getAllProfiles())
+                records.map { record ->
+                    if (record.groupName == "profiles" && record.scopeId == "global" &&
+                        record.recordKey == "profiles"
+                    ) record.copy(payloadJson = mirrorJson) else record
+                }
+            } else records
+            upsertStage3Records(recordsToWrite)
+        }
+        insertStage3Idempotency(Stage3IdempotencyEntity(requestId, storedOperation, responseJson, System.currentTimeMillis()))
         return responseJson
     }
 
@@ -475,13 +500,15 @@ interface CinethosDao {
         scopeId: String,
         recordKey: String
     ): String {
+        val storedOperation = fingerprintedOperation(operation, groupName, scopeId, recordKey)
         val prior = getStage3Idempotency(requestId)
         if (prior != null) {
-            check(prior.operation == operation) { "IDEMPOTENCY_CONFLICT" }
+            if (prior.operation == operation) return prior.responseJson
+            check(prior.operation == storedOperation) { "IDEMPOTENCY_CONFLICT" }
             return prior.responseJson
         }
         deleteStage3Record(groupName, scopeId, recordKey)
-        insertStage3Idempotency(Stage3IdempotencyEntity(requestId, operation, responseJson, System.currentTimeMillis()))
+        insertStage3Idempotency(Stage3IdempotencyEntity(requestId, storedOperation, responseJson, System.currentTimeMillis()))
         return responseJson
     }
 
@@ -502,10 +529,22 @@ interface CinethosDao {
         records: List<Stage3RecordEntity>
     ): String {
         require(targetProfiles.size <= 20) { "PROFILE_LIST_INVALID" }
+        require(records.size <= 5000) { "INVALID_PERSISTENCE_REQUEST" }
         require(targetProfiles.isNotEmpty() || records.isNotEmpty()) { "PROFILE_TARGET_EMPTY" }
+        val storedOperation = fingerprintedOperation(
+            PROFILE_REGISTRATION_OPERATION,
+            activeProfileId,
+            targetProfiles.joinToString("|") {
+                "${it.profileId},${it.name},${it.createdAt},${it.preferencesJson},${it.isDemo},${it.sourceSchemaVersion}"
+            },
+            records.joinToString("|") {
+                "${it.groupName},${it.scopeId},${it.recordKey}=${it.payloadJson}"
+            }
+        )
         val prior = getStage3Idempotency(requestId)
         if (prior != null) {
-            check(prior.operation == PROFILE_REGISTRATION_OPERATION) { "IDEMPOTENCY_CONFLICT" }
+            if (prior.operation == PROFILE_REGISTRATION_OPERATION) return prior.responseJson
+            check(prior.operation == storedOperation) { "IDEMPOTENCY_CONFLICT" }
             return prior.responseJson
         }
         val targetIds = mutableSetOf<String>()
@@ -514,10 +553,14 @@ interface CinethosDao {
             // Var olan profil satırı asla upsert edilmez; ikinci satır/ezme yok.
             require(getProfile(profile.profileId) == null) { "PROFILE_ALREADY_EXISTS" }
         }
+        val recordKeys = mutableSetOf<String>()
         for (profile in targetProfiles) insertProfile(profile)
         require(getProfile(activeProfileId) != null) { "PROFILE_NOT_FOUND" }
         for (record in records) {
             require(record.groupName != "profiles" && record.groupName != "activeProfile") {
+                "INVALID_PERSISTENCE_REQUEST"
+            }
+            require(recordKeys.add("${record.groupName}\u0000${record.scopeId}\u0000${record.recordKey}")) {
                 "INVALID_PERSISTENCE_REQUEST"
             }
             if (record.groupName != "global" && record.scopeId != "global") {
@@ -558,7 +601,7 @@ interface CinethosDao {
         insertStage3Idempotency(
             Stage3IdempotencyEntity(
                 requestId,
-                PROFILE_REGISTRATION_OPERATION,
+                storedOperation,
                 responseJson,
                 System.currentTimeMillis()
             )
@@ -570,6 +613,27 @@ interface CinethosDao {
 
 /** Profil kayıt transaction'ının idempotency işlem adı. */
 private const val PROFILE_REGISTRATION_OPERATION = "registerProfiles"
+
+/** İşlem adı + istek içeriği parmak izi; farklı payload aynı requestId ile reddedilir. */
+private fun fingerprintedOperation(operation: String, vararg parts: String): String =
+    operation + "#" + stage3Fingerprint(operation, *parts)
+
+private fun stage3Fingerprint(vararg parts: String): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    for (part in parts) {
+        digest.update(part.toByteArray(Charsets.UTF_8))
+        digest.update(0)
+    }
+    val hex = "0123456789abcdef"
+    val bytes = digest.digest()
+    val output = StringBuilder(bytes.size * 2)
+    for (byte in bytes) {
+        val value = byte.toInt() and 0xff
+        output.append(hex[value ushr 4])
+        output.append(hex[value and 0x0f])
+    }
+    return output.toString()
+}
 
 /** Onarımda yalnızca içi boş grup kaydının doldurulmasına izin verilir. */
 private fun isEmptyStage3Payload(groupName: String, payloadJson: String): Boolean = try {

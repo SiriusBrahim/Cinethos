@@ -62,6 +62,53 @@ export function hasPersistedProfilesInStorage(): boolean {
   }
 }
 
+function parseLegacyJson(raw: string, label: string, strict: boolean): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    if (strict) {
+      throw new Error(`${label} verisi geçersiz JSON; kurtarma durduruldu.`);
+    }
+    return undefined;
+  }
+}
+
+function normalizeLegacyPreferences(parsed: unknown, label: string, strict: boolean): Preferences {
+  if (strict && (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))) {
+    throw new Error(`${label} verisi nesne değil; kurtarma durduruldu.`);
+  }
+  return normalizePreferences(parsed, { knownMoods: Object.keys(MOOD_GENRES) });
+}
+
+function normalizeLegacyItems(parsed: unknown, label: string, strict: boolean): SavedItem[] {
+  if (strict && !Array.isArray(parsed)) {
+    throw new Error(`${label} verisi dizi değil; kurtarma durduruldu.`);
+  }
+  return Array.isArray(parsed)
+    ? (parsed
+        .filter(
+          (item) =>
+            item && (item.media_type === 'movie' || item.media_type === 'tv') && item.id != null
+        )
+        .map(normalizeSavedItem)
+        .filter(Boolean) as SavedItem[])
+    : [];
+}
+
+function normalizeLegacyFavoriteActors(parsed: unknown, label: string, strict: boolean): FavoriteActorInfo[] {
+  if (strict && !Array.isArray(parsed)) {
+    throw new Error(`${label} verisi dizi değil; kurtarma durduruldu.`);
+  }
+  return normalizeFavoriteActors(parsed);
+}
+
+function normalizeLegacyDeletedKeys(parsed: unknown, label: string, strict: boolean): Record<string, string> {
+  if (strict && (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))) {
+    throw new Error(`${label} verisi nesne değil; kurtarma durduruldu.`);
+  }
+  return normalizeDeletedKeys(parsed);
+}
+
 export function loadProfilePreferences(profileId: string): Preferences {
   try {
     return normalizePreferences(
@@ -109,6 +156,35 @@ export function loadDeletedKeys(profileId: string): Record<string, string> {
   }
 }
 
+/** Salt okunur Android kurtarma kaynağı: bozuk JSON sessizce boş sayılmaz. */
+function loadProfilePreferencesStrict(profileId: string): Preferences {
+  const raw = localStorage.getItem(preferencesStorageKey(profileId));
+  if (raw === null) return { ...EMPTY_PREFERENCES };
+  const label = preferencesStorageKey(profileId);
+  return normalizeLegacyPreferences(parseLegacyJson(raw, label, true), label, true);
+}
+
+function loadProfileItemsStrict(profileId: string): SavedItem[] {
+  const raw = localStorage.getItem(listStorageKey(profileId));
+  if (raw === null) return [];
+  const label = listStorageKey(profileId);
+  return normalizeLegacyItems(parseLegacyJson(raw, label, true), label, true);
+}
+
+function loadFavoriteActorsStrict(profileId: string): FavoriteActorInfo[] {
+  const raw = localStorage.getItem(favActorsStorageKey(profileId));
+  if (raw === null) return [];
+  const label = favActorsStorageKey(profileId);
+  return normalizeLegacyFavoriteActors(parseLegacyJson(raw, label, true), label, true);
+}
+
+function loadDeletedKeysStrict(profileId: string): Record<string, string> {
+  const raw = localStorage.getItem(deletedKeysStorageKey(profileId));
+  if (raw === null) return {};
+  const label = deletedKeysStorageKey(profileId);
+  return normalizeLegacyDeletedKeys(parseLegacyJson(raw, label, true), label, true);
+}
+
 function createDefaultProfile(name: string): Profile {
   return {
     id: 'PROFILE-DEFAULT',
@@ -123,10 +199,23 @@ function createDefaultProfile(name: string): Profile {
  * localStorage'daki profil tanımlarını, izole liste/tercih anahtarlarıyla
  * birleştirerek yükler. Aynı kanonik kimliğe düşen kayıtlar kayıpsız birleştirilir.
  */
-function loadProfilesFromBrowserStorage(): Profile[] {
+function loadProfilesFromBrowserStorage(strict = false): Profile[] {
   try {
+    const readPreferences = strict ? loadProfilePreferencesStrict : loadProfilePreferences;
+    const readItems = strict ? loadProfileItemsStrict : loadProfileItems;
+    const readFavoriteActors = strict ? loadFavoriteActorsStrict : loadFavoriteActors;
+    const readDeletedKeys = strict ? loadDeletedKeysStrict : loadDeletedKeys;
     let stored: unknown = null;
-    try { stored = JSON.parse(localStorage.getItem(PROFILES_STORAGE) || 'null'); } catch { /* recover profile-scoped legacy keys below */ }
+    const rawProfiles = localStorage.getItem(PROFILES_STORAGE);
+    if (rawProfiles !== null) {
+      const parsedProfiles = parseLegacyJson(rawProfiles, PROFILES_STORAGE, strict);
+      if (parsedProfiles !== undefined) {
+        if (strict && !Array.isArray(parsedProfiles)) {
+          throw new Error(`${PROFILES_STORAGE} verisi dizi değil; kurtarma durduruldu.`);
+        }
+        stored = parsedProfiles;
+      }
+    }
     const profiles: Profile[] = [];
     if (Array.isArray(stored)) {
       for (const p of stored) {
@@ -135,15 +224,15 @@ function loadProfilesFromBrowserStorage(): Profile[] {
         // Eski localStorage anahtarları ham profileId ile yazılmış olabilir;
         // ilk açılışta veriyi eski anahtardan oku, sonraki kayıt kanonik anahtarı yazar.
         const storageId = p.id as string;
-        const delKeys = loadDeletedKeys(storageId);
+        const delKeys = readDeletedKeys(storageId);
         const loaded: Profile = {
           id: canonicalId,
           name: p.name.slice(0, 40),
           createdAt: p.createdAt || '',
           isDemo: Boolean(p.isDemo),
-          preferences: loadProfilePreferences(storageId),
-          items: loadProfileItems(storageId),
-          favoriteActors: loadFavoriteActors(storageId),
+          preferences: readPreferences(storageId),
+          items: readItems(storageId),
+          favoriteActors: readFavoriteActors(storageId),
           ...(Object.keys(delKeys).length > 0 ? { deleted_keys: delKeys } : {}),
         };
         const existing = profiles.find((profile) => profile.id === canonicalId);
@@ -181,16 +270,18 @@ function loadProfilesFromBrowserStorage(): Profile[] {
     for (const storageId of legacyIds) {
       const id = normalizeProfileId(storageId);
       if (!id) continue;
+      const legacyDeletedKeys = readDeletedKeys(storageId);
       profiles.push({
-        id, name: 'Profilim', createdAt: '', preferences: loadProfilePreferences(storageId),
-        items: loadProfileItems(storageId), favoriteActors: loadFavoriteActors(storageId),
-        ...(Object.keys(loadDeletedKeys(storageId)).length ? { deleted_keys: loadDeletedKeys(storageId) } : {}),
+        id, name: 'Profilim', createdAt: '', preferences: readPreferences(storageId),
+        items: readItems(storageId), favoriteActors: readFavoriteActors(storageId),
+        ...(Object.keys(legacyDeletedKeys).length ? { deleted_keys: legacyDeletedKeys } : {}),
       });
     }
     if (profiles.length) return profiles;
     const legacyName = localStorage.getItem(PROFILE_STORAGE) || '';
     return [createDefaultProfile(legacyName || 'Profilim')];
-  } catch {
+  } catch (error) {
+    if (strict) throw error;
     return [createDefaultProfile('Profilim')];
   }
 }
@@ -224,7 +315,13 @@ function collectLegacyProfileStorageIds(): Set<string> {
 /** Read-only compatibility source used only when Android Room has no profiles. */
 export function hasLegacyProfileDataForAndroid(): boolean {
   try {
-    if (hasPersistedProfilesInStorage() || localStorage.getItem(PROFILE_STORAGE)) return true;
+    if (
+      hasPersistedProfilesInStorage() ||
+      localStorage.getItem(PROFILE_STORAGE) ||
+      localStorage.getItem(PROFILES_STORAGE) !== null
+    ) {
+      return true;
+    }
     return collectLegacyProfileStorageIds().size > 0;
   } catch {
     return false;
@@ -232,7 +329,8 @@ export function hasLegacyProfileDataForAndroid(): boolean {
 }
 
 export function loadLegacyProfilesForAndroid(): Profile[] {
-  return loadProfilesFromBrowserStorage();
+  // Bozuk JSON sessizce boş sayılmaz; hata raporlanır ve Room'a yazım yapılmaz.
+  return loadProfilesFromBrowserStorage(true);
 }
 
 export function loadLegacyActiveProfileId(profiles: Profile[]): string {

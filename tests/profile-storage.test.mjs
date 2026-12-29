@@ -175,3 +175,38 @@ test('profil listeleri profil kimliğine göre izole okunur', () => {
   assert.equal(loadProfileItems('PROFILE-A')[0].id, 1);
   assert.equal(loadProfileItems('PROFILE-B')[0].id, 2);
 });
+
+test('Android kurtarma: bozuk eski grup JSON sessizce boş sayılmaz ve kaynak değişmez', () => {
+  localStorageStub.setItem(
+    PROFILES_STORAGE,
+    JSON.stringify([{ id: 'profile-legacy', name: 'Eski Profil', createdAt: '2025-01-01' }])
+  );
+  localStorageStub.setItem(listStorageKey('profile-legacy'), '{bozuk-json');
+  const before = localStorageStub.getItem(listStorageKey('profile-legacy'));
+  assert.throws(() => loadLegacyProfilesForAndroid(), /geçersiz JSON/);
+  assert.equal(localStorageStub.getItem(listStorageKey('profile-legacy')), before, 'bozuk kaynak korunur');
+  // Web/PWA yolu mevcut toleransını korur.
+  assert.equal(loadInitialProfiles()[0].items.length, 0);
+});
+
+test('Android kurtarma: bozuk profil listesi JSON veya dizi olmayan veri hata raporlar', () => {
+  localStorageStub.setItem(PROFILES_STORAGE, '{bozuk');
+  assert.throws(() => loadLegacyProfilesForAndroid(), /geçersiz JSON/);
+  localStorageStub.setItem(PROFILES_STORAGE, JSON.stringify({ id: 'profil-nesnesi' }));
+  assert.throws(() => loadLegacyProfilesForAndroid(), /dizi değil/);
+});
+
+test('Android kurtarma: tercih/favori/tombstone verisi yanlış tipteyse hata raporlar', () => {
+  localStorageStub.setItem(
+    PROFILES_STORAGE,
+    JSON.stringify([{ id: 'PROFILE-A', name: 'A', createdAt: '2025-01-01' }])
+  );
+  localStorageStub.setItem(preferencesStorageKey('PROFILE-A'), JSON.stringify(['dizi-degil']));
+  assert.throws(() => loadLegacyProfilesForAndroid(), /nesne değil/);
+  localStorageStub.removeItem(preferencesStorageKey('PROFILE-A'));
+  localStorageStub.setItem(favActorsStorageKey('PROFILE-A'), JSON.stringify({ id: 1 }));
+  assert.throws(() => loadLegacyProfilesForAndroid(), /dizi değil/);
+  localStorageStub.removeItem(favActorsStorageKey('PROFILE-A'));
+  localStorageStub.setItem(deletedKeysStorageKey('PROFILE-A'), JSON.stringify([]));
+  assert.throws(() => loadLegacyProfilesForAndroid(), /nesne değil/);
+});
