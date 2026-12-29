@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
@@ -262,6 +263,7 @@ internal fun BottomBar(
     modifier: Modifier = Modifier
 ) {
     val safeSelectedIndex = selectedIndex.coerceIn(navItems.indices)
+    var lastClickedIndex by remember { mutableIntStateOf(-1) }
     val selectedLabel = stringResource(navItems[safeSelectedIndex].labelRes)
     val outerShape = CircleShape
     val barHeight = 56.dp
@@ -462,12 +464,16 @@ internal fun BottomBar(
                                     .clickable(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
-                                        onClick = { onDestinationSelected(index) }
+                                        onClick = {
+                                            lastClickedIndex = index
+                                            onDestinationSelected(index)
+                                        }
                                     )
                                     .semantics(mergeDescendants = true) {
                                         testTag = "primary-navigation-tab-$index"
                                         contentDescription = itemLabel
                                         selected = isSelected
+                                        stateDescription = "last-click:$lastClickedIndex"
                                         role = Role.Tab
                                     },
                                 contentAlignment = Alignment.Center
