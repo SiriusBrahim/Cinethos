@@ -28,8 +28,8 @@ class CloudSyncStateStore(context: Context) {
         val raw = preferences.getString(key(userId), null) ?: return CloudSyncState()
         return runCatching {
             val json = JSONObject(raw)
-            val linked = json.optJSONArray("linkedProfiles").toStringSet()
-            val pending = json.optJSONArray("pendingIds").toStringSet()
+            val linked = json.optJSONArray("linkedProfiles").toStringSet(PROFILE_ID)
+            val pending = json.optJSONArray("pendingIds").toStringSet(RECORD_ID)
             val base = linkedMapOf<String, CloudRecord>()
             json.optJSONObject("base")?.let { objectValue ->
                 val keys = objectValue.keys()
@@ -81,17 +81,19 @@ class CloudSyncStateStore(context: Context) {
 
     private fun key(userId: String): String = "user_" + userId.replace(Regex("[^A-Za-z0-9_-]"), "_")
 
-    private fun JSONArray?.toStringSet(): Set<String> {
+    private fun JSONArray?.toStringSet(pattern: Regex): Set<String> {
         if (this == null) return emptySet()
         val result = linkedSetOf<String>()
         for (index in 0 until length()) {
             val value = optString(index)
-            if (value.isNotBlank() && value.matches(Regex("[A-Za-z0-9_-]{1,100}"))) result += value
+            if (value.isNotBlank() && value.matches(pattern)) result += value
         }
         return result
     }
 
     private companion object {
         const val PREFERENCES_NAME = "cinethos_cloud_sync_state"
+        val PROFILE_ID = Regex("[A-Za-z0-9_-]{1,100}")
+        val RECORD_ID = Regex("[A-Za-z0-9_.:-]{1,400}")
     }
 }

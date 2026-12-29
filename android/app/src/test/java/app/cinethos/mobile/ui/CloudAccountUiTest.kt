@@ -1,6 +1,23 @@
 package app.cinethos.mobile.ui
 
-import androidx.compose.ui.test.assertIsDisplayed\nimport androidx.compose.ui.test.assertIsNotEnabled\nimport androidx.compose.ui.test.hasTestTag\nimport androidx.compose.ui.test.junit4.createComposeRule\nimport androidx.compose.ui.test.onNodeWithTag\nimport androidx.compose.ui.test.performClick\nimport androidx.compose.ui.test.performScrollToNode\nimport androidx.compose.ui.test.performTextInput\nimport androidx.test.ext.junit.runners.AndroidJUnit4\nimport app.cinethos.mobile.data.cloud.CloudAccountGateway\nimport app.cinethos.mobile.data.cloud.CloudAccountSnapshot\nimport app.cinethos.mobile.data.cloud.CloudAuthResult\nimport app.cinethos.mobile.data.cloud.CloudRecord\nimport app.cinethos.mobile.data.cloud.CloudSyncConflict\nimport app.cinethos.mobile.data.cloud.CloudSyncReport\nimport app.cinethos.mobile.data.local.entity.ProfileEntity\nimport app.cinethos.mobile.ui.screens.CloudAccountScreen
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cinethos.mobile.data.cloud.CloudAccountGateway
+import app.cinethos.mobile.data.cloud.CloudAccountSnapshot
+import app.cinethos.mobile.data.cloud.CloudAuthResult
+import app.cinethos.mobile.data.cloud.CloudRecord
+import app.cinethos.mobile.data.cloud.CloudSyncConflict
+import app.cinethos.mobile.data.cloud.CloudSyncReport
+import app.cinethos.mobile.data.local.entity.ProfileEntity
+import app.cinethos.mobile.ui.screens.CloudAccountScreen
 import app.cinethos.mobile.ui.theme.CinethosTheme
 import app.cinethos.mobile.ui.theme.ThemeMode
 import org.json.JSONObject

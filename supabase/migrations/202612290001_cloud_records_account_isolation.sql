@@ -56,7 +56,8 @@ create index if not exists cloud_records_user_updated_idx
 alter table public.cloud_records enable row level security;
 alter table public.cloud_records force row level security;
 
-revoke all on public.cloud_records from public, anon;
+revoke all on public.cloud_records from public;
+revoke all on public.cloud_records from anon;
 grant select, insert, update, delete on public.cloud_records to authenticated;
 
 drop policy if exists cloud_records_select_own on public.cloud_records;

@@ -183,7 +183,8 @@ jobs:
           test -s supabase/migrations/202612290001_cloud_records_account_isolation.sql
           grep -q 'primary key (user_id, id)' supabase/schema.sql
           grep -q 'force row level security' supabase/schema.sql
-          grep -q 'revoke all on public.cloud_records from public, anon' supabase/schema.sql
+          grep -q 'revoke all on public.cloud_records from public' supabase/schema.sql
+          grep -q 'revoke all on public.cloud_records from anon' supabase/schema.sql
           grep -q 'cinethos_cloud_session.xml' android/app/src/main/res/xml/backup_rules.xml
           grep -q 'cinethos_cloud_sync_state.xml' android/app/src/main/res/xml/backup_rules.xml
           grep -q 'cinethos_cloud_session.xml' android/app/src/main/res/xml/data_extraction_rules.xml

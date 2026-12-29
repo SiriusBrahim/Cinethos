@@ -53,7 +53,8 @@ alter table public.cloud_records enable row level security;
 -- Tablo sahibi (postgres) dışında hiç kimse RLS'i atlayamaz.
 alter table public.cloud_records force row level security;
 
-revoke all on public.cloud_records from public, anon;
+revoke all on public.cloud_records from public;
+revoke all on public.cloud_records from anon;
 grant select, insert, update, delete on public.cloud_records to authenticated;
 
 drop policy if exists cloud_records_select_own on public.cloud_records;
