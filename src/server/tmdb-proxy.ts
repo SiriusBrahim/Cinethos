@@ -1116,7 +1116,7 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
         signal: AbortSignal.timeout(10000),
         redirect: 'manual',
         headers: {
-          Accept: 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+          Accept: 'image/avif,image/webp,image/apng,image/jpeg,image/png,image/gif,*/*;q=0.8',
           'User-Agent': 'Cinethos-Proxy/1.0',
         },
       });
@@ -1126,9 +1126,17 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
         return { status: upstream.status === 429 ? 429 : 502, error: 'upstream_error' };
       }
 
-      const contentType = upstream.headers.get('content-type') || 'image/jpeg';
-      if (!/^image\//i.test(contentType)) {
-        // Allowlist dışı MIME: gövde okunmadan iptal edilir.
+      const rawContentType = upstream.headers.get('content-type') || 'image/jpeg';
+      const contentType = rawContentType.split(';', 1)[0].trim().toLowerCase();
+      const allowedImageTypes = new Set([
+        'image/avif',
+        'image/gif',
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+      ]);
+      if (!allowedImageTypes.has(contentType)) {
+        // SVG ve diğer aktif/uygunsuz içerik türleri same-origin XSS riskini önlemek için reddedilir.
         await cancelUpstreamBody(upstream);
         return { status: 502, error: 'unsupported_media_type' };
       }
