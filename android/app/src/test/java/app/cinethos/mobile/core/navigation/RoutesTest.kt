@@ -42,4 +42,13 @@ class RoutesTest {
         assertEquals(PrimaryDestination.HOME, PrimaryDestination.fromRoute("unknown"))
         assertEquals(PrimaryDestination.HOME, PrimaryDestination.fromRoute(null))
     }
+
+    @Test
+    fun buildsSearchResultRoutesWithEncodedArguments() {
+        assertEquals(
+            "search_result/Christopher%20Nolan/Ki%C5%9Filer",
+            SearchNavigationRoutes.searchResult("Christopher Nolan", "Kişiler")
+        )
+    }
 }
+
