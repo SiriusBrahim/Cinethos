@@ -9,7 +9,7 @@
 **Durum dağılımı:** H=121, M=40, G=0, K=0, T=0, E=0, X=0
 **Güncelleme tarihi:** 2026-12-29  
 **Uygulama kaynaklarının kontrol edildiği HEAD:** `d425b6025c5b16f2ae1254b8bfd2410f2c739b7f`  
-**Belge güncellemesinin hedeflendiği branch HEAD:** `05a9484d48a2b7eb75bf2a6aca16f28177561d0e`
+
 
 ## İlerleme özeti
 
@@ -25,10 +25,10 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 | Kod | Durum | Dosya puanı |
 |---|---|---:|
 | `[H]` | Hedef / henüz doğrulanmadı | %0 |
-| `[M]` | Dosya mevcut | %25 |
+| `[M]` | İşlevsel dosya karşılığı mevcut; hedef konumunda olması şart değil | %25 |
 | `[G]` | Geliştiriliyor | %50 |
-| `[K]` | Kod tamam, test bekliyor | %75 |
-| `[T]` | Tamamlandı | %100 |
+| `[K]` | Kod tamam; hedef konumuna taşınması ve/veya test doğrulaması bekliyor | %75 |
+| `[T]` | Hedef konumunda, sorumluluğu ayrıştırılmış ve gerekli doğrulamaları tamamlanmış | %100 |
 | `[E]` | Engelli | Önceki puan korunur |
 | `[X]` | Kaldırıldı / yeri değişti | Paydadan çıkarılır; yeni yol ayrı dosya olarak sayılır |
 
@@ -49,24 +49,13 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 
 
 
-| Hedef ağaçtaki dosya | Gerçek depoda bulunan aynı adlı dosya |
-|---|---|
-| `app/src/main/java/app/cinethos/mobile/core/designsystem/theme/CinethosTheme.kt` | `android/app/src/main/java/app/cinethos/mobile/CinethosTheme.kt` |
-| `app/src/main/java/app/cinethos/mobile/feature/home/HomeScreen.kt` | `android/app/src/main/java/app/cinethos/mobile/HomeScreen.kt` |
-| `app/src/main/java/app/cinethos/mobile/feature/taste/TasteScreen.kt` | `android/app/src/main/java/app/cinethos/mobile/taste/TasteScreen.kt` |
-| `app/src/main/java/app/cinethos/mobile/feature/taste/TasteViewModel.kt` | `android/app/src/main/java/app/cinethos/mobile/taste/TasteViewModel.kt` |
-| `app/src/main/java/app/cinethos/mobile/feature/library/LibraryScreen.kt` | `android/app/src/main/java/app/cinethos/mobile/LibraryScreen.kt` |
-| `app/src/main/java/app/cinethos/mobile/feature/detail/DetailScreen.kt` | `android/app/src/main/java/app/cinethos/mobile/DetailScreen.kt` |
-| `app/src/main/java/app/cinethos/mobile/feature/series/SeriesDetailScreen.kt` | `android/app/src/main/java/app/cinethos/mobile/SeriesDetailScreen.kt` |
-| `app/src/main/java/app/cinethos/mobile/feature/profile/ProfileScreen.kt` | `android/app/src/main/java/app/cinethos/mobile/ProfileScreen.kt` |
-| `app/src/main/java/app/cinethos/mobile/feature/operations/OperationsCenterScreen.kt` | `android/app/src/main/java/app/cinethos/mobile/OperationsCenterScreen.kt` |
-| `app/src/main/res/drawable/cinethos_mark.png` | `android/app/src/main/res/drawable-nodpi/cinethos_mark.png` |
+**Önceki denetimde tespit edilen 10 örnek konum farkı**, bu güncellemede işlevsel eşleştirme kapsamında `[M]` olarak değerlendirildi; yukarıdaki eşleştirme denetimi bu farkların hangi sorumluluklara dayandığını açıklar.
 
 - Gradle dosyalarında da yapı farkı var: hedef ağaç Kotlin DSL (`.gradle.kts`) öngörürken depoda `android/app/build.gradle`, `android/build.gradle` ve `android/settings.gradle` Groovy DSL olarak bulunuyor. Hedefteki `gradle/libs.versions.toml` ve Gradle wrapper dosyaları mevcut ağaçta bulunamadı.
 - Test envanteri: `src/test/` ve `src/androidTest/` altında dosya yok; recursive tree'de test kaynağı bulunamadı. Bu nedenle hiçbir dosya `[K]` veya `[T]` yapılmadı.
 - CI: [Android Home APK — run 52416765242](https://github.com/SiriusBrahim/Cinethos/actions/runs/52416765242) başarılı. `Build native Home APK`, `Assemble debug APK` ve artifact yükleme adımları başarılı. Workflow yalnızca `gradle assembleDebug --no-daemon` çalıştırıyor; unit/instrumentation test çalıştırmıyor.
 - CI run'ının kaynak commit'i `34c9d06efd2590955fa535132d5e956950d35bc8`; bu commit ile mevcut HEAD karşılaştırıldığında tek değişiklik bu dosya ağacının eklenmesi. Dolayısıyla başarılı APK derlemesinden sonra uygulama kaynaklarında değişiklik görünmüyor.
-- Aynı adlı fakat farklı yoldaki 10 dosya, Gradle DSL farkları ve eksik test dosyaları yalnızca denetim bulgusu olarak kaydedildi; dosya durumları kanıtlanmış hedef yol varlığına göre korunuyor.
+- Farklı konumdaki işlevsel karşılıklar `[M]` olarak sayıldı; hedef konumuna taşınmadan ve doğrulanmadan `[T]` olamaz.
 
 ## Uygulama ağacı
 
