@@ -362,6 +362,15 @@ internal fun AppNavHost(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
+                            is AppRoute.HomeCollection -> {
+                                PageTopBar(title = route.page.title, onBackClick = { navController.popBackStack() })
+                                CinethosHomeCollectionScreen(
+                                    page = route.page,
+                                    onBack = { navController.popBackStack() },
+                                    onMediaClick = openMedia,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                             is AppRoute.Auxiliary -> {
                                 CinethosAuxiliaryRoute(
                                     page = route.page,
