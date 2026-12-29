@@ -20,6 +20,12 @@ def tmdbApiKey = (project.findProperty('TMDB_API_KEY') ?: System.getenv('TMDB_AP
         .toString().replace('"', '')
 def tmdbReadToken = (project.findProperty('TMDB_READ_TOKEN') ?: System.getenv('TMDB_READ_TOKEN') ?: '')
         .toString().replace('"', '')
+// Supabase URL and public anon key are optional client configuration values.
+// Never place service_role or other privileged keys in Gradle properties.
+def supabaseUrl = (project.findProperty('SUPABASE_URL') ?: System.getenv('SUPABASE_URL') ?: '')
+        .toString().replace('"', '')
+def supabaseAnonKey = (project.findProperty('SUPABASE_ANON_KEY') ?: System.getenv('SUPABASE_ANON_KEY') ?: '')
+        .toString().replace('"', '')
 
 android {
     namespace "app.cinethos.mobile"
@@ -39,6 +45,8 @@ android {
         buildConfigField "String", "TMDB_READ_TOKEN", "\"${tmdbReadToken}\""
         buildConfigField "String", "TMDB_BASE_URL", "\"https://api.themoviedb.org/3/\""
         buildConfigField "String", "TMDB_IMAGE_BASE_URL", "\"https://image.tmdb.org/t/p/\""
+        buildConfigField "String", "SUPABASE_URL", "\"${supabaseUrl}\""
+        buildConfigField "String", "SUPABASE_ANON_KEY", "\"${supabaseAnonKey}\""
     }
 
     buildFeatures {
@@ -117,6 +125,7 @@ dependencies {
     implementation 'androidx.room:room-ktx:2.6.1'
     kapt 'androidx.room:room-compiler:2.6.1'
     implementation 'androidx.datastore:datastore-preferences:1.1.1'
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
     implementation 'androidx.work:work-runtime-ktx:2.10.0'
 
     implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3'
