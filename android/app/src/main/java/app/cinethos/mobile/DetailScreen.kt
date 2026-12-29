@@ -1399,8 +1399,8 @@ var menuExpanded by remember { mutableStateOf(false) }
                         .align(Alignment.TopStart)
                         .padding(6.dp)
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color.Black.copy(alpha = 0.62f))
-                        .border(1.dp, matchColor.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                        .background(matchColor.copy(alpha = 0.18f))
+                        .border(1.dp, matchColor.copy(alpha = 0.62f), RoundedCornerShape(6.dp))
                         .padding(horizontal = 5.dp, vertical = 2.dp)
                 ) {
                     Text(
