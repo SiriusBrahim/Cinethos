@@ -147,3 +147,30 @@ These were not conclusively verified by source inspection alone:
 - Empty, loading, error, and image-fallback states are visually covered where applicable.
 - The design reference's screen inventory is accounted for, with intentional product removals documented.
 - No backend, TMDB, Supabase, or production persistence is introduced before the UI design phase is complete.
+
+
+---
+
+## Current source delta — 2026-12-29
+
+**Current branch HEAD:** `e099344a1dcc72f51ce6123f9a211aa0d0053e1f`  
+**Latest validated build:** [GitHub Actions run 52506550366](https://github.com/SiriusBrahim/Cinethos/actions/runs/52506550366) — success. The debug APK assemble and artifact upload steps passed; artifact `cinethos-home-debug-apk` is available.
+
+### Changes since the 2026-12-22 baseline
+
+- Detail screen score metrics were compacted and given a tap-to-explain interaction.
+- Match-score color bands were normalized: 90+ green, 75–89 teal, 55–74 yellow, 35–54 orange, 0–34 red.
+- Detail back navigation was moved to a scroll-independent overlay; edge-swipe back was added.
+- The Android navigation bar is now hidden through immersive mode and can temporarily reappear on swipe; the status bar remains visible.
+
+### Source-level architecture findings
+
+- `MainActivity.kt` is still a large composition root (1,197 lines) containing app shell/navigation responsibilities; extraction into the target app/navigation structure remains open.
+- `HomeScreen.kt` is 836 lines and `DetailScreen.kt` is 2,109 lines; both need responsibility-level decomposition rather than wholesale replacement.
+- Explore repository still exposes `SampleExploreDataSource`; Taste uses sample data. These are prototype sources, not live catalog/recommendation integrations.
+- Current Gradle dependencies do not establish Room, Navigation Compose, WorkManager, or a live TMDB/Supabase data layer.
+- No `src/test` or `src/androidTest` source tree is present in the current recursive repository tree.
+
+### Verification boundary
+
+The latest workflow is a **debug build only**. It does not prove runtime navigation, immersive-bar behavior across devices, accessibility, unit/UI test coverage, or production readiness. All original findings above remain the 2026-12-22 baseline unless a later source-level change is explicitly listed here; no full device interaction sweep was performed for this delta.
