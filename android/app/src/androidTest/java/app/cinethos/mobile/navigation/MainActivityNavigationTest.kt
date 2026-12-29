@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -85,10 +87,27 @@ class MainActivityNavigationTest {
 
         destinations.forEachIndexed { index, destinationLabel ->
             val tabTag = "primary-navigation-tab-$index"
+            val label = composeRule.activity.getString(destinationLabel)
 
-            // The compact control and expanded tabs are mutually animated.
-            // Wait for a stable, actionable state before attempting a click.
-            composeRule.waitUntil(timeoutMillis = 5_000) {
+            fun waitForNavigationStage(stage: String, condition: () -> Boolean) {
+                try {
+                    composeRule.waitUntil(timeoutMillis = 5_000, condition = condition)
+                } catch (error: Throwable) {
+                    val compactNodes = composeRule.onAllNodesWithTag(compactTag)
+                        .fetchSemanticsNodes()
+                    val tabNodes = composeRule.onAllNodesWithTag(tabTag)
+                        .fetchSemanticsNodes()
+                    composeRule.onRoot().printToLog("NAVIGATION_FAILURE_$stage")
+                    throw AssertionError(
+                        "Navigation timeout: stage=$stage, index=$index, label=$label, " +
+                            "compactNodeCount=${compactNodes.size}, tabNodeCount=${tabNodes.size}, " +
+                            "tabSemantics=${tabNodes.map { it.config }}",
+                        error
+                    )
+                }
+            }
+
+            waitForNavigationStage("compact-or-tab-available") {
                 composeRule.onAllNodesWithTag(compactTag).fetchSemanticsNodes().isNotEmpty() ||
                     composeRule.onAllNodesWithTag(tabTag).fetchSemanticsNodes().isNotEmpty()
             }
@@ -98,13 +117,13 @@ class MainActivityNavigationTest {
                 composeRule.waitForIdle()
             }
 
-            composeRule.waitUntil(timeoutMillis = 5_000) {
+            waitForNavigationStage("expanded-tab-available") {
                 composeRule.onAllNodesWithTag(tabTag).fetchSemanticsNodes().isNotEmpty()
             }
 
             composeRule.onNodeWithTag(tabTag).performClick()
 
-            composeRule.waitUntil(timeoutMillis = 5_000) {
+            waitForNavigationStage("tab-selected") {
                 composeRule.onAllNodesWithTag(tabTag).fetchSemanticsNodes().any { node ->
                     node.config.contains(SemanticsProperties.Selected) &&
                         node.config[SemanticsProperties.Selected]
@@ -112,9 +131,8 @@ class MainActivityNavigationTest {
             }
 
             composeRule.onNodeWithTag(tabTag).assertIsSelected()
-            composeRule.onNodeWithContentDescription(
-                composeRule.activity.getString(destinationLabel)
-            ).assertIsSelected()
+            composeRule.onNodeWithContentDescription(label).assertIsSelected()
         }
     }
+}
 }
