@@ -180,7 +180,9 @@ internal fun AppNavHost(
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
     LaunchedEffect(currentBackStackEntry?.destination?.route) {
         currentBackStackEntry?.destination?.route?.let { route ->
-            selectedDestinationState.value = PrimaryDestination.fromRoute(route)
+            if (PrimaryDestination.values().any { it.route == route }) {
+                selectedDestinationState.value = PrimaryDestination.fromRoute(route)
+            }
         }
     }
     var selectedDestination by selectedDestinationState
@@ -203,8 +205,9 @@ internal fun AppNavHost(
             }
         }
     }
-    val isSearchOpenState = rememberSaveable { mutableStateOf(false) }
-    var isSearchOpen by isSearchOpenState
+    val isSearchOpenState = remember { mutableStateOf(false) }
+    val isSearchOpen = currentBackStackEntry?.destination?.route == SearchNavigationRoutes.SEARCH
+    val isSearchResultOpen = currentBackStackEntry?.destination?.route == SearchNavigationRoutes.SEARCH_RESULT_PATTERN
     val selectedMediaTitleState = rememberSaveable { mutableStateOf<String?>(null) }
     var selectedMediaTitle by selectedMediaTitleState
     val selectedHomeCollectionState = remember { mutableStateOf<HomeCollectionPage?>(null) }
@@ -212,7 +215,6 @@ internal fun AppNavHost(
     val selectedExploreShelfState = remember { mutableStateOf<ExploreCuratedShelf?>(null) }
     var selectedExploreShelf by selectedExploreShelfState
     val selectedSearchDestinationState = remember { mutableStateOf<SearchDestination?>(null) }
-    var selectedSearchDestination by selectedSearchDestinationState
     val selectedAuxPageState = rememberSaveable { mutableStateOf<AuxiliaryPage?>(null) }
     var selectedAuxPage by selectedAuxPageState
     var profileDisplayName by rememberSaveable { mutableStateOf("Sinema Tutkunu") }
@@ -246,8 +248,8 @@ internal fun AppNavHost(
         onCloseDrawer = { scope.launch { drawerState.close() } },
         hasSelectedMedia = selectedMediaTitle != null,
         onCloseMedia = navigationActions::closeMedia,
-        hasSelectedSearchDestination = selectedSearchDestination != null,
-        onCloseSearchDestination = navigationActions::closeSearchDestination,
+        hasSelectedSearchDestination = isSearchResultOpen,
+        onCloseSearchDestination = { navController.popBackStack() },
         hasSelectedExploreShelf = selectedExploreShelf != null,
         onCloseExploreShelf = navigationActions::closeExploreShelf,
         hasSelectedHomeCollection = selectedHomeCollection != null,
@@ -255,7 +257,7 @@ internal fun AppNavHost(
         hasSelectedAuxiliaryPage = selectedAuxPage != null,
         onCloseAuxiliaryPage = navigationActions::closeAuxiliaryPage,
         isSearchOpen = isSearchOpen,
-        onCloseSearch = navigationActions::closeSearch
+        onCloseSearch = { navController.popBackStack() }
     )
 
     ModalNavigationDrawer(
@@ -320,7 +322,7 @@ internal fun AppNavHost(
                     Column(Modifier.fillMaxSize()) {
                         val activeRoute = when {
                             selectedMediaTitle != null -> AppRoute.MediaDetail(selectedMediaTitle!!)
-                            selectedSearchDestination != null -> AppRoute.SearchResult(selectedSearchDestination!!)
+                            isSearchResultOpen -> AppRoute.SearchResult(SearchDestination(currentBackStackEntry?.arguments?.getString(SearchNavigationRoutes.TITLE_ARGUMENT).orEmpty(), currentBackStackEntry?.arguments?.getString(SearchNavigationRoutes.TYPE_ARGUMENT).orEmpty()))
                             isSearchOpen -> AppRoute.Search
                             animatedAuxPage != null -> AppRoute.Auxiliary(animatedAuxPage)
                             selectedExploreShelf != null -> AppRoute.ExploreShelf(selectedExploreShelf!!)
@@ -338,7 +340,7 @@ internal fun AppNavHost(
                                 )
                             }
                             is AppRoute.SearchResult -> {
-                                PageTopBar(title = route.destination.title, onBackClick = navigationActions::closeSearchDestination)
+                                PageTopBar(title = route.destination.title, onBackClick = { navController.popBackStack() })
                                 SearchResultDetailScreen(
                                     destination = route.destination,
                                     onMediaClick = navigationActions::openMedia,
@@ -346,13 +348,13 @@ internal fun AppNavHost(
                                 )
                             }
                             AppRoute.Search -> SearchScreen(
-                                onBack = navigationActions::closeSearch,
+                                onBack = { navController.popBackStack() },
                                 onResultClick = { title, type ->
                                     if (type == "Filmler" || type == "Diziler") {
-                                        navigationActions.closeSearch()
+                                        navController.popBackStack()
                                         navigationActions.openMedia(title)
                                     } else {
-                                        navigationActions.openSearchResult(SearchDestination(title, type))
+                                        navController.navigate(SearchNavigationRoutes.searchResult(title, type))
                                     }
                                 },
                                 modifier = Modifier.weight(1f)
@@ -400,11 +402,35 @@ internal fun AppNavHost(
                                 PrimaryNavigationHost(
                                     navController = navController,
                                     modifier = Modifier.weight(1f)
+                                , searchContent = {
+                                    SearchScreen(
+                                        onBack = { navController.popBackStack() },
+                                        onResultClick = { title, type ->
+                                            if (type == "Filmler" || type == "Diziler") {
+                                                navController.popBackStack()
+                                                navigationActions.openMedia(title)
+                                            } else {
+                                                navController.navigate(SearchNavigationRoutes.searchResult(title, type))
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                },
+                                searchResultContent = { destination ->
+                                    Column(Modifier.fillMaxSize()) {
+                                        PageTopBar(title = destination.title, onBackClick = { navController.popBackStack() })
+                                        SearchResultDetailScreen(
+                                            destination = destination,
+                                            onMediaClick = navigationActions::openMedia,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
                                 ) { primaryDestination ->
                                     Column(Modifier.fillMaxSize()) {
                                         TopBar(
                                             onMenuClick = { scope.launch { drawerState.open() } },
-                                            onSearchClick = navigationActions::openSearch
+                                            onSearchClick = { navController.navigate(SearchNavigationRoutes.SEARCH) { launchSingleTop = true } }
                                         )
                                         when (primaryDestination) {
                                             PrimaryDestination.EXPLORE -> CinethosExploreRoute(
@@ -434,7 +460,7 @@ internal fun AppNavHost(
                                                 modifier = Modifier.weight(1f)
                                             )
                                             PrimaryDestination.HOME -> CinethosHomeScreen(
-                                                onSearchClick = navigationActions::openSearch,
+                                                onSearchClick = { navController.navigate(SearchNavigationRoutes.SEARCH) { launchSingleTop = true } },
                                                 onSeeAllRecommendedClick = { navigationActions.openHomeCollection(HomeCollectionPage.PERSONALIZED) },
                                                 onSeeAllContinueWatchingClick = { navigationActions.openHomeCollection(HomeCollectionPage.CONTINUE) },
                                                 onSeeAllUniversesClick = { navigationActions.openHomeCollection(HomeCollectionPage.UNIVERSES) },
