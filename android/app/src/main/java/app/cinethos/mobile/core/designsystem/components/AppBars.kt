@@ -1,6 +1,5 @@
 package app.cinethos.mobile.core.designsystem.components
 
-import app.cinethos.mobile.CinethosBrandMark
 import app.cinethos.mobile.LocalCinethosPalette
 import app.cinethos.mobile.R
 
