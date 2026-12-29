@@ -1382,7 +1382,7 @@ var menuExpanded by remember { mutableStateOf(false) }
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     softWrap = false,
-                    style = LocalTextStyle.current.copy(
+                    style = TextStyle(
                         shadow = Shadow(
                             color = Color.Black.copy(alpha = 0.94f),
                             offset = Offset(1.2f, 1.8f),
