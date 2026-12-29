@@ -212,12 +212,168 @@ Her anlamlı iş paketi için aşağıdaki bilgiler kaydedilir:
 
 **Kesin çalışma kuralı:** İlerleme panosunun baz aldığı dal `Android_final`'dır. `ANDROID_NATIVE` dalı bu dosyada ilerleme kaynağı değildir. `master` ve diğer dallara kullanıcı onayı olmadan müdahale edilmez.
 
+
+## 10. Kanıt-temelli ilerleme yüzdesi
+
+**Son hesaplama:** 2026-12-29  
+**Hesaplanan dal:** `Android_final`  
+**HEAD:** `a74a35f925a3aab7445d97975c53b14d084b37c8`  
+**İlerleme modeli:** Ağırlıklı kabul kriteri puanı (dosya sayısı veya satır sayısı değildir).
+
+### 10.1 Hesaplama yöntemi
+
+Her fazın toplam projedeki ağırlığı sabittir. Faz içindeki tamamlanma oranı, o fazın doğrulanabilir iş paketleri/kabul kriterleri üzerinden değerlendirilir.
+
+`Toplam ilerleme (%) = Σ (Faz ağırlığı × Faz tamamlanma oranı)`
+
+Bir iş paketi için puanlama:
+
+| Kanıt durumu | Puan |
+|---|---:|
+| TAMAMLANDI — kod + ilgili test + gerekli cihaz/servis kanıtı | 1.00 |
+| KOD TAMAM / TEST BEKLİYOR — kod mevcut, test kanıtı eksik | 0.60 |
+| DEVAM EDİYOR — kısmi ve doğrulanabilir uygulama | 0.30 |
+| PLANLANDI / BEKLİYOR | 0.00 |
+| ENGELLİ | 0.00; engel ayrıca raporlanır |
+| KAPSAM DIŞI | Paydadan çıkarılır; kullanıcı kararı kaydedilir |
+
+**Önemli korumalar**
+- Sadece dosyanın bulunması, özelliğe otomatik puan kazandırmaz.
+- UI/preview/sample/mock ekranı, kalıcı veri veya canlı servis entegrasyonu olarak sayılmaz.
+- Build başarısı test başarısı değildir.
+- Bir fazın puanı, kabul kriterlerinin kanıt seviyesine göre verilir; tahmini kod yüzdesi değildir.
+- Kapsam değişirse faz ağırlıkları ve geçmiş hesaplar sürüm notuyla yeniden hesaplanır.
+- Yüzde, son doğrulanan HEAD için geçerlidir; yeni commit sonrası yeniden hesaplanmalıdır.
+
+### 10.2 Faz ağırlıkları ve mevcut değerlendirme
+
+| Faz | Ağırlık | Kanıtla değerlendirilen tamamlanma | Toplam katkı | Durum |
+|---|---:|---:|---:|---|
+| 0 — Envanter ve kararlar | 5% | 50% | 2.50 puan | DEVAM EDİYOR |
+| 1 — Native temel | 10% | 40% | 4.00 puan | DEVAM EDİYOR |
+| 2 — Local-first veri çekirdeği | 12% | 0% | 0.00 puan | PLANLANDI |
+| 3 — Ana Sayfa dikey dilimi | 10% | 20% | 2.00 puan | DEVAM EDİYOR |
+| 4 — Katalog, TMDB ve arama | 10% | 0% | 0.00 puan | PLANLANDI |
+| 5 — Detay ve kişisel kütüphane | 10% | 10% | 1.00 puan | DEVAM EDİYOR |
+| 6 — Öneri V3 ve Zevkim | 12% | 10% | 1.20 puan | DEVAM EDİYOR |
+| 7 — İleri keşif ve ilişki grafiği | 8% | 0% | 0.00 puan | PLANLANDI |
+| 8 — Profil, istatistik ve İşlem Merkezi | 8% | 10% | 0.80 puan | DEVAM EDİYOR |
+| 9 — Supabase ve senkronizasyon | 10% | 0% | 0.00 puan | PLANLANDI |
+| 10 — Kalite, güvenlik ve yayın | 5% | 15% | 0.75 puan | DEVAM EDİYOR |
+| **GENEL** | **100%** | — | **12.25 / 100** | **%12.3** |
+
+**Gösterilecek ana ilerleme: %12.3.** Bu, `Android_final` dalında kanıtlanmış uygulama ve kabul kriteri ilerlemesinin ağırlıklı tahminidir; yol haritasının yazılmış olmasını veya hedef dosya ağacındaki taslak dosyaları tamamlanma saymaz.
+
+### 10.3 Yüzdeyi güncelleme prosedürü
+
+Her güncellemede:
+1. `Android_final` HEAD ve recursive Git tree yeniden alınır.
+2. Gerçek dosya ağacı, son tracker ve detaylı roadmap ile karşılaştırılır.
+3. Her iş paketi için kod, test, CI, cihaz ve servis kanıtı kontrol edilir.
+4. Puanlar yukarıdaki kanıt tablosuna göre atanır.
+5. Faz ağırlıklarıyla toplam yeniden hesaplanır.
+6. Bu tabloya hesaplama tarihi, HEAD SHA, değişen puanlar ve kanıt bağlantıları yazılır.
+
+İlerleme yüzdesi elle artırılmaz; kanıt yoksa puan yükseltilmez. Eski bir başarılı build, daha sonra değişen kodun güncel test edildiği anlamına gelmez.
+
 ---
 
-## 9. Hedef uygulama dosya ağacı
+## 11. Android_final — doğrulanmış gerçek uygulama dosya ağacı
 
-Hedef mimari ve önerilen dosya organizasyonu ayrı belgede tutulur:
+**Kaynak:** GitHub recursive Git tree  
+**Dal:** `Android_final`  
+**HEAD:** `a74a35f925a3aab7445d97975c53b14d084b37c8`  
+**Git tarafından listelenen dosya sayısı:** 60  
+**Tree sonucu:** `truncated=false`
 
-**[uygulama ağacı.txt — Android_final](https://github.com/SiriusBrahim/Cinethos/blob/Android_final/uygulama%20a%C4%9Fac%C4%B1.txt)**
+Aşağıdaki ağaç, hedef mimari taslağı değil, bu HEAD'de Git tarafından izlenen gerçek dosyaların dökümüdür. Dosya ağacında bulunmayan hedef dosyalar tamamlanmış kabul edilmez.
 
-Bu ağaç, Android_final dalındaki mevcut kaynak dosyalarının birebir dökümü değildir. Hedefte bulunan ancak gerçek Git ağacında bulunmayan dosyalar eksik iş olarak ele alınır; otomatik olarak tamamlanmış sayılmaz.
+```text
+├── .github /
+│   └── workflows /
+│       └── android-home-apk.yml
+├── android /
+│   ├── app /
+│   │   ├── build.gradle
+│   │   └── src /
+│   │       └── main /
+│   │           ├── AndroidManifest.xml
+│   │           ├── assets /
+│   │           │   └── cinethos_mark.svg
+│   │           ├── java /
+│   │           │   └── app /
+│   │           │       └── cinethos /
+│   │           │           └── mobile /
+│   │           │               ├── about /
+│   │           │               │   ├── AboutComponents.kt
+│   │           │               │   ├── AboutModels.kt
+│   │           │               │   ├── AboutSubscreens.kt
+│   │           │               │   ├── CinethosAboutFlow.kt
+│   │           │               │   ├── CinethosAboutScreen.kt
+│   │           │               │   └── ReleaseNotesScreen.kt
+│   │           │               ├── AuxiliaryScreens.kt
+│   │           │               ├── CinethosScreenStates.kt
+│   │           │               ├── CinethosScreenStatesPreview.kt
+│   │           │               ├── CinethosTheme.kt
+│   │           │               ├── DetailScreen.kt
+│   │           │               ├── explore /
+│   │           │               │   ├── CinethosExplorePreviews.kt
+│   │           │               │   ├── CinethosExploreScreen.kt
+│   │           │               │   ├── CinethosExploreViewModel.kt
+│   │           │               │   ├── ExploreModels.kt
+│   │           │               │   └── ExploreRepository.kt
+│   │           │               ├── HomeCollectionScreens.kt
+│   │           │               ├── HomeScreen.kt
+│   │           │               ├── LibraryScreen.kt
+│   │           │               ├── MainActivity.kt
+│   │           │               ├── OperationsCenterScreen.kt
+│   │           │               ├── ProfileScreen.kt
+│   │           │               ├── SeriesDetailScreen.kt
+│   │           │               ├── SettingsFlowScreen.kt
+│   │           │               └── taste /
+│   │           │                   ├── TasteComponents.kt
+│   │           │                   ├── TasteModels.kt
+│   │           │                   ├── TastePreviews.kt
+│   │           │                   ├── TasteSampleData.kt
+│   │           │                   ├── TasteScreen.kt
+│   │           │                   └── TasteViewModel.kt
+│   │           └── res /
+│   │               ├── drawable /
+│   │               │   ├── cinethos_launcher_foreground.xml
+│   │               │   └── cinethos_mark.xml
+│   │               ├── drawable-nodpi /
+│   │               │   └── cinethos_mark.png
+│   │               ├── mipmap-anydpi /
+│   │               │   └── ic_launcher.xml
+│   │               ├── mipmap-anydpi-v26 /
+│   │               │   └── ic_launcher.xml
+│   │               ├── values /
+│   │               │   ├── colors.xml
+│   │               │   ├── strings.xml
+│   │               │   └── styles.xml
+│   │               ├── values-tr /
+│   │               │   └── strings.xml
+│   │               └── xml /
+│   │                   └── locales_config.xml
+│   ├── build.gradle
+│   ├── gradle.properties
+│   └── settings.gradle
+├── CINETHOS_ANDROID_PROGRESS_TRACKER.md
+├── docs /
+│   ├── ANDROID_FINAL_APPLICATION_BLUEPRINT.md
+│   ├── ANDROID_FINAL_DESIGN_SYSTEM.md
+│   ├── ANDROID_FINAL_DETAILED_ROADMAP.md
+│   ├── ANDROID_FINAL_ROADMAP.md
+│   ├── ANDROID_FINAL_STAGE0_DATA_ARCHITECTURE.md
+│   ├── ANDROID_FINAL_STAGE0_SUPABASE_MIGRATION_OUTBOX.md
+│   ├── ANDROID_FINAL_SUPABASE_DATA_SYNC_DESIGN.md
+│   ├── ANDROID_FINAL_UI_AUDIT.md
+│   ├── ANDROID_FINAL_VISUAL_DESIGN_REFERENCE.md
+│   ├── ANDROID_INTERACTION_AUDIT.md
+│   └── ANDROID_RECOMMENDATION_ACTOR_RELATIONSHIP.md
+└── uygulama ağacı.txt
+```
+
+**Hedef mimari ağacı:** [uygulama ağacı.txt](https://github.com/SiriusBrahim/Cinethos/blob/Android_final/uygulama%20a%C4%9Fac%C4%B1.txt)  
+Hedef ağaç ile gerçek ağaç farklı amaçlara sahiptir. Hedef mimariyi gerçek kaynak ağacı gibi göstermeyin.
+
