@@ -212,3 +212,12 @@ hesabı gerekince seçilmelidir. C seçilse bile TMDB anahtarı istemciye girmez
 
 Gerçek TMDB verisi Android'de gösterilmesi bu turun kriteri değildir ve
 doğrulanmamıştır: **BLOCKED**.
+
+## Round 22 ek notları
+
+- Güvenilir istemci IP'si platform başlıklarından alınır; spoofed
+  `X-Forwarded-For` yok sayılır.
+- Retry-After hesaplaması boş aktif kayıt ve yüksek maliyet durumlarında
+  güvenli hale getirildi.
+- Query yasakları reddedilir; istemci HTTP başlıkları upstream'e taşınmaz.
+- Release APK'da HTTP test istisnası bulunmaz; APK gizli bilgi taraması temiz.

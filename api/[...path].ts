@@ -1,5 +1,6 @@
 import express, { type RequestHandler } from 'express';
 import { createTmdbProxyService, getTmdbRequestCost } from '../src/server/tmdb-proxy.ts';
+import { getTrustedClientIp } from '../src/server/security.ts';
 
 // Dedicated Vercel Node Function. Android remains disconnected until explicitly configured.
 const app = express();
@@ -14,10 +15,7 @@ const rateLimitWindowMs = Number.isSafeInteger(configuredWindow) && configuredWi
 // instance; use Vercel Firewall for a deployment-wide limit if traffic grows.
 const requestTimes = new Map<string, number[]>();
 const rateLimit: RequestHandler = (req, res, next) => {
-  const forwardedFor = req.headers['x-forwarded-for'];
-  const clientIp = (typeof forwardedFor === 'string' ? forwardedFor.split(',')[0].trim() : '') ||
-    req.socket.remoteAddress ||
-    'unknown';
+  const clientIp = getTrustedClientIp(req as any);
   const now = Date.now();
   const active = (requestTimes.get(clientIp) ?? []).filter((timestamp) => timestamp > now - rateLimitWindowMs);
   const rawPath = (req.query as Record<string, unknown> | undefined)?.path;
@@ -25,7 +23,8 @@ const rateLimit: RequestHandler = (req, res, next) => {
   const cost = getTmdbRequestCost(endpoint);
 
   if (active.length + cost > rateLimitMax) {
-    const retryAfter = Math.max(1, Math.ceil((active[0] + rateLimitWindowMs - now) / 1000));
+    const oldest = active.length > 0 ? active[0] : now;
+    const retryAfter = Math.max(1, Math.ceil((oldest + rateLimitWindowMs - now) / 1000));
     res.setHeader('Retry-After', String(retryAfter));
     res.setHeader('X-RateLimit-Limit', String(rateLimitMax));
     res.setHeader('X-RateLimit-Remaining', '0');

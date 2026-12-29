@@ -221,3 +221,20 @@ bağlanmamıştır; Vercel dağıtımı ve canlı smoke test beklemededir.
   Gizli bilgi taraması: APK/DEX/kaynakta gerçek anahtar veya token yok.
 - **Durum:** Canlı TMDB doğrulaması Vercel erişimi/Deployment Protection nedeniyle
   **BLOCKED**; bu tur kod hazırlığıdır, canlı entegrasyon değildir.
+
+## Ek — 2026-12-29: Round 22 son güvenlik kontrolleri
+
+- **Güvenilir IP:** Vercel platform başlıkları (`x-vercel-forwarded-for`,
+  `x-real-ip`) kullanılır; istemcinin `X-Forwarded-For` değeri doğrudan
+  güvenilmez. Sahte başlık ile kota aşma engellenir; geçersiz/boş değerler
+  güvenli fallback kullanır.
+- **Retry-After:** Boş aktif kayıt ve yüksek maliyet durumları güvenli şekilde
+  ele alınır; sonuç her zaman pozitif tam sayıdır. Vercel handler ve Express
+  middleware aynı hesaplamayı kullanır.
+- **Header ayrımı:** Query yasakları (`api_key`, `Authorization`, `Host`)
+  reddedilir; istemci HTTP başlıkları upstream'e taşınmaz.
+- **Release APK:** `allowInsecureLoopbackForTests` release DEX'inde bulunmaz;
+  HTTP test istisnası production build'e sızmadı.
+- **Gizli bilgi taraması:** `default-debug`, `proxy-debug`,
+  `release-unsigned` APK'larında gerçek anahtar/token bulunmadı.
+- **Durum:** Canlı TMDB doğrulaması **BLOCKED** (Vercel erişimi yok).

@@ -476,3 +476,117 @@ sunulmaz; Automation Bypass tokenı APK'ya gömülmez.
   **NOT RUN**; CI emülatör işi commit sonrası koşar.
 - Gerçek TMDB verisi Android ekranlarında **doğrulanmadı — BLOCKED**.
 
+## 13. Round 22 — Son güvenlik kontrolleri ve üretim hazırlığı
+
+### 13.1 Güvenilir istemci IP'si (IMPLEMENTED, TESTED)
+
+- IP kaynağı yalnız güvenilir platform başlıklarıdır: `x-vercel-forwarded-for`,
+  `x-real-ip`.
+- İstemcinin gönderdiği `X-Forwarded-For` başlığı doğrudan güvenilir kabul
+  edilmez. Sahte veya zincirli `X-Forwarded-For` değerleri kota kovasını
+  değiştirmez.
+- Geçersiz/boş IP değerleri yok sayılır; güvenilir IP bulunamazsa soket/uzak
+  adres veya `unknown` fallback kullanılır.
+- IP değeri loglara yalnız güvenli sınıflandırma ile yazılır; kişisel veri
+  saklanmaz.
+- Vercel platform başlığı davranışının canlı ortamda doğrulanması **NOT VERIFIED**
+  (panel erişimi yok).
+
+### 13.2 Retry-After düzeltmesi (IMPLEMENTED, TESTED)
+
+- Boş aktif kayıt durumunda `active[0]` yerine `now` kullanılır; `NaN`,
+  `Infinity`, `0` veya negatif değer üretilmez.
+- İstek maliyeti kota limitinden büyükse istek güvenli şekilde reddedilir ve
+  `Retry-After` her zaman pozitif tam sayıdır.
+- Pencere dolmak üzereyken en az 1 saniye döner; pencere tamamen dolunca eski
+  kayıtlar düşer.
+- Hem Express middleware hem Vercel handler aynı güvenli hesaplamayı kullanır.
+
+### 13.3 HTTP header davranışı (IMPLEMENTED, TESTED)
+
+- Query parametresi olarak gelen `api_key`, `Authorization`, `Host` reddedilir.
+- HTTP header olarak gelen `Authorization`, `X-CineTrack-Token`,
+  `X-Forwarded-Host`, `Host`, `Cookie` ve diğer istemci başlıkları upstream
+  TMDB isteğine taşınmaz (`init.headers` tanımsız kalır).
+- İstemci başlıkları ile query yasakları birbirinden ayrı davranış olarak
+  belgelenmiştir.
+
+### 13.4 Endpoint ve query allowlist regresyonu (IMPLEMENTED, TESTED)
+
+- Round 21 allowlist korunmuştur: film/dizi keşfetme, çoklu arama, detay,
+  credits, similar/recommendations, watch/providers, keywords, external_ids,
+  sezon, tür, trending, popüler/top/en yüksek/yakında/yayında, koleksiyon,
+  oyuncu detay/filmografisi ve görsel URL'leri.
+- Path traversal, mutlak URL, encoded slash, yinelenen parametre, endpoint dışı
+  parametre ve aşırı uzun istek reddedilir.
+- Her endpoint için izinli parametreler `getAllowedQueryKeys` ile belirlenir;
+  maliyet değerleri `getTmdbRequestCost` ile ağırlıklandırılır.
+
+### 13.5 Rate limit ve kaynak sınırları (IMPLEMENTED, TESTED)
+
+- Maksimum URL uzunluğu: 2048 karakter.
+- Maksimum path uzunluğu: 256 karakter.
+- Maksimum query değeri: 512 karakter.
+- Arama sorgusu maksimumu: 120 karakter.
+- Maksimum upstream yanıt boyutu: 10 MB (görsel: 8 MB).
+- Upstream timeout: 10 saniye.
+- Maksimum eşzamanlı upstream isteği: 16 (görsel: 8).
+- IP bazlı rate limit ve endpoint maliyeti; 429 yanıtlarında `Retry-After`.
+- Upstream 429 yanıtı güvenli şekilde iletilir.
+- In-memory limiter birden fazla Vercel instance'ı arasında ortak kota
+  sağlamaz: **BLOCKED / sınırlı**. Redis/Upstash eklenmedi; onay gerekir.
+
+### 13.6 Android istemcisi (IMPLEMENTED, TESTED)
+
+- Üretim proxy adresi yalnız HTTPS olabilir.
+- HTTP yalnız izole test yapılandırmalarında (loopback MockWebServer) kabul
+  edilir; `fromBuildConfig()` bu bayrağı açmaz.
+- Release APK DEX'inde `allowInsecureLoopbackForTests` bulunmaz.
+- OkHttp otomatik redirect takip etmez; 3xx/SSO HTML canlı sayılmaz.
+- Yalnız `X-CineTrack-Source: live` canlı kabul edilir.
+- Demo, stale-cache, server, parse ve access-protected hataları ayrıdır.
+- Arama retry davranışı korunmuştur.
+- Proxy adresi tek `TMDB_PROXY_BASE_URL` ayarından alınır.
+
+### 13.7 APK ve gizli bilgi taraması (TESTED)
+
+- Varyantlar: `default-debug`, `proxy-debug`, `release-unsigned`.
+- BuildConfig ve DEX taramasında `TMDB_API_KEY`, `TMDB_READ_TOKEN`,
+  `TMDB_DIRECT_API_KEY`, `tmdbEmbedApiKey`, `api_key=`, `Bearer`, JWT deseni
+  ve Vercel token bulunmadı.
+- `proxy-debug` DEX'inde yalnız test amaçlı `https://proxy.example` vardır;
+  sır değildir.
+- Release APK'da HTTP test istisnası bulunmaz.
+
+### 13.8 Test ve CI sonuçları (TESTED)
+
+- Node birim testleri: 1108 PASSED (0 failed, 0 skipped).
+- Round 22 güvenlik testleri: 8 PASSED.
+- Android birim testleri: 438 PASSED (0 failed, 0 skipped, canlı test hariç).
+- Android lint: PASSED.
+- Debug APK, proxy debug APK, release unsigned APK, instrumentation APK:
+  PASSED.
+- GitHub Actions (push): Cinethos CI, Maintenance Analysis, Native APK,
+  Emulator Tests, TMDB Live Proxy Check PASSED.
+- Canlı TMDB doğrulaması: SKIPPED / NOT CONFIGURED (TMDB_PROXY_BASE_URL yok).
+
+### 13.9 Vercel kullanıcı kontrol listesi (USER ACTION REQUIRED)
+
+1. Production ortamında `TMDB_API_KEY` tanımlayın (Sensitive).
+2. Mobil istemcinin erişebileceği HTTPS API adresi sağlayın (korunan yol veya
+   herkese açık proxy).
+3. Vercel Firewall/WAF ile IP başına sınır koyun.
+4. `node scripts/check-tmdb-proxy.mjs https://<adres>` komutunun çıkış 0 ve
+   `source=live` döndüğünü doğrulayın.
+5. Deployment Protection/SSO ayarlarını değiştirmeyin; Automation Bypass
+   tokenını APK'ya gömmeyin.
+
+### 13.10 Round 23 mimari önerisi (PROPOSED)
+
+- A (anonim HTTPS proxy + sıkı sınırlar): kısa vadede önerilir.
+- B (sunucu tarafı doğrulamalı kısa ömürlü erişim): yükseltme yolu.
+- C (kullanıcı hesabı ve oturum): yalnız gerçek sunucu hesabı gerektiğinde.
+- APK'ya sabit token, User-Agent veya özel başlık gerçek kimlik doğrulama
+  sayılmaz.
+- Cinethos'ta gerçek sunucu oturum sistemi yoktur; bu turda kurulmadı.
+

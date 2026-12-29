@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Request, Response } from 'express';
 import { createTmdbProxyService, getTmdbRequestCost } from '../src/server/tmdb-proxy.ts';
+import { getTrustedClientIp } from '../src/server/security.ts';
 
 type QueryValue = string | string[];
 type ProxyRequest = Request & { query: Record<string, QueryValue> };
@@ -61,18 +62,15 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const requestUrl = new URL(req.url ?? '/', 'https://cinethos.invalid');
   const endpointParam = requestUrl.searchParams.get('path');
   const cost = getTmdbRequestCost(endpointParam ?? '');
-  const forwardedFor = req.headers['x-forwarded-for'];
-  const clientIp =
-    (typeof forwardedFor === 'string' ? forwardedFor.split(',')[0].trim() : '') ||
-    req.socket.remoteAddress ||
-    'unknown';
+  const clientIp = getTrustedClientIp(req as unknown as Request);
   const now = Date.now();
   const active = (requestTimes.get(clientIp) ?? []).filter(
     (timestamp) => timestamp > now - rateLimitWindowMs
   );
 
   if (active.length + cost > rateLimitMax) {
-    const retryAfter = Math.max(1, Math.ceil((active[0] + rateLimitWindowMs - now) / 1000));
+    const oldest = active.length > 0 ? active[0] : now;
+    const retryAfter = Math.max(1, Math.ceil((oldest + rateLimitWindowMs - now) / 1000));
     res.statusCode = 429;
     res.setHeader('Retry-After', String(retryAfter));
     res.setHeader('X-RateLimit-Limit', String(rateLimitMax));

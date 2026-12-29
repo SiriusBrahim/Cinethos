@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import net from 'node:net';
 import type { Request, Response, NextFunction } from 'express';
 import { isAiStudioContainerEnv } from './config.ts';
 import { getTmdbRequestCost } from './tmdb-proxy.ts';
@@ -324,6 +325,52 @@ export function createTokenAuthMiddleware(options: SecurityOptions = {}) {
   };
 }
 
+/**
+ * Vercel platformunun ürettiği ve istemcinin değiştiremediği kabul edilen
+ * IP başlıkları. `X-Forwarded-For` burada bilinçli olarak yer almaz: istemci
+ * bu başlığı kendisi gönderebilir ve ilk değer güvenilir değildir.
+ */
+export const TRUSTED_PLATFORM_IP_HEADERS = [
+  'x-vercel-forwarded-for',
+  'x-real-ip',
+] as const;
+
+export function isValidClientIp(value: unknown): value is string {
+  return typeof value === 'string' && net.isIP(value.trim()) !== 0;
+}
+
+/**
+ * İstemci IP'sini yalnız güvenilir kaynaklardan çıkarır.
+ *
+ * Güven sınırı:
+ * - Vercel platform başlıkları (`x-vercel-forwarded-for`, `x-real-ip`) güvenilir
+ *   kabul edilir; geçersiz değerler yok sayılır.
+ * - İstemcinin gönderdiği `X-Forwarded-For` başlığı hiçbir durumda doğrudan
+ *   güvenilir kabul edilmez (sahte IP ile kota aşma engellenir).
+ * - Güvenilir IP bulunamazsa soket/uzak adres veya 'unknown' fallback kullanılır.
+ */
+export function getTrustedClientIp(
+  req: Request,
+  options?: Pick<SecurityOptions, 'trustProxy'>
+): string {
+  for (const headerName of TRUSTED_PLATFORM_IP_HEADERS) {
+    const raw = req.headers?.[headerName];
+    if (typeof raw === 'string') {
+      const parts = raw.split(',').map((part) => part.trim()).filter(Boolean);
+      for (let i = parts.length - 1; i >= 0; i -= 1) {
+        if (isValidClientIp(parts[i])) return parts[i];
+      }
+    }
+  }
+
+  // Güvenilir proxy modunda bile istemcinin X-Forwarded-For ilk değeri
+  // kullanılmaz; yalnız platform başlıkları ve soket adresi güvenilirdir.
+  void options;
+  const fallback = req.socket?.remoteAddress || req.ip || 'unknown';
+  const cleaned = String(fallback).trim();
+  return cleaned || 'unknown';
+}
+
 const MAX_TRACKED_CLIENTS = 2000;
 
 export class SlidingWindowRateLimiter {
@@ -347,7 +394,7 @@ export class SlidingWindowRateLimiter {
     const active = existing.filter((ts) => ts > cutoff);
 
     if (active.length + safeCost > this.maxRequests) {
-      const oldest = active[0] || now;
+      const oldest = active.length > 0 ? active[0] : now;
       const retryAfterMs = Math.max(1_000, oldest + this.windowMs - now);
       this.hits.set(key, active);
       return {
@@ -411,14 +458,7 @@ export function createTmdbRateLimitMiddleware(options: SecurityOptions = {}) {
   const limiter = new SlidingWindowRateLimiter(maxReq, windowMs);
 
   return (req: Request, res: Response, next: NextFunction): void => {
-    const trustProxy = isTrustedProxyEnabled(req, options);
-    const forwarded =
-      trustProxy && typeof req.headers['x-forwarded-for'] === 'string'
-        ? req.headers['x-forwarded-for']
-        : '';
-    const clientIp = trustProxy
-      ? (forwarded.split(',')[0] || req.ip || req.socket?.remoteAddress || 'local').trim()
-      : (req.socket?.remoteAddress || req.ip || 'local').trim();
+    const clientIp = getTrustedClientIp(req);
 
     const rawPath = (req as Request & { query?: Record<string, unknown> }).query?.path;
     const endpoint = typeof rawPath === 'string' ? rawPath : '';
