@@ -83,7 +83,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.LocalTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -1000,6 +1000,7 @@ private fun ApertureLensIcon(
 @Composable
 private fun CinethosInsightCard(
     category: TasteMatchCategory,
+    matchPercent: Int,
     insight: CinethosInsightContent,
     modifier: Modifier = Modifier
 ) {
@@ -1360,7 +1361,7 @@ var menuExpanded by remember { mutableStateOf(false) }
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                     softWrap = false,
-                    style = LocalTextStyle.current.copy(
+                    style = TextStyle(
                         shadow = Shadow(
                             color = Color.Black.copy(alpha = 0.92f),
                             offset = Offset(1.2f, 1.8f),
@@ -1783,7 +1784,7 @@ fun CinethosDetailScreen(
                         RatingMetricPill(
                             label = "UYUM",
                             value = "%${detail.tasteMatchPercent}",
-                            valueColor = category.toPaletteColor(cinethosPalette),
+                            valueColor = category.toPaletteColor(),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { showMatchInfo = true }
@@ -1902,6 +1903,7 @@ fun CinethosDetailScreen(
             Spacer(modifier = Modifier.height(22.dp))
             CinethosInsightCard(
                 category = category,
+                matchPercent = detail.tasteMatchPercent,
                 insight = state.insight
             )
         }
