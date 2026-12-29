@@ -91,6 +91,20 @@ class SupabaseCloudGatewayTest {
         assertTrue(error is CloudConfigurationException)
     }
 
+    @Test fun privilegedSupabaseSecretKeyIsRejected() {
+        val error = runCatching {
+            SupabaseCloudGateway(server.url("/").toString(), "sb_secret_do_not_use_in_client")
+        }.exceptionOrNull()
+        assertTrue(error is CloudConfigurationException)
+    }
+
+    @Test fun nonRootSupabaseUrlIsRejected() {
+        val error = runCatching {
+            SupabaseCloudGateway(server.url("/unexpected").toString(), "public-anon-key")
+        }.exceptionOrNull()
+        assertTrue(error is CloudConfigurationException)
+    }
+
     @Test fun serverErrorDoesNotExposeSensitiveEmailOrToken() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(401).setBody(
             """{"message":"Invalid token eyJabcdefghijk.abcdefghijk.abcdefghi for person@example.test"}"""
