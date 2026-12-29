@@ -1,5 +1,6 @@
 package app.cinethos.mobile.core.network
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.DeserializationStrategy
@@ -32,6 +33,8 @@ class TmdbApi(
     private fun <T> decode(deserializer: DeserializationStrategy<T>, raw: String): T =
         try {
             json.decodeFromString(deserializer, raw)
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Exception) {
             // Bozuk JSON veya beklenmeyen gövde tipli ve güvenli hataya döner.
             throw CatalogException(CatalogError.Parse, error)
@@ -96,11 +99,15 @@ class TmdbApi(
         val listQuery = mapOf("language" to language, "page" to "1")
         val similar = try {
             page("$mediaType/$id/similar", listQuery)
+        } catch (error: CancellationException) {
+            throw error
         } catch (_: CatalogException) {
             null
         }
         val recommendations = try {
             page("$mediaType/$id/recommendations", listQuery)
+        } catch (error: CancellationException) {
+            throw error
         } catch (_: CatalogException) {
             null
         }
