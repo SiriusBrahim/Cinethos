@@ -1788,6 +1788,30 @@ test('Denetim 16: App.tsx etkin profil değişikliklerini Room\'a tek profille y
   assert.match(source, /roomProfileSyncSignatureRef/);
 });
 
+test('Denetim 17: mevcut Room satırında boş tercih/tombstone grubu eski JSON aynasından doldurulmaz', async () => {
+  const mirrorA = fakeProfile({
+    id: 'PROFILE-A',
+    name: 'A',
+    items: [{ id: 1 }],
+    preferences: meaningfulPrefs('eski-ayna'),
+    favoriteActors: [{ id: 2 }],
+    deleted_keys: { 'movie:1': '2025-01-01' },
+  });
+  const empty = emptyView();
+  const harness = auditHarness({
+    profiles: [mirrorA],
+    activeProfileId: 'PROFILE-A',
+    views: { 'PROFILE-A': empty },
+  });
+  // Eski WebView kaynağı yok: yalnızca gerçek Room grup kayıtları geçerli.
+  const result = await runAuditStartup(harness, { legacySource: null });
+  assert.equal(harness.calls.length, 0, 'mevcut satır için yazım yapılmamalı');
+  assert.deepEqual(result.profiles[0].preferences, empty.preferences);
+  assert.deepEqual(result.profiles[0].items, []);
+  assert.deepEqual(result.profiles[0].favoriteActors, []);
+  assert.equal(result.profiles[0].deleted_keys, undefined);
+});
+
 test('Denetim 9: App.tsx açılışı seçicisiz tam kayıt çağırmadan startup akışını kullanır', () => {
   const source = fs.readFileSync(path.join(REPO_ROOT, 'src/App.tsx'), 'utf8');
   assert.match(source, /hydrateRoomProfilesForStartup\(/);

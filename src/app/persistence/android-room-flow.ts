@@ -131,18 +131,16 @@ function hasMeaningfulPreferences(preferences: Preferences | undefined): boolean
  * (savedItems, preferences, favoriteActors, tombstones) esastır.
  */
 function mergeRoomView(profile: Profile, view: RoomProfileView): Profile {
-  const preferences = hasMeaningfulPreferences(view.preferences)
-    ? view.preferences
-    : profile.preferences ?? view.preferences;
-  const deletedKeys =
-    Object.keys(view.deletedKeys).length > 0 ? view.deletedKeys : profile.deleted_keys;
+  // Grup içerikleri yalnızca Room görünümünden gelir; eski JSON aynası boş
+  // bir tercih/tombstone grubunu geri getiremez.
+  const { deleted_keys: _staleDeletedKeys, ...profileBase } = profile;
   return {
-    ...profile,
+    ...profileBase,
     items: view.items,
-    preferences,
+    preferences: view.preferences,
     favoriteActors: view.favoriteActors,
-    ...(deletedKeys && Object.keys(deletedKeys).length > 0
-      ? { deleted_keys: deletedKeys }
+    ...(Object.keys(view.deletedKeys).length > 0
+      ? { deleted_keys: view.deletedKeys }
       : {}),
   };
 }
