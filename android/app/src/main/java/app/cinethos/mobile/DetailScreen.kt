@@ -65,6 +65,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
@@ -88,6 +89,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.ContentScale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -1000,7 +1002,14 @@ private fun CinethosInsightCard(
     modifier: Modifier = Modifier
 ) {
     val cinethosPalette = LocalCinethosPalette.current
-val animatedColor by animateColorAsState(
+    var showMatchInfo by remember { mutableStateOf(false) }
+    LaunchedEffect(showMatchInfo) {
+        if (showMatchInfo) {
+            delay(2400L)
+            showMatchInfo = false
+        }
+    }
+    val animatedColor by animateColorAsState(
         targetValue = category.toPaletteColor(cinethosPalette),
         animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing),
         label = "insightCategoryColor"
@@ -1067,9 +1076,32 @@ val animatedColor by animateColorAsState(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable { showMatchInfo = true }
+                        .padding(horizontal = 4.dp, vertical = 3.dp)
                 )
             }
+        }
+
+        if (showMatchInfo) {
+            Text(
+                text = if (isSampleMatchPercent) {
+                    "Bu oran, örnek profil verileriyle gösterilen tahmini uyum değeridir. Gerçek veriler bağlandığında kişisel izleme ve tercih verilerine göre hesaplanacaktır."
+                } else {
+                    "Bu oran; tür, tema, yönetmen ve oyuncu tercihlerinin yapımla örtüşmesine göre hesaplanan tahmini uyumu gösterir."
+                },
+                color = cinethosPalette.textSecondary,
+                fontSize = 10.sp,
+                lineHeight = 14.sp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 7.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(cinethosPalette.surface.copy(alpha = 0.9f))
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            )
         }
 
         Spacer(modifier = Modifier.height(10.dp))
