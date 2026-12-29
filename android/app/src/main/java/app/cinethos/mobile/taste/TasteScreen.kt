@@ -193,8 +193,8 @@ fun CinethosTasteScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 18.dp, bottom = 36.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             when {
                 state.isLoading -> item(key = "taste_loading") {
@@ -217,7 +217,7 @@ fun CinethosTasteScreen(
                     Text(
                         text = "Zevkim",
                         color = palette.textPrimary,
-                        fontSize = 26.sp,
+                        fontSize = 23.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.3).sp
                     )
@@ -333,7 +333,7 @@ fun CinethosTasteScreen(
                             FilterPill(
                                 label = "Tüm Türler",
                                 selected = state.selectedGenre == null,
-                                activeColor = activeTierColor,
+                                activeColor = palette.groupMoodTitle,
                                 onClick = { actions.onSelectGenre(null) }
                             )
                         }
@@ -341,7 +341,7 @@ fun CinethosTasteScreen(
                             FilterPill(
                                 label = genre,
                                 selected = state.selectedGenre == genre,
-                                activeColor = activeTierColor,
+                                activeColor = palette.groupMoodTitle,
                                 onClick = { actions.onSelectGenre(genre) }
                             )
                         }
