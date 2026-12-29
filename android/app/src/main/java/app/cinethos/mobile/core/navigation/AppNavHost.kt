@@ -424,7 +424,7 @@ internal fun AppNavHost(
                                         )
                                     }
                                 }
-                                ) { primaryDestination ->
+                                    content = { primaryDestination ->
                                     Column(Modifier.fillMaxSize()) {
                                         TopBar(
                                             onMenuClick = { scope.launch { drawerState.open() } },
@@ -469,7 +469,8 @@ internal fun AppNavHost(
                                             )
                                         }
                                     }
-                                }
+                                    }
+                                )
                             }
                         }
                     }
