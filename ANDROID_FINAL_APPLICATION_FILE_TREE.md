@@ -363,7 +363,7 @@ Cinethos/
 │       │       └── ANDROID_NATIVE_HTML_FULL_PARITY_ROADMAP.md [H]
 │       │
 │       ├── gradle/
-│       ├── build.gradle.kts [M] (uygulamadaki: android/app/build.gradle)
+│       ├── build.gradle.kts [M] (uygulamadaki: android/build.gradle)
 │       ├── settings.gradle.kts [M] (uygulamadaki: android/settings.gradle)
 │       ├── gradle.properties
 │       ├── gradle/libs.versions.toml [H]
