@@ -13,6 +13,7 @@ import app.cinethos.mobile.data.local.entity.CatalogCacheEntity
 import app.cinethos.mobile.domain.catalog.DiscoverGems
 import app.cinethos.mobile.domain.model.CatalogPage
 import app.cinethos.mobile.domain.model.MediaDetails
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -113,6 +114,8 @@ class TmdbCatalogRepository(
             val (raw, page) = fetch()
             remember(cacheKey, raw, mediaType, mediaId)
             CatalogResult.Success(page)
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: CatalogException) {
             fallbackPage(cacheKey, mediaType, error)
         } catch (error: IOException) {
@@ -133,6 +136,8 @@ class TmdbCatalogRepository(
             val (raw, details) = fetch()
             remember(cacheKey, raw, mediaType, mediaId)
             CatalogResult.Success(details)
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: CatalogException) {
             when (val reason = error.error) {
                 is CatalogError.Network,
