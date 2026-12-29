@@ -89,3 +89,43 @@ test('R22.2: platform header açıkken spoofed XFF yok sayılır', () => {
   };
   assert.equal(getTrustedClientIp(req, { trustPlatformHeaders: true, trustProxy: false }), '2001:db8::42');
 });
+
+
+test('R22.3: tek parametreli Express callback address alır', async () => {
+  const app = express();
+  app.set('trust proxy', (address) => address === '127.0.0.1');
+  app.get('/client-ip', (req, res) => res.json({ ip: getTrustedClientIp(req) }));
+  const { server, port } = await listen(app);
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/client-ip`, {
+      headers: { 'x-forwarded-for': '198.51.100.77' },
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ip: '198.51.100.77' });
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('R22.3: tek parametreli callback false döndürürse socket IP korunur', () => {
+  const trust = compileTrustProxyValue((address) => address === '10.0.0.1');
+  assert.equal(trust?.('127.0.0.1', 0), false);
+});
+
+test('R22.3: iki parametreli callback address ve hop index alır', () => {
+  const calls = [];
+  const trust = compileTrustProxyValue((address, index) => {
+    calls.push([address, index]);
+    return address === '127.0.0.1' && index === 0;
+  });
+  assert.equal(trust?.('127.0.0.1', 0), true);
+  assert.equal(trust?.('198.51.100.2', 1), false);
+  assert.deepEqual(calls, [['127.0.0.1', 0], ['198.51.100.2', 1]]);
+});
+
+test('R22.3: trust callback exception güvenli biçimde false kabul edilir', () => {
+  const trust = compileTrustProxyValue(() => {
+    throw new Error('untrusted callback failure');
+  });
+  assert.equal(trust?.('127.0.0.1', 0), false);
+});
