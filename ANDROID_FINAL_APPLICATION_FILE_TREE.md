@@ -8,7 +8,7 @@
 **Dosya girdisi:** 161  
 **Durum dağılımı:** H=122, M=38, G=0, K=1, T=0, E=0, X=0
 **Güncelleme tarihi:** 2026-12-29  
-**Uygulama kaynaklarının kontrol edildiği HEAD:** `7a99587fb266e1ed883c58f5da00c8fff35dbb9c`  
+**Uygulama kaynaklarının kontrol edildiği HEAD:** `a3fde60681775075023454d5e583274b2a2f0392`  
 
 
 ## İlerleme özeti
@@ -44,7 +44,7 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 - Gerçek depo envanteri: `android/app/` altında 46 dosya vardır; bunların 33'ü Kotlin kaynak dosyasıdır. Ayrıca Android modülünün üst dizininde Groovy Gradle yapılandırmaları bulunur.
 - Bu denetimde 39 hedef dosya girdisinin işlevsel karşılığı mevcut kaynaklarda doğrulanarak `[M]` yapıldı. Bunların bir bölümü farklı fiziksel konumda, bir bölümü de birden fazla hedef sorumluluğunu tek Kotlin dosyasında topluyor.
 - `[M]` artık birebir path eşleşmesi şartına bağlı değildir. Örneğin `CinethosTheme.kt`, `HomeScreen.kt`, `TasteScreen.kt`, `LibraryScreen.kt`, `DetailScreen.kt`, `ProfileScreen.kt`, `OperationsCenterScreen.kt` ve About/Explore ekranlarının işlevsel karşılıkları mevcut; ancak hedef mimarideki ayrı dosya/klasör düzenine henüz taşınmış değiller.
-- Test kaynakları eklendi: `feature/TasteMatchCategoryTest.kt` ve `navigation/MainActivityNavigationTest.kt`. AppBars ayrıştırmasında eksik `@Composable` anotasyonu `6d0f679` commit'inde düzeltildi. JVM testleri ve debug APK derlemesi geçti; UI test derlemesi Compose BOM'un yalnızca `implementation` kapsamına eklenmiş olması nedeniyle `ui-test-junit4` sürümünü çözemedi. `7a99587` commit'inde aynı BOM `androidTestImplementation` kapsamına da eklendi; yeni CI doğrulaması başlatıldı.
+- Test kaynakları eklendi: `feature/TasteMatchCategoryTest.kt` ve `navigation/MainActivityNavigationTest.kt`. AppBars ayrıştırmasında eksik `@Composable` anotasyonu `6d0f679` commit'inde düzeltildi. JVM testleri ve debug APK derlemesi geçti. İlk UI test hatası, `ui-test-junit4` için test kapsamına Compose BOM eklenmemesiydi; `7a99587` ile düzeltildi. Sonraki çalışmada gerçek hata test dosyasındaki yanlış import yoluydu: `createAndroidComposeRule` `androidx.compose.ui.test.junit4` paketinde bulunuyor. `a3fde60` commit'inde import düzeltildi; yeni CI doğrulaması başlatıldı.
 - Kalan 122 hedef dosya girdisi için mevcut kodda yeterli işlevsel kanıt bulunmadı; bunlar `[H]` olarak korundu. Eksik olduğu varsayılarak hiçbir girdi `[X]` yapılmadı.
 
 
@@ -53,7 +53,7 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 
 - Gradle dosyalarında da yapı farkı var: hedef ağaç Kotlin DSL (`.gradle.kts`) öngörürken depoda `android/app/build.gradle`, `android/build.gradle` ve `android/settings.gradle` Groovy DSL olarak bulunuyor. Hedefteki `gradle/libs.versions.toml` ve Gradle wrapper dosyaları mevcut ağaçta bulunamadı.
 - Test envanteri: 1 JVM birim testi dosyası ve 1 Compose instrumentation testi dosyası mevcut. Henüz tüm CI doğrulamaları tamamlanmadığından test dosyaları ve ilgili bileşenler `[T]` seviyesine çıkarılmadı.
-- CI: [Önceki doğrulama — run 52510947279](https://github.com/SiriusBrahim/Cinethos/actions/runs/52510947279) başarısız tamamlandı: JVM testleri ve APK build başarılı, UI testleri `Could not find androidx.compose.ui:ui-test-junit4:.` hatasıyla durdu. [Düzeltme sonrası doğrulama — run 52511774721](https://github.com/SiriusBrahim/Cinethos/actions/runs/52511774721) `7a99587` commit'i için kuyruğa alındı. KVM hazırlığı başarılı; son UI test derleme hatası emülatör başlatma kaynaklı değil. Yeni CI tamamlanmadan UI testleri başarılı sayılmayacak.
+- CI: [Önceki doğrulama — run 52510947279](https://github.com/SiriusBrahim/Cinethos/actions/runs/52510947279) başarısız tamamlandı: JVM testleri ve APK build başarılı, UI testleri `Could not find androidx.compose.ui:ui-test-junit4:.` hatasıyla durdu. [BOM düzeltmesi — run 52511774721](https://github.com/SiriusBrahim/Cinethos/actions/runs/52511774721) başarısız tamamlandı: JVM testleri ve APK build başarılı, emülatör başarıyla açıldı ancak `MainActivityNavigationTest.kt` içindeki `createAndroidComposeRule` yanlış paketten import edildiği için UI test Kotlin derlemesi durdu. Import `a3fde60` commit'inde `androidx.compose.ui.test.junit4.createAndroidComposeRule` olarak düzeltildi. [Yeni doğrulama — run 52513891441](https://github.com/SiriusBrahim/Cinethos/actions/runs/52513891441) devam ediyor; sonuç bekleniyor.
 - Farklı konumdaki işlevsel karşılıklar `[M]` olarak sayıldı; hedef konumuna taşınmadan ve doğrulanmadan `[T]` olamaz.
 
 ## Kaynak dosya eşleştirme gösterimi
