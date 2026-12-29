@@ -6,14 +6,14 @@
 **Takip dalı:** `Android_final`  
 **Ağaç satırı:** 303  
 **Dosya girdisi:** 161  
-**Durum dağılımı:** H=122, M=38, G=0, K=1, T=0, E=0, X=0
+**Durum dağılımı:** H=122, M=37, G=0, K=1, T=1, E=0, X=0
 **Güncelleme tarihi:** 2026-12-29  
-**Uygulama kaynaklarının kontrol edildiği HEAD:** `a3fde60681775075023454d5e583274b2a2f0392`  
+**Uygulama kaynaklarının kontrol edildiği HEAD:** `946d0e32ed7ab6c6787273af714c2d4a8fc6f294`  
 
 
 ## İlerleme özeti
 
-- **Genel ilerleme:** **%6.37**
+- **Genel ilerleme:** **%6.83**
 - **Hesaplama:** `(dosya durum puanları toplamı / 161)`
 - **Bir dosyanın ağırlığı:** `100 / 161 = %0,6211`
 - **Bir durum basamağının genel katkısı:** `25 / 161 = %0,1553`
@@ -44,7 +44,7 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 - Gerçek depo envanteri: `android/app/` altında 46 dosya vardır; bunların 33'ü Kotlin kaynak dosyasıdır. Ayrıca Android modülünün üst dizininde Groovy Gradle yapılandırmaları bulunur.
 - Bu denetimde 39 hedef dosya girdisinin işlevsel karşılığı mevcut kaynaklarda doğrulanarak `[M]` yapıldı. Bunların bir bölümü farklı fiziksel konumda, bir bölümü de birden fazla hedef sorumluluğunu tek Kotlin dosyasında topluyor.
 - `[M]` artık birebir path eşleşmesi şartına bağlı değildir. Örneğin `CinethosTheme.kt`, `HomeScreen.kt`, `TasteScreen.kt`, `LibraryScreen.kt`, `DetailScreen.kt`, `ProfileScreen.kt`, `OperationsCenterScreen.kt` ve About/Explore ekranlarının işlevsel karşılıkları mevcut; ancak hedef mimarideki ayrı dosya/klasör düzenine henüz taşınmış değiller.
-- Test kaynakları eklendi: `feature/TasteMatchCategoryTest.kt` ve `navigation/MainActivityNavigationTest.kt`. AppBars ayrıştırmasında eksik `@Composable` anotasyonu `6d0f679` commit'inde düzeltildi. JVM testleri ve debug APK derlemesi geçti. İlk UI test hatası, `ui-test-junit4` için test kapsamına Compose BOM eklenmemesiydi; `7a99587` ile düzeltildi. Sonraki çalışmada gerçek hata test dosyasındaki yanlış import yoluydu: `createAndroidComposeRule` `androidx.compose.ui.test.junit4` paketinde bulunuyor. `a3fde60` commit'inde import düzeltildi; yeni CI doğrulaması başlatıldı.
+- Test kaynakları eklendi: `feature/TasteMatchCategoryTest.kt` ve `navigation/MainActivityNavigationTest.kt`. AppBars ayrıştırmasında eksik `@Composable` anotasyonu `6d0f679` commit'inde düzeltildi. `52513891441` numaralı CI çalıştırmasında JVM birim testleri, Compose emülatör UI testleri ve debug APK derlemesi başarıyla tamamlandı. Böylece `AppBars.kt` `[T]` seviyesine çıkarıldı. Ardından SidebarDrawer sorumluluğu `MainActivity.kt` içinden `core/designsystem/components/SidebarDrawer.kt` dosyasına ayrıştırıldı; yeni dosya `946d0e3` commit'inde eklendi ve henüz CI doğrulaması beklediğinden `[K]` olarak işaretlendi.
 - Kalan 122 hedef dosya girdisi için mevcut kodda yeterli işlevsel kanıt bulunmadı; bunlar `[H]` olarak korundu. Eksik olduğu varsayılarak hiçbir girdi `[X]` yapılmadı.
 
 
@@ -52,8 +52,8 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 **Önceki denetimde tespit edilen 10 örnek konum farkı**, bu güncellemede işlevsel eşleştirme kapsamında `[M]` olarak değerlendirildi; yukarıdaki eşleştirme denetimi bu farkların hangi sorumluluklara dayandığını açıklar.
 
 - Gradle dosyalarında da yapı farkı var: hedef ağaç Kotlin DSL (`.gradle.kts`) öngörürken depoda `android/app/build.gradle`, `android/build.gradle` ve `android/settings.gradle` Groovy DSL olarak bulunuyor. Hedefteki `gradle/libs.versions.toml` ve Gradle wrapper dosyaları mevcut ağaçta bulunamadı.
-- Test envanteri: 1 JVM birim testi dosyası ve 1 Compose instrumentation testi dosyası mevcut. Henüz tüm CI doğrulamaları tamamlanmadığından test dosyaları ve ilgili bileşenler `[T]` seviyesine çıkarılmadı.
-- CI: [Önceki doğrulama — run 52510947279](https://github.com/SiriusBrahim/Cinethos/actions/runs/52510947279) başarısız tamamlandı: JVM testleri ve APK build başarılı, UI testleri `Could not find androidx.compose.ui:ui-test-junit4:.` hatasıyla durdu. [BOM düzeltmesi — run 52511774721](https://github.com/SiriusBrahim/Cinethos/actions/runs/52511774721) başarısız tamamlandı: JVM testleri ve APK build başarılı, emülatör başarıyla açıldı ancak `MainActivityNavigationTest.kt` içindeki `createAndroidComposeRule` yanlış paketten import edildiği için UI test Kotlin derlemesi durdu. Import `a3fde60` commit'inde `androidx.compose.ui.test.junit4.createAndroidComposeRule` olarak düzeltildi. [Yeni doğrulama — run 52513891441](https://github.com/SiriusBrahim/Cinethos/actions/runs/52513891441) devam ediyor; sonuç bekleniyor.
+- Test envanteri: 1 JVM birim testi dosyası ve 1 Compose instrumentation testi dosyası mevcut. Test dosyaları henüz ayrı ayrı hedef mimarideki test kapsamı ve doğrulama kriterleri tamamlanmadığından `[T]` seviyesine çıkarılmadı.
+- CI geçmişi: [run 52510947279](https://github.com/SiriusBrahim/Cinethos/actions/runs/52510947279) test kapsamındaki Compose BOM eksikliği nedeniyle başarısız oldu; [run 52511774721](https://github.com/SiriusBrahim/Cinethos/actions/runs/52511774721) yanlış `createAndroidComposeRule` import'u nedeniyle başarısız oldu. Her iki sorun da giderildi. [run 52513891441](https://github.com/SiriusBrahim/Cinethos/actions/runs/52513891441) üç işin tamamında `success` sonucu verdi: JVM birim testleri, Compose emülatör UI testleri ve debug APK derlemesi. Bu doğrulama AppBars ayrıştırmasını kapsar; SidebarDrawer ayrıştırması bu çalıştırmadan sonra yapıldığı için henüz doğrulanmış değildir.
 - Farklı konumdaki işlevsel karşılıklar `[M]` olarak sayıldı; hedef konumuna taşınmadan ve doğrulanmadan `[T]` olamaz.
 
 ## Kaynak dosya eşleştirme gösterimi
@@ -98,8 +98,8 @@ Cinethos/
 │       │   │   │   │   │   └── ThemePreferences.kt [M] (uygulamadaki: CinethosTheme.kt)
 │       │   │   │   │   │
 │       │   │   │   │   └── components/
-│       │   │   │   │       ├── AppBars.kt [K] (ayrıştırıldı; CI doğrulaması bekliyor)
-│       │   │   │   │       ├── SidebarDrawer.kt [M] (uygulamadaki: MainActivity.kt)
+│       │   │   │   │       ├── AppBars.kt [T] (ayrıştırıldı; CI doğrulaması başarılı)
+│       │   │   │   │       ├── SidebarDrawer.kt [K] (MainActivity.kt'den ayrıştırıldı; CI doğrulaması bekliyor)
 │       │   │   │   │       ├── MediaCards.kt [H]
 │       │   │   │   │       ├── MediaPoster.kt [H]
 │       │   │   │   │       ├── RatingComponents.kt [H]
