@@ -49,7 +49,9 @@ class SupabaseCloudGateway(
         val body = JSONObject().put("email", email.trim()).put("password", password)
         val json = request("/auth/v1/signup", "POST", body)
         val session = sessionFrom(json)
-        CloudAuthResult(session, session == null)
+        val confirmedAt = (json as? JSONObject)?.optJSONObject("user")
+            ?.optString("email_confirmed_at").orEmpty()
+        CloudAuthResult(session, session == null || confirmedAt.isBlank() || confirmedAt == "null")
     }
 
     suspend fun signIn(email: String, password: String): CloudSession = withContext(Dispatchers.IO) {
@@ -66,6 +68,11 @@ class SupabaseCloudGateway(
 
     suspend fun signOut(session: CloudSession) = withContext(Dispatchers.IO) {
         request("/auth/v1/logout", "POST", JSONObject(), session.accessToken)
+        Unit
+    }
+
+    suspend fun requestPasswordReset(email: String) = withContext(Dispatchers.IO) {
+        request("/auth/v1/recover", "POST", JSONObject().put("email", email.trim()))
         Unit
     }
 
