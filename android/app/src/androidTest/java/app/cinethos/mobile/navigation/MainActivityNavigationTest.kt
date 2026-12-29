@@ -81,14 +81,21 @@ class MainActivityNavigationTest {
             R.string.nav_library,
             R.string.nav_profile
         )
+        val compactTag = "primary-navigation-compact"
 
-        destinations.forEachIndexed { index, _ ->
+        destinations.forEachIndexed { index, destinationLabel ->
             val tabTag = "primary-navigation-tab-$index"
-            val compactTag = "primary-navigation-compact"
 
-            // Expand the compact navigation before looking up an individual tab.
+            // The compact control and expanded tabs are mutually animated.
+            // Wait for a stable, actionable state before attempting a click.
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithTag(compactTag).fetchSemanticsNodes().isNotEmpty() ||
+                    composeRule.onAllNodesWithTag(tabTag).fetchSemanticsNodes().isNotEmpty()
+            }
+
             if (composeRule.onAllNodesWithTag(compactTag).fetchSemanticsNodes().isNotEmpty()) {
                 composeRule.onNodeWithTag(compactTag).performClick()
+                composeRule.waitForIdle()
             }
 
             composeRule.waitUntil(timeoutMillis = 5_000) {
@@ -105,6 +112,9 @@ class MainActivityNavigationTest {
             }
 
             composeRule.onNodeWithTag(tabTag).assertIsSelected()
+            composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(destinationLabel)
+            ).assertIsSelected()
         }
     }
 }
