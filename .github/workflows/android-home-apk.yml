@@ -39,10 +39,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
+          cache-read-only: false
 
       - name: Run unit tests
         working-directory: android
-        run: gradle testDebugUnitTest --no-daemon
+        run: gradle testDebugUnitTest --no-daemon --build-cache
 
   instrumentation-tests:
     name: Run Compose UI tests on emulator
@@ -66,6 +67,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
+          cache-read-only: false
 
       - name: Enable KVM
         run: |
@@ -85,9 +87,10 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none"
-          script: cd android && gradle connectedDebugAndroidTest --no-daemon
+          script: cd android && gradle connectedDebugAndroidTest --no-daemon --build-cache
 
   build-debug-apk:
+    if: github.event_name == 'workflow_dispatch'
     name: Build native Home APK
     runs-on: ubuntu-latest
     steps:
@@ -109,6 +112,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
+          cache-read-only: false
 
       - name: Prepare persistent debug signing key
         env:
@@ -134,7 +138,7 @@ jobs:
 
       - name: Assemble debug APK
         working-directory: android
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --build-cache
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
