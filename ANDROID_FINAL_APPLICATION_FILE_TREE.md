@@ -6,18 +6,19 @@
 **Takip dalı:** `Android_final`  
 **Ağaç satırı:** 303  
 **Dosya girdisi:** 161  
-**Durum dağılımı:** H=156, M=5, G=0, K=0, T=0, E=0, X=0  
+**Durum dağılımı:** H=121, M=40, G=0, K=0, T=0, E=0, X=0
 **Güncelleme tarihi:** 2026-12-29  
-**Uygulama kaynaklarının kontrol edildiği HEAD:** `d425b6025c5b16f2ae1254b8bfd2410f2c739b7f`
+**Uygulama kaynaklarının kontrol edildiği HEAD:** `d425b6025c5b16f2ae1254b8bfd2410f2c739b7f`  
+**Belge güncellemesinin hedeflendiği branch HEAD:** `2fd1fff72241c53d31146323962a118f6d887e35`
 
 ## İlerleme özeti
 
-- **Genel ilerleme:** **%0.78**
+- **Genel ilerleme:** **%6.21**
 - **Hesaplama:** `(dosya durum puanları toplamı / 161)`
 - **Bir dosyanın ağırlığı:** `100 / 161 = %0,6211`
 - **Bir durum basamağının genel katkısı:** `25 / 161 = %0,1553`
 
-Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır sayısı hesaba katılmaz. Yüzde iki ondalık basamakla gösterilir; hesaplama yuvarlanmamış değerlerle yapılır. Bu denetimde hedef ağaçtaki `app/` yolları gerçek depodaki `android/app/` köküyle eşleştirildi; yalnızca tam göreli yolu birebir bulunan dosyalar `[M]` yapıldı. Dosya adı benzerliği tek başına eşleşme kabul edilmedi.
+Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır sayısı hesaba katılmaz. Yüzde iki ondalık basamakla gösterilir; hesaplama yuvarlanmamış değerlerle yapılır. Dosya varlığı, birebir yol eşleşmesine ek olarak kaynak içeriğindeki işlevsel sorumluluk üzerinden de değerlendirilir. Yanlış konumdaki işlevsel karşılıklar `[M]` olarak işaretlenebilir; doğru hedef konumuna taşınmadan `[T]` olamaz.
 
 ## Durum kodları
 
@@ -69,7 +70,7 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 Cinethos/
 │
 ├── app/
-│   ├── build.gradle.kts [H]
+│   ├── build.gradle.kts [M]
 │   ├── proguard-rules.pro [H]
 │   │
 │   └── src/
@@ -91,21 +92,21 @@ Cinethos/
 │       │   │   │   │
 │       │   │   │   ├── designsystem/
 │       │   │   │   │   ├── theme/
-│       │   │   │   │   │   ├── CinethosTheme.kt [H]
+│       │   │   │   │   │   ├── CinethosTheme.kt [M]
 │       │   │   │   │   │   ├── Color.kt [H]
 │       │   │   │   │   │   ├── Typography.kt [H]
 │       │   │   │   │   │   ├── Shapes.kt [H]
 │       │   │   │   │   │   ├── Dimensions.kt [H]
-│       │   │   │   │   │   └── ThemePreferences.kt [H]
+│       │   │   │   │   │   └── ThemePreferences.kt [M]
 │       │   │   │   │   │
 │       │   │   │   │   └── components/
-│       │   │   │   │       ├── AppBars.kt [H]
-│       │   │   │   │       ├── SidebarDrawer.kt [H]
+│       │   │   │   │       ├── AppBars.kt [M]
+│       │   │   │   │       ├── SidebarDrawer.kt [M]
 │       │   │   │   │       ├── MediaCards.kt [H]
 │       │   │   │   │       ├── MediaPoster.kt [H]
 │       │   │   │   │       ├── RatingComponents.kt [H]
 │       │   │   │   │       ├── CinethosControls.kt [H]
-│       │   │   │   │       ├── StatePanels.kt [H]
+│       │   │   │   │       ├── StatePanels.kt [M]
 │       │   │   │   │       ├── LoadingComponents.kt [H]
 │       │   │   │   │       └── DialogComponents.kt [H]
 │       │   │   │   │
@@ -197,27 +198,27 @@ Cinethos/
 │       │   │   ├── feature/
 │       │   │   │   │
 │       │   │   │   ├── home/
-│       │   │   │   │   ├── HomeScreen.kt [H]
+│       │   │   │   │   ├── HomeScreen.kt [M]
 │       │   │   │   │   ├── HomeViewModel.kt [H]
 │       │   │   │   │   ├── HomeUiState.kt [H]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── explore/
-│       │   │   │   │   ├── ExploreScreen.kt [H]
-│       │   │   │   │   ├── ExploreViewModel.kt [H]
-│       │   │   │   │   ├── ExploreUiState.kt [H]
+│       │   │   │   │   ├── ExploreScreen.kt [M]
+│       │   │   │   │   ├── ExploreViewModel.kt [M]
+│       │   │   │   │   ├── ExploreUiState.kt [M]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── taste/
-│       │   │   │   │   ├── TasteScreen.kt [H]
-│       │   │   │   │   ├── TasteViewModel.kt [H]
-│       │   │   │   │   ├── TasteUiState.kt [H]
+│       │   │   │   │   ├── TasteScreen.kt [M]
+│       │   │   │   │   ├── TasteViewModel.kt [M]
+│       │   │   │   │   ├── TasteUiState.kt [M]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── library/
-│       │   │   │   │   ├── LibraryScreen.kt [H]
-│       │   │   │   │   ├── LibraryViewModel.kt [H]
-│       │   │   │   │   ├── LibraryUiState.kt [H]
+│       │   │   │   │   ├── LibraryScreen.kt [M]
+│       │   │   │   │   ├── LibraryViewModel.kt [M]
+│       │   │   │   │   ├── LibraryUiState.kt [M]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── search/
@@ -227,45 +228,45 @@ Cinethos/
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── detail/
-│       │   │   │   │   ├── DetailScreen.kt [H]
-│       │   │   │   │   ├── DetailViewModel.kt [H]
-│       │   │   │   │   ├── DetailUiState.kt [H]
+│       │   │   │   │   ├── DetailScreen.kt [M]
+│       │   │   │   │   ├── DetailViewModel.kt [M]
+│       │   │   │   │   ├── DetailUiState.kt [M]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── series/
-│       │   │   │   │   ├── SeriesDetailScreen.kt [H]
+│       │   │   │   │   ├── SeriesDetailScreen.kt [M]
 │       │   │   │   │   ├── SeasonScreen.kt [H]
 │       │   │   │   │   ├── EpisodeScreen.kt [H]
-│       │   │   │   │   └── SeriesUiState.kt [H]
+│       │   │   │   │   └── SeriesUiState.kt [M]
 │       │   │   │   │
 │       │   │   │   ├── universes/
 │       │   │   │   │   ├── UniversesScreen.kt [H]
-│       │   │   │   │   ├── UniverseDetailScreen.kt [H]
+│       │   │   │   │   ├── UniverseDetailScreen.kt [M]
 │       │   │   │   │   └── UniverseViewModel.kt [H]
 │       │   │   │   │
 │       │   │   │   ├── profile/
-│       │   │   │   │   ├── ProfileScreen.kt [H]
-│       │   │   │   │   ├── ProfileViewModel.kt [H]
-│       │   │   │   │   ├── ProfileUiState.kt [H]
+│       │   │   │   │   ├── ProfileScreen.kt [M]
+│       │   │   │   │   ├── ProfileViewModel.kt [M]
+│       │   │   │   │   ├── ProfileUiState.kt [M]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── settings/
-│       │   │   │   │   ├── SettingsScreen.kt [H]
+│       │   │   │   │   ├── SettingsScreen.kt [M]
 │       │   │   │   │   ├── SettingsViewModel.kt [H]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   ├── operations/
-│       │   │   │   │   ├── OperationsCenterScreen.kt [H]
+│       │   │   │   │   ├── OperationsCenterScreen.kt [M]
 │       │   │   │   │   ├── OperationsViewModel.kt [H]
 │       │   │   │   │   ├── OperationsUiState.kt [H]
 │       │   │   │   │   └── components/
 │       │   │   │   │
 │       │   │   │   └── about/
-│       │   │   │       ├── AboutScreen.kt [H]
+│       │   │   │       ├── AboutScreen.kt [M]
 │       │   │   │       ├── AboutViewModel.kt [H]
-│       │   │   │       ├── OpenSourceLicensesScreen.kt [H]
-│       │   │   │       ├── LegalDocumentsScreen.kt [H]
-│       │   │   │       └── FeedbackScreen.kt [H]
+│       │   │   │       ├── OpenSourceLicensesScreen.kt [M]
+│       │   │   │       ├── LegalDocumentsScreen.kt [M]
+│       │   │   │       └── FeedbackScreen.kt [M]
 │       │   │   │
 │       │   │   ├── service/
 │       │   │   │   │
@@ -307,7 +308,7 @@ Cinethos/
 │       │   │
 │       │   ├── res/
 │       │   │   ├── drawable/
-│       │   │   │   ├── cinethos_mark.png [H]
+│       │   │   │   ├── cinethos_mark.png [M]
 │       │   │   │   ├── ic_home.xml [H]
 │       │   │   │   ├── ic_explore.xml [H]
 │       │   │   │   ├── ic_search.xml [H]
@@ -317,7 +318,7 @@ Cinethos/
 │       │   │   ├── values/
 │       │   │   │   ├── strings.xml [M]
 │       │   │   │   ├── colors.xml [M]
-│       │   │   │   ├── themes.xml [H]
+│       │   │   │   ├── themes.xml [M]
 │       │   │   │   └── dimens.xml [H]
 │       │   │   ├── values-tr/
 │       │   │   │   └── strings.xml [M]
@@ -363,18 +364,44 @@ Cinethos/
 │       │       └── ANDROID_NATIVE_HTML_FULL_PARITY_ROADMAP.md [H]
 │       │
 │       ├── gradle/
-│       ├── build.gradle.kts [H]
-│       ├── settings.gradle.kts [H]
+│       ├── build.gradle.kts [M]
+│       ├── settings.gradle.kts [M]
 │       ├── gradle.properties
 │       ├── gradle/libs.versions.toml [H]
 │       ├── .gitignore
 │       └── README.md [H]
 ```
 
+
+
+## Eşleştirme denetimi — mevcut 43 dosya
+
+43 dosyanın tamamı envantere alındı. İşlevsel karşılıklar hedef ağaçta `[M]` olarak işaretlendi; tek dosyada birden fazla sorumluluk bulunan durumlar ayrıştırma adayı olarak not edildi. Eşleştirmede birebir ad/path şartı aranmadı.
+
+| Mevcut dosya grubu | Denetim sonucu |
+|---|---|
+| `MainActivity.kt` | Activity yanında AppBars ve SidebarDrawer sorumlulukları da içeriyor. |
+| `CinethosTheme.kt` | Tema, palet ve tema tercihleri aynı dosyada. |
+| `HomeScreen.kt`, `HomeCollectionScreens.kt` | Ana ekran mevcut; koleksiyon bileşenleri ayrı dosyaya ayrıştırılmamış. |
+| `DetailScreen.kt` | Ekran, ViewModel, UI state ve modeller tek dosyada. |
+| `LibraryScreen.kt` | Ekran, ViewModel ve UI state tek dosyada. |
+| `ProfileScreen.kt` | Ekran, ViewModel ve UI state tek dosyada. |
+| `SeriesDetailScreen.kt`, `AuxiliaryScreens.kt` | Dizi detay/seri genel görünümü var; sezon ve bölüm için ayrı hedef ekranlar doğrulanmadı. |
+| `SettingsFlowScreen.kt`, `AuxiliaryScreens.kt` | Ayarlar ekran akışı mevcut; hedefteki ayrı ViewModel doğrulanmadı. |
+| `OperationsCenterScreen.kt` | Operasyon merkezi ekranı mevcut; ayrı ViewModel doğrulanmadı. |
+| `CinethosScreenStates.kt` | Ortak durum paneli ve görsel fallback sorumlulukları mevcut. |
+| `about/*.kt` | About ana akışı, lisanslar, belgeler, feedback ve yardımcı bileşenler mevcut; bazıları birden fazla dosyaya bölünmemiş. |
+| `explore/*.kt` | Explore ekranı, ViewModel ve UI state mevcut; repository mevcut ancak hedef ağaçta ayrı dosyası yok. |
+| `taste/*.kt` | Taste ekranı, ViewModel, UI state ve bileşenler mevcut; örnek veri ayrı tutuluyor. |
+| `AndroidManifest.xml`, `strings.xml`, `colors.xml`, `styles.xml`, `cinethos_mark.png` | Hedefteki manifest, kaynak metinleri, renk, tema ve marka görseli karşılıkları mevcut; logo ve tema dosyalarının resource yolu/adı farklı. |
+| `build.gradle`, launcher XML/PNG, locale config, preview dosyaları ve SVG | Mevcut ek/yapılandırma dosyaları; hedef ağaçta birebir dosya girdisi bulunmayanlar ayrı tutuldu. |
+
+**Kapsam dışı bırakılan varsayımlar:** Dosya adı benzerliği tek başına eşleşme sayılmadı. Hedefteki Room, TMDB, domain, repository, use-case, worker, DI ve test dosyalarının mevcut olduğu varsayılmadı; kaynak ağacında bunlara dair kanıt bulunmayan girdiler `[H]` kaldı.
+
 ## Güncelleme kuralları
 
 1. Yalnızca dosya satırlarının durumu güncellenir; klasörlere durum veya puan verilmez.
-2. `[M]` için dosyanın tam yolu `Android_final` dalında doğrulanmalıdır.
+2. `[M]` için hedef dosyanın işlevsel karşılığı `Android_final` dalında içerik üzerinden doğrulanmalıdır; fiziksel yol farklı olabilir.
 3. `[G]`, `[K]` ve `[T]` için dosya içeriği incelenir; `[K]` ve `[T]` test/CI veya uygun doğrulama kanıtı gerektirir.
 4. `[E]` durumunda önceki ilerleme puanı korunur; engel çözülünce kaldığı basamaktan devam edilir.
 5. `[X]` eski yol için kullanılır. Yeni yol varsa ayrı dosya girdisi olarak eklenir ve commit belirtilir.
