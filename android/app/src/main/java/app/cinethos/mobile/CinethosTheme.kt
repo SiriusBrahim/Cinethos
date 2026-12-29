@@ -6,7 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -163,7 +163,7 @@ fun resolveCinethosPalette(
     }
 }
 
-val LocalCinethosPalette = staticCompositionLocalOf {
+val LocalCinethosPalette = compositionLocalOf {
     resolveCinethosPalette(CinethosThemeSettings(), systemIsDark = true)
 }
 
