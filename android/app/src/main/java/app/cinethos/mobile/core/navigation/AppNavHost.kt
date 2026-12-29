@@ -371,7 +371,7 @@ internal fun AppNavHost(
                                 )
                             }
                             is AppRoute.HomeCollection -> {
-                                PageTopBar(title = route.page.title, onBackClick = navigationActions::closeHomeCollection
+                                PageTopBar(title = route.page.title, onBackClick = navigationActions::closeHomeCollection)
                                 CinethosHomeCollectionScreen(
                                     page = route.page,
                                     onBack = navigationActions::closeHomeCollection,
