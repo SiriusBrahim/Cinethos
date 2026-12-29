@@ -80,8 +80,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.LocalTextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -173,8 +175,8 @@ enum class TasteMatchCategory(
 }
 
 private fun TasteMatchCategory.toPaletteColor(palette: CinethosPalette): Color = when (this) {
-    TasteMatchCategory.SIGNATURE_MATCH -> palette.accent
-    TasteMatchCategory.STRONG_MATCH -> palette.success
+    TasteMatchCategory.SIGNATURE_MATCH -> palette.success
+    TasteMatchCategory.STRONG_MATCH -> palette.success.copy(alpha = 0.82f)
     TasteMatchCategory.BALANCED_OVERLAP -> palette.warning
     TasteMatchCategory.CAUTIOUS_EXPLORATION -> palette.accentMuted
     TasteMatchCategory.OUT_OF_TASTE_EXPERIMENT -> palette.error
@@ -1004,19 +1006,10 @@ private fun ApertureLensIcon(
 @Composable
 private fun CinethosInsightCard(
     category: TasteMatchCategory,
-    matchPercent: Int,
     insight: CinethosInsightContent,
-    isSampleMatchPercent: Boolean,
     modifier: Modifier = Modifier
 ) {
     val cinethosPalette = LocalCinethosPalette.current
-    var showMatchInfo by remember { mutableStateOf(false) }
-    LaunchedEffect(showMatchInfo) {
-        if (showMatchInfo) {
-            delay(2400L)
-            showMatchInfo = false
-        }
-    }
     val animatedColor by animateColorAsState(
         targetValue = category.toPaletteColor(cinethosPalette),
         animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing),
@@ -1070,45 +1063,14 @@ private fun CinethosInsightCard(
                 )
             }
 
-            AnimatedContent(
-                targetState = "%$matchPercent${if (isSampleMatchPercent) " ~" else ""} – ${category.label}",
-                transitionSpec = {
-                    (fadeIn(tween(240)) + slideInVertically(tween(240)) { -it / 3 })
-                        .togetherWith(fadeOut(tween(180)) + slideOutVertically(tween(180)) { it / 3 })
-                },
-                label = "insightMatchHeadline"
-            ) { headline ->
-                Text(
-                    text = headline,
-                    color = animatedColor,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable { showMatchInfo = true }
-                        .padding(horizontal = 4.dp, vertical = 3.dp)
-                )
-            }
-        }
-
-        if (showMatchInfo) {
             Text(
-                text = if (isSampleMatchPercent) {
-                    "Bu oran, örnek profil verileriyle gösterilen tahmini uyum değeridir. Gerçek veriler bağlandığında kişisel izleme ve tercih verilerine göre hesaplanacaktır."
-                } else {
-                    "Bu oran; tür, tema, yönetmen ve oyuncu tercihlerinin yapımla örtüşmesine göre hesaplanan tahmini uyumu gösterir."
-                },
-                color = cinethosPalette.textSecondary,
+                text = category.label.uppercase(),
+                color = animatedColor,
                 fontSize = 10.sp,
-                lineHeight = 14.sp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 7.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(cinethosPalette.surface.copy(alpha = 0.9f))
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
@@ -1227,37 +1189,32 @@ private fun RatingMetricPill(
     modifier: Modifier = Modifier
 ) {
     val cinethosPalette = LocalCinethosPalette.current
-Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(cinethosPalette.cardSurface)
-            .border(1.dp, cinethosPalette.divider, RoundedCornerShape(12.dp))
-            .padding(horizontal = 8.dp, vertical = 9.dp),
+    Column(
+        modifier = modifier.padding(vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = label,
             color = cinethosPalette.textSecondary,
-            fontSize = 12.sp,
+            fontSize = 9.sp,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.4.sp,
+            letterSpacing = 0.35.sp,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(modifier = Modifier.height(3.dp))
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = value,
             color = if (muted) cinethosPalette.textSecondary else (valueColor ?: cinethosPalette.textPrimary),
-            fontSize = if (muted) 12.sp else 15.sp,
-            fontWeight = if (muted) FontWeight.SemiBold else FontWeight.ExtraBold,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis
         )
     }
 }
-
 @Composable
 private fun ActionHierarchyRow(
     watchState: DetailWatchState,
@@ -1402,45 +1359,45 @@ var menuExpanded by remember { mutableStateOf(false) }
             )
             item.tasteMatchPercent?.let { matchPercent ->
                 val matchColor = TasteMatchCategory.fromPercent(matchPercent).toPaletteColor(cinethosPalette)
-                Box(
+                Text(
+                    text = "%$matchPercent",
+                    color = matchColor,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    softWrap = false,
+                    style = LocalTextStyle.current.copy(
+                        shadow = Shadow(
+                            color = Color.Black.copy(alpha = 0.92f),
+                            offset = Offset(1.2f, 1.8f),
+                            blurRadius = 4f
+                        )
+                    ),
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(6.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(matchColor.copy(alpha = 0.18f))
-                        .border(1.dp, matchColor.copy(alpha = 0.62f), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 5.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = if (item.isSampleMatchPercent) "%$matchPercent ~" else "%$matchPercent",
-                        color = matchColor,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
+                        .padding(7.dp)
+                )
             }
 
             if (item.tmdbRating.isNotBlank()) {
-                Box(
+                Text(
+                    text = "${item.tmdbRating} ★",
+                    color = Color(0xFFFCD34D),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
+                    style = LocalTextStyle.current.copy(
+                        shadow = Shadow(
+                            color = Color.Black.copy(alpha = 0.94f),
+                            offset = Offset(1.2f, 1.8f),
+                            blurRadius = 4f
+                        )
+                    ),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(6.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color.Black.copy(alpha = 0.58f))
-                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = "${item.tmdbRating} ★",
-                        color = Color(0xFFFCD34D),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
+                        .padding(7.dp)
+                )
             }
 
             item.contextLabel?.let { label ->
@@ -1673,13 +1630,6 @@ fun CinethosDetailScreen(
     var selectedListName by remember { mutableStateOf<String?>(null) }
     var draftRating by remember(state.userRating) { mutableFloatStateOf(state.userRating ?: 8f) }
 
-    LaunchedEffect(showMatchInfo) {
-        if (showMatchInfo) {
-            delay(2800L)
-            showMatchInfo = false
-        }
-    }
-
     val cinethosScoreText = state.userRating?.let { "${it.toString().removeSuffix(".0")} ★" }
         ?: detail.communityCinethosRating?.takeIf { it.isNotBlank() }
         ?: "Puanlanmadı"
@@ -1833,50 +1783,58 @@ fun CinethosDetailScreen(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        RatingMetricPill(
+                            label = "UYUM",
+                            value = "%${detail.tasteMatchPercent}",
+                            valueColor = category.toPaletteColor(cinethosPalette),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { showMatchInfo = true }
+                        )
+                        DropdownMenu(
+                            expanded = showMatchInfo,
+                            onDismissRequest = { showMatchInfo = false },
+                            shape = RoundedCornerShape(12.dp),
+                            containerColor = cinethosPalette.surface,
+                            border = BorderStroke(1.dp, cinethosPalette.divider),
+                            shadowElevation = 10.dp
+                        ) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = if (detail.isSampleMatchPercent) {
+                                            "Bu oran örnek profil verileriyle gösterilen tahmini uyumdur. Gerçek kişisel veriler bağlandığında izleme geçmişin ve tercihlerin üzerinden hesaplanacaktır."
+                                        } else {
+                                            "Bu oran; tür, tema, yönetmen ve oyuncu tercihlerinin yapımla örtüşmesine göre hesaplanan tahmini uyumu gösterir."
+                                        },
+                                        color = cinethosPalette.textSecondary,
+                                        fontSize = 12.sp,
+                                        lineHeight = 17.sp
+                                    )
+                                },
+                                onClick = { showMatchInfo = false }
+                            )
+                        }
+                    }
                     RatingMetricPill(
                         label = "TMDB",
                         value = "${detail.tmdbRating} ★",
                         modifier = Modifier.weight(1f)
                     )
-                    detail.imdbRating?.takeIf { it.isNotBlank() }?.let { imdb ->
-                        RatingMetricPill(
-                            label = "IMDb",
-                            value = "$imdb ★",
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    RatingMetricPill(
+                        label = "IMDb",
+                        value = detail.imdbRating?.takeIf { it.isNotBlank() }?.let { "$it ★" } ?: "—",
+                        muted = detail.imdbRating.isNullOrBlank(),
+                        modifier = Modifier.weight(1f)
+                    )
                     RatingMetricPill(
                         label = "CİNETHOS",
                         value = cinethosScoreText,
                         muted = isCinethosMuted,
                         modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-                RatingMetricPill(
-                    label = "SANA UYUMU · ${category.label}",
-                    value = "%${detail.tasteMatchPercent}${if (detail.isSampleMatchPercent) " ~" else ""}",
-                    valueColor = category.toPaletteColor(cinethosPalette),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showMatchInfo = true }
-                )
-                if (showMatchInfo) {
-                    Text(
-                        text = if (detail.isSampleMatchPercent) {
-                            "Bu oran örnek profil verileriyle gösterilen tahmini uyumdur. Gerçek kişisel veriler bağlandığında izleme geçmişin ve tercihlerin üzerinden hesaplanacaktır."
-                        } else {
-                            "Bu oran; tür, tema, yönetmen ve oyuncu tercihlerinin yapımla örtüşmesine göre hesaplanan tahmini uyumu gösterir."
-                        },
-                        color = cinethosPalette.textSecondary,
-                        fontSize = 10.sp,
-                        lineHeight = 14.sp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp, start = 4.dp, end = 4.dp)
                     )
                 }
             }
@@ -1950,9 +1908,7 @@ fun CinethosDetailScreen(
             Spacer(modifier = Modifier.height(22.dp))
             CinethosInsightCard(
                 category = category,
-                matchPercent = detail.tasteMatchPercent,
-                insight = state.insight,
-                isSampleMatchPercent = detail.isSampleMatchPercent
+                insight = state.insight
             )
         }
 
