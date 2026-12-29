@@ -4,7 +4,7 @@ import app.cinethos.mobile.AuxiliaryPage
 import app.cinethos.mobile.HomeCollectionPage
 import app.cinethos.mobile.explore.ExploreCuratedShelf
 import app.cinethos.mobile.feature.search.SearchDestination
-import android.net.Uri
+import java.net.URLEncoder
 
 /**
  * The five persistent destinations exposed by the primary bottom navigation.
@@ -62,5 +62,5 @@ internal object SearchNavigationRoutes {
     const val TYPE_ARGUMENT = "type"
 
     fun searchResult(title: String, type: String): String =
-        "search_result/${Uri.encode(title)}/${Uri.encode(type)}"
+        "search_result/${URLEncoder.encode(title, "UTF-8").replace("+", "%20")}/${URLEncoder.encode(type, "UTF-8").replace("+", "%20")}"
 }
