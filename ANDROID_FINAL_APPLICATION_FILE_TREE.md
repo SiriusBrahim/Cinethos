@@ -6,9 +6,9 @@
 **Takip dalı:** `Android_final`  
 **Ağaç satırı:** 303  
 **Dosya girdisi:** 161  
-**Durum dağılımı:** H=122, M=37, G=0, K=1, T=1, E=0, X=0
+**Durum dağılımı:** H=122, M=36, G=0, K=2, T=1, E=0, X=0
 **Güncelleme tarihi:** 2026-12-29  
-**Uygulama kaynaklarının kontrol edildiği HEAD:** `946d0e32ed7ab6c6787273af714c2d4a8fc6f294`  
+**Uygulama kaynaklarının kontrol edildiği HEAD:** `1191602cee27b178f8b5d78d63a68a422ff492e6`  
 
 
 ## İlerleme özeti
@@ -44,7 +44,7 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 - Gerçek depo envanteri: `android/app/` altında 46 dosya vardır; bunların 33'ü Kotlin kaynak dosyasıdır. Ayrıca Android modülünün üst dizininde Groovy Gradle yapılandırmaları bulunur.
 - Bu denetimde 39 hedef dosya girdisinin işlevsel karşılığı mevcut kaynaklarda doğrulanarak `[M]` yapıldı. Bunların bir bölümü farklı fiziksel konumda, bir bölümü de birden fazla hedef sorumluluğunu tek Kotlin dosyasında topluyor.
 - `[M]` artık birebir path eşleşmesi şartına bağlı değildir. Örneğin `CinethosTheme.kt`, `HomeScreen.kt`, `TasteScreen.kt`, `LibraryScreen.kt`, `DetailScreen.kt`, `ProfileScreen.kt`, `OperationsCenterScreen.kt` ve About/Explore ekranlarının işlevsel karşılıkları mevcut; ancak hedef mimarideki ayrı dosya/klasör düzenine henüz taşınmış değiller.
-- Test kaynakları eklendi: `feature/TasteMatchCategoryTest.kt` ve `navigation/MainActivityNavigationTest.kt`. AppBars ayrıştırmasında eksik `@Composable` anotasyonu `6d0f679` commit'inde düzeltildi. `52513891441` numaralı CI çalıştırmasında JVM birim testleri, Compose emülatör UI testleri ve debug APK derlemesi başarıyla tamamlandı. Böylece `AppBars.kt` `[T]` seviyesine çıkarıldı. Ardından SidebarDrawer sorumluluğu `MainActivity.kt` içinden `core/designsystem/components/SidebarDrawer.kt` dosyasına ayrıştırıldı; yeni dosya `946d0e3` commit'inde eklendi ve henüz CI doğrulaması beklediğinden `[K]` olarak işaretlendi.
+- Test kaynakları eklendi: `feature/TasteMatchCategoryTest.kt` ve `navigation/MainActivityNavigationTest.kt`. AppBars ayrıştırmasında eksik `@Composable` anotasyonu `6d0f679` commit'inde düzeltildi. `52513891441` numaralı CI çalıştırmasında JVM birim testleri, Compose emülatör UI testleri ve debug APK derlemesi başarıyla tamamlandı. Böylece `AppBars.kt` `[T]` seviyesine çıkarıldı. Ardından SidebarDrawer sorumluluğu `MainActivity.kt` içinden `core/designsystem/components/SidebarDrawer.kt` dosyasına ayrıştırıldı. İlk doğrulama `52515119554` üç işte de başarısız oldu: `CinethosBrandMark` eski paketinden import edilmeye devam ediyordu. Ortak bileşen `CinethosBrandMark.kt` dosyasına çıkarıldı; `SidebarDrawer.kt`, `AppBars.kt` ve `CinethosAboutScreen.kt` importları güncellendi. Bu düzeltmeler `1191602` commit'inde tamamlandı; yeni CI doğrulaması bekleniyor.
 - Kalan 122 hedef dosya girdisi için mevcut kodda yeterli işlevsel kanıt bulunmadı; bunlar `[H]` olarak korundu. Eksik olduğu varsayılarak hiçbir girdi `[X]` yapılmadı.
 
 
@@ -53,7 +53,7 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 
 - Gradle dosyalarında da yapı farkı var: hedef ağaç Kotlin DSL (`.gradle.kts`) öngörürken depoda `android/app/build.gradle`, `android/build.gradle` ve `android/settings.gradle` Groovy DSL olarak bulunuyor. Hedefteki `gradle/libs.versions.toml` ve Gradle wrapper dosyaları mevcut ağaçta bulunamadı.
 - Test envanteri: 1 JVM birim testi dosyası ve 1 Compose instrumentation testi dosyası mevcut. Test dosyaları henüz ayrı ayrı hedef mimarideki test kapsamı ve doğrulama kriterleri tamamlanmadığından `[T]` seviyesine çıkarılmadı.
-- CI geçmişi: [run 52510947279](https://github.com/SiriusBrahim/Cinethos/actions/runs/52510947279) test kapsamındaki Compose BOM eksikliği nedeniyle başarısız oldu; [run 52511774721](https://github.com/SiriusBrahim/Cinethos/actions/runs/52511774721) yanlış `createAndroidComposeRule` import'u nedeniyle başarısız oldu. Her iki sorun da giderildi. [run 52513891441](https://github.com/SiriusBrahim/Cinethos/actions/runs/52513891441) üç işin tamamında `success` sonucu verdi: JVM birim testleri, Compose emülatör UI testleri ve debug APK derlemesi. Bu doğrulama AppBars ayrıştırmasını kapsar; SidebarDrawer ayrıştırması bu çalıştırmadan sonra yapıldığı için henüz doğrulanmış değildir.
+- CI geçmişi: [run 52510947279](https://github.com/SiriusBrahim/Cinethos/actions/runs/52510947279) test kapsamındaki Compose BOM eksikliği nedeniyle başarısız oldu; [run 52511774721](https://github.com/SiriusBrahim/Cinethos/actions/runs/52511774721) yanlış `createAndroidComposeRule` import'u nedeniyle başarısız oldu. Her iki sorun da giderildi. [run 52513891441](https://github.com/SiriusBrahim/Cinethos/actions/runs/52513891441) üç işin tamamında `success` sonucu verdi: JVM birim testleri, Compose emülatör UI testleri ve debug APK derlemesi. Bu doğrulama AppBars ayrıştırmasını kapsar. SidebarDrawer için sonraki run `52515119554` başarısız oldu: `CinethosBrandMark` için üç `Unresolved reference` hatası raporlandı. Marka işareti ortak `CinethosBrandMark.kt` dosyasına taşındı ve üç kullanım yeri güncellendi; düzeltme sonrası CI henüz tamamlanmadı.
 - Farklı konumdaki işlevsel karşılıklar `[M]` olarak sayıldı; hedef konumuna taşınmadan ve doğrulanmadan `[T]` olamaz.
 
 ## Kaynak dosya eşleştirme gösterimi
@@ -99,7 +99,8 @@ Cinethos/
 │       │   │   │   │   │
 │       │   │   │   │   └── components/
 │       │   │   │   │       ├── AppBars.kt [T] (ayrıştırıldı; CI doğrulaması başarılı)
-│       │   │   │   │       ├── SidebarDrawer.kt [K] (MainActivity.kt'den ayrıştırıldı; CI doğrulaması bekliyor)
+│       │   │   │   │       ├── SidebarDrawer.kt [K] (MainActivity.kt'den ayrıştırıldı; ortak marka bileşeni ayrıştırıldı; CI doğrulaması bekliyor)
+│       │   │   │   │       ├── CinethosBrandMark.kt [K] (ortak marka işareti; CI doğrulaması bekliyor)
 │       │   │   │   │       ├── MediaCards.kt [H]
 │       │   │   │   │       ├── MediaPoster.kt [H]
 │       │   │   │   │       ├── RatingComponents.kt [H]
