@@ -120,7 +120,7 @@ object PosterCardSpecs {
     val PosterHeight = 166.dp
     val OuterCorner = 14.dp
     val InnerCorner = 10.dp
-    val ActionButtonSize = 48.dp
+    val ActionButtonSize = 32.dp
 }
 
 object CastCardSpecs {
@@ -1215,6 +1215,7 @@ private fun RatingMetricPill(
     label: String,
     value: String,
     muted: Boolean = false,
+    valueColor: Color? = null,
     modifier: Modifier = Modifier
 ) {
     val cinethosPalette = LocalCinethosPalette.current
@@ -1239,7 +1240,7 @@ Column(
         Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = value,
-            color = if (muted) cinethosPalette.textSecondary else cinethosPalette.textPrimary,
+            color = if (muted) cinethosPalette.textSecondary else (valueColor ?: cinethosPalette.textPrimary),
             fontSize = if (muted) 12.sp else 15.sp,
             fontWeight = if (muted) FontWeight.SemiBold else FontWeight.ExtraBold,
             maxLines = 1,
@@ -1405,7 +1406,7 @@ var menuExpanded by remember { mutableStateOf(false) }
                     Text(
                         text = if (item.isSampleMatchPercent) "%$matchPercent ~" else "%$matchPercent",
                         color = matchColor,
-                        fontSize = 11.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false
@@ -1421,12 +1422,12 @@ var menuExpanded by remember { mutableStateOf(false) }
                         .clip(RoundedCornerShape(6.dp))
                         .background(Color.Black.copy(alpha = 0.58f))
                         .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = "${item.tmdbRating} ★",
                         color = Color(0xFFFCD34D),
-                        fontSize = 11.sp,
+                        fontSize = 9.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false
@@ -1457,7 +1458,7 @@ var menuExpanded by remember { mutableStateOf(false) }
                         imageVector = statusIcon,
                         contentDescription = "Durum Değiştir",
                         tint = if (item.status == DetailWatchState.NONE) Color.White else cinethosPalette.accent,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
 
@@ -1660,8 +1661,16 @@ fun CinethosDetailScreen(
     val category = state.matchCategory
     var showRatingSheet by remember { mutableStateOf(false) }
     var showListMenu by remember { mutableStateOf(false) }
+    var showMatchInfo by remember { mutableStateOf(false) }
     var selectedListName by remember { mutableStateOf<String?>(null) }
     var draftRating by remember(state.userRating) { mutableFloatStateOf(state.userRating ?: 8f) }
+
+    LaunchedEffect(showMatchInfo) {
+        if (showMatchInfo) {
+            delay(2800L)
+            showMatchInfo = false
+        }
+    }
 
     val cinethosScoreText = state.userRating?.let { "${it.toString().removeSuffix(".0")} ★" }
         ?: detail.communityCinethosRating?.takeIf { it.isNotBlank() }
@@ -1815,6 +1824,31 @@ fun CinethosDetailScreen(
                         value = cinethosScoreText,
                         muted = isCinethosMuted,
                         modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                RatingMetricPill(
+                    label = "SANA UYUMU · ${category.label}",
+                    value = "%${detail.tasteMatchPercent}${if (detail.isSampleMatchPercent) " ~" else ""}",
+                    valueColor = category.toPaletteColor(cinethosPalette),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showMatchInfo = true }
+                )
+                if (showMatchInfo) {
+                    Text(
+                        text = if (detail.isSampleMatchPercent) {
+                            "Bu oran örnek profil verileriyle gösterilen tahmini uyumdur. Gerçek kişisel veriler bağlandığında izleme geçmişin ve tercihlerin üzerinden hesaplanacaktır."
+                        } else {
+                            "Bu oran; tür, tema, yönetmen ve oyuncu tercihlerinin yapımla örtüşmesine göre hesaplanan tahmini uyumu gösterir."
+                        },
+                        color = cinethosPalette.textSecondary,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp, start = 4.dp, end = 4.dp)
                     )
                 }
             }
