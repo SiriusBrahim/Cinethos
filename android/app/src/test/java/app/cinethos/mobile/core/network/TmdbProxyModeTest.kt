@@ -171,13 +171,20 @@ class TmdbProxyModeTest {
     }
 
     @Test
+    fun proxyResponseWithoutSourceHeaderIsRejected() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody))
+        val error = runCatching { TmdbApi(proxyConfig()).discover("movie") }
+            .exceptionOrNull() as CatalogException
+        assertTrue(error.error is CatalogError.UnexpectedSource)
+    }
+
+    @Test
     fun errorSourceHeaderIsReportedAsServerError() = runBlocking {
         server.enqueue(
             MockResponse().setResponseCode(200)
                 .setHeader("X-CineTrack-Source", "error")
                 .setBody("""{"status_message":"fail"}""")
         )
-
         val error = runCatching { TmdbApi(proxyConfig()).discover("movie") }
             .exceptionOrNull() as CatalogException
         assertTrue(error.error is CatalogError.Server)
@@ -199,6 +206,35 @@ class TmdbProxyModeTest {
             .exceptionOrNull() as CatalogException
         assertTrue(error.error is CatalogError.UnexpectedSource)
         assertEquals("Yönlendirme sonrası iki istek yapılmalı.", 2, server.requestCount)
+    }
+
+    @Test
+    fun proxyResponseWithUnknownSourceHeaderIsRejected() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("X-CineTrack-Source", "unknown")
+                .setBody(pageBody)
+        )
+        val error = runCatching { TmdbApi(proxyConfig()).discover("movie") }
+            .exceptionOrNull() as CatalogException
+        assertTrue(error.error is CatalogError.UnexpectedSource)
+    }
+
+    @Test
+    fun directModeSendsApiKeyOnlyWhenConfigured() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody))
+        val api = TmdbApi(
+            TmdbConfig(
+                apiKey = "test-direct-key",
+                baseUrl = server.url("/3/").toString(),
+                imageBaseUrl = "",
+                keylessProxy = false
+            )
+        )
+        api.discover("movie")
+        val request = server.takeRequest()
+        assertEquals("/3/discover/movie", request.requestUrl!!.encodedPath)
+        assertEquals("test-direct-key", request.requestUrl!!.queryParameter("api_key"))
     }
 
     private fun livePage(): MockResponse =

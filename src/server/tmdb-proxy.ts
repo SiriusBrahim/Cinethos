@@ -66,7 +66,7 @@ export function validateTmdbParam(key: string, value: string): string {
     return 'Sayfa numarası geçersiz.';
   if (
     key === 'append_to_response' &&
-    value.split(',').some((part) => !['credits', 'videos', 'keywords'].includes(part))
+    value.split(',').some((part) => !['credits', 'videos', 'keywords', 'similar', 'recommendations'].includes(part))
   )
     return 'İstenen detay genişletmesi desteklenmiyor.';
   if (key === 'include_adult' && !['true', 'false'].includes(value))
@@ -691,7 +691,8 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
 
     const queryParams: Record<string, string> = {};
     for (const [key, val] of Object.entries(req.query)) {
-      if (key === 'path') continue;
+      // Vercel catch-all functions expose their route capture as "...path" in req.query.
+      if (key === 'path' || key === '...path') continue;
       queryParams[key] = String(val);
     }
 

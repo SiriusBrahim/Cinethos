@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import express from 'express';
 
-import { createTmdbProxyService } from '../src/server/tmdb-proxy.ts';
+import { createTmdbProxyService, validateTmdbParam } from '../src/server/tmdb-proxy.ts';
 
 async function startProxy(fetchImpl) {
   const calls = [];
@@ -87,6 +87,37 @@ test('A1: izinli olmayan yol ve parametre reddedilir', async () => {
     );
     assert.equal(badParam.status, 400);
     assert.equal(ctx.calls.length, 0, 'geçersiz istek upstream\'e gitmemeli');
+  } finally {
+    await ctx.close();
+  }
+});
+
+
+test('Android details append_to_response supports similar and recommendations', () => {
+  assert.equal(
+    validateTmdbParam('append_to_response', 'credits,similar,recommendations'),
+    ''
+  );
+  assert.notEqual(
+    validateTmdbParam('append_to_response', 'credits,unlisted'),
+    ''
+  );
+});
+
+test('Vercel catch-all route capture is ignored by TMDB query allowlist', async () => {
+  const ctx = await startProxy(
+    async () =>
+      new Response(JSON.stringify({ page: 1, results: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+  );
+  try {
+    const res = await fetch(
+      `${ctx.baseUrl}?path=${encodeURIComponent('/discover/movie')}&...path=tmdb&page=1`
+    );
+    assert.equal(res.status, 200);
+    assert.equal(new URL(ctx.calls[0]).pathname, '/3/discover/movie');
   } finally {
     await ctx.close();
   }
