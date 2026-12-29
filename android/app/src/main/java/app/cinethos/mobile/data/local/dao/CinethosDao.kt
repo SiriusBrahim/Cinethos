@@ -421,6 +421,59 @@ interface CinethosDao {
     @Query("DELETE FROM stage3_records WHERE groupName = :groupName AND scopeId = :scopeId AND recordKey = :recordKey")
     suspend fun deleteStage3Record(groupName: String, scopeId: String, recordKey: String): Int
 
+    /**
+     * Applies only the records selected by the cloud sync planner. The whole
+     * pull batch is one Room transaction: a missing profile or constraint
+     * failure rolls back every pulled record, so local data is never half-written.
+     *
+     * [deletedItems] and [clearedTombstones] are key carriers only; their
+     * payload fields are intentionally ignored.
+     */
+    @Transaction
+    suspend fun applyCloudPull(
+        profiles: List<ProfileEntity>,
+        favoriteActors: List<FavoriteActorEntity> = emptyList(),
+        replaceActorProfiles: List<String> = emptyList(),
+        items: List<SavedItemEntity>,
+        tombstones: List<TombstoneEntity>,
+        deletedItems: List<SavedItemEntity> = emptyList(),
+        clearedTombstones: List<TombstoneEntity> = emptyList()
+    ) {
+        profiles.forEach { profile ->
+            require(profile.profileId.matches(Regex("[A-Za-z0-9_-]{1,100}"))) { "INVALID_CLOUD_PROFILE" }
+            upsertProfile(profile)
+        }
+        for (profileId in replaceActorProfiles) {
+            require(getProfile(profileId) != null) { "CLOUD_PROFILE_NOT_FOUND" }
+            deleteFavoriteActorsForProfile(profileId)
+        }
+        favoriteActors.forEach { actor ->
+            require(getProfile(actor.profileId) != null) { "CLOUD_PROFILE_NOT_FOUND" }
+        }
+        if (favoriteActors.isNotEmpty()) upsertFavoriteActors(favoriteActors)
+        deletedItems.forEach { item ->
+            require(getProfile(item.profileId) != null) { "CLOUD_PROFILE_NOT_FOUND" }
+            deleteSavedItem(item.profileId, item.mediaType, item.mediaId)
+        }
+        tombstones.forEach { tombstone ->
+            require(getProfile(tombstone.profileId) != null) { "CLOUD_PROFILE_NOT_FOUND" }
+        }
+        if (tombstones.isNotEmpty()) upsertTombstones(tombstones)
+        clearedTombstones.forEach { carrier ->
+            require(getProfile(carrier.profileId) != null) { "CLOUD_PROFILE_NOT_FOUND" }
+            deleteTombstone(carrier.profileId, carrier.mediaKey)
+        }
+        items.forEach { item ->
+            require(getProfile(item.profileId) != null) { "CLOUD_PROFILE_NOT_FOUND" }
+            require(item.mediaType == "movie" || item.mediaType == "tv") { "INVALID_CLOUD_ITEM" }
+        }
+        if (items.isNotEmpty()) upsertSavedItems(items)
+        if (getMetadata("activeProfileId") == null) {
+            val first = getAllProfiles().firstOrNull()
+            if (first != null) putMetadata(listOf(DocumentMetadataEntity("activeProfileId", first.profileId)))
+        }
+    }
+
     @Query("SELECT * FROM stage3_idempotency WHERE requestId = :requestId LIMIT 1")
     suspend fun getStage3Idempotency(requestId: String): Stage3IdempotencyEntity?
 

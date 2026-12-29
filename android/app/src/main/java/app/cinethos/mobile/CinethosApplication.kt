@@ -5,6 +5,11 @@ import android.content.Context
 import androidx.room.Room
 import app.cinethos.mobile.core.network.TmdbApi
 import app.cinethos.mobile.core.network.TmdbConfig
+import app.cinethos.mobile.data.cloud.CloudGatewayFactory
+import app.cinethos.mobile.data.cloud.CloudSyncCoordinator
+import app.cinethos.mobile.data.cloud.CloudSyncScheduler
+import app.cinethos.mobile.data.cloud.CloudSyncStateStore
+import app.cinethos.mobile.data.cloud.LazyCloudSessionStore
 import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.repository.CinethosLocalRepository
 import app.cinethos.mobile.data.repository.TmdbCatalogRepository
@@ -16,6 +21,7 @@ import app.cinethos.mobile.ui.store.LocalStore
 import app.cinethos.mobile.ui.store.RepositoryLocalStore
 import app.cinethos.mobile.ui.store.SharedPreferencesThemeStore
 import app.cinethos.mobile.ui.store.ThemeStore
+import java.util.UUID
 
 class CinethosApplication : Application() {
     /** Single Room instance shared by the local UI repository and the N-04/N-05 layers. */
@@ -33,6 +39,10 @@ class CinethosApplication : Application() {
     lateinit var catalogGateway: CatalogGateway
         private set
     lateinit var tmdbApi: TmdbApi
+        private set
+    lateinit var cloudCoordinator: CloudSyncCoordinator
+        private set
+    lateinit var cloudScheduler: CloudSyncScheduler
         private set
 
     override fun onCreate() {
@@ -67,5 +77,37 @@ class CinethosApplication : Application() {
             localRepository = localRepository,
             dao = database.cinethosDao()
         )
+
+        cloudScheduler = CloudSyncScheduler(applicationContext)
+        // Config is public and optional. Invalid/privileged config fails closed:
+        // no gateway and no network request.
+        val cloudGateway = runCatching { CloudGatewayFactory.createOrNull() }.getOrNull()
+        cloudCoordinator = CloudSyncCoordinator(
+            gatewayProvider = { cloudGateway },
+            sessionStore = LazyCloudSessionStore(applicationContext),
+            dao = database.cinethosDao(),
+            stateStore = CloudSyncStateStore(applicationContext),
+            deviceId = cloudDeviceId(),
+            onSessionChanged = { signedIn ->
+                if (signedIn) {
+                    runCatching { cloudScheduler.schedulePeriodic() }
+                    cloudScheduler.syncNow()
+                } else {
+                    runCatching { cloudScheduler.cancelAll() }
+                }
+            }
+        )
+        if (cloudGateway != null) {
+            runCatching { cloudScheduler.schedulePeriodic() }
+        }
+    }
+
+    private fun cloudDeviceId(): String {
+        val preferences = getSharedPreferences("cinethos-local-settings", Context.MODE_PRIVATE)
+        preferences.getString("cloud_device_id", null)?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{8,80}")) }
+            ?.let { return it }
+        val created = "android-" + UUID.randomUUID().toString().replace("-", "").take(24)
+        preferences.edit().putString("cloud_device_id", created).commit()
+        return created
     }
 }

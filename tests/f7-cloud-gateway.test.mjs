@@ -174,7 +174,7 @@ test('pushRecords: idempotent yazma ve oturum sahibinin kimliği kullanılır', 
     },
   ]);
 
-  assert.ok(calls[0].url.includes('on_conflict=id'));
+  assert.ok(calls[0].url.includes('on_conflict=user_id,id'));
   assert.equal(calls[0].init.headers.Prefer, 'resolution=merge-duplicates,return=minimal');
   const body = JSON.parse(calls[0].init.body);
   assert.equal(body[0].user_id, 'user-1');

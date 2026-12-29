@@ -57,6 +57,7 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
         targetCompatibility JavaVersion.VERSION_21
+        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
@@ -107,6 +108,9 @@ android {
 }
 
 dependencies {
+    // java.time is used by existing date helpers on minSdk 23; desugaring keeps
+    // API 23-25 devices working without raising minSdk.
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
     // Capacitor BridgeActivity extends AppCompatActivity; include its runtime explicitly.
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation project(':capacitor-android')
@@ -142,6 +146,7 @@ dependencies {
     testImplementation 'androidx.test.ext:junit:1.2.1'
     testImplementation 'androidx.test:core-ktx:1.6.1'
     testImplementation 'androidx.room:room-testing:2.6.1'
+    testImplementation 'androidx.work:work-testing:2.10.0'
     androidTestImplementation platform('androidx.compose:compose-bom:2024.12.01')
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'androidx.room:room-testing:2.6.1'

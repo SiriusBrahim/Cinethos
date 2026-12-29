@@ -1,9 +1,10 @@
 # Cinethos — Bulut Hesabı Kurulumu ve Canlı Doğrulama Rehberi
 
-**Durum:** Kod hazır; **canlı bağlantı ve çoklu cihaz testleri bu ortamda yapılmadı**, çünkü
+**Durum:** Web ve Android N-06 kodu hazır; **canlı bağlantı ve çoklu cihaz testleri bu ortamda yapılmadı**, çünkü
 Supabase projesi ve anahtarları yok. Bu belge eksik olan tek şeyi — yapılandırma — ve
 doğrulamanın nasıl yapılacağını adım adım tanımlar. Hiçbir gizli değer bu dosyaya, koda veya
-sohbete yazılmaz.
+sohbete yazılmaz. Android native kurulum ayrıntıları için
+`docs/ANDROID_N06_CLOUD_FOUNDATION.md` ve `docs/ANDROID_V2_ARCHITECTURE_STATUS.md` belgelerine bakın.
 
 ---
 
@@ -26,9 +27,13 @@ kullanılabilir; `.env.example` bu değişkenleri boş yer tutucu olarak belgele
 ## 2. Supabase projesi
 
 1. Supabase üzerinde **yeni bir proje** açın (bölge: kullanıcıya en yakın).
-2. **SQL Editor**'de `supabase/schema.sql` dosyasının tamamını çalıştırın. Bu dosya:
-   - `cloud_records` tablosunu (id, user_id, profile_id, kind, record_key, revision,
-     updated_at, deleted_at, device_id, payload) oluşturur,
+2. **SQL Editor**'de yeni proje için `supabase/schema.sql` dosyasının tamamını çalıştırın.
+   Daha önce bu şemayı uygulamış projelerde bir kez
+   `supabase/migrations/202612290001_cloud_records_account_isolation.sql` dosyasını çalıştırın.
+   Şema:
+   - `cloud_records` tablosunu (user_id, id, profile_id, kind, record_key, revision,
+     updated_at, deleted_at, device_id, payload) ve `(user_id, id)` bileşik birincil
+     anahtarını oluşturur; aynı profil kimliği iki hesapta çakışmaz,
    - **RLS'i zorunlu** kılar (`force row level security`) ve `auth.uid() = user_id`
      politikalarını ekler,
    - `anon` rolünün tabloya doğrudan erişimini kaldırır,
@@ -79,6 +84,12 @@ kapalıyken de yerel veri değişiklikleri 2 sn'lik debounce ile tek tura dönü
 (yeniden render) tur açmaz. Çevrimdışı veya sunucu hatasında tur `pendingSince` ile
 işaretlenir ve bağlantı gelince yeniden denenir; base görüntüsü yalnızca başarılı
 yazma/okumalarla ilerler.
+
+**Android native:** `SUPABASE_URL` ve `SUPABASE_ANON_KEY` Gradle property/ortam değişkeni
+veya GitHub Actions secret olarak verilir; boşsa bulut kapalı kalır. `service_role`,
+`supabase_admin`, `sb_secret_*` ve veritabanı parolası Android istemcisine kesinlikle
+konmaz. Native WorkManager periyodik eşitleme, çevrimdışı bekleyen kuyruk, çakışma karar
+UI'si ve Keystore oturum deposu `docs/ANDROID_N06_CLOUD_FOUNDATION.md` içinde açıklanır.
 
 ---
 

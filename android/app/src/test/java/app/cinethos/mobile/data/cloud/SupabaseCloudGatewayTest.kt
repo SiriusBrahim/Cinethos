@@ -8,7 +8,12 @@ import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class SupabaseCloudGatewayTest {
     private lateinit var server: MockWebServer
 
@@ -77,7 +82,7 @@ class SupabaseCloudGatewayTest {
         gateway().pushRecords(session, listOf(record))
         val request = server.takeRequest()
         assertEquals("POST", request.method)
-        assertTrue(request.path!!.contains("on_conflict=id"))
+        assertTrue(request.path!!.contains("on_conflict=user_id,id"))
         assertEquals("Bearer access", request.getHeader("Authorization"))
         assertTrue(request.body.readUtf8().contains("\"user_id\":\"user-1\""))
     }
@@ -103,6 +108,64 @@ class SupabaseCloudGatewayTest {
             SupabaseCloudGateway(server.url("/unexpected").toString(), "public-anon-key")
         }.exceptionOrNull()
         assertTrue(error is CloudConfigurationException)
+    }
+
+    @Test fun refreshUsesRefreshTokenGrantAndMapsSession() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(
+            """{"access_token":"access-2","refresh_token":"refresh-2","expires_in":3600,"user":{"id":"user-1","email":"test@example.test"}}"""
+        ))
+        val session = gateway().refresh("refresh-1")
+        assertEquals("access-2", session.accessToken)
+        assertEquals("refresh-2", session.refreshToken)
+        val request = server.takeRequest()
+        assertEquals("/auth/v1/token?grant_type=refresh_token", request.path)
+        assertTrue(request.body.readUtf8().contains("\"refresh_token\":\"refresh-1\""))
+    }
+
+    @Test fun resendVerificationUsesSignupEmailEndpoint() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("{}"))
+        gateway().resendVerification("test@example.test")
+        val request = server.takeRequest()
+        assertEquals("/auth/v1/resend", request.path)
+        val body = request.body.readUtf8()
+        assertTrue(body.contains("\"type\":\"signup\""))
+        assertTrue(body.contains("test@example.test"))
+    }
+
+    @Test fun signOutUsesAuthenticatedLogoutEndpoint() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(204))
+        val session = CloudSession("user-1", "test@example.test", "access-1", "refresh-1", 0)
+        gateway().signOut(session)
+        val request = server.takeRequest()
+        assertEquals("/auth/v1/logout", request.path)
+        assertEquals("Bearer access-1", request.getHeader("Authorization"))
+    }
+
+    @Test fun deleteAccountUsesOwnDataRpc() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(204))
+        val session = CloudSession("user-1", null, "access-1", "refresh-1", 0)
+        gateway().deleteAccount(session)
+        val request = server.takeRequest()
+        assertEquals("/rest/v1/rpc/delete_my_account", request.path)
+        assertEquals("Bearer access-1", request.getHeader("Authorization"))
+    }
+
+    @Test fun invalidEmailOrShortPasswordIsRejectedBeforeNetwork() = runBlocking {
+        val gateway = gateway()
+        assertTrue(runCatching { gateway.signIn("not-an-email", "password123") }.isFailure)
+        assertTrue(runCatching { gateway.signUp("test@example.test", "short") }.isFailure)
+        assertTrue(runCatching { gateway.requestPasswordReset("bad") }.isFailure)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test fun invalidRecordIsRejectedBeforeNetwork() = runBlocking {
+        val session = CloudSession("user-1", null, "access", "refresh", 0)
+        val invalid = CloudRecord(
+            "bad id:item:movie:10", "bad id", "item", "movie:10", 1,
+            "2026-12-01T00:00:00Z", null, "device-a", JSONObject()
+        )
+        assertTrue(runCatching { gateway().pushRecords(session, listOf(invalid)) }.isFailure)
+        assertEquals(0, server.requestCount)
     }
 
     @Test fun serverErrorDoesNotExposeSensitiveEmailOrToken() = runBlocking {

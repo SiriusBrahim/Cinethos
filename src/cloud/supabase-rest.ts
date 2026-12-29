@@ -300,7 +300,7 @@ export class SupabaseCloudGateway implements CloudGateway {
   async pushRecords(session: CloudSession, records: readonly CloudRecord[]): Promise<void> {
     if (records.length === 0) return;
     const rows = records.map((record) => mapRecordToRow(record, session.userId));
-    await this.request<unknown>(`/rest/v1/${this.table}?on_conflict=id`, {
+    await this.request<unknown>(`/rest/v1/${this.table}?on_conflict=user_id,id`, {
       method: 'POST',
       accessToken: session.accessToken,
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },

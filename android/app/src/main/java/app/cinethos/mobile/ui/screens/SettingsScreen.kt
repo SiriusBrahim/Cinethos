@@ -31,6 +31,7 @@ fun SettingsScreen(
     itemCount: Int,
     catalogConfigured: Boolean,
     onOpenBackup: () -> Unit,
+    onOpenCloud: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -132,6 +133,14 @@ fun SettingsScreen(
                         subtitle = "JSON dışa/içe aktarma, birleştirme ve geri yükleme",
                         onClick = onOpenBackup,
                         trailing = { Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) }
+                    )
+                    SectionDivider(Modifier.padding(horizontal = Space.lg))
+                    SettingRow(
+                        title = "Bulut hesabı",
+                        subtitle = "İsteğe bağlı Supabase hesabı ve senkronizasyon",
+                        onClick = onOpenCloud,
+                        trailing = { Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) },
+                        modifier = Modifier.testTag("settings_cloud_row")
                     )
                 }
             }

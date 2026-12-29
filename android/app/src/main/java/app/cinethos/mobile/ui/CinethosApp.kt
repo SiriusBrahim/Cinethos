@@ -48,6 +48,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import app.cinethos.mobile.data.cloud.CloudAccountGateway
+import app.cinethos.mobile.data.cloud.UnavailableCloudAccountGateway
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.domain.library.DuplicateCandidate
 import app.cinethos.mobile.domain.library.DuplicateDetector
@@ -71,6 +73,7 @@ import app.cinethos.mobile.ui.navigation.BackPressExitHandler
 import app.cinethos.mobile.ui.navigation.Routes
 import app.cinethos.mobile.ui.navigation.TopLevelDestination
 import app.cinethos.mobile.ui.screens.BackupScreen
+import app.cinethos.mobile.ui.screens.CloudAccountScreen
 import app.cinethos.mobile.ui.screens.DetailScreen
 import app.cinethos.mobile.ui.screens.DiscoverScreen
 import app.cinethos.mobile.ui.screens.HomeScreen
@@ -96,6 +99,7 @@ fun CinethosApp(
     store: LocalStore,
     catalog: CatalogGateway = UnconfiguredCatalogGateway,
     backup: BackupGateway = UnavailableBackupGateway(),
+    cloud: CloudAccountGateway = UnavailableCloudAccountGateway,
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onThemeModeChange: (ThemeMode) -> Unit = {}
 ) {
@@ -169,6 +173,7 @@ fun CinethosApp(
         Routes.SEARCH -> "Ara"
         Routes.SETTINGS -> "Ayarlar"
         Routes.BACKUP -> "Yedekleme"
+        Routes.CLOUD -> "Bulut hesabı"
         else -> null
     }
 
@@ -497,12 +502,22 @@ fun CinethosApp(
                             profileCount = profiles.size,
                             itemCount = media.size,
                             catalogConfigured = catalog.isConfigured,
-                            onOpenBackup = { navController.navigate(Routes.BACKUP) }
+                            onOpenBackup = { navController.navigate(Routes.BACKUP) },
+                            onOpenCloud = { navController.navigate(Routes.CLOUD) }
                         )
                     }
 
                     composable(Routes.BACKUP) {
                         BackupScreen(gateway = backup)
+                    }
+
+                    composable(Routes.CLOUD) {
+                        CloudAccountScreen(
+                            gateway = cloud,
+                            profiles = profiles,
+                            activeProfileId = activeProfileId,
+                            modifier = Modifier.navigationBarsPadding()
+                        )
                     }
 
                     composable(

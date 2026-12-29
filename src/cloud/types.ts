@@ -12,7 +12,7 @@ export type CloudRecordKind = 'profile' | 'item';
 /**
  * Tek bir bulut kaydı. `id` deterministiktir (`<profileId>:<kind>:<key>`),
  * bu sayede aynı kayıt iki cihazda da aynı kimliği taşır ve sunucuda
- * `on_conflict=id` ile idempotent yazılır.
+ * `on_conflict=user_id,id` ile idempotent yazılır.
  */
 export interface CloudRecord {
   /** Determinist anahtar: `${profileId}:${kind}:${key}` */
@@ -70,7 +70,7 @@ export interface CloudDataGateway {
   pullRecords(session: CloudSession): Promise<CloudRecord[]>;
   /**
    * Kayıtları idempotent biçimde yazar. Aynı `id` tekrar gönderilirse
-   * sunucuda ikinci bir satır oluşmaz (`on_conflict=id`).
+   * sunucuda ikinci bir satır oluşmaz (`on_conflict=user_id,id`).
    */
   pushRecords(session: CloudSession, records: readonly CloudRecord[]): Promise<void>;
   /** Hesabı ve tüm bulut verisini siler (kullanıcı talebiyle). */

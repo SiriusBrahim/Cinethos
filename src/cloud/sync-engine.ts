@@ -5,7 +5,7 @@
  * kayıtları yerel veriye uygulanır ve ancak ondan sonra yerel değişiklikler
  * gönderilir. Herhangi bir adım başarısız olursa hiçbir yerel kayıt
  * "gönderildi" sayılmaz; bir sonraki denemede tekrar gönderilir. Gönderim
- * `on_conflict=id` ile idempotent olduğundan yarım kalan bir tur çift kayıt
+ * `on_conflict=user_id,id` ile idempotent olduğundan yarım kalan bir tur çift kayıt
  * üretmez.
  */
 

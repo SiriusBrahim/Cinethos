@@ -25,7 +25,7 @@ class SupabaseCloudGateway(
         .writeTimeout(30, TimeUnit.SECONDS)
         .build(),
     private val table: String = "cloud_records"
-) {
+) : CloudGateway {
     private val baseUrl: String
 
     init {
@@ -49,7 +49,8 @@ class SupabaseCloudGateway(
         require(table.matches(Regex("[A-Za-z_][A-Za-z0-9_]*"))) { "Geçersiz tablo adı." }
     }
 
-    suspend fun signUp(email: String, password: String): CloudAuthResult = withContext(Dispatchers.IO) {
+    override suspend fun signUp(email: String, password: String): CloudAuthResult = withContext(Dispatchers.IO) {
+        requireCredentials(email, password)
         val body = JSONObject().put("email", email.trim()).put("password", password)
         val json = request("/auth/v1/signup", "POST", body)
         val session = sessionFrom(json)
@@ -58,29 +59,40 @@ class SupabaseCloudGateway(
         CloudAuthResult(session, session == null || confirmedAt.isBlank() || confirmedAt == "null")
     }
 
-    suspend fun signIn(email: String, password: String): CloudSession = withContext(Dispatchers.IO) {
+    override suspend fun signIn(email: String, password: String): CloudSession = withContext(Dispatchers.IO) {
+        requireCredentials(email, password)
         val body = JSONObject().put("email", email.trim()).put("password", password)
         sessionFrom(request("/auth/v1/token?grant_type=password", "POST", body))
             ?: throw CloudRequestException("Oturum bilgisi alınamadı.", 200, "incomplete_session", false)
     }
 
-    suspend fun refresh(refreshToken: String): CloudSession = withContext(Dispatchers.IO) {
+    override suspend fun refresh(refreshToken: String): CloudSession = withContext(Dispatchers.IO) {
+        if (refreshToken.isBlank()) {
+            throw CloudRequestException("Yenileme anahtarı yok.", 401, "missing_refresh_token", false)
+        }
         val body = JSONObject().put("refresh_token", refreshToken)
         sessionFrom(request("/auth/v1/token?grant_type=refresh_token", "POST", body))
             ?: throw CloudRequestException("Oturum yenilenemedi.", 200, "incomplete_session", false)
     }
 
-    suspend fun signOut(session: CloudSession) = withContext(Dispatchers.IO) {
+    override suspend fun signOut(session: CloudSession) = withContext(Dispatchers.IO) {
         request("/auth/v1/logout", "POST", JSONObject(), session.accessToken)
         Unit
     }
 
-    suspend fun requestPasswordReset(email: String) = withContext(Dispatchers.IO) {
+    override suspend fun requestPasswordReset(email: String) = withContext(Dispatchers.IO) {
+        requireEmail(email)
         request("/auth/v1/recover", "POST", JSONObject().put("email", email.trim()))
         Unit
     }
 
-    suspend fun pullRecords(session: CloudSession): List<CloudRecord> = withContext(Dispatchers.IO) {
+    override suspend fun resendVerification(email: String) = withContext(Dispatchers.IO) {
+        requireEmail(email)
+        request("/auth/v1/resend", "POST", JSONObject().put("type", "signup").put("email", email.trim()))
+        Unit
+    }
+
+    override suspend fun pullRecords(session: CloudSession): List<CloudRecord> = withContext(Dispatchers.IO) {
         val user = URLEncoder.encode(session.userId, Charsets.UTF_8.name())
         val rows = request("/rest/v1/$table?select=*&user_id=eq.$user", "GET", null, session.accessToken)
         val array = rows as? JSONArray
@@ -93,6 +105,7 @@ class SupabaseCloudGateway(
                 val key = row.optString("record_key")
                 val kind = row.optString("kind")
                 if (id.isBlank() || profileId.isBlank() || key.isBlank() || kind !in setOf("profile", "item")) continue
+                if (!profileId.matches(PROFILE_ID)) continue
                 add(CloudRecord(
                     id = id,
                     profileId = profileId,
@@ -108,10 +121,13 @@ class SupabaseCloudGateway(
         }
     }
 
-    suspend fun pushRecords(session: CloudSession, records: List<CloudRecord>) = withContext(Dispatchers.IO) {
+    override suspend fun pushRecords(session: CloudSession, records: List<CloudRecord>) = withContext(Dispatchers.IO) {
         if (records.isEmpty()) return@withContext
         val rows = JSONArray()
         records.forEach { record ->
+            require(record.profileId.matches(PROFILE_ID) && record.key.isNotBlank() && record.kind in setOf("profile", "item")) {
+                "Geçersiz bulut kaydı."
+            }
             rows.put(JSONObject()
                 .put("id", record.id)
                 .put("user_id", session.userId)
@@ -125,7 +141,7 @@ class SupabaseCloudGateway(
                 .put("payload", record.payload ?: JSONObject.NULL))
         }
         request(
-            "/rest/v1/$table?on_conflict=id",
+            "/rest/v1/$table?on_conflict=user_id,id",
             "POST",
             rows,
             session.accessToken,
@@ -134,7 +150,7 @@ class SupabaseCloudGateway(
         Unit
     }
 
-    suspend fun deleteAccount(session: CloudSession) = withContext(Dispatchers.IO) {
+    override suspend fun deleteAccount(session: CloudSession) = withContext(Dispatchers.IO) {
         request("/rest/v1/rpc/delete_my_account", "POST", JSONObject(), session.accessToken)
         Unit
     }
@@ -173,7 +189,7 @@ class SupabaseCloudGateway(
                 val json = parsed as? JSONObject
                 val code = json?.optString("code").orEmpty().ifBlank { "cloud_request_failed" }
                 val status = it.code
-                val retryable = status == 408 || status == 429 || status >= 500
+                val retryable = status == 0 || status == 408 || status == 429 || status >= 500
                 throw CloudRequestException(safeError(json, status), status, code, retryable)
             }
             return parsed
@@ -192,6 +208,17 @@ class SupabaseCloudGateway(
         return CloudSession(userId, user?.optString("email")?.takeIf { it.isNotBlank() }, access, refresh, expiresAt)
     }
 
+    private fun requireEmail(email: String) {
+        require(email.trim().matches(EMAIL) && email.trim().length <= 254) {
+            "Geçerli bir e-posta adresi gir."
+        }
+    }
+
+    private fun requireCredentials(email: String, password: String) {
+        requireEmail(email)
+        require(password.length in 8..128) { "Parola en az 8 karakter olmalıdır." }
+    }
+
     private fun safeError(json: JSONObject?, status: Int): String {
         val message = json?.optString("msg").orEmpty()
             .ifBlank { json?.optString("message").orEmpty() }
@@ -204,21 +231,27 @@ class SupabaseCloudGateway(
 
     private fun isPrivilegedJwt(token: String): Boolean {
         val payload = token.split('.').getOrNull(1) ?: return false
-        val decoded = runCatching {
-            val normalized = payload.replace('-', '+').replace('_', '/')
-            android.util.Base64.decode(normalized, android.util.Base64.DEFAULT)
-                .toString(Charsets.UTF_8)
-        }.getOrNull() ?: return false
+        val decoded = decodeJwtPayload(payload) ?: return false
         val role = runCatching { JSONObject(decoded).optString("role") }.getOrDefault("")
         return role == "service_role" || role == "supabase_admin"
     }
 
     private fun jwtSubject(token: String): String? {
         val payload = token.split('.').getOrNull(1) ?: return null
-        val decoded = runCatching {
-            android.util.Base64.decode(payload.replace('-', '+').replace('_', '/'), android.util.Base64.DEFAULT)
-                .toString(Charsets.UTF_8)
-        }.getOrNull() ?: return null
+        val decoded = decodeJwtPayload(payload) ?: return null
         return runCatching { JSONObject(decoded).optString("sub").takeIf { it.isNotBlank() } }.getOrNull()
+    }
+
+    private fun decodeJwtPayload(payload: String): String? {
+        val normalized = payload.replace('-', '+').replace('_', '/').trimEnd('=')
+        val padded = normalized + "=".repeat((4 - normalized.length % 4) % 4)
+        return runCatching {
+            android.util.Base64.decode(padded, android.util.Base64.DEFAULT).toString(Charsets.UTF_8)
+        }.getOrNull()
+    }
+
+    private companion object {
+        val EMAIL = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+        val PROFILE_ID = Regex("^[A-Za-z0-9_-]{1,100}$")
     }
 }
