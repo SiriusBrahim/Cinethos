@@ -8,7 +8,7 @@
 **Dosya girdisi:** 161  
 **Durum dağılımı:** H=122, M=39, G=0, K=0, T=0, E=0, X=0
 **Güncelleme tarihi:** 2026-12-29  
-**Uygulama kaynaklarının kontrol edildiği HEAD:** `d425b6025c5b16f2ae1254b8bfd2410f2c739b7f`  
+**Uygulama kaynaklarının kontrol edildiği HEAD:** `e099344a1dcc72f51ce6123f9a211aa0d0053e1`  
 
 
 ## İlerleme özeti
@@ -39,7 +39,7 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 
 ## Son gerçek kontrol
 
-- Kontrol edilen dal: `Android_final`; doğrulanan HEAD: `d425b6025c5b16f2ae1254b8bfd2410f2c739b7f` (kaynak envanteri).
+- Kontrol edilen dal: `Android_final`; doğrulanan HEAD: `e099344a1dcc72f51ce6123f9a211aa0d0053e1` (kaynak envanteri).
 - Recursive Git tree: 84 kayıt (61 dosya blob'u, 23 klasör); `truncated=false`.
 - Gerçek depo envanteri: `android/app/` altında 43 dosya vardır; bunların 30'u Kotlin kaynak dosyasıdır. Ayrıca Android modülünün üst dizininde Groovy Gradle yapılandırmaları bulunur.
 - Bu denetimde 39 hedef dosya girdisinin işlevsel karşılığı mevcut kaynaklarda doğrulanarak `[M]` yapıldı. Bunların bir bölümü farklı fiziksel konumda, bir bölümü de birden fazla hedef sorumluluğunu tek Kotlin dosyasında topluyor.
@@ -53,8 +53,8 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 
 - Gradle dosyalarında da yapı farkı var: hedef ağaç Kotlin DSL (`.gradle.kts`) öngörürken depoda `android/app/build.gradle`, `android/build.gradle` ve `android/settings.gradle` Groovy DSL olarak bulunuyor. Hedefteki `gradle/libs.versions.toml` ve Gradle wrapper dosyaları mevcut ağaçta bulunamadı.
 - Test envanteri: `src/test/` ve `src/androidTest/` altında dosya yok; recursive tree'de test kaynağı bulunamadı. Bu nedenle hiçbir dosya `[K]` veya `[T]` yapılmadı.
-- CI: [Android Home APK — run 52416765242](https://github.com/SiriusBrahim/Cinethos/actions/runs/52416765242) başarılı. `Build native Home APK`, `Assemble debug APK` ve artifact yükleme adımları başarılı. Workflow yalnızca `gradle assembleDebug --no-daemon` çalıştırıyor; unit/instrumentation test çalıştırmıyor.
-- CI run'ının kaynak commit'i `34c9d06efd2590955fa535132d5e956950d35bc8`; bu commit ile mevcut HEAD karşılaştırıldığında tek değişiklik bu dosya ağacının eklenmesi. Dolayısıyla başarılı APK derlemesinden sonra uygulama kaynaklarında değişiklik görünmüyor.
+- CI: [Android Home APK — run 52506550366](https://github.com/SiriusBrahim/Cinethos/actions/runs/52506550366) başarılı. `Build native Home APK`, `Assemble debug APK` ve artifact yükleme adımları başarılı. Workflow yalnızca `gradle assembleDebug --no-daemon` çalıştırıyor; unit/instrumentation test çalıştırmıyor.
+- CI run `52506550366`, güncel HEAD `e099344a1dcc72f51ce6123f9a211aa0d0053e1` üzerinde başarılıdır. `Assemble debug APK` ve `Upload debug APK` adımları geçti; artifact `cinethos-home-debug-apk` yüklendi. Bu CI yalnızca derlemeyi doğrular, test çalıştırmaz.
 - Farklı konumdaki işlevsel karşılıklar `[M]` olarak sayıldı; hedef konumuna taşınmadan ve doğrulanmadan `[T]` olamaz.
 
 ## Kaynak dosya eşleştirme gösterimi
