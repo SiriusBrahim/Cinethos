@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.filter
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import app.cinethos.mobile.core.navigation.MainNavigationBackHandler
+import app.cinethos.mobile.core.navigation.isPrimaryNavigationDestination
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -479,7 +480,14 @@ private fun EmptyHomeScreen(
                         }
                     }
                 }
-                val isPrimaryNavigation = selectedMediaTitle == null && selectedSearchDestination == null && selectedExploreShelf == null && selectedHomeCollection == null && selectedAuxPage == null && !isSearchOpen
+                val isPrimaryNavigation = isPrimaryNavigationDestination(
+                    hasSelectedMedia = selectedMediaTitle != null,
+                    hasSelectedSearchDestination = selectedSearchDestination != null,
+                    hasSelectedExploreShelf = selectedExploreShelf != null,
+                    hasSelectedHomeCollection = selectedHomeCollection != null,
+                    hasSelectedAuxiliaryPage = selectedAuxPage != null,
+                    isSearchOpen = isSearchOpen
+                )
                 AnimatedVisibility(visible = isPrimaryNavigation) {
                     BottomBar(
                     selectedIndex = selectedDestination,
