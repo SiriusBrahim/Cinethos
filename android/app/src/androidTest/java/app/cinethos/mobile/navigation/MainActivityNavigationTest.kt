@@ -2,11 +2,14 @@ package app.cinethos.mobile.navigation
 
 import app.cinethos.mobile.MainActivity
 import app.cinethos.mobile.R
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.waitUntil
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -85,6 +88,15 @@ class MainActivityNavigationTest {
             composeRule
                 .onNodeWithContentDescription(label)
                 .performClick()
+
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule
+                    .onAllNodesWithContentDescription(label)
+                    .fetchSemanticsNodes()
+                    .any { node ->
+                        node.config.getOrNull(SemanticsProperties.Selected) == true
+                    }
+            }
 
             composeRule
                 .onNodeWithContentDescription(label)
