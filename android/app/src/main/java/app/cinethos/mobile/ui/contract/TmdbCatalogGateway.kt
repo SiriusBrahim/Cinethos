@@ -183,6 +183,18 @@ class TmdbCatalogGateway(
         }
     }
 
+    override suspend fun details(mediaType: String, id: Long): DetailsLoadState {
+        if (!repository.isConfigured) return DetailsLoadState.NotConfigured
+        return when (val result = repository.details(mediaType, id)) {
+            is CatalogResult.Failure -> when (val error = result.error) {
+                is CatalogError.Network -> DetailsLoadState.Offline
+                is CatalogError.NotConfigured -> DetailsLoadState.NotConfigured
+                else -> DetailsLoadState.Error(error.userMessage)
+            }
+            is CatalogResult.Success -> DetailsLoadState.Content(result.data, result.fromCache)
+        }
+    }
+
     override suspend fun addToLibrary(
         item: MediaUi,
         profileId: String,

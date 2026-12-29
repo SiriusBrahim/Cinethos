@@ -59,7 +59,9 @@ import app.cinethos.mobile.ui.components.LibraryActionsSheet
 import app.cinethos.mobile.ui.components.StatePanel
 import app.cinethos.mobile.ui.contract.BackupGateway
 import app.cinethos.mobile.ui.contract.CatalogGateway
+import app.cinethos.mobile.ui.contract.DetailsLoadState
 import app.cinethos.mobile.ui.contract.UnavailableBackupGateway
+import app.cinethos.mobile.ui.contract.toPreviewMediaUi
 import app.cinethos.mobile.ui.contract.UnconfiguredCatalogGateway
 import app.cinethos.mobile.ui.model.CustomItemDraft
 import app.cinethos.mobile.ui.model.LibraryIndex
@@ -67,6 +69,7 @@ import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.WatchStatus
 import app.cinethos.mobile.ui.model.buildLibraryIndex
 import app.cinethos.mobile.ui.model.toMediaUi
+import app.cinethos.mobile.ui.model.withDetails
 import app.cinethos.mobile.ui.model.withLibraryState
 import app.cinethos.mobile.ui.navigation.AppLayout
 import app.cinethos.mobile.ui.navigation.BackPressExitHandler
@@ -587,26 +590,71 @@ fun CinethosApp(
                                 modifier = Modifier.padding(Space.lg)
                             )
                         } else {
-                            var related by remember(item.key) { mutableStateOf<List<MediaUi>>(emptyList()) }
-                            LaunchedEffect(item.key, catalog) {
-                                related = runCatching { catalog.related(item, 10) }.getOrDefault(emptyList())
-                                    .map { it.withLibraryState(libraryIndex) }
+                            val detailId = mediaId.toLongOrNull()
+                            var detailState by remember(item.key, catalog) {
+                                mutableStateOf<DetailsLoadState>(DetailsLoadState.Idle)
                             }
+                            var detailRetry by remember(item.key) { mutableStateOf(0) }
+                            LaunchedEffect(item.key, catalog, detailRetry) {
+                                if (!catalog.isConfigured || detailId == null) {
+                                    detailState = DetailsLoadState.NotConfigured
+                                    return@LaunchedEffect
+                                }
+                                detailState = DetailsLoadState.Loading
+                                detailState = runCatching { catalog.details(mediaType, detailId) }
+                                    .getOrElse {
+                                        DetailsLoadState.Error(
+                                            it.message ?: "TMDB detayları alınamadı. Yeniden deneyin."
+                                        )
+                                    }
+                            }
+                            val detailsContent = detailState as? DetailsLoadState.Content
+                            val detailData = detailsContent?.details
+                            val displayItem = if (detailData != null) {
+                                item.withDetails(detailData)
+                            } else {
+                                item
+                            }
+                            val related = detailData?.similar.orEmpty()
+                                .filter { it.mediaType != mediaType || it.id.toString() != mediaId }
+                                .distinctBy { "${it.mediaType}:${it.id}" }
+                                .take(10)
+                                .map { it.toPreviewMediaUi().withLibraryState(libraryIndex) }
+                            val recommended = detailData?.recommended.orEmpty()
+                                .filter { it.mediaType != mediaType || it.id.toString() != mediaId }
+                                .distinctBy { "${it.mediaType}:${it.id}" }
+                                .take(10)
+                                .map { it.toPreviewMediaUi().withLibraryState(libraryIndex) }
                             DetailScreen(
-                                item = item.withLibraryState(libraryIndex),
+                                item = displayItem.withLibraryState(libraryIndex),
                                 isSaved = entity != null,
                                 addingToLibrary = addingKey == item.key,
                                 onBack = close,
-                                onStatus = { status -> applyStatus(item, status) },
-                                onSpecialStatus = { status -> applySpecial(item, status) },
+                                onStatus = { status -> applyStatus(displayItem, status) },
+                                onSpecialStatus = { status -> applySpecial(displayItem, status) },
                                 onRating = { rating ->
                                     entity?.let { update -> report { store.setRating(update, rating) } }
                                 },
                                 onAddToLibrary = {
-                                    applyStatus(item, WatchStatus.WATCHLIST)
+                                    applyStatus(displayItem, WatchStatus.WATCHLIST)
                                 },
                                 related = related,
-                                onOpenRelated = ::openDetail
+                                onOpenRelated = ::openDetail,
+                                recommended = recommended,
+                                onOpenRecommended = ::openDetail,
+                                detailsLoading = detailState is DetailsLoadState.Loading,
+                                detailError = when (val state = detailState) {
+                                    is DetailsLoadState.Error -> state.message
+                                    DetailsLoadState.Offline ->
+                                        "Ağ bağlantısı yok; TMDB detayları alınamadı."
+                                    else -> null
+                                },
+                                detailsFromCache = detailsContent?.fromCache == true,
+                                onRetryDetails = if (catalog.isConfigured) {
+                                    { detailRetry += 1 }
+                                } else {
+                                    null
+                                }
                             )
                         }
                     }

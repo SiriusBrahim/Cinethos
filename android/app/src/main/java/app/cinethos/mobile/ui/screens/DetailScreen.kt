@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -44,7 +45,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.cinethos.mobile.ui.components.ErrorPanel
 import app.cinethos.mobile.ui.components.FilterPill
+import app.cinethos.mobile.ui.components.NoticeCard
 import app.cinethos.mobile.ui.components.PosterRail
 import app.cinethos.mobile.ui.components.SectionHeader
 import app.cinethos.mobile.ui.components.StatePanel
@@ -68,7 +71,13 @@ fun DetailScreen(
     modifier: Modifier = Modifier,
     related: List<MediaUi> = emptyList(),
     onOpenRelated: (MediaUi) -> Unit = {},
-    addingToLibrary: Boolean = false
+    addingToLibrary: Boolean = false,
+    recommended: List<MediaUi> = emptyList(),
+    onOpenRecommended: (MediaUi) -> Unit = {},
+    detailsLoading: Boolean = false,
+    detailError: String? = null,
+    detailsFromCache: Boolean = false,
+    onRetryDetails: (() -> Unit)? = null
 ) {
     LazyColumn(
         modifier
@@ -78,6 +87,53 @@ fun DetailScreen(
     ) {
         item {
             DetailHero(item = item, onBack = onBack)
+        }
+
+        if (detailsLoading) {
+            item {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Space.lg, vertical = Space.md)
+                        .testTag("detail_loading"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(Space.sm))
+                    Text(
+                        "TMDB detayları yükleniyor…",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        if (detailError != null) {
+            item {
+                ErrorPanel(
+                    message = detailError,
+                    onRetry = onRetryDetails,
+                    modifier = Modifier
+                        .padding(horizontal = Space.lg)
+                        .testTag("detail_error")
+                )
+            }
+        }
+
+        if (detailsFromCache) {
+            item {
+                NoticeCard(
+                    title = "Önbellekten gösteriliyor",
+                    message = "TMDB'ye şu anda ulaşılamadı; kayıtlı detaylar gösteriliyor.",
+                    modifier = Modifier.padding(horizontal = Space.lg)
+                )
+            }
         }
 
         item {
@@ -304,6 +360,39 @@ fun DetailScreen(
             }
         }
 
+        if (item.crew.isNotEmpty()) {
+            item {
+                SectionHeader(
+                    title = "Ekip",
+                    modifier = Modifier.padding(horizontal = Space.lg)
+                )
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = Space.lg),
+                    horizontalArrangement = Arrangement.spacedBy(Space.md)
+                ) {
+                    items(item.crew, key = { "${it.name}:${it.job}" }) { person ->
+                        Column(Modifier.width(120.dp)) {
+                            Text(
+                                person.name,
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            person.job?.let { job ->
+                                Text(
+                                    job,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         item {
             Column(Modifier.padding(horizontal = Space.lg)) {
                 SectionHeader(title = "Künye")
@@ -332,6 +421,21 @@ fun DetailScreen(
                 PosterRail(
                     items = related,
                     onOpen = onOpenRelated,
+                    horizontalPadding = Space.lg
+                )
+            }
+        }
+
+        if (recommended.isNotEmpty()) {
+            item {
+                SectionHeader(
+                    title = "Önerilenler",
+                    subtitle = "TMDB öneri listesi",
+                    modifier = Modifier.padding(horizontal = Space.lg)
+                )
+                PosterRail(
+                    items = recommended,
+                    onOpen = onOpenRecommended,
                     horizontalPadding = Space.lg
                 )
             }

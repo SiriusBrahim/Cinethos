@@ -167,3 +167,29 @@ Gerekli GitHub ayarları (değerleri commit'e veya rapora yazmayın):
 
 Yayın kapısı: yukarıdaki dört madde tamamlanmadan P1-8 "TAMAMLANDI"
 sayılmaz. Kod tarafı kapalıdır; kalan iş dağıtım ve gerçek anahtardır.
+
+## 9. Round 18 bulguları (2026-12-29)
+
+Dağıtılan API-only Vercel projesi:
+`https://cinethos-tmdb-2i7q9ox0b-ai-whispers.vercel.app`
+
+- **Engel (BLOCKED):** Vercel SSO / Deployment Protection açık. Bu adrese
+yapılan her istek `302` ile `vercel.com/sso-api` ve ardından Vercel login
+sayfasına (`200`, HTML) yönlenir. `node scripts/check-tmdb-proxy.mjs <adres>`
+sonucu: 0 geçti, 8 başarısız, çıkış kodu 1. Android istemcisi de bu adrese
+canlı veri erişemez. SSO kaldırılmadan veya korumasız bir adres verilmeden
+canlı akış doğrulanamaz. Token gömme ve SSO aşma denenmedi.
+- **İstemci düzeltmesi:** Proxy modunda `2xx` artık tek başına canlı sayılmaz;
+`X-CineTrack-Source: live` zorunludur. Eksik/bilinmeyen başlık (ör. SSO HTML
+sayfası) `CatalogError.UnexpectedSource` olur ve arayüzde hata/ret gösterilir.
+- **Detay sözleşmesi:** Proxy `append_to_response` için yalnız `credits`,
+`videos`, `keywords` kabul eder. İstemci detayı `append_to_response=credits`
+ile ister; benzer ve önerilen listeleri `/movie/{id}/similar` ve
+`/movie/{id}/recommendations` uçlarından ayrı okur. Böylece detay isteği 400
+ile reddedilmez.
+- **Detay ekranı:** TMDB detayı geldiğinde tür, süre/sezon, kadro, ekip,
+arka plan görseli, benzer yapımlar ve önerilenler gösterilir; yükleme, hata ve
+"Tekrar dene" durumları eklidir. Önbellekten gelen detay ayrıca işaretlenir.
+- **SQLite testi:** `tests/sqlite-archive.test.mjs` fikstürü 30 günlük tombstone
+saklama süresini aştığı için kırılıyordu; damga çalışma anına göre 1 saat öncesine
+sabitlendi. Test artık geçer.

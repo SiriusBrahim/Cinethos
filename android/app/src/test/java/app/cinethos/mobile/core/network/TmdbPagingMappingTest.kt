@@ -85,7 +85,8 @@ class TmdbPagingMappingTest {
               "poster_path": "/p.jpg", "backdrop_path": "/b.jpg", "vote_average": 8.4, "vote_count": 25000,
               "genres": [{"id": 18, "name": "Dram"}],
               "credits": {"cast": [{"id": 1, "name": "Oyuncu", "character": "Rol", "order": 0}], "crew": []},
-              "similar": {"page": 1, "total_pages": 1, "results": [{"id": 2, "title": "Benzer", "release_date": "2001-01-01"}]}
+              "similar": {"page": 1, "total_pages": 1, "results": [{"id": 2, "title": "Benzer", "release_date": "2001-01-01"}]},
+              "recommendations": {"page": 1, "total_pages": 1, "results": [{"id": 3, "title": "Önerilen", "release_date": "2002-02-02"}]}
             }
             """.trimIndent()
         )
@@ -97,5 +98,10 @@ class TmdbPagingMappingTest {
         assertEquals("Oyuncu", details.cast.single().name)
         assertEquals("Benzer", details.similar.single().title)
         assertEquals("movie", details.similar.single().mediaType)
+        assertEquals("Önerilen", details.recommended.single().title)
+        assertEquals(
+            "https://image.example/t/p/w780/b.jpg",
+            details.backdropUrl
+        )
     }
 }

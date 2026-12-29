@@ -38,7 +38,7 @@ class TmdbProxyModeTest {
 
     @Test
     fun proxyModeSendsPathAndParametersWithoutAnyCredential() = runBlocking {
-        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody))
+        server.enqueue(livePage())
         val api = TmdbApi(proxyConfig())
 
         val page = api.discover(
@@ -109,7 +109,7 @@ class TmdbProxyModeTest {
 
     @Test
     fun blankKeyWithProxyFlagOffDoesNotAddApiKey() = runBlocking {
-        server.enqueue(MockResponse().setResponseCode(200).setBody(pageBody))
+        server.enqueue(livePage())
         // readToken boş ve apiKey boş: proxy bayrağı olmadan isConfigured false
         // olur. Bu testin amacı, bayrak açıkken api_key eklenmediğini göstermek.
         val api = TmdbApi(proxyConfig())
@@ -151,6 +151,60 @@ class TmdbProxyModeTest {
             error.error is CatalogError.Network
         )
     }
+
+    @Test
+    fun proxyResponseWithoutLiveSourceHeaderIsNotTreatedAsLive() = runBlocking {
+        // SSO/login sayfası gibi 200 HTML yanıtı canlı katalog sayılmamalı.
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "text/html")
+                .setBody("<html><title>Login</title></html>")
+        )
+
+        val error = runCatching { TmdbApi(proxyConfig()).discover("movie") }
+            .exceptionOrNull() as CatalogException
+        assertTrue(
+            "Kaynak başlığı olmayan 200 yanıtı canlı sayılmamalı.",
+            error.error is CatalogError.UnexpectedSource
+        )
+        assertFalse(error.error.userMessage.contains("http"))
+    }
+
+    @Test
+    fun errorSourceHeaderIsReportedAsServerError() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("X-CineTrack-Source", "error")
+                .setBody("""{"status_message":"fail"}""")
+        )
+
+        val error = runCatching { TmdbApi(proxyConfig()).discover("movie") }
+            .exceptionOrNull() as CatalogException
+        assertTrue(error.error is CatalogError.Server)
+    }
+
+    @Test
+    fun ssoRedirectToHtmlLoginIsNotTreatedAsLive() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(302)
+                .setHeader("Location", server.url("/login").toString())
+        )
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "text/html")
+                .setBody("<html><title>Login</title></html>")
+        )
+
+        val error = runCatching { TmdbApi(proxyConfig()).discover("movie") }
+            .exceptionOrNull() as CatalogException
+        assertTrue(error.error is CatalogError.UnexpectedSource)
+        assertEquals("Yönlendirme sonrası iki istek yapılmalı.", 2, server.requestCount)
+    }
+
+    private fun livePage(): MockResponse =
+        MockResponse().setResponseCode(200)
+            .setHeader("X-CineTrack-Source", "live")
+            .setBody(pageBody)
 
     private fun proxyConfig() = TmdbConfig(
         apiKey = "",

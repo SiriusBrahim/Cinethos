@@ -60,7 +60,9 @@ class TmdbMapper(private val config: TmdbConfig) {
             crew = dto.credits?.crew.orEmpty().take(15).map {
                 CrewMember(id = it.id, name = it.name, job = it.job)
             },
-            similar = (dto.similar?.results ?: dto.recommendations?.results).orEmpty()
+            similar = dto.similar?.results.orEmpty()
+                .mapNotNull { summary(it, mediaType) },
+            recommended = dto.recommendations?.results.orEmpty()
                 .mapNotNull { summary(it, mediaType) }
         )
     }

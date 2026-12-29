@@ -5,6 +5,7 @@ import app.cinethos.mobile.domain.library.EffectiveItemStateResolver
 import app.cinethos.mobile.domain.library.LibrarySort
 import app.cinethos.mobile.domain.library.ItemPreferences
 import app.cinethos.mobile.domain.library.ItemTimestamps
+import app.cinethos.mobile.domain.model.MediaDetails
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -21,6 +22,11 @@ import java.time.LocalDate
 data class CastUi(
     val name: String,
     val character: String?
+)
+
+data class CrewUi(
+    val name: String,
+    val job: String?
 )
 
 data class MediaUi(
@@ -73,7 +79,9 @@ data class MediaUi(
      */
     val addedAtMs: Long? = null,
     /** Son etkileşim anı (A4 zaman damgalarının en yenisi); yoksa null. */
-    val activityAtMs: Long? = null
+    val activityAtMs: Long? = null,
+    /** Yönetmen/yazar gibi ekip üyeleri (TMDB `credits.crew`). */
+    val crew: List<CrewUi> = emptyList()
 ) {
     val isMovie: Boolean get() = mediaType == "movie"
     val typeLabel: String get() = if (isMovie) "Film" else "Dizi"
@@ -140,6 +148,22 @@ data class MediaUi(
         }
 }
 
+/** TMDB detay yanıtını ekrandaki kayda işler; özet alanları korunur. */
+fun MediaUi.withDetails(details: MediaDetails): MediaUi = copy(
+    title = details.title.ifBlank { title },
+    year = details.year?.toString() ?: year,
+    overview = details.overview.ifBlank { overview },
+    posterPath = details.posterUrl ?: posterPath,
+    backdropPath = details.backdropUrl ?: backdropPath,
+    voteAverage = details.voteAverage ?: voteAverage,
+    genres = details.genres.ifEmpty { genres },
+    cast = details.cast.map { CastUi(it.name, it.character) }.ifEmpty { cast },
+    crew = details.crew.map { CrewUi(it.name, it.job) }.ifEmpty { crew },
+    runtimeMinutes = details.runtimeMinutes ?: runtimeMinutes,
+    seasonCount = details.seasonCount ?: seasonCount,
+    numberOfEpisodes = details.numberOfEpisodes ?: numberOfEpisodes
+)
+
 fun tmdbImageUrl(path: String?, size: String): String? {
     val clean = path?.trim().orEmpty()
     if (clean.isEmpty()) return null
@@ -168,6 +192,19 @@ fun SavedItemEntity.toMediaUi(specialStatus: String? = null): MediaUi {
             }
         }
     }
+    val crewArray = payload.optJSONObject("credits")?.optJSONArray("crew")
+        ?: payload.optJSONArray("crew")
+    val crew = buildList {
+        if (crewArray != null) {
+            for (index in 0 until minOf(crewArray.length(), 15)) {
+                val person = crewArray.optJSONObject(index) ?: continue
+                val name = person.optString("name").trim()
+                if (name.isNotEmpty()) {
+                    add(CrewUi(name, person.optString("job").ifBlank { null }))
+                }
+            }
+        }
+    }
     val seasonProgress = payload.optJSONObject("season_progress").toSeasonCounts()
     return MediaUi(
         key = "$mediaType:$mediaId",
@@ -184,6 +221,7 @@ fun SavedItemEntity.toMediaUi(specialStatus: String? = null): MediaUi {
         voteAverage = payload.optDouble("vote_average", 0.0).takeIf { it > 0 },
         genres = genres,
         cast = cast,
+        crew = crew,
         runtimeMinutes = payload.optInt("runtime", 0).takeIf { it > 0 },
         seasonCount = payload.optInt("number_of_seasons", 0).takeIf { it > 0 },
         watchStatus = status,

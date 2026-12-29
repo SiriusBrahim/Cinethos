@@ -33,6 +33,11 @@ sealed class CatalogError(val userMessage: String) {
     )
 
     data object Parse : CatalogError("TMDB yanıtı okunamadı. Daha sonra yeniden deneyin.")
+
+    /** Proxy 2xx döndü ama canlı kaynak başlığı yok (ör. SSO login sayfası). */
+    data class UnexpectedSource(val source: String?) : CatalogError(
+        "TMDB proxy yanıtı canlı kaynak bilgisi taşımıyor. Proxy adresini ve erişim korumasını kontrol edin."
+    )
 }
 
 class CatalogException(val error: CatalogError, cause: Throwable? = null) : Exception(error.userMessage, cause)

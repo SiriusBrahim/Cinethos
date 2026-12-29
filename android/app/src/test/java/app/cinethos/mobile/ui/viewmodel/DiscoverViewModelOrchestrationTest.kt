@@ -153,6 +153,24 @@ class DiscoverViewModelOrchestrationTest {
         assertEquals(2, restoredSession.catalogPageState.intValue)
     }
 
+    @Test
+    fun catalogFailureStatesClearItemsAndReachTheSession() = runBlocking {
+        val vm = DiscoverViewModel(SavedStateHandle())
+        val session = DiscoverSessionState()
+        val gateway = CountingGateway(catalogResult = CatalogLoadState.Offline)
+        session.catalogItemsState.value = listOf(media("1"))
+
+        vm.loadCatalog(session, gateway, filters, CatalogMediaType.MOVIE, "popular", null, 0)
+        assertTrue(session.catalogState.value is CatalogLoadState.Offline)
+        assertTrue(session.catalogItemsState.value.isEmpty())
+
+        gateway.catalogResult = CatalogLoadState.Error("TMDB yanıtı okunamadı")
+        vm.loadCatalog(session, gateway, filters, CatalogMediaType.MOVIE, "popular", null, 1)
+        val error = session.catalogState.value as CatalogLoadState.Error
+        assertEquals("TMDB yanıtı okunamadı", error.message)
+        assertTrue(session.catalogItemsState.value.isEmpty())
+    }
+
     private fun item(id: String): RecommendationItem =
         RecommendationItem(media = media(id), score = 0.5, reasons = listOf("test"))
 

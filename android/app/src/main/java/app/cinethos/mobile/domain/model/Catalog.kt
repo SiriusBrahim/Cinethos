@@ -47,7 +47,9 @@ data class MediaDetails(
     val collectionId: Long?,
     val cast: List<CastMember>,
     val crew: List<CrewMember> = emptyList(),
-    val similar: List<MediaSummary>
+    val similar: List<MediaSummary>,
+    /** TMDB `recommendations` listesi; `similar` listesinden ayrıdır. */
+    val recommended: List<MediaSummary> = emptyList()
 )
 
 data class CatalogPage(

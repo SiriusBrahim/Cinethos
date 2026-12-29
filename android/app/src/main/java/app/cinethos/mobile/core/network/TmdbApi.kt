@@ -70,17 +70,35 @@ class TmdbApi(
 
     suspend fun details(mediaType: String, id: Long, language: String = "tr-TR"): TmdbDetailsDto {
         require(mediaType == "movie" || mediaType == "tv") { "Unsupported media type: $mediaType" }
-        return json.decodeFromString(
+        // Proxy sözleşmesi `append_to_response` için yalnız `credits`, `videos`,
+        // `keywords` kabul eder. Benzer ve önerilen listeler ayrı izinli
+        // uçlardan okunur; böylece istek 400 ile reddedilmez.
+        val base = json.decodeFromString(
             TmdbDetailsDto.serializer(),
             get(
                 "$mediaType/$id",
                 mapOf(
                     "language" to language,
-                    "append_to_response" to "credits,similar,recommendations"
+                    "append_to_response" to "credits"
                 )
             )
         )
+        val listQuery = mapOf("language" to language, "page" to "1")
+        val similar = try {
+            page("$mediaType/$id/similar", listQuery)
+        } catch (_: CatalogException) {
+            null
+        }
+        val recommendations = try {
+            page("$mediaType/$id/recommendations", listQuery)
+        } catch (_: CatalogException) {
+            null
+        }
+        return base.copy(similar = similar, recommendations = recommendations)
     }
+
+    private suspend fun page(path: String, query: Map<String, String>): TmdbPageDto =
+        json.decodeFromString(TmdbPageDto.serializer(), get(path, query))
 
     /** Raw JSON body; throws [CatalogException] with a typed, safe error. */
     suspend fun get(path: String, query: Map<String, String> = emptyMap()): String =
@@ -135,10 +153,17 @@ class TmdbApi(
                     // `X-CineTrack-Source` başlığıyla bildirir. Demo verisi ve
                     // bayat önbellek canlı katalog sayılmaz; istemci bunları
                     // canlı veri gibi göstermez.
-                    when (result.header(SOURCE_HEADER)?.lowercase()) {
+                    val source = result.header(SOURCE_HEADER)?.trim()?.lowercase()
+                    when (source) {
                         SOURCE_DEMO -> throw CatalogException(CatalogError.NotConfigured)
                         SOURCE_STALE -> throw CatalogException(CatalogError.Network(offline = false))
                         SOURCE_ERROR -> throw CatalogException(CatalogError.Server(result.code))
+                        SOURCE_LIVE -> Unit
+                        else -> if (config.keylessProxy) {
+                            // Proxy modunda 2xx tek başına canlı kanıt değildir.
+                            // SSO/login HTML sayfası veya bilinmeyen kaynak canlı sayılmaz.
+                            throw CatalogException(CatalogError.UnexpectedSource(source))
+                        }
                     }
                     return@withContext body
                 }
@@ -165,6 +190,7 @@ class TmdbApi(
 
         /** Proxy yanıtının kaynağını bildiren başlık (`live`, `demo`, ...). */
         const val SOURCE_HEADER = "X-CineTrack-Source"
+        private const val SOURCE_LIVE = "live"
         private const val SOURCE_DEMO = "demo"
         private const val SOURCE_STALE = "stale-cache"
         private const val SOURCE_ERROR = "error"

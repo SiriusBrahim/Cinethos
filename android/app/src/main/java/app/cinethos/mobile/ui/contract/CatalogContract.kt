@@ -107,6 +107,45 @@ sealed interface SearchLoadState {
     data class Error(val message: String) : SearchLoadState
 }
 
+/** Detay ekranının TMDB detay zenginleştirme durumu. */
+sealed interface DetailsLoadState {
+    data object Idle : DetailsLoadState
+    data object Loading : DetailsLoadState
+    data object NotConfigured : DetailsLoadState
+    data object Offline : DetailsLoadState
+    data class Content(
+        val details: app.cinethos.mobile.domain.model.MediaDetails,
+        val fromCache: Boolean = false
+    ) : DetailsLoadState
+    data class Error(val message: String) : DetailsLoadState
+}
+
+/** Uzak özeti (benzer/önerilen satırları) ekran modeline çevirir. */
+fun app.cinethos.mobile.domain.model.MediaSummary.toPreviewMediaUi(): MediaUi = MediaUi(
+    key = "$mediaType:$id",
+    profileId = "",
+    mediaType = mediaType,
+    mediaId = id.toString(),
+    title = title,
+    originalTitle = null,
+    year = year?.toString(),
+    overview = overview,
+    tagline = null,
+    posterPath = posterUrl,
+    backdropPath = null,
+    voteAverage = voteAverage,
+    genres = emptyList(),
+    cast = emptyList(),
+    runtimeMinutes = null,
+    seasonCount = null,
+    watchStatus = "",
+    personalRating = null,
+    specialStatus = null,
+    updatedAt = null,
+    releaseStatus = null,
+    genreIds = genreIds
+)
+
 /** Kişiselleştirilmiş öneri satırı: yapım, uyum yüzdesi ve gerekçe. */
 data class RecommendationItem(
     val media: MediaUi,
@@ -181,6 +220,13 @@ interface CatalogGateway {
     ): CatalogLoadState = if (page <= 1) discoverAll(filter, genreId) else CatalogLoadState.Empty()
 
     suspend fun search(query: String, type: CatalogMediaType?): SearchLoadState
+
+    /**
+     * Detay ekranı için TMDB detayları (kadro, ekip, türler, benzer ve
+     * önerilenler). Varsayılan uygulama bağlı kaynak yok diyerek dürüst kalır.
+     */
+    suspend fun details(mediaType: String, id: Long): DetailsLoadState =
+        DetailsLoadState.NotConfigured
 
     /**
      * Optional write path for a remote result. N-05 returns the persisted
