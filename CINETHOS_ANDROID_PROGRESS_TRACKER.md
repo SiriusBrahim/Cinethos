@@ -400,7 +400,7 @@ Bu bölüm, yukarıdaki tarihsel başlangıç fotoğrafının ve önceki oturum 
 | Alan | Gerçek kontrol |
 |---|---|
 | Depo / dal | `SiriusBrahim/Cinethos` / `Android_final` |
-| HEAD | [`044c2193a498`] (https://github.com/SiriusBrahim/Cinethos/commit/044c2193a4980e21462615fc881287ef3c2c6a12) |
+| HEAD | [044c2193a498](https://github.com/SiriusBrahim/Cinethos/commit/044c2193a4980e21462615fc881287ef3c2c6a12) |
 | HEAD commit mesajı | `fix(test): use activity back dispatcher in navigation test` |
 | Recursive Git tree | 119 kayıt; 76 blob + 43 klasör; truncated=false |
 | `android/app/` dosyaları | 58 |
