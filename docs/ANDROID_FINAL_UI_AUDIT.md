@@ -104,3 +104,13 @@ Poster ve backdrop gösterimleri Ana Sayfa, Keşfet, Zevkim, Kütüphane ve İç
 - Navigation bar'ın farklı OEM/Android sürümlerindeki davranışı ve detay ekranının son kaydırma alanı gerçek cihazda ayrıca doğrulanmalıdır.
 - Örnek katalog/veri kullanan ekranlar gerçek TMDB veya kalıcı Room verisi sunmaz.
 - Bu denetim, önceki 21 Aralık ekran envanterinin yerine geçmez; son commit'lerdeki değişiklikleri ekler. Eski envanterdeki her etkileşim bu turda yeniden cihaz üzerinde test edilmiş sayılmaz.
+
+
+## 2026-12-29 navigasyon bağlantısı güncellemesi
+
+UI envanterinde listelenen ana ve yardımcı ekranlar Navigation Compose NavHost rotalarına bağlandı. Explore rafları, ana sayfa koleksiyonları, auxiliary sayfalar ve seri evreni detay akışı back stack üzerinden yönetiliyor. Sidebar Ayarlar rotası ve geri dönüşü için emulator instrumentation testi eklendi.
+
+- HEAD: `044c2193a4980e21462615fc881287ef3c2c6a12`
+- [CI run 52604913772](https://github.com/SiriusBrahim/Cinethos/actions/runs/52604913772): JVM Unit Tests ve Compose UI Tests on emulator `success`.
+- Native Home APK `skipped` (manuel workflow); fiziksel cihaz doğrulaması yapılmadı.
+- Bu doğrulama ekranların veri katmanı, tüm görsel parity kriterleri veya cihazlar arası davranışının tamamlandığı anlamına gelmez.

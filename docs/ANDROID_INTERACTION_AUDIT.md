@@ -174,3 +174,17 @@ These were not conclusively verified by source inspection alone:
 ### Verification boundary
 
 The latest workflow is a **debug build only**. It does not prove runtime navigation, immersive-bar behavior across devices, accessibility, unit/UI test coverage, or production readiness. All original findings above remain the 2026-12-22 baseline unless a later source-level change is explicitly listed here; no full device interaction sweep was performed for this delta.
+
+
+## 2026-12-29 doğrulanmış navigasyon güncellemesi
+
+Önceki denetimdeki “MainActivity navigation shell içinde / Navigation Compose yok” bulguları bu tarihteki Android_final HEAD için artık güncel değildir. Navigasyon sorumluluğu `core/navigation/` altına ayrıştırıldı; ana hedefler, Home koleksiyonları, Explore rafları, yardımcı sayfalar ve seri evreni detay rotası NavHost back stack'e taşındı. Geri tuşu önceliği `MainNavigationBackHandler.kt` içinde yönetiliyor.
+
+İlgili doğrulama:
+- HEAD: `044c2193a4980e21462615fc881287ef3c2c6a12`
+- [CI run 52604913772](https://github.com/SiriusBrahim/Cinethos/actions/runs/52604913772): JVM Unit Tests = `success`; Compose UI Tests on emulator = `success`.
+- Yeni instrumentation testi sidebar üzerinden Ayarlar rotasına geçişi ve geri dönüşü doğruluyor.
+- Native Home APK bu run'da `skipped`; workflow_dispatch ile ayrı çalıştırılmalıdır.
+- Fiziksel cihaz, OEM geri hareketi, erişilebilirlik ve tüm ekranlar için uçtan uca etkileşim taraması yapılmadı.
+
+Bu delta, önceki audit bulgularını silmez; yalnızca yukarıdaki navigation-shell tespitlerini güncel HEAD bakımından supersede eder.

@@ -1,5 +1,8 @@
 # Cinethos Android_final — Detaylı Uygulama Yol Haritası
 
+> **Güncel uygulama durumu — 29.12.2026:** `Android_final` dalında Navigation Compose ile ana hedefler, Home koleksiyonları, Explore rafları, yardımcı sayfalar ve seri evreni detay rotası NavHost back stack'e bağlandı. Son HEAD: `044c2193a4980e21462615fc881287ef3c2c6a12`. [CI run 52604913772](https://github.com/SiriusBrahim/Cinethos/actions/runs/52604913772): JVM Unit Tests ve Compose UI Tests on emulator `success`; Native Home APK `skipped` (manuel tetiklemeli). Bu durum navigasyon entegrasyonunu doğrular; fiziksel cihaz kabulü veya tüm uygulama özelliklerinin tamamlandığını göstermez. Ayrıntılı dosya ve ilerleme kaydı: [CINETHOS_ANDROID_PROGRESS_TRACKER.md](../CINETHOS_ANDROID_PROGRESS_TRACKER.md).
+
+
 **Belge türü:** Ana yol haritasına bağlı ayrıntılı uygulama planı  
 **Depo:** `SiriusBrahim/Cinethos`  
 **Dal:** `Android_final`  

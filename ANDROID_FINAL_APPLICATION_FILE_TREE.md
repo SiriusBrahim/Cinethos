@@ -6,14 +6,14 @@
 **Takip dalı:** `Android_final`  
 **Ağaç satırı:** 303  
 **Dosya girdisi:** 162  
-**Durum dağılımı:** H=120, M=36, G=2, K=0, T=4, E=0, X=0
+**Durum dağılımı:** H=117, M=39, G=2, K=0, T=4, E=0, X=0
 **Güncelleme tarihi:** 2026-12-29  
-**Uygulama kaynaklarının kontrol edildiği HEAD:** `7a922b7a91660c9354c81cb704ce3b7d5091996b`  
+**Uygulama kaynaklarının kontrol edildiği HEAD:** `044c2193a4980e21462615fc881287ef3c2c6a12`  
 
 
 ## İlerleme özeti
 
-- **Genel ilerleme:** **%8.95**
+- **Genel ilerleme:** **%9.10**
 - **Hesaplama:** `(dosya durum puanları toplamı / 162)`
 - **Bir dosyanın ağırlığı:** `100 / 162 = %0,6173`
 - **Bir durum basamağının genel katkısı:** `25 / 162 = %0,1543`
@@ -39,26 +39,13 @@ Her dosyanın katkısı eşittir. Dosyanın büyüklüğü, önemi veya satır s
 
 ## Son gerçek kontrol
 
-- Kontrol edilen dal: `Android_final`; doğrulanan HEAD: `e099344a1dcc72f51ce6123f9a211aa0d0053e1` (kaynak envanteri).
-- Recursive Git tree: 102 kayıt (64 dosya blob'u, 38 klasör); `truncated=false`.
-- Gerçek depo envanteri: `android/app/` altında 46 dosya vardır; bunların 33'ü Kotlin kaynak dosyasıdır. Ayrıca Android modülünün üst dizininde Groovy Gradle yapılandırmaları bulunur.
-- Bu denetimde 39 hedef dosya girdisinin işlevsel karşılığı mevcut kaynaklarda doğrulanarak `[M]` yapıldı. Bunların bir bölümü farklı fiziksel konumda, bir bölümü de birden fazla hedef sorumluluğunu tek Kotlin dosyasında topluyor.
-- `[M]` artık birebir path eşleşmesi şartına bağlı değildir. Örneğin `CinethosTheme.kt`, `HomeScreen.kt`, `TasteScreen.kt`, `LibraryScreen.kt`, `DetailScreen.kt`, `ProfileScreen.kt`, `OperationsCenterScreen.kt` ve About/Explore ekranlarının işlevsel karşılıkları mevcut; ancak hedef mimarideki ayrı dosya/klasör düzenine henüz taşınmış değiller.
-- Test kaynakları eklendi: `feature/TasteMatchCategoryTest.kt` ve `navigation/MainActivityNavigationTest.kt`. AppBars ayrıştırmasında eksik `@Composable` anotasyonu `6d0f679` commit'inde düzeltildi. `52513891441` numaralı CI çalıştırmasında JVM birim testleri, Compose emülatör UI testleri ve debug APK derlemesi başarıyla tamamlandı. Böylece `AppBars.kt` `[T]` seviyesine çıkarıldı. Ardından SidebarDrawer sorumluluğu `MainActivity.kt` içinden `core/designsystem/components/SidebarDrawer.kt` dosyasına ayrıştırıldı. İlk doğrulama `52515119554` üç işte de başarısız oldu: `CinethosBrandMark` eski paketinden import edilmeye devam ediyordu. Ortak bileşen `CinethosBrandMark.kt` dosyasına çıkarıldı; `SidebarDrawer.kt`, `AppBars.kt` ve `CinethosAboutScreen.kt` importları güncellendi. Düzeltmeler `1191602` commit'inde tamamlandı. Sonraki CI çalıştırması `52516382941` üç işin tamamında başarıyla sonuçlandı; bu nedenle `SidebarDrawer.kt` ve `CinethosBrandMark.kt` `[T]` seviyesine çıkarıldı. Sonraki navigation refaktöründe geri tuşu öncelik sırası `core/navigation/MainNavigationBackHandler.kt` dosyasına, birincil navigasyon görünürlük kararı `core/navigation/MainNavigationVisibility.kt` dosyasına ayrıştırıldı. Her iki yardımcı dosya `MainActivity.kt` tarafından kullanılıyor. `52540150979` ve `52541422892` CI çalıştırmalarında JVM testleri, Compose emülatör testleri ve APK derlemesi başarılı oldu. Bu iki yardımcı dosya hedef ağaçta ayrı hedef dosya girdisi olarak tanımlanmadığından 162 dosyalık hedef envantere eklenmedi; ilgili `MainActivity.kt` hedef sorumluluğunun ayrıştırılmasına katkı sağlayan uygulama içi destek dosyaları olarak izleniyor.
-- Search ekranı `MainActivity.kt` içinden hedef mimarideki `feature/search/SearchScreen.kt` konumuna ayrıştırıldı; `SearchResultDetailScreen` ve `SearchDestination` da aynı feature dosyasına taşındı. Eski `search/SearchScreen.kt` yolu kaldırıldı. `MainActivity.kt` hedef paket olan `app.cinethos.mobile.feature.search` üzerinden ekranı kullanıyor. [Run 52546404014](https://github.com/SiriusBrahim/Cinethos/actions/runs/52546404014) JVM birim testleri, Compose emülatör UI testleri ve debug APK derlemesinin üçünü de başarıyla tamamladığından `SearchScreen.kt` `[T]` seviyesine çıkarıldı.
-- `CinethosApp.kt` hedef yolunda oluşturuldu ve tema ile uygulama navigasyon kökünü `MainActivity.kt` dışına aldı. Ancak dosya hâlâ ana navigasyon state'i ve ekran yönlendirmesini tek composable içinde barındırıyor; hedefte belirtilen Coil/DI/log başlangıç sorumlulukları da henüz uygulanmadı. Bu nedenle işlevsel uygulama giriş karşılığı olarak `[M]` işaretlendi, `[T]` yapılmadı. `MainActivity.kt` artık Activity yaşam döngüsü, sistem çubukları, tema tercihlerinin gözlemlenmesi ve `setContent` girişini tutuyor; navigation host sorumluluğu henüz ayrıştırılmadı.
-- CI optimizasyonu `e11a8c7` commit'inde uygulandı: Gradle build cache etkinleştirildi; Debug APK üretimi push tetikleyicisinden çıkarılarak `workflow_dispatch` ile manuel hale getirildi. [Run 52550106737](https://github.com/SiriusBrahim/Cinethos/actions/runs/52550106737) JVM unit tests ve Compose UI emulator tests `success`; APK job'ı tasarım gereği `skipped`. Bu run, APK üretimini doğrulamaz.
-- `Routes.kt` ve `AppNavHost.kt` hedef konumlarında doğrulandı; `PrimaryDestination`/`AppRoute` modeli AppNavHost render akışına bağlandı ve `RoutesTest.kt` indeks eşleştirmelerini kapsıyor. [Run 52560579804](https://github.com/SiriusBrahim/Cinethos/actions/runs/52560579804) JVM Unit Tests ve Compose UI Tests `success`; APK job'ı workflow tasarımı gereği `skipped`. Bu kanıtla iki dosya `[G]` seviyesine alındı; gerçek `NavController`/Navigation Compose back stack henüz uygulanmış sayılmaz.
-- Kalan 121 hedef dosya girdisi için mevcut kodda yeterli işlevsel kanıt bulunmadı; bunlar `[H]` olarak korundu. Eksik olduğu varsayılarak hiçbir girdi `[X]` yapılmadı.
-
-
-
-**Önceki denetimde tespit edilen 10 örnek konum farkı**, bu güncellemede işlevsel eşleştirme kapsamında `[M]` olarak değerlendirildi; yukarıdaki eşleştirme denetimi bu farkların hangi sorumluluklara dayandığını açıklar.
-
-- Gradle dosyalarında da yapı farkı var: hedef ağaç Kotlin DSL (`.gradle.kts`) öngörürken depoda `android/app/build.gradle`, `android/build.gradle` ve `android/settings.gradle` Groovy DSL olarak bulunuyor. Hedefteki `gradle/libs.versions.toml` ve Gradle wrapper dosyaları mevcut ağaçta bulunamadı.
-- Test envanteri: 1 JVM birim testi dosyası ve 1 Compose instrumentation testi dosyası mevcut. Test dosyaları henüz ayrı ayrı hedef mimarideki test kapsamı ve doğrulama kriterleri tamamlanmadığından `[T]` seviyesine çıkarılmadı.
-- CI geçmişi: [run 52510947279](https://github.com/SiriusBrahim/Cinethos/actions/runs/52510947279) test kapsamındaki Compose BOM eksikliği nedeniyle başarısız oldu; [run 52511774721](https://github.com/SiriusBrahim/Cinethos/actions/runs/52511774721) yanlış `createAndroidComposeRule` import'u nedeniyle başarısız oldu. Her iki sorun da giderildi. [run 52513891441](https://github.com/SiriusBrahim/Cinethos/actions/runs/52513891441) üç işin tamamında `success` sonucu verdi: JVM birim testleri, Compose emülatör UI testleri ve debug APK derlemesi. Bu doğrulama AppBars ayrıştırmasını kapsar. SidebarDrawer için sonraki run `52515119554` başarısız oldu: `CinethosBrandMark` için üç `Unresolved reference` hatası raporlandı. Marka işareti ortak `CinethosBrandMark.kt` dosyasına taşındı ve üç kullanım yeri güncellendi. Düzeltme sonrası [run 52516382941](https://github.com/SiriusBrahim/Cinethos/actions/runs/52516382941) üç işte de başarıyla tamamlandı (JVM unit tests, Compose UI tests on emulator, native Home APK build).
-- Farklı konumdaki işlevsel karşılıklar `[M]` olarak sayıldı; hedef konumuna taşınmadan ve doğrulanmadan `[T]` olamaz.
+- Kontrol edilen dal: `Android_final`; doğrulanan HEAD: `044c2193a4980e21462615fc881287ef3c2c6a12`.
+- Recursive Git tree: 119 kayıt (76 dosya blob'u, 43 klasör); `truncated=false`.
+- `android/app/` altında 58 izlenen dosya; 41 main Kotlin dosyası ve 4 Kotlin test dosyası doğrulandı.
+- Navigation Compose paketi: `Routes.kt`, `AppNavHost.kt`, `NavigationActions.kt`, `PrimaryNavigationHost.kt`, `MainNavigationBackHandler.kt`, `AuxiliaryScreens.kt` ve ilişkili route/JVM/Compose testleri mevcut. Ana sayfa koleksiyonları, Explore rafları, yardımcı sayfalar ve seri evreni detay akışı NavHost back stack'e bağlandı.
+- Son doğrulama: [Run 52604913772](https://github.com/SiriusBrahim/Cinethos/actions/runs/52604913772). JVM Unit Tests = `success`; Compose UI Tests on emulator = `success`; Native Home APK = `skipped` (manuel tetikleme). İki zorunlu CI işi başarılıdır.
+- Dosya bazlı durumlar yeniden sayıldı: H=117, M=39, G=2, K=0, T=4, E=0, X=0. Eşit ağırlıklı ilerleme: `(M×0.25 + G×0.50 + K×0.75 + T) / 162` = **%9.10**.
+- `uygulama ağacı.txt` hedef envanterindeki 162 dosya girdisi değişmedi; yardımcı dosyalar hedef paydaya eklenmedi.
 
 ## Kaynak dosya eşleştirme gösterimi
 
@@ -87,9 +74,9 @@ Cinethos/
 │       │   │   ├── core/
 │       │   │   │   │
 │       │   │   │   ├── navigation/
-│       │   │   │   │   ├── Routes.kt [H]
-│       │   │   │   │   ├── AppNavHost.kt [H]
-│       │   │   │   │   ├── NavigationActions.kt [H]
+│       │   │   │   │   ├── Routes.kt [G] (Navigation Compose rota tanımları ve yardımcı rota üreticileri mevcut; route testleri CI'da başarılı)
+│       │   │   │   │   ├── AppNavHost.kt [G] (ana, koleksiyon, Explore, yardımcı sayfa ve seri evreni akışları NavHost'a bağlandı; tam parity kabulü sürüyor)
+│       │   │   │   │   ├── NavigationActions.kt [M] (uygulamadaki: core/navigation/NavigationActions.kt; primary navigation actions mevcut, geçici akışlar NavController back stack'e taşındı)
 │       │   │   │   │   └── NavigationExtensions.kt [H]
 │       │   │   │   │
 │       │   │   │   ├── designsystem/

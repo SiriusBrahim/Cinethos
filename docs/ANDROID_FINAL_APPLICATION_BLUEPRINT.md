@@ -1,3 +1,5 @@
+> **Android_final uygulama durumu notu (29.12.2026):** Bu blueprint içindeki bazı başlangıç envanteri ve ANDROID_NATIVE referansları tarihsel analizdir; güncel kod kanıtı değildir. Güncel dalda Navigation Compose geçişi [CI run 52604913772](https://github.com/SiriusBrahim/Cinethos/actions/runs/52604913772) ile doğrulandı (JVM ve emulator UI testleri başarılı). Güncel uygulama dosyaları, kabul durumu ve açık işler için [CINETHOS_ANDROID_PROGRESS_TRACKER.md](../CINETHOS_ANDROID_PROGRESS_TRACKER.md) esas alınmalıdır.
+
 # Android_final — Uygulama Bilgi Mimarisi ve Dosya Düzeyinde Uygulama Haritası
 
 **Hedef dal:** `Android_final`  
@@ -134,7 +136,7 @@ Native referanslarda mevcut ekran haritası Ana Sayfa, Keşfet, Arama, Kütüpha
 **İnceleme kapsamı:** Android_final, ANDROID_NATIVE ve android-v2 dallarının Android uygulama modülü; Ana Sayfa, uygulama kabuğu, navigasyon, profil, Room veri katmanı, repository, Gradle bağımlılıkları ve ilgili mevcut testler. Bu çalışma statik kaynak incelemesidir; bu oturumda Gradle build, test veya gerçek cihaz çalıştırması yapılmamıştır.
 
 **Android_final dalının mevcut durumu**
-- android/app/build.gradle yalnızca Android Application + Capacitor bağımlılıklarını kullanıyor; Compose, Kotlin, Room ve Navigation Compose yapılandırılmış değil.
+- Güncel Android_final uygulaması Kotlin + Jetpack Compose kullanıyor ve Navigation Compose yapılandırılmış durumda; Room, Supabase ve canlı TMDB entegrasyonları bu dalda tamamlanmış olarak doğrulanmış değildir. Önceki ANDROID_NATIVE referansları tarihsel kaynak incelemesidir; güncel Android_final durumu için ilerleme tracker'ındaki son HEAD kaydını esas alın.
 - Uygulama giriş noktası MainActivity.java ve BridgeActivity üzerinden çalışıyor.
 - android/settings.gradle Capacitor Android ve Cordova plugin modüllerini dahil ediyor.
 - Android uygulama modülünde Kotlin/Compose Ana Sayfa, Room veritabanı, DAO, repository, ViewModel veya native navigasyon kabuğu bulunmuyor.

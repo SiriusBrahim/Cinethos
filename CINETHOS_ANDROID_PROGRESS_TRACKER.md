@@ -36,7 +36,7 @@
 
 ---
 
-## 2. Android_final dalı — doğrulanmış başlangıç fotoğrafı
+## 2. Android_final dalı — doğrulanmış başlangıç fotoğrafı (tarihsel; 12. bölümdeki son kontrolle güncellendi)
 
 Bu bölüm 2026-12-29 tarihinde GitHub üzerinden doğrudan `Android_final` dalı incelenerek oluşturuldu; envanter/HEAD satırları aynı günün son doğrulamasıyla yenilendi.
 
@@ -272,9 +272,9 @@ Bir iş paketi için puanlama:
 | 8 — Profil, istatistik ve İşlem Merkezi | 8% | 10% | 0.80 puan | DEVAM EDİYOR |
 | 9 — Supabase ve senkronizasyon | 10% | 0% | 0.00 puan | PLANLANDI |
 | 10 — Kalite, güvenlik ve yayın | 5% | 15% | 0.75 puan | DEVAM EDİYOR |
-| **GENEL** | **100%** | — | **12.25 / 100** | **%12.3** |
+| **GENEL** | **100%** | — | **13.25 / 100** | **%13.25** |
 
-**Gösterilecek ana ilerleme: %12.3.** Bu, `Android_final` dalında kanıtlanmış uygulama ve kabul kriteri ilerlemesinin ağırlıklı tahminidir; yol haritasının yazılmış olmasını veya hedef dosya ağacındaki taslak dosyaları tamamlanma saymaz.
+**Gösterilecek ağırlıklı faz ilerlemesi: %13.25.** Bu, `Android_final` dalında kanıtlanmış uygulama ve kabul kriteri ilerlemesinin ağırlıklı tahminidir; yol haritasının yazılmış olmasını veya hedef dosya ağacındaki taslak dosyaları tamamlanma saymaz.
 
 ### 10.3 Yüzdeyi güncelleme prosedürü
 
@@ -389,3 +389,62 @@ Aşağıdaki ağaç, hedef mimari taslağı değil, bu HEAD'de Git tarafından i
 **Hedef mimari ağacı:** [uygulama ağacı.txt](https://github.com/SiriusBrahim/Cinethos/blob/Android_final/uygulama%20a%C4%9Fac%C4%B1.txt)  
 Hedef ağaç ile gerçek ağaç farklı amaçlara sahiptir. Hedef mimariyi gerçek kaynak ağacı gibi göstermeyin.
 
+
+
+## 12. Son doğrulanmış durum — 29 Aralık 2026
+
+Bu bölüm, yukarıdaki tarihsel başlangıç fotoğrafının ve önceki oturum notlarının yerine geçen güncel kayıttır. Kaynaklar GitHub API üzerinden `Android_final` dalından yeniden okundu.
+
+### 12.1 Kaynak ve CI doğrulaması
+
+| Alan | Gerçek kontrol |
+|---|---|
+| Depo / dal | `SiriusBrahim/Cinethos` / `Android_final` |
+| HEAD | [`044c2193a498`] (https://github.com/SiriusBrahim/Cinethos/commit/044c2193a4980e21462615fc881287ef3c2c6a12) |
+| HEAD commit mesajı | `fix(test): use activity back dispatcher in navigation test` |
+| Recursive Git tree | 119 kayıt; 76 blob + 43 klasör; truncated=false |
+| `android/app/` dosyaları | 58 |
+| Main Kotlin kaynakları | 41 |
+| Kotlin test kaynakları | 4 |
+| CI run | [52604913772](https://github.com/SiriusBrahim/Cinethos/actions/runs/52604913772) |
+| JVM Unit Tests | **success** |
+| Compose UI Tests on emulator | **success** |
+| Native Home APK | **skipped** — yalnızca workflow_dispatch ile çalışır; bu run'da APK üretimi doğrulanmadı |
+| Fiziksel cihaz kabulü | Bu çalışmada yapılmadı / doğrulanmadı |
+
+### 12.2 Son tamamlanan iş paketi — Navigation Compose geçişi
+
+Aşağıdaki akışlar tek bir Navigation Compose back stack altında toplandı:
+
+- Ana hedefler ve Home koleksiyon ekranları.
+- Explore raf/listing akışları.
+- Yardımcı sayfalar: ayarlar, hakkında ve diğer auxiliary sayfalar.
+- Seri evreni detay rotası.
+- Geri tuşu önceliği ve önceki route üzerinden sidebar seçiminin korunması.
+
+İlgili kaynaklar: `core/navigation/Routes.kt`, `AppNavHost.kt`, `NavigationActions.kt`, `PrimaryNavigationHost.kt`, `MainNavigationBackHandler.kt`, `AuxiliaryScreens.kt`. Test kapsamına route builder/parser testleri, NavigationActions test güncellemesi ve sidebar ayar rotası için Compose instrumentation testi eklendi.
+
+Kod commit'leri:
+- [810c1f9](https://github.com/SiriusBrahim/Cinethos/commit/810c1f9a6d86be35631800d68cad7fa7eb04f9e5) — Explore rafları.
+- [b556436](https://github.com/SiriusBrahim/Cinethos/commit/b556436616318bafa668d6a2725ba0d1a6dbcd48) — yardımcı sayfalar ve seri evreni detay akışı.
+- [a1e2db9](https://github.com/SiriusBrahim/Cinethos/commit/a1e2db93c9a76ac2fbce611f34d04f1bf4495e93) — eksik yardımcı rota tanımlarının düzeltmesi.
+- [044c219](https://github.com/SiriusBrahim/Cinethos/commit/044c2193a4980e21462615fc881287ef3c2c6a12) — instrumentation test geri tuşu çağrısının Activity dispatcher üzerinden düzeltilmesi.
+
+Önceki başarısız denemeler kayıttan silinmedi. Son başarılı CI, son düzeltme commit'ini doğrular; başarısız run'lar tarihsel hata ayıklama kanıtı olarak kalır.
+
+### 12.3 Dosya bazlı ilerleme
+
+`uygulama ağacı.txt` hedef envanteri 162 dosya girdisidir. Yardımcı/altyapı dosyaları paydaya eklenmez. `ANDROID_FINAL_APPLICATION_FILE_TREE.md` içindeki gerçek hedef satırları yeniden sayıldığında durum dağılımı H=117, M=39, G=2, K=0, T=4, E=0, X=0; eşit ağırlıklı ilerleme **%9.10** olarak hesaplandı.
+
+### 12.4 Aşama durumu ve kalan kabul kapıları
+
+- Aşama 1 — Native temel: **DEVAM EDİYOR**. Ana/yardımcı ekranların NavHost'a bağlanması ve otomatik testler doğrulandı; tam hedef mimari ayrışması, fiziksel cihaz davranışı ve kalan uygulama kabuğu işleri açık.
+- Aşama 3 — Ana Sayfa dikey dilimi: **DEVAM EDİYOR**. Navigation route entegrasyonu, gerçek repository/kalıcı veri ve loading-empty-error-offline kabulünün yerine geçmez.
+- Navigation Compose entegrasyonunun CI doğrulaması tamamlandı; ürünün tüm gezinme davranışları için tam cihaz/parity kabulü yapılmış değildir.
+
+### 12.5 Bir sonraki oturum için sıra
+
+1. Önce bu dokümanların son HEAD ile eşleştiğini doğrula.
+2. Ardından Navigation Compose paketinin kalan mimari risklerini (özellikle aynı NavController'ın birden fazla host ile eşzamanlı composition ihtimali ve geçiş animasyonu) kaynak kodunda incele; yalnızca gerçek sorun doğrulanırsa düzelt.
+3. Bu inceleme tamamlanmadan yeni mimari pakete başlama.
+4. Sonraki paket için dosya kapsamı, kabul kriteri ve test matrisi belirle; işi bütünlüklü paket olarak uygula.
