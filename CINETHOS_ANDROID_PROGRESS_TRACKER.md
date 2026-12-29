@@ -1,521 +1,223 @@
-# Cinethos Android Native — Uygulama İlerleme ve Kabul Takip Dosyası
+# Cinethos Android_final — Uygulama İlerleme ve Kabul Takip Dosyası
 
-> **Amaç:** HTML → Android Native aktarımını, mimari iyileştirmeleri, testleri ve yayın öncesi kabul kapılarını tek bir takip noktasından yönetmek. Bu dosya ana yol haritasının yerine geçmez; günlük/oturum bazlı ilerleme kaydı ve karar panosudur.
+> **Amaç:** Cinethos'un Android uygulama geliştirmesini yalnızca `Android_final` dalındaki gerçek kod, doküman, commit ve test kanıtlarına göre izlemek. Bu dosya `Android_final` için durum panosudur; ana yol haritasının ve teknik tasarım belgelerinin yerine geçmez.
 
 **Son değerlendirme:** 2026-12-29  
-**Takip deposu:** `SiriusBrahim/Project-Laboratory` — `archive_v2`  
-**Kaynak Android deposu:** `SiriusBrahim/Cinethos` — `ANDROID_NATIVE`  
-**Ana yol haritası:** [ANDROID_NATIVE_HTML_FULL_PARITY_ROADMAP.md](https://github.com/SiriusBrahim/Cinethos/blob/ANDROID_NATIVE/docs/ANDROID_NATIVE_HTML_FULL_PARITY_ROADMAP.md)  
+**Tek takip dalı:** `SiriusBrahim/Cinethos` — `Android_final`  
+**Takip dosyası:** `CINETHOS_ANDROID_PROGRESS_TRACKER.md`  
+**Ana yol haritası:** [ANDROID_FINAL_ROADMAP.md](https://github.com/SiriusBrahim/Cinethos/blob/Android_final/docs/ANDROID_FINAL_ROADMAP.md)  
+**Uygulama bilgi mimarisi:** [ANDROID_FINAL_APPLICATION_BLUEPRINT.md](https://github.com/SiriusBrahim/Cinethos/blob/Android_final/docs/ANDROID_FINAL_APPLICATION_BLUEPRINT.md)  
 **Hedef dosya ağacı:** [uygulama ağacı.txt](https://github.com/SiriusBrahim/Cinethos/blob/Android_final/uygulama%20a%C4%9Fac%C4%B1.txt)
 
 ---
 
-## 1. Nasıl kullanılacak?
+## 1. Takip kapsamı ve kaynak önceliği
 
-- **Bu dosya:** Fazların genel durumu, sıradaki işler, engeller, test/cihaz kabulü ve oturum kayıtları.
-- **Ana yol haritası:** HTML kaynak dosyası → Android hedefi eşlemesi, ayrıntılı iş listeleri, A1–A14 denetim bulguları, teknik kabul ölçütleri ve tarihsel çalışma kayıtları.
-- **Uygulama ağacı:** Hedef paket/dosya organizasyonu. Bu ağaçta bulunması planlanan bir dosya, yalnızca listede yer aldığı için uygulanmış sayılmaz.
-- Her ilerleme güncellemesinde ilgili kod/PR/commit, test kanıtı ve cihaz sonucu eklenir. Kanıt yoksa durum tamamlandıya yükseltilmez.
-- Ana yol haritasındaki tarihsel kayıtlar silinmez veya geriye dönük yeniden yazılmaz. Yeni kanıtlar yeni tarihli kayıt olarak eklenir.
+- İlerleme durumu, dosya envanteri, commit geçmişi, workflow sonuçları ve test kanıtları **yalnızca `Android_final` dalından** alınır.
+- `ANDROID_NATIVE`, `master` ve diğer dallar bu panoda tamamlanmış iş kanıtı veya güncel durum kaynağı değildir. Kullanıcı ayrıca istemedikçe bu dallardaki ilerleme `Android_final` durumuna aktarılmaz.
+- Diğer dallardan alınmış eski kod veya tasarım kararları ancak `Android_final` içinde yeniden uygulanıp doğrulandığında tamamlanmış sayılır.
+- Hedef dosya ağacında bir dosyanın listelenmesi, dosyanın kodda bulunduğunu veya özelliğin tamamlandığını göstermez.
+- Her tamamlanma kaydı ilgili `Android_final` commit'i, test sonucu ve gerekiyorsa cihaz kanıtıyla desteklenir.
+- Dokümanda yazılı bir plan, çalışan kod veya canlı servis entegrasyonu kanıtı değildir.
 
 ### Durum sözlüğü
 
 | Durum | Anlamı |
 |---|---|
-| **TAMAMLANDI** | İşlev, kalıcı veri akışı, hata/boş/yükleme durumları ve gerekli testler doğrulandı; varsa cihaz kabulü de geçti. |
-| **KOD TAMAM / CİHAZ BEKLİYOR** | Kod ve otomatik testler kabul edilebilir; gerçek cihaz/emülatör kontrolü henüz yapılmadı. |
-| **DEVAM EDİYOR** | İşin bir bölümü uygulandı; kabul ölçütlerinin tamamı karşılanmadı. |
-| **BEKLİYOR** | Başlanmadı veya önceki bağımlılıkların kapanması gerekiyor. |
-| **ENGELLİ** | Dış karar, erişim, secret, servis veya fiziksel cihaz gibi engel var. |
-| **KAPSAM DIŞI / TAŞINMAZ** | Web'e özgü davranış native karşılıkla ele alınıyor; HTML kodu taşınmıyor. |
+| **TAMAMLANDI** | Kapsam ve kabul kriterleri kod, test ve gerekli cihaz kanıtlarıyla doğrulandı. |
+| **KOD TAMAM / CİHAZ BEKLİYOR** | Kod ve otomatik testler kabul edildi; gerçek cihaz doğrulaması bekliyor. |
+| **DEVAM EDİYOR** | Çalışan uygulama/kod mevcut ancak aşamanın tüm kabul kriterleri karşılanmadı. |
+| **PLANLANDI** | Kapsam ve tasarım belgelendi; uygulama henüz başlamadı. |
+| **BEKLİYOR** | Ön koşul, kullanıcı kararı veya önceki aşama bekleniyor. |
+| **ENGELLİ** | Teknik erişim, servis, secret veya cihaz gibi somut engel var. |
+| **KAPSAM DIŞI** | Kullanıcı kararıyla bu sürümün kapsamına alınmadı. |
 
-**Kabul ilkesi:** Atlanan test başarı sayılmaz. JVM/Robolectric testi fiziksel cihaz testi yerine geçmez. Sadece ekranın açılması, HTML parity'nin tamamlandığını kanıtlamaz.
+**Kabul ilkesi:** Build başarısı tek başına ürün özelliğinin tamamlandığını kanıtlamaz. Mock/preview verisi canlı servis entegrasyonu değildir. Fiziksel cihaz testi yapılmadıysa yapılmış gibi işaretlenmez.
 
 ---
 
-## 2. Genel ilerleme panosu
+## 2. Android_final dalı — doğrulanmış başlangıç fotoğrafı
 
-Aşağıdaki durumlar 2026-12-29 tarihinde ana yol haritasında bulunan en son yazılı kanıtlardan aktarılmıştır; bu takip dosyasının hazırlanması sırasında Android kaynak kodunun tamamına yeniden denetim yapılmış değildir.
+Bu bölüm 2026-12-29 tarihinde GitHub üzerinden doğrudan `Android_final` dalı incelenerek oluşturuldu.
 
-| Faz | Kapsam | Başlangıç değerlendirmesi | Kalan temel kabul kapısı |
+| Alan | Doğrulanan bilgi |
+|---|---|
+| Depo / dal | `SiriusBrahim/Cinethos` / `Android_final` |
+| HEAD commit | `c2c312a282f818926154f1a688a73e5eeb27bd0e` |
+| HEAD mesajı | `docs(android): add native progress tracker` |
+| HEAD tarihi | 2026-12-28 |
+| Dal dosya envanteri | 59 dosya; recursive Git tree sonucu `truncated=false` |
+| Android uygulama yolu | `android/` |
+| Uygulama dili / UI | Kotlin + Jetpack Compose |
+| Application ID | `app.cinethos.mobile` |
+| SDK | compileSdk 35, minSdk 23, targetSdk 35 |
+| Java / Kotlin hedefi | JVM 21 |
+| Gradle | 8.11.1 workflow yapılandırması |
+| CI | `Android Home APK` workflow'u mevcut |
+| Son doğrulanan başarılı workflow | Run `52412135211`, commit `a015ff00c5`, sonuç: success |
+| Fiziksel cihaz | Bu incelemede doğrulanmadı |
+| Room / Supabase / TMDB | Mevcut dalda tamamlanmış entegrasyon olarak doğrulanmadı |
+
+### 2.1 Gerçek kaynak ağacında görülenler
+
+- `android/app/src/main/java/app/cinethos/mobile/` altında ana Compose ekranları, tema, yardımcı ekranlar, profil, kütüphane, detay ve işlem merkezi dosyaları bulunuyor.
+- `explore/` altında Explore ekranı, ViewModel, model ve repository dosyaları bulunuyor.
+- `taste/` altında Zevkim ekranı, ViewModel, modeller, bileşenler ve örnek veri dosyaları bulunuyor.
+- `android/app/src/main/res/` altında Türkçe/İngilizce string kaynakları, tema renkleri ve launcher kaynakları bulunuyor.
+- `.github/workflows/android-home-apk.yml` Android_final push'larında debug APK derlemesi çalıştıracak şekilde tanımlı.
+- `docs/` altında Android_final yol haritası, uygulama blueprint'i, tasarım sistemi, Aşama 0 teknik belgeleri ve UI/interaction audit belgeleri bulunuyor.
+
+### 2.2 Dosya envanterinde henüz görülmeyenler
+
+Mevcut 59 dosyalık Git ağacında aşağıdaki tamamlanmış altyapıların varlığı doğrulanamadı:
+
+- Room database / entity / DAO / migration katmanı.
+- Supabase Auth, profile/library remote repository, RLS ve sync/outbox uygulaması.
+- TMDB API istemcisi, DTO/mapper ve katalog cache katmanı.
+- WorkManager tabanlı kalıcı senkronizasyon veya görev altyapısı.
+- Unit test ve instrumentation test kaynak ağacı.
+- Release APK/AAB üretim ve gerçek cihaz kabul raporu.
+
+Bu maddeler, dosya ağacının mevcut incelemesine dayalıdır; sonraki commit'lerde eklenirse yeniden denetlenmelidir.
+
+---
+
+## 3. Aşama bazlı ilerleme panosu
+
+Aşağıdaki durumlar `Android_final` dalının gerçek kaynakları ve `docs/ANDROID_FINAL_ROADMAP.md` içeriği birlikte değerlendirilerek verilmiştir. Ana yol haritasında bazı eski planlama ifadeleri mevcut kod ağacıyla çelişmektedir; bu çelişki 7. bölümde ayrıca kayıt altındadır.
+
+| Aşama | Kapsam | Android_final durumu | Kalan temel kabul kapısı |
 |---|---|---|---|
-| 0 | Referans sabitleme ve parity baseline | **TAMAMLANDI** | Yeni HTML/Android değişikliklerinde baseline ve fixture sürümünü güncel tut |
-| 1 | Ortak veri sözleşmeleri ve local-first temel | **KOD TAMAM / CİHAZ BEKLİYOR** | Eski/gerçek cihaz yükseltme ve tüm veri koruma senaryoları |
-| 2 | Kütüphane, arama ve kart etkileşimi | **KOD TAMAM / CİHAZ BEKLİYOR** | Gerçek cihazda arama → kaydet → değiştir → yeniden aç regresyonu |
-| 3 | Tasarım sistemi ve uygulama kabuğu | **KOD TAMAM / CİHAZ BEKLİYOR** | Faz 13'e devredilen screenshot, TalkBack ve cihaz kontrolleri |
-| 4 | Ana sayfa ve keşfet | **DEVAM EDİYOR** | Sana Özel / öneri motoru bağlantısı, filtre kapsamı ve uçtan uca parity |
-| 5 | Öneri motoru veri ve algoritma parity | **DEVAM EDİYOR** | 15 ağırlık, metadata enrichment, aday havuzu, cooldown, Top-N ve web/native karşılaştırması |
-| 6 | İçerik detay, kişi, fragman ve yayın bilgileri | **BEKLİYOR** | Film/dizi detaylarının tüm veri ve etkileşim kapsamı |
-| 7 | Profil, Sinema Kimliği ve Wrapped | **BEKLİYOR** | Profil sekmeleri, metrik kanıtları, Wrapped ve fixture parity |
-| 8 | Zevk Haritası | **BEKLİYOR** | Ring lifecycle, kanıt defteri, kalıcılık ve profil izolasyonu |
-| 9 | İlişki Keşfi | **BEKLİYOR** | Graph/edge semantiği, kanıt, erişilebilir liste ve fixture parity |
-| 10 | Seriler, Evrenler ve yayın takvimi | **BEKLİYOR** | Kaynak güveni, izleme sırası, sezon takvimi ve TVDB/TMDB doğrulaması |
-| 11 | İşlem Merkezi ve içerik zekâsı | **BEKLİYOR** | Kalıcı görev kuyruğu, retry/cancel, idempotency ve arka plan davranışı |
-| 12 | Yedekleme, bulut ve GitHub senkronizasyonu | **DEVAM EDİYOR** | Yerel yedek güvenliği, Excel dışa aktarma ve isteğe bağlı Supabase hesabı/yedek |
-| 13 | Yayın öncesi cihaz, görsel, güvenlik ve release kabulü | **BEKLİYOR** | Fiziksel cihaz matrisi, APK üstüne güncelleme, imza/sürüm ve erişilebilirlik |
+| 0 | Mevcut projeyi inceleme ve mimariyi kesinleştirme | **DEVAM EDİYOR** | Mimari karar kaydının son kullanıcı onayı; yol haritasındaki eski durum ifadelerinin güncellenmesi |
+| 1 | Android_final temelini oluşturma | **DEVAM EDİYOR** | Uygulama kabuğu/tema/navigasyonun kararlı hâle gelmesi; test altyapısı, build tekrarlanabilirliği ve temel kalite kapıları |
+| 2 | Veri mimarisi ve yerel kalıcılık | **PLANLANDI** | Tek profil invariant'ı, Room şeması/migration, JSON yedekleme ve Supabase tasarımının kodlanması ve test edilmesi |
+| 3 | Ekran bazlı dikey dilimler — ilk dilim Ana Sayfa | **DEVAM EDİYOR** | Ana Sayfa'nın gerçek veri, kalıcı kullanıcı verisi, loading/empty/error/offline akışlarıyla uçtan uca tamamlanması |
+| 4 | TMDB entegrasyonu | **PLANLANDI** | Güvenli ağ katmanı, katalog/arama/detay, cache, hata ve sayfalama testleri |
+| 5 | V3 kişiselleştirilmiş öneri algoritması | **PLANLANDI** | Algoritmanın Android_final domain katmanında uygulanması, fixture testleri ve açıklanabilir skor |
+| 6 | Tasarım, kalite ve yayın hazırlığı | **DEVAM EDİYOR** | Görsel/erişilebilirlik denetimi, test matrisi, gerçek cihaz, release imzası ve yükseltme kabulü |
 
-> Faz 1–3 için “kod tamam” ifadesi, yol haritasındaki otomatik test/inceleme kayıtlarının kabul edilebilir olduğunu belirtir; fiziksel cihaz, gerçek eski APK veya görsel erişilebilirlik kontrollerinin tamamlandığı anlamına gelmez.
+> Aşama 6'nın “DEVAM EDİYOR” durumu yalnızca mevcut Compose tema/arayüz çalışmaları ve CI APK hattının bulunmasını ifade eder; yayın hazırlığının tamamlandığı anlamına gelmez.
 
 ---
 
-## 3. Öncelikli açık işler
+## 4. Öncelikli açık işler
 
-Aşağıdaki liste bir sonraki çalışma oturumunun önerilen sırasıdır. Ayrıntılı maddeler ana yol haritasındaki ilgili faz/A-bulgu altında tutulur; burada ikinci bir görev envanteri oluşturulmaz.
+### P0 — Mimari ve temel uygulama
 
-### P0 — Veri güvenliği ve yükseltme
+- [ ] Aşama 0 mimari karar kaydını güncel kullanıcı kararlarıyla kapat.
+- [ ] `ANDROID_FINAL_ROADMAP.md` içindeki “yalnızca planlama / uygulama kodu değiştirilmedi” gibi artık güncel olmayan ifadeleri gerçek `Android_final` commit'leriyle uzlaştır.
+- [ ] Uygulama kabuğu, navigasyon ve tema davranışını tek bir kararlı yapı altında toparla.
+- [ ] Unit ve instrumentation test altyapısını oluştur; mevcut kod için ilk smoke/UI testlerini ekle.
+- [ ] Gradle/JDK/SDK yapılandırmasını CI ile aynı tut; debug APK üretimini tekrarlanabilir kıl.
 
-- [ ] **Gerçek eski WebView/Capacitor APK yükseltmesi:** Eski APK ve fiziksel cihaz üzerinde IndexedDB/localStorage → Room göçünü doğrula. Eski APK yoksa bu kısıtı ve JSON dışa/içe aktarma alternatifini açıkça raporla. (Roadmap: A1)
-- [ ] **Profil ve kütüphane veri koruması:** Profil değişimi, tombstone, hidden/disliked, favori oyuncu, JSON v1–v4 ve MERGE/REPLACE_ALL senaryolarını cihaz/entegrasyon testleriyle doğrula. (A2, A3 ve Faz 1)
-- [ ] **Room migration kabulü:** Her şema geçişinde eski DB fixture'ı, veri sayımı/checksum ve rollback kanıtı üret; destructive migration kullanma.
-- [ ] **Yedek geri yükleme emniyeti:** REPLACE_ALL öncesi snapshot, başarısız importta rollback ve import sonrası aktif profil tutarlılığı.
+### P0 — Veri bütünlüğü ve offline-first
 
-### P1 — Ana ürün deneyimi ve öneri kalitesi
+- [ ] Tek yerel profil kuralını domain + repository + Room transaction/DB seviyesinde zorla.
+- [ ] Room entity/DAO/database ve migration stratejisini uygula; destructive migration kullanma.
+- [ ] Kütüphane, izleme durumu, kişisel puan, favori oyuncu, gizleme ve ilgilenmiyorum sinyallerini kalıcılaştır.
+- [ ] JSON yedekleme/geri yükleme, atomik import, doğrulama ve rollback senaryolarını test et.
+- [ ] Supabase Auth/profile/library, RLS, outbox, idempotency, conflict ve offline queue katmanlarını uygula.
+- [ ] Hesaptan çıkış veya bağlantı kesilmesinin yerel kullanıcı verisini silmediğini doğrula.
 
-- [ ] **Faz 4'ü kapat:** Ana sayfa/keşfet için eksik raf, filtre, mood/provider kapsamı, pagination, offline/empty/error ve gerçek veri kaynağı kabulünü tamamla.
-- [ ] **Faz 5 parity raporu:** HTML ve Android aynı fixture'larda skor bileşenleri, sıralama, Top-N overlap ve rank correlation sonuçlarını karşılaştır.
-- [ ] **Öneri tekrarı ve çeşitlilik:** Film/dizi kotası, 20 sonuç hedefi, library/hidden/disliked dışlama, surfaced/cooldown kalıcılığı ve deterministik seçim.
-- [ ] **Detay/kişi/sezon akışları:** Faz 6'yı gerçek TMDB verisi, offline cache, yayın tarihi/timezone ve sezon-bölüm ilerlemesiyle tamamla.
+### P1 — Ana Sayfa ve dikey dilimler
 
-### P1 — Tasarım ve yayın kalitesi
+- [ ] Ana Sayfa'yı mock/preview verisinden bağımsız gerçek repository akışına bağla.
+- [ ] Loading, empty, error, offline ve retry durumlarını tamamla.
+- [ ] Ana Sayfa kullanıcı işlemlerinin Room'a kalıcı yazıldığını ve yeniden başlatma sonrası korunduğunu test et.
+- [ ] Keşfet, detay, kütüphane ve arama ekranlarını ayrı dikey dilimler olarak, her biri için kabul kriteri ve testle tamamla.
+- [ ] Zevkim/öneri ekranlarında örnek veri ile gerçek kullanıcı verisi ayrımını açıkça göster.
 
-- [ ] **Görsel karşılaştırma:** HTML referansları ile Android ekranlarını aynı viewport ve fixture verisiyle karşılaştır; 360dp, 390×844, ≥840dp, yatay ve fontScale 1.3 kapsansın.
-- [ ] **Erişilebilirlik:** TalkBack, semantics, 48dp hedef, kontrast, sistem inset ve geri tuşu fiziksel cihazda test edilsin.
-- [ ] **APK güncelleme zinciri:** applicationId sabitliği, artan versionCode, aynı kanal için sabit imza sertifikası ve mevcut uygulamanın üzerine veri kaybetmeden kurulum.
-- [ ] **TMDB proxy yayını:** Gerçek proxy adresi ve secret yapılandırılmadan genel dağıtım kabulü verilmesin. APK içine gömülü TMDB anahtarı güvenli kabul edilmesin.
-- [ ] **Release güvenliği:** Secret/log redaction, ProGuard/R8 yapılandırması, yasal belgeler, lisanslar, gizlilik/KVKK ve veri dışa aktarma/silme süreçleri.
+### P1 — Katalog ve öneri
 
-### P2 — İleri modüller
+- [ ] TMDB istemcisi, DTO/mapper, sayfalama ve görsel cache altyapısını ekle.
+- [ ] API anahtarını APK içine gömme; dağıtımda güvenli proxy veya eşdeğer güvenli yapılandırma kullan.
+- [ ] V3 öneri algoritmasının sinyal ağırlıkları, negatif sinyalleri, aday havuzu, çeşitlilik ve tekrar önleme davranışlarını uygula.
+- [ ] Sabit fixture'larla sıralama ve skor parity testleri üret.
 
-- [ ] Faz 7–11: Profil/Wrapped, Zevk Haritası, İlişki Keşfi, Seriler/Evrenler/Takvim ve İşlem Merkezi.
-- [ ] Faz 12: Yerel XLSX dışa aktarma, opsiyonel Supabase Auth/profil yedeği, RLS ve iki hesaplı izolasyon testleri.
-- [ ] GitHub senkronizasyonu ve otomatik/arka plan senkronizasyonu, manuel yedekleme güvenilirliği ve ayrı ürün onayı olmadan kapsam içine alınmasın.
+### P2 — Yayın ve kalite
 
----
-
-## 4. Yayın öncesi zorunlu kabul kapıları
-
-Bir sürüm “final” olarak işaretlenmeden önce bu bölümdeki tüm uygulanabilir kapılar kapanmalı.
-
-| ID | Kabul kapısı | Kanıt | Durum |
-|---|---|---|---|
-| G-01 | HTML kaynak envanteri ve Android dosya eşlemesi güncel | FILE_MAP + roadmap | [ ] |
-| G-02 | Tüm ana kullanıcı akışları native Compose ile çalışıyor | Ekran/akış test matrisi | [ ] |
-| G-03 | Room/JSON veri koruması ve migration | Migration + backup test raporu | [ ] |
-| G-04 | TMDB erişimi dağıtımda proxy üzerinden | Gerçek ağ testi + secret denetimi | [ ] |
-| G-05 | Arama, kütüphane ve öneriler gerçek veriyle uçtan uca çalışıyor | Entegrasyon + cihaz testi | [ ] |
-| G-06 | Öneri algoritması HTML fixture'larıyla karşılaştırıldı | Parity raporu, Top-N ve skor farkı | [ ] |
-| G-07 | Profil, Zevk Haritası ve ilişki modülleri tamamlandı | Feature testleri + fixture parity | [ ] |
-| G-08 | Detay, kişi, sezon/bölüm, evren ve takvim akışları tamamlandı | UI + domain + remote testleri | [ ] |
-| G-09 | İşlem Merkezi görevleri kalıcı ve güvenli | Retry/cancel/restart testleri | [ ] |
-| G-10 | Yedekleme/geri yükleme ve XLSX doğrulandı | Round-trip + dosya açılabilirlik testi | [ ] |
-| G-11 | Görsel parity ve erişilebilirlik denetimi geçti | Screenshot seti + TalkBack cihaz raporu | [ ] |
-| G-12 | APK mevcut kurulum üzerine veri kaybetmeden güncelleniyor | İmza/versionCode + cihaz testi | [ ] |
-| G-13 | Release güvenlik, gizlilik, lisans ve yasal kontrolleri geçti | Release checklist | [ ] |
-| G-14 | Temiz kurulum ve yükseltme sonrası smoke test geçti | Cihaz matrisi + CI bağlantısı | [ ] |
-| G-15 | Dokümantasyon ve repo dosya ağacı gerçek kaynakla tutarlı | Son tree audit | [ ] |
+- [ ] Farklı ekran boyutları, font ölçekleri, yatay yön ve sistem inset kontrolleri.
+- [ ] TalkBack, semantics, kontrast ve dokunma hedefleri denetimi.
+- [ ] Gerçek Android cihazda kurulum, yeniden başlatma, offline kullanım ve veri koruma testi.
+- [ ] Mevcut uygulama üzerine yükseltme, applicationId, versionCode ve imza sürekliliği doğrulaması.
+- [ ] Release APK/AAB, gizlilik, lisans, güvenlik ve veri dışa aktarma/silme kontrolleri.
 
 ---
 
-## 5. Her faz için zorunlu tamamlanma kaydı
+## 5. CI ve test kanıtları
 
-Bir faz kapatılırken aşağıdaki şablon ana yol haritasına veya bu dosyanın oturum kayıtlarına doldurulmalı:
+### Doğrulanmış CI bilgisi
+
+- Workflow: [Android Home APK](https://github.com/SiriusBrahim/Cinethos/blob/Android_final/.github/workflows/android-home-apk.yml)
+- Workflow dosyası JDK 21, Android SDK 35 ve Gradle 8.11.1 kuruyor.
+- APK görevi `android/` dizininde `gradle assembleDebug --no-daemon` çalıştırıyor.
+- Kalıcı debug signing için GitHub Actions secrets bekleniyor.
+- 2026-12-28 tarihli son doğrulanmış başarılı run: [52412135211](https://github.com/SiriusBrahim/Cinethos/actions/runs/52412135211), head commit `a015ff00c5`.
+- Önceki bazı workflow çalışmaları başarısız; son başarılı run bunları izleyen düzeltmelerden sonra alınmış. Başarısız run kayıtları silinmemeli.
+
+### Henüz kanıtlanmayanlar
+
+- Unit test / instrumentation test sonuçları.
+- Emulator UI testleri.
+- Gerçek cihaz testi.
+- Release APK/AAB üretimi.
+- Uygulama yükseltme ve veri koruma testi.
+- Canlı Supabase/TMDB entegrasyon testi.
+
+Test koşulmadıysa sonuç “not run” olarak kaydedilir; build başarısı test başarısı yerine yazılmaz.
+
+---
+
+## 6. Faz tamamlanma kaydı şablonu
+
+Her anlamlı iş paketi için aşağıdaki bilgiler kaydedilir:
 
 | Alan | Kaydedilecek bilgi |
 |---|---|
-| Faz / iş kimliği | Örn. Faz 4 / Discover pagination |
-| Kod tabanı | Repo, branch, başlangıç ve bitiş commit SHA |
+| Aşama / iş kimliği | Örn. Aşama 3 / Ana Sayfa kalıcı veri akışı |
+| Kaynak | `SiriusBrahim/Cinethos` — `Android_final` |
+| Commit | Başlangıç ve bitiş commit SHA |
 | Değişen dosyalar | Eklenen/değişen/silinen dosyaların tam yolları |
-| Davranış | Önceki durum, uygulanan davranış ve HTML referansı |
-| Veri güvenliği | Room/JSON etkisi, migration ve rollback gereksinimi |
+| Davranış | Önceki durum, uygulanan davranış ve kabul kriteri |
+| Veri etkisi | Room/JSON/Supabase etkisi, migration ve rollback |
 | Test komutları | Gerçekte çalıştırılan tam komutlar |
-| Sonuç | Passed / failed / skipped ayrı sayılarla |
-| Canlı servis | Mock ve gerçek servis sonuçları ayrı |
-| Cihaz | Model/API seviyesi, kurulum türü ve test sonucu |
-| Görsel | Referans ve cihaz screenshot bağlantıları |
-| Açık risk | Bilinen farklar, ertelenen işler, dış bağımlılıklar |
-| Karar | TAMAMLANDI / KOD TAMAM-CİHAZ BEKLİYOR / DEVAM / ENGELLİ |
+| Test sonucu | Passed / failed / skipped / not run |
+| CI | Workflow adı, run URL, head SHA ve sonuç |
+| Cihaz | Model/API seviyesi, kurulum türü ve sonuç |
+| Açık risk | Bilinen farklar, ertelenen işler ve dış bağımlılıklar |
+| Karar | TAMAMLANDI / DEVAM EDİYOR / BEKLİYOR / ENGELLİ |
 | Kabul | Kabul eden kişi/ajan ve tarih |
 
-### Test raporu biçimi
-
-- Unit/Robolectric: `passed / failed / skipped`
-- Instrumentation/UI: `passed / failed / skipped`
-- Live API: `passed / failed / not run`
-- Physical device: `passed / failed / not run`
-- Screenshot/accessibility: `passed / failed / not run`
-
-Bir test koşulmadıysa sebebi yazılır; “test yok” veya “cihaz yok” tamamlanma gerekçesi değildir.
-
 ---
 
-## 6. Karar ve risk kaydı
+## 7. Doküman tutarlılığı ve karar kaydı
 
-| Tarih | Karar / risk | Etki | Takip |
+| Tarih | Karar / bulgu | Etki | Takip |
 |---|---|---|---|
-| 2026-12-29 | Bu takip dosyası, Cinethos `Android_final` dalındaki hedef uygulama ağacı ile Cinethos `ANDROID_NATIVE` dalındaki ana parity yol haritasını birlikte izlemek için tutulur. | Tek ilerleme görünümü sağlar; kaynak belgelerin yerini almaz. | Bu dosyayı her oturumda güncelle. |
-| 2026-12-29 | Faz 1–3 otomatik test/kod kanıtı ile fiziksel cihaz ve görsel kabulü birbirinden ayrıldı. | Erken “tamamlandı” beyanını önler. | Faz 13 kapıları. |
-| 2026-12-29 | TMDB proxy yayını, eski APK göç testi ve cihaz üstüne güncelleme zinciri ayrı release engelleri olarak tutuldu. | Gerçek dağıtım güvenliği. | G-03, G-04, G-12. |
-
-Yeni kararlar buraya eklenir; çözülen riskler silinmez, çözüm kanıtı ve tarihiyle kapatılır.
-
----
-
-## 7. Sonraki çalışma oturumu
-
-**Önerilen başlangıç:**
-
-1. Cinethos deposunda `ANDROID_NATIVE` uzak HEAD'ini doğrula; çalışma dalı ve PR durumunu ana yol haritasındaki kurallara göre kontrol et.
-2. Faz 4 ve Faz 5 için güncel kaynak kodunu, testleri ve ana yol haritasındaki son worklog kayıtlarını karşılaştır.
-3. En küçük, bağımsız ve test edilebilir eksik iş paketini seç; aynı oturumda kod, test ve belge kanıtını üret.
-4. Gerçek cihaz gerektiren işleri otomatik test sonuçlarından ayrı tut ve kullanıcıdan gereken APK/cihaz doğrulamasını iste.
-5. Faz durumunu yalnızca kanıt oluştuğunda güncelle.
-
-**Çalışma kuralı:** Yalnızca `ANDROID_NATIVE` dalında değişiklik yap; `master` dalına müdahale etme. PR #71'in durumu ve uzak HEAD, her yeni oturumda yeniden doğrulanmalıdır.
+| 2026-12-29 | Bu takip dosyasının tek uygulama ve ilerleme kaynağı `Android_final` dalıdır. | `ANDROID_NATIVE` üzerindeki ilerleme Android_final'e otomatik aktarılmaz. | Her oturumda Android_final HEAD'ini yeniden doğrula. |
+| 2026-12-29 | `Android_final` dalında 59 dosyalık gerçek kaynak ağacı ve Kotlin/Compose uygulama kodu bulundu. | Eski takip dosyasındaki “ANDROID_NATIVE durumlarını temel al” yaklaşımı geçersizdir. | Aşama durumlarını yalnız Android_final kanıtlarıyla güncelle. |
+| 2026-12-29 | `Android_final` için Android Home APK workflow'unda `a015ff00c5` commit'inde başarılı build run'ı doğrulandı. | Debug APK üretim hattı çalışıyor; bu, test veya cihaz kabulü değildir. | Test ve cihaz kanıtlarını ayrı ekle. |
+| 2026-12-29 | `docs/ANDROID_FINAL_ROADMAP.md` içinde “yalnızca planlama / uygulama kodu değiştirilmedi” ve “Android_final yalnızca beş planlama belgesi tutar” gibi ifadeler mevcut gerçek kaynak ağacıyla artık uyuşmuyor. | Ana yol haritası ile takip panosu farklı durum anlatıyor. | Ana yol haritasını Android_final commit geçmişiyle uzlaştır. |
+| 2026-12-29 | Hedef `uygulama ağacı.txt` bir mimari hedef belgesidir; mevcut kaynak ağacı değildir. | Hedefteki Room/Supabase/TMDB dosyaları varmış gibi tamamlandı işaretlenemez. | Gerçek ağaç ve hedef ağaç farkını ayrıca denetle. |
 
 ---
 
-## 8. Hedef uygulama dosya ağacı
+## 8. Sonraki çalışma oturumu
 
-Bu bölüm, `uygulama ağacı.txt` dosyasının ilk alındığı Project-Laboratory `archive_v2` dalındaki içeriğini takip dosyasına gömer. Dosyanın güncel kopyası Cinethos `Android_final` dalında tutulur; böylece ilerleme panosu hedef mimariyi ayrıca açmadan gösterebilir.
+1. `Android_final` dalındaki `docs/ANDROID_FINAL_ROADMAP.md` belgesini mevcut commit geçmişi ve kaynak ağacıyla uzlaştır.
+2. Gerçek kaynak ağacı ile `uygulama ağacı.txt` hedef ağacını dosya/katman bazında karşılaştır; mevcut, eksik, farklı konumda ve artık gereksiz dosyaları sınıflandır.
+3. Aşama 1 ve Aşama 3 için mevcut Compose uygulamasını incele; Ana Sayfa'nın hangi parçalarının gerçek, hangilerinin preview/sample/mock olduğunu kanıtla.
+4. Kullanıcı onay protokolüne uygun olarak sıradaki en küçük dikey dilimi ve kabul kriterlerini raporla.
+5. Her kod değişikliğini yalnızca `Android_final` üzerinde yap; test/build sonuçlarını aynı dalın commit'iyle ilişkilendir.
 
-**Cinethos kopyası:** [uygulama ağacı.txt](https://github.com/SiriusBrahim/Cinethos/blob/Android_final/uygulama%20a%C4%9Fac%C4%B1.txt)  
-**İlk kaynak blob SHA (Project-Laboratory):** `f7c8da7c87801a328fa4956713a5a70e19268af7`  
-**Önemli:** Aşağıdaki ağaç hedeflenen organizasyondur; mevcut Android deposunun fiilî dosya ağacı veya uygulanmış işlerin kanıtı değildir. Her dosyanın gerçek durumu kaynak `SiriusBrahim/Cinethos` deposu ve ilgili commit üzerinden doğrulanmalıdır.
+**Kesin çalışma kuralı:** İlerleme panosunun baz aldığı dal `Android_final`'dır. `ANDROID_NATIVE` dalı bu dosyada ilerleme kaynağı değildir. `master` ve diğer dallara kullanıcı onayı olmadan müdahale edilmez.
 
-```text
-Cinethos/
-│
-├── app/
-│   ├── build.gradle.kts
-│   ├── proguard-rules.pro
-│   │
-│   └── src/
-│       ├── main/
-│       │   ├── AndroidManifest.xml
-│       │   │
-│       │   ├── java/app/cinethos/mobile/
-│       │   │   │
-│       │   │   ├── MainActivity.kt                      // Sadece setContent + tema girişi
-│       │   │   ├── CinethosApp.kt                       // Application (Coil, DI, log)
-│       │   │   │
-│       │   │   ├── core/
-│       │   │   │   │
-│       │   │   │   ├── navigation/
-│       │   │   │   │   ├── Routes.kt                    // Tip güvenli rotalar (sealed class)
-│       │   │   │   │   ├── AppNavHost.kt                // NavHost + BackStack
-│       │   │   │   │   ├── NavigationActions.kt         // Ortak navigasyon aksiyonları
-│       │   │   │   │   └── NavigationExtensions.kt      // NavBackStackEntry uzantıları
-│       │   │   │   │
-│       │   │   │   ├── designsystem/
-│       │   │   │   │   ├── theme/
-│       │   │   │   │   │   ├── CinethosTheme.kt         // Ana tema + Light/Dark/OLED
-│       │   │   │   │   │   ├── Color.kt                 // Tek renk doğruluk kaynağı
-│       │   │   │   │   │   ├── Typography.kt            // Min 11sp kuralı
-│       │   │   │   │   │   ├── Shapes.kt                // Köşe yuvarlatma standartları
-│       │   │   │   │   │   ├── Dimensions.kt            // 48dp touch, padding, alpha
-│       │   │   │   │   │   └── ThemePreferences.kt      // Tema tercihi (DataStore)
-│       │   │   │   │   │
-│       │   │   │   │   └── components/
-│       │   │   │   │       ├── AppBars.kt               // TopBar, BottomBar, PageTopBar
-│       │   │   │   │       ├── SidebarDrawer.kt         // Yan menü + profil kartı
-│       │   │   │   │       ├── MediaCards.kt            // PosterCard, CastCard
-│       │   │   │   │       ├── MediaPoster.kt           // Poster görsel + placeholder
-│       │   │   │   │       ├── RatingComponents.kt      // RatingBadge, MatchBadge
-│       │   │   │   │       ├── CinethosControls.kt      // Button, Chip, Card
-│       │   │   │   │       ├── StatePanels.kt           // Loading, Empty, Error
-│       │   │   │   │       ├── LoadingComponents.kt     // Skeleton, shimmer
-│       │   │   │   │       └── DialogComponents.kt      // Ortak diyaloglar
-│       │   │   │   │
-│       │   │   ├── domain/
-│       │   │   │   │
-│       │   │   │   ├── model/
-│       │   │   │   │   ├── Media.kt                     // Ortak medya özellikleri
-│       │   │   │   │   ├── Movie.kt                     // Filme özgü alanlar
-│       │   │   │   │   ├── TvSeries.kt                  // Diziye özgü alanlar
-│       │   │   │   │   ├── Season.kt                    // Sezon modeli
-│       │   │   │   │   ├── Episode.kt                   // Bölüm modeli
-│       │   │   │   │   ├── Person.kt                    // Oyuncu/yönetmen
-│       │   │   │   │   ├── Genre.kt                     // Tür
-│       │   │   │   │   ├── UserProfile.kt               // Kullanıcı profili
-│       │   │   │   │   ├── WatchState.kt                // İzleme durumu enum
-│       │   │   │   │   ├── WatchHistory.kt              // İzleme geçmişi
-│       │   │   │   │   └── LibraryEntry.kt              // Kütüphane kaydı
-│       │   │   │   │
-│       │   │   │   ├── repository/                      // ARAYÜZLER (sözleşmeler)
-│       │   │   │   │   ├── MediaRepository.kt
-│       │   │   │   │   ├── LibraryRepository.kt
-│       │   │   │   │   ├── ProfileRepository.kt
-│       │   │   │   │   ├── PreferencesRepository.kt
-│       │   │   │   │   └── BackupRepository.kt
-│       │   │   │   │
-│       │   │   │   └── usecase/                         // SADECE gerekli olanlar
-│       │   │   │       ├── media/
-│       │   │   │       │   ├── GetMediaDetailsUseCase.kt
-│       │   │   │       │   ├── SearchMediaUseCase.kt
-│       │   │   │       │   └── GetSimilarMediaUseCase.kt
-│       │   │   │       │
-│       │   │   │       ├── library/
-│       │   │   │       │   ├── UpdateWatchStateUseCase.kt
-│       │   │   │       │   ├── GetLibraryUseCase.kt
-│       │   │   │       │   └── CalculateStatisticsUseCase.kt
-│       │   │   │       │
-│       │   │   │       └── taste/
-│       │   │   │           ├── CalculateTasteProfileUseCase.kt
-│       │   │   │           └── GetRecommendationsUseCase.kt
-│       │   │   │
-│       │   │   ├── data/
-│       │   │   │   │
-│       │   │   │   ├── repository/                      // ARAYÜZ UYGULAMALARI
-│       │   │   │   │   ├── MediaRepositoryImpl.kt
-│       │   │   │   │   ├── LibraryRepositoryImpl.kt
-│       │   │   │   │   ├── ProfileRepositoryImpl.kt
-│       │   │   │   │   ├── PreferencesRepositoryImpl.kt
-│       │   │   │   │   └── BackupRepositoryImpl.kt
-│       │   │   │   │
-│       │   │   │   ├── local/
-│       │   │   │   │   ├── database/
-│       │   │   │   │   │   ├── CinethosDatabase.kt      // Room veritabanı
-│       │   │   │   │   │   ├── dao/
-│       │   │   │   │   │   │   ├── MediaDao.kt
-│       │   │   │   │   │   │   ├── LibraryDao.kt
-│       │   │   │   │   │   │   ├── PersonDao.kt
-│       │   │   │   │   │   │   └── ProfileDao.kt
-│       │   │   │   │   │   ├── entity/
-│       │   │   │   │   │   │   ├── MediaEntity.kt
-│       │   │   │   │   │   │   ├── LibraryEntity.kt
-│       │   │   │   │   │   │   ├── PersonEntity.kt
-│       │   │   │   │   │   │   └── ProfileEntity.kt
-│       │   │   │   │   │   ├── converter/               // TypeConverter'lar
-│       │   │   │   │   │   ├── migration/               // Room migration'ları
-│       │   │   │   │   │   └── DatabaseModule.kt        // DI modülü
-│       │   │   │   │   │
-│       │   │   │   │   └── preferences/
-│       │   │   │   │       ├── DataStoreManager.kt
-│       │   │   │   │       ├── UserPreferences.kt
-│       │   │   │   │       └── ThemePreferencesDataSource.kt
-│       │   │   │   │
-│       │   │   │   ├── remote/
-│       │   │   │   │   └── tmdb/
-│       │   │   │   │       ├── TmdbApi.kt
-│       │   │   │   │       ├── TmdbService.kt
-│       │   │   │   │       ├── dto/
-│       │   │   │   │       │   ├── MovieDto.kt
-│       │   │   │   │       │   ├── TvDto.kt
-│       │   │   │   │       │   ├── PersonDto.kt
-│       │   │   │   │       │   └── CreditsDto.kt
-│       │   │   │   │       ├── mapper/                  // DTO → Domain
-│       │   │   │   │       └── TmdbModule.kt            // DI modülü
-│       │   │   │   │
-│       │   │   │   └── mapper/                          // Genel mapper'lar
-│       │   │   │       ├── MediaMapper.kt
-│       │   │   │       ├── LibraryMapper.kt
-│       │   │   │       └── ProfileMapper.kt
-│       │   │   │
-│       │   │   ├── feature/
-│       │   │   │   │
-│       │   │   │   ├── home/
-│       │   │   │   │   ├── HomeScreen.kt
-│       │   │   │   │   ├── HomeViewModel.kt
-│       │   │   │   │   ├── HomeUiState.kt
-│       │   │   │   │   └── components/
-│       │   │   │   │
-│       │   │   │   ├── explore/
-│       │   │   │   │   ├── ExploreScreen.kt
-│       │   │   │   │   ├── ExploreViewModel.kt
-│       │   │   │   │   ├── ExploreUiState.kt
-│       │   │   │   │   └── components/
-│       │   │   │   │
-│       │   │   │   ├── taste/
-│       │   │   │   │   ├── TasteScreen.kt
-│       │   │   │   │   ├── TasteViewModel.kt
-│       │   │   │   │   ├── TasteUiState.kt
-│       │   │   │   │   └── components/
-│       │   │   │   │
-│       │   │   │   ├── library/
-│       │   │   │   │   ├── LibraryScreen.kt
-│       │   │   │   │   ├── LibraryViewModel.kt
-│       │   │   │   │   ├── LibraryUiState.kt
-│       │   │   │   │   └── components/
-│       │   │   │   │
-│       │   │   │   ├── search/
-│       │   │   │   │   ├── SearchScreen.kt
-│       │   │   │   │   ├── SearchViewModel.kt
-│       │   │   │   │   ├── SearchUiState.kt
-│       │   │   │   │   └── components/
-│       │   │   │   │
-│       │   │   │   ├── detail/
-│       │   │   │   │   ├── DetailScreen.kt
-│       │   │   │   │   ├── DetailViewModel.kt
-│       │   │   │   │   ├── DetailUiState.kt
-│       │   │   │   │   └── components/
-│       │   │   │   │
-│       │   │   │   ├── series/
-│       │   │   │   │   ├── SeriesDetailScreen.kt
-│       │   │   │   │   ├── SeasonScreen.kt
-│       │   │   │   │   ├── EpisodeScreen.kt
-│       │   │   │   │   └── SeriesUiState.kt
-│       │   │   │   │
-│       │   │   │   ├── universes/
-│       │   │   │   │   ├── UniversesScreen.kt
-│       │   │   │   │   ├── UniverseDetailScreen.kt
-│       │   │   │   │   └── UniverseViewModel.kt
-│       │   │   │   │
-│       │   │   │   ├── profile/
-│       │   │   │   │   ├── ProfileScreen.kt
-│       │   │   │   │   ├── ProfileViewModel.kt
-│       │   │   │   │   ├── ProfileUiState.kt
-│       │   │   │   │   └── components/
-│       │   │   │   │
-│       │   │   │   ├── settings/
-│       │   │   │   │   ├── SettingsScreen.kt
-│       │   │   │   │   ├── SettingsViewModel.kt
-│       │   │   │   │   └── components/
-│       │   │   │   │
-│       │   │   │   ├── operations/
-│       │   │   │   │   ├── OperationsCenterScreen.kt
-│       │   │   │   │   ├── OperationsViewModel.kt
-│       │   │   │   │   ├── OperationsUiState.kt
-│       │   │   │   │   └── components/
-│       │   │   │   │
-│       │   │   │   └── about/
-│       │   │   │       ├── AboutScreen.kt
-│       │   │   │       ├── AboutViewModel.kt
-│       │   │   │       ├── OpenSourceLicensesScreen.kt
-│       │   │   │       ├── LegalDocumentsScreen.kt
-│       │   │   │       └── FeedbackScreen.kt
-│       │   │   │
-│       │   │   ├── service/
-│       │   │   │   │
-│       │   │   │   ├── backup/
-│       │   │   │   │   ├── BackupManager.kt
-│       │   │   │   │   ├── ExportManager.kt
-│       │   │   │   │   ├── ImportManager.kt
-│       │   │   │   │   └── BackupValidator.kt
-│       │   │   │   │
-│       │   │   │   ├── cache/
-│       │   │   │   │   ├── CacheManager.kt
-│       │   │   │   │   └── ImageCacheManager.kt
-│       │   │   │   │
-│       │   │   │   ├── worker/
-│       │   │   │   │   ├── BackupWorker.kt
-│       │   │   │   │   ├── SyncWorker.kt
-│       │   │   │   │   └── CacheCleanupWorker.kt
-│       │   │   │   │
-│       │   │   │   └── task/
-│       │   │   │       ├── TaskManager.kt
-│       │   │   │       ├── TaskState.kt
-│       │   │   │       └── TaskType.kt
-│       │   │   │
-│       │   │   ├── di/
-│       │   │   │   ├── AppModule.kt
-│       │   │   │   ├── RepositoryModule.kt
-│       │   │   │   ├── NetworkModule.kt
-│       │   │   │   ├── DatabaseModule.kt
-│       │   │   │   └── UseCaseModule.kt
-│       │   │   │
-│       │   │   └── common/
-│       │   │       ├── result/
-│       │   │       │   ├── AppResult.kt                   // Success/Error/Loading
-│       │   │       │   └── AppError.kt                    // Hata kategorileri
-│       │   │       ├── formatting/
-│       │   │       │   ├── DateFormatter.kt
-│       │   │       │   └── NumberFormatter.kt
-│       │   │       └── extensions/
-│       │   │
-│       │   ├── res/
-│       │   │   ├── drawable/
-│       │   │   │   ├── cinethos_mark.png                  // TEK marka kaynağı
-│       │   │   │   ├── ic_home.xml
-│       │   │   │   ├── ic_explore.xml
-│       │   │   │   ├── ic_search.xml
-│       │   │   │   ├── ic_library.xml
-│       │   │   │   └── ic_profile.xml
-│       │   │   ├── mipmap/
-│       │   │   ├── values/
-│       │   │   │   ├── strings.xml
-│       │   │   │   ├── colors.xml                         // Sadece sistem penceresi için
-│       │   │   │   ├── themes.xml                         // Koyu parent (flaş önleme)
-│       │   │   │   └── dimens.xml
-│       │   │   ├── values-tr/
-│       │   │   │   └── strings.xml
-│       │   │   └── raw/
-│       │   │
-│       │   ├── test/                                      // Unit testler
-│       │   │   └── java/app/cinethos/mobile/
-│       │   │       ├── domain/
-│       │   │       ├── data/
-│       │   │       ├── feature/
-│       │   │       └── testutil/
-│       │   │
-│       │   ├── androidTest/                               // Enstrümantasyon testleri
-│       │   │   └── java/app/cinethos/mobile/
-│       │   │       ├── database/
-│       │   │       ├── navigation/
-│       │   │       ├── backup/
-│       │   │       └── ui/
-│       │   │
-│       │   └── debug/                                     // Mock veriler (sadece debug)
-│       │       ├── java/app/cinethos/mobile/
-│       │       │   └── mock/
-│       │       │       └── MockCatalog.kt                 // TEK örnek katalog
-│       │       └── res/
-│       │
-│       ├── docs/
-│       │   ├── architecture/
-│       │   │   ├── ARCHITECTURE.md
-│       │   │   ├── DATA_FLOW.md
-│       │   │   ├── NAVIGATION.md
-│       │   │   ├── DATABASE_SCHEMA.md
-│       │   │   └── ERROR_HANDLING.md
-│       │   │
-│       │   ├── development/
-│       │   │   ├── BUILD_GUIDE.md
-│       │   │   ├── TESTING_GUIDE.md
-│       │   │   └── RELEASE_GUIDE.md
-│       │   │
-│       │   ├── security/
-│       │   │   └── SECURITY_POLICY.md
-│       │   │
-│       │   └── roadmap/
-│       │       └── ANDROID_NATIVE_HTML_FULL_PARITY_ROADMAP.md
-│       │
-│       ├── gradle/
-│       ├── build.gradle.kts
-│       ├── settings.gradle.kts
-│       ├── gradle.properties
-│       ├── gradle/libs.versions.toml
-│       ├── .gitignore
-│       └── README.md
-```
+---
 
-### 8.1 Dosya ağacıyla ilerleme takibi
+## 9. Hedef uygulama dosya ağacı
 
-- Hedef ağaçta olup Android deposunda bulunmayan dosya/klasör: **henüz uygulanmadı** veya **tasarımda opsiyonel** olarak sınıflandırılır; doğrudan eksik hata sayılmaz.
-- Android deposunda bulunup hedef ağaçta yer almayan dosya/klasör: **mevcut ama hedefte tanımlı değil** olarak işaretlenir; silinmesi veya taşınması otomatik önerilmez.
-- Aynı sorumluluğu üstlenen farklı konumlardaki dosyalar: **olası mimari çakışma** olarak incelenir.
-- Hedef ağaçta tanımlı bir dosya mevcutsa bile, içeriği ve test kanıtı incelenmeden tamamlandı kabul edilmez.
-- Her tree audit kaydında kaynak branch, commit SHA, denetim tarihi ve eklenen/değişen/silinen/taşınan dosya listesi bulunur.
+Hedef mimari ve önerilen dosya organizasyonu ayrı belgede tutulur:
 
-### 8.2 Hedef ağaç denetim matrisi
+**[uygulama ağacı.txt — Android_final](https://github.com/SiriusBrahim/Cinethos/blob/Android_final/uygulama%20a%C4%9Fac%C4%B1.txt)**
 
-| Alan | Hedef sorumluluk | Denetimde aranacak kanıt |
-|---|---|---|
-| Uygulama girişi | `MainActivity.kt`, `CinethosApp.kt` | Activity yalnızca Compose girişini yapar; Application başlangıç/DI sorumluluğu nettir |
-| Core navigation | Rotalar, NavHost, aksiyonlar | Tip güvenli rotalar, tek navigasyon sahibi, geri yığın testi |
-| Design system | Tema, tokenlar, ortak bileşenler | Tek renk/tipografi/ölçü kaynağı, erişilebilirlik ve screenshot kanıtı |
-| Domain | Model, repository sözleşmeleri, use case | Android/Compose bağımlılığı olmayan iş kuralları ve birim testleri |
-| Data | Repository implementasyonları, Room, DataStore, TMDB, mapper | Local-first davranış, migration, DTO/domain ayrımı, hata ve cache politikası |
-| Feature | Ekran, ViewModel, UiState, feature bileşenleri | Ekran başına durum sahipliği, loading/empty/error, UI testleri |
-| Service | Backup, cache, worker, task | Kalıcılık, retry/cancel, idempotency, veri güvenliği |
-| DI | App, repository, network, database, use case modülleri | Tekrarsız binding, scope/lifecycle doğruluğu |
-| Common | Result/error, formatting, extensions | Genel amaçlı sınıfların gerçekten ortak olması; feature kodunun buraya yığılmaması |
-| Resources | Marka, ikon, strings, tema kaynakları | Tek marka kaynağı, TR/EN kapsamı, sistem pencere teması |
-| Tests | Unit ve instrumentation testleri | Domain/data/feature, DB, navigation, backup ve UI senaryoları |
-| Docs | Architecture, development, security, roadmap | Dokümanların gerçek kod ve komutlarla tutarlı olması |
-
-### 8.3 Dosya ağacı denetim kaydı
-
-| Tarih | Kaynak branch / commit | Eklenen | Değişen | Silinen/taşınan | Sonuç |
-|---|---|---|---|---|---|
-| 2026-12-29 | Hedef taslak / `f7c8da7c87801a328fa4956713a5a70e19268af7` | Henüz fiilî karşılaştırma yapılmadı | — | — | Hedef ağaç takip dosyasına gömüldü; kaynak Android ağacıyla fark analizi bekliyor |
-
+Bu ağaç, Android_final dalındaki mevcut kaynak dosyalarının birebir dökümü değildir. Hedefte bulunan ancak gerçek Git ağacında bulunmayan dosyalar eksik iş olarak ele alınır; otomatik olarak tamamlanmış sayılmaz.
