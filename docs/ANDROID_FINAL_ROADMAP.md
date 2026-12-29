@@ -298,7 +298,7 @@ Güvenlik sınırı: Bu incelemede cihazdan uygulama kaldırma, veriyi temizleme
 
 A0'ın amacı mevcut dalları salt okunur incelemek, mimariyi belgelemek ve kullanıcı onayına sunmaktır. Bu nedenle gerçek kod/CI/build, Supabase staging SQL, Auth adapter PoC ve cihaz doğrulamaları A0'ı yapay biçimde uzatan işler olarak tutulmayacak; ilgili uygulama aşamalarının ön koşullu kabul kapılarıdır.
 
-A0 için kalan tek çıkış koşulu: kullanıcının beş planlama/teknik belgeyi inceleyip mimari kararları onaylaması veya düzeltme istemesi. Onay, tek başına kodlama izni değildir; kodlama için ayrıca açık onay alınır.
+A0 için kalan çıkış koşulu: kullanıcının güncel mimari karar kaydını ve teknik taslakları son kez inceleyip açık karar/onay vermesi veya düzeltme istemesi. A0 onayı, sonraki kodlama/refactor adımları için ayrıca kapsam ve etkilenecek dosyalar sunma kuralını kaldırmaz.
 
 Sonraki aşamalara ertelenen doğrulamalar:
 - A1: native Kotlin/Compose proje iskeleti kurulduktan sonra clean build, lint ve temel CI.
