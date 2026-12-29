@@ -52,7 +52,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.compose.BackHandler
+import app.cinethos.mobile.core.navigation.MainNavigationBackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -292,22 +292,25 @@ private fun EmptyHomeScreen(
         null -> if (selectedDestination == 4 && selectedMediaTitle == null && !isSearchOpen) SidebarDestination.PROFILE else null
     }
 
-    BackHandler(
-        enabled = selectedMediaTitle != null || selectedSearchDestination != null || selectedExploreShelf != null || selectedHomeCollection != null || selectedAuxPage != null || isSearchOpen || drawerState.isOpen
-    ) {
-        when {
-            drawerState.isOpen -> scope.launch { drawerState.close() }
-            selectedMediaTitle != null -> selectedMediaTitle = null
-            selectedSearchDestination != null -> selectedSearchDestination = null
-            selectedExploreShelf != null -> selectedExploreShelf = null
-            selectedHomeCollection != null -> selectedHomeCollection = null
-            selectedAuxPage != null -> {
-                pageTransitionDirection = -1
-                selectedAuxPage = null
-            }
-            isSearchOpen -> isSearchOpen = false
-        }
-    }
+    MainNavigationBackHandler(
+        isDrawerOpen = drawerState.isOpen,
+        onCloseDrawer = { scope.launch { drawerState.close() } },
+        hasSelectedMedia = selectedMediaTitle != null,
+        onCloseMedia = { selectedMediaTitle = null },
+        hasSelectedSearchDestination = selectedSearchDestination != null,
+        onCloseSearchDestination = { selectedSearchDestination = null },
+        hasSelectedExploreShelf = selectedExploreShelf != null,
+        onCloseExploreShelf = { selectedExploreShelf = null },
+        hasSelectedHomeCollection = selectedHomeCollection != null,
+        onCloseHomeCollection = { selectedHomeCollection = null },
+        hasSelectedAuxiliaryPage = selectedAuxPage != null,
+        onCloseAuxiliaryPage = {
+            pageTransitionDirection = -1
+            selectedAuxPage = null
+        },
+        isSearchOpen = isSearchOpen,
+        onCloseSearch = { isSearchOpen = false }
+    )
 
     ModalNavigationDrawer(
         drawerState = drawerState,
