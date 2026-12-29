@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import app.cinethos.mobile.feature.search.SearchDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 
@@ -18,7 +19,9 @@ import androidx.navigation.compose.composable
 internal fun PrimaryNavigationHost(
     navController: NavHostController,
     modifier: Modifier = Modifier,
-    content: @Composable (AppRoute) -> Unit
+    content: @Composable (PrimaryDestination) -> Unit,
+    searchContent: @Composable () -> Unit,
+    searchResultContent: @Composable (SearchDestination) -> Unit
 ) {
     NavHost(
         navController = navController,
@@ -27,11 +30,11 @@ internal fun PrimaryNavigationHost(
     ) {
         PrimaryDestination.values().forEach { destination ->
             composable(route = destination.route) {
-                content(AppRoute.Primary(destination))
+                content(destination)
             }
         }
         composable(route = SearchNavigationRoutes.SEARCH) {
-            content(AppRoute.Search)
+            searchContent()
         }
         composable(
             route = SearchNavigationRoutes.SEARCH_RESULT_PATTERN,
@@ -42,7 +45,7 @@ internal fun PrimaryNavigationHost(
         ) { entry ->
             val title = entry.arguments?.getString(SearchNavigationRoutes.TITLE_ARGUMENT).orEmpty()
             val type = entry.arguments?.getString(SearchNavigationRoutes.TYPE_ARGUMENT).orEmpty()
-            content(AppRoute.SearchResult(app.cinethos.mobile.feature.search.SearchDestination(title, type)))
+            searchResultContent(SearchDestination(title, type))
         }
     }
 }
