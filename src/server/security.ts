@@ -222,7 +222,7 @@ export function compileTrustProxyValue(value: unknown): TrustProxyFunction | nul
     const trustFunction = value as (address: string, index: number) => unknown;
     return (address, index) => {
       try {
-        return trustFunction(address, index) === true;
+        return Boolean(trustFunction(address, index));
       } catch {
         return false;
       }
