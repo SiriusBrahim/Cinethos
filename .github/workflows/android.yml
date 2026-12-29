@@ -204,6 +204,10 @@ jobs:
             fi
           done
 
+      - name: Run Android lint
+        working-directory: android
+        run: ./gradlew :app:lintDebug --no-daemon --console=plain
+
       - name: Live TMDB integration test
         working-directory: android
         env:

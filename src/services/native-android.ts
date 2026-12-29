@@ -243,8 +243,9 @@ export async function readNativeStage3Records(group: Stage3Group, scopeId: strin
   return value;
 }
 /**
- * Gerçek Room profil satırlarını ve başlangıç grup kayıtlarını tek
- * transaction'da oluşturur. Hata fırlatırsa Room'da hiçbir satır kalmaz.
+ * Yalnızca eksik/yeni Room profil satırlarını ve hedef grup kayıtlarını tek
+ * transaction'da oluşturur. `profiles` mevcut profilleri içermez; native
+ * taraf onları hiçbir koşulda yeniden yazmaz. Hata halinde hiçbir satır kalmaz.
  */
 export async function createNativeRoomProfile(input: {
   profiles: readonly unknown[];
@@ -252,9 +253,10 @@ export async function createNativeRoomProfile(input: {
   records: readonly { group: Stage3Group; scopeId: string; key: string; payload: unknown }[];
 }): Promise<NativeProfileRegistrationResult> {
   if (!isNativeAndroid()) throw new Error('Native persistence is available only on Android.');
-  if (!Array.isArray(input.profiles) || input.profiles.length === 0 || input.profiles.length > 20) throw new Error('Native profile registration is invalid.');
+  if (!Array.isArray(input.profiles) || input.profiles.length > 20) throw new Error('Native profile registration is invalid.');
   if (typeof input.activeProfileId !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(input.activeProfileId)) throw new Error('Native profile registration is invalid.');
   if (!Array.isArray(input.records) || input.records.length > 5000) throw new Error('Native profile registration is invalid.');
+  if (input.profiles.length === 0 && input.records.length === 0) throw new Error('Native profile registration is invalid.');
   const requestId = createRequestId();
   const profilesJson = JSON.stringify(input.profiles);
   const initialRecordsJson = JSON.stringify(input.records.map(({ group, scopeId, key, payload }) => ({

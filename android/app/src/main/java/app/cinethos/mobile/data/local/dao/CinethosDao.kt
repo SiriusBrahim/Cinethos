@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
+import app.cinethos.mobile.bridge.Stage3ProfileRecords
 import app.cinethos.mobile.core.time.IsoTime
 import app.cinethos.mobile.data.local.entity.CatalogCacheEntity
 import app.cinethos.mobile.data.local.entity.CinemaKunyeEntity
@@ -18,6 +19,7 @@ import app.cinethos.mobile.data.local.entity.Stage3RecordEntity
 import app.cinethos.mobile.data.local.entity.Stage3IdempotencyEntity
 import app.cinethos.mobile.domain.library.ItemTimestamps
 import kotlinx.coroutines.flow.Flow
+import org.json.JSONArray
 import org.json.JSONObject
 
 @Dao
@@ -484,28 +486,75 @@ interface CinethosDao {
     }
 
     /**
-     * Profil oluşturma/kayıt onarımı: gerçek profil satırları, başlangıç grup
-     * kayıtları ve aktif profil tek Room transaction'ında yazılır. Herhangi bir
-     * adım başarısızsa tüm yazım geri alınır.
+     * Profil oluşturma/kayıt onarımı: yalnızca hedef eksik profil satırları
+     * INSERT edilir; mevcut profillerin Room domain satırları hiçbir zaman
+     * güncellenmez veya ezilmez. Hedef grup kayıtları, `profiles`/`activeProfile`
+     * aynaları ve aktif profil tek Room transaction'ında yazılır. `profiles`
+     * aynası, INSERT sonrası gerçek Room satırlarından yeniden kurulur; böylece
+     * mevcut profillerin ad, createdAt, preferencesJson, isDemo gibi alanları
+     * aynen korunur. Herhangi bir adım başarısızsa tüm yazım geri alınır.
      */
     @Transaction
-    suspend fun createProfilesWithRecords(
+    suspend fun registerProfilesWithRecords(
         requestId: String,
-        responseJson: String,
-        profiles: List<ProfileEntity>,
+        targetProfiles: List<ProfileEntity>,
         activeProfileId: String,
         records: List<Stage3RecordEntity>
     ): String {
-        require(profiles.isNotEmpty()) { "PROFILE_LIST_EMPTY" }
+        require(targetProfiles.size <= 20) { "PROFILE_LIST_INVALID" }
+        require(targetProfiles.isNotEmpty() || records.isNotEmpty()) { "PROFILE_TARGET_EMPTY" }
         val prior = getStage3Idempotency(requestId)
         if (prior != null) {
             check(prior.operation == PROFILE_REGISTRATION_OPERATION) { "IDEMPOTENCY_CONFLICT" }
             return prior.responseJson
         }
-        upsertProfiles(profiles)
+        val targetIds = mutableSetOf<String>()
+        for (profile in targetProfiles) {
+            require(targetIds.add(profile.profileId)) { "PROFILE_LIST_INVALID" }
+            // Var olan profil satırı asla upsert edilmez; ikinci satır/ezme yok.
+            require(getProfile(profile.profileId) == null) { "PROFILE_ALREADY_EXISTS" }
+        }
+        for (profile in targetProfiles) insertProfile(profile)
         require(getProfile(activeProfileId) != null) { "PROFILE_NOT_FOUND" }
+        for (record in records) {
+            require(record.groupName != "profiles" && record.groupName != "activeProfile") {
+                "INVALID_PERSISTENCE_REQUEST"
+            }
+            if (record.groupName != "global" && record.scopeId != "global") {
+                require(getProfile(record.scopeId) != null) { "PROFILE_NOT_FOUND" }
+            }
+            // Dolu bir grup kaydı onarım sırasında ezilmez; yalnızca boş grup
+            // kaydı anlamlı eski veriyle doldurulabilir.
+            val existing = getStage3Records(record.groupName, record.scopeId)
+                .firstOrNull { it.recordKey == record.recordKey }
+            if (existing != null) {
+                require(isEmptyStage3Payload(record.groupName, existing.payloadJson)) {
+                    "STAGE3_RECORD_EXISTS"
+                }
+            }
+        }
         putMetadata(listOf(DocumentMetadataEntity("activeProfileId", activeProfileId)))
         if (records.isNotEmpty()) upsertStage3Records(records)
+        val actualProfiles = getAllProfiles()
+        val profilesJson = Stage3ProfileRecords.encodeProfiles(actualProfiles)
+        val mirrorNow = System.currentTimeMillis()
+        val mirrors = listOf(
+            Stage3RecordEntity("profiles", "global", "profiles", profilesJson, mirrorNow),
+            Stage3RecordEntity(
+                "activeProfile",
+                "global",
+                "activeProfile",
+                JSONObject.quote(activeProfileId),
+                mirrorNow
+            )
+        )
+        upsertStage3Records(mirrors)
+        val responseJson = JSONObject()
+            .put("schemaVersion", 1)
+            .put("profilesJson", profilesJson)
+            .put("activeProfileId", activeProfileId)
+            .put("recordCount", records.size + mirrors.size)
+            .toString()
         insertStage3Idempotency(
             Stage3IdempotencyEntity(
                 requestId,
@@ -521,6 +570,26 @@ interface CinethosDao {
 
 /** Profil kayıt transaction'ının idempotency işlem adı. */
 private const val PROFILE_REGISTRATION_OPERATION = "registerProfiles"
+
+/** Onarımda yalnızca içi boş grup kaydının doldurulmasına izin verilir. */
+private fun isEmptyStage3Payload(groupName: String, payloadJson: String): Boolean = try {
+    when (groupName) {
+        "savedItems", "favoriteActors" -> JSONArray(payloadJson).length() == 0
+        "tombstones" -> JSONObject(payloadJson).length() == 0
+        "preferences" -> {
+            val payload = JSONObject(payloadJson)
+            (payload.optJSONArray("disliked")?.length() ?: 0) == 0 &&
+                (payload.optJSONArray("hidden")?.length() ?: 0) == 0 &&
+                (payload.optJSONArray("providers")?.length() ?: 0) == 0 &&
+                payload.optString("mood", "").isEmpty() &&
+                !payload.optBoolean("reminders", false) &&
+                (payload.optJSONArray("notified")?.length() ?: 0) == 0
+        }
+        else -> false
+    }
+} catch (_: Exception) {
+    false
+}
 
 /** `mediaKey` ("movie:42") → Room birincil anahtar üçlüsü. */
 private fun tripleOf(profileId: String, mediaKey: String): Triple<String, String, String>? {

@@ -188,12 +188,19 @@ export async function loadRoomProfileHydration(
       const profiles = dedupeProfiles(legacySource.load());
       const activeProfileId = legacySource.activeProfileId(profiles);
       if (profiles.length > 0 && profiles.some((profile) => profile.id === activeProfileId)) {
-        return {
-          status: 'needs-registration',
-          profiles,
-          activeProfileId,
-          legacyProfileIds: profiles.map((profile) => profile.id),
-        };
+        const legacyRecovery = await planLegacyRecovery([], [], legacySource, read);
+        if (legacyRecovery) {
+          return {
+            status: 'needs-registration',
+            profiles: legacyRecovery.profiles,
+            activeProfileId,
+            legacyProfileIds: legacyRecovery.recoveredProfileIds,
+            legacyRecords: legacyRecovery.records,
+            ...(legacyRecovery.missingProfileIds.length > 0
+              ? { missingProfileIds: legacyRecovery.missingProfileIds }
+              : {}),
+          };
+        }
       }
     }
     return snapshot;
@@ -207,7 +214,12 @@ export async function loadRoomProfileHydration(
     states.push(await readProfileRoomState(read, readView, profile.id));
   }
 
-  const legacyRecovery = planLegacyRecovery(snapshot.profiles, states, legacySource);
+  const legacyRecovery = await planLegacyRecovery(
+    snapshot.profiles,
+    states,
+    legacySource,
+    read,
+  );
   if (legacyRecovery) {
     return {
       status: 'needs-registration',
@@ -310,11 +322,12 @@ function dedupeProfiles(profiles: readonly Profile[]): Profile[] {
  * - Mevcut profilin ad, kimlik ve oluşturma tarihi korunur; ikinci satır
  *   eklenmez ve kimlik yinelenmez.
  */
-function planLegacyRecovery(
+async function planLegacyRecovery(
   roomProfiles: readonly Profile[],
   states: readonly ProfileRoomState[],
   legacySource: LegacyProfileSource | null,
-): LegacyRecoveryPlan | null {
+  read: Stage3ReadFn,
+): Promise<LegacyRecoveryPlan | null> {
   const legacyProfiles = legacySource?.hasData() ? dedupeProfiles(legacySource.load()) : [];
   const legacyById = new Map(legacyProfiles.map((profile) => [profile.id, profile]));
   const roomIds = new Set(roomProfiles.map((profile) => profile.id));
@@ -415,9 +428,53 @@ function planLegacyRecovery(
   for (const legacyProfile of legacyProfiles) {
     if (roomIds.has(legacyProfile.id)) continue;
     if (appended.some((profile) => profile.id === legacyProfile.id)) continue;
-    appended.push(legacyProfile);
+    // Room satırı olmayan eski profilin mevcut Stage 3 grupları korunur;
+    // yalnızca boş gruplar eski profilden kurtarılır.
+    const legacyView = await readTolerantProfileView(read, legacyProfile.id);
+    const existingItems = hasMeaningfulItems(legacyView.items);
+    const existingPreferences = hasMeaningfulPreferences(legacyView.preferences);
+    const existingFavorites = hasMeaningfulFavoriteActors(legacyView.favoriteActors);
+    const existingTombstones = hasMeaningfulDeletedKeys(legacyView.deletedKeys);
+    const appendItems = !existingItems && hasMeaningfulItems(legacyProfile.items);
+    const appendPreferences = !existingPreferences && hasMeaningfulPreferences(legacyProfile.preferences);
+    const appendFavorites = !existingFavorites && hasMeaningfulFavoriteActors(legacyProfile.favoriteActors);
+    const appendTombstones = !existingTombstones && hasMeaningfulDeletedKeys(legacyProfile.deleted_keys);
+    const deletedKeys = existingTombstones
+      ? legacyView.deletedKeys
+      : appendTombstones
+        ? (legacyProfile.deleted_keys as Record<string, string>)
+        : legacyView.deletedKeys;
+    const { deleted_keys: _staleLegacyDeletedKeys, ...legacyBase } = legacyProfile;
+    const merged: Profile = {
+      ...legacyBase,
+      items: existingItems ? legacyView.items : appendItems ? (legacyProfile.items as SavedItem[]) : [],
+      preferences: existingPreferences
+        ? legacyView.preferences
+        : appendPreferences
+          ? (legacyProfile.preferences as Preferences)
+          : emptyPreferences(),
+      favoriteActors: existingFavorites
+        ? legacyView.favoriteActors
+        : appendFavorites
+          ? (legacyProfile.favoriteActors as FavoriteActorInfo[])
+          : [],
+      ...(hasMeaningfulDeletedKeys(deletedKeys) ? { deleted_keys: deletedKeys } : {}),
+    };
+    appended.push(merged);
     recoveredIds.add(legacyProfile.id);
-    records.push(...profileGroupRecords(legacyProfile));
+    // Room profil satırı olmayan eski profil de eksik satır hedefidir; yalnızca
+    // bu satırın oluşturulmasına izin verilir.
+    missingIds.add(legacyProfile.id);
+    if (appendItems) records.push(groupRecord('savedItems', legacyProfile.id, legacyProfile.items));
+    if (appendPreferences) {
+      records.push(groupRecord('preferences', legacyProfile.id, legacyProfile.preferences));
+    }
+    if (appendFavorites) {
+      records.push(groupRecord('favoriteActors', legacyProfile.id, legacyProfile.favoriteActors));
+    }
+    if (appendTombstones) {
+      records.push(groupRecord('tombstones', legacyProfile.id, legacyProfile.deleted_keys));
+    }
   }
 
   if (recoveredIds.size === 0 && missingIds.size === 0) return null;
@@ -575,10 +632,13 @@ export interface RoomRecordWrite {
 }
 
 export interface RoomProfileCreateInput {
-  /** Tüm profil listesi; mevcut profiller aynen korunur. */
+  /**
+   * Yalnızca Room'a eklenecek eksik/yeni profil satırları. Mevcut profiller
+   * bu listeye konmaz; native taraf mevcut satırları asla yeniden yazmaz.
+   */
   profiles: readonly Profile[];
   activeProfileId: string;
-  /** Yeni/onarılan profil için başlangıç grup kayıtları. */
+  /** Yeni/onarılan profil veya boş grubu kurtarılan profil için grup kayıtları. */
   records: readonly RoomRecordWrite[];
 }
 
@@ -630,8 +690,8 @@ function assertCreateResult(
 }
 
 /**
- * Yeni profil oluşturma girdisi. Mevcut profil listesi olduğu gibi gönderilir:
- * mevcut profillerin kayıtları boş veriyle ezilmez.
+ * Yeni profil oluşturma girdisi. Native tarafa yalnızca yeni profil satırı
+ * gönderilir; mevcut profillerin Room domain satırları yeniden yazılmaz.
  */
 export function buildProfileCreateInput(
   profiles: readonly Profile[],
@@ -643,7 +703,7 @@ export function buildProfileCreateInput(
     throw new Error('Yeni profil listeye eklenmedi.');
   }
   return {
-    profiles: [...profiles],
+    profiles: [newProfile],
     activeProfileId: newProfile.id,
     records: profileGroupRecords(newProfile),
   };
@@ -665,8 +725,53 @@ export interface RoomRegistrationVerification {
   recordProfileIds?: readonly string[];
   /** Yalnızca bu grup kayıtları yazılır; dolu Room gruplarına write yapılmaz. */
   recordGroups?: readonly RoomRecordWrite[];
-  /** Gerçek Room satırı eksik olduğu için yalnızca satırı oluşturulacak profiller. */
-  missingProfileIds?: readonly string[];
+  /** Yalnızca Room satırı eksik olan bu profiller insert edilir; diğer satırlar yazılmaz. */
+  createProfileIds?: readonly string[];
+}
+
+function profileDomainSnapshot(profile: Profile): Record<string, unknown> {
+  const raw = profile as unknown as Record<string, unknown>;
+  return {
+    id: raw.id,
+    name: raw.name,
+    createdAt: raw.createdAt,
+    preferences: raw.preferences,
+    isDemo: raw.isDemo ?? false,
+    sourceSchemaVersion: raw.sourceSchemaVersion,
+  };
+}
+
+function profileCoreDomainSnapshot(profile: Profile): Record<string, unknown> {
+  const raw = profile as unknown as Record<string, unknown>;
+  const rawName = typeof raw.name === 'string' ? raw.name.trim().slice(0, 40) : raw.name;
+  const rawCreatedAt =
+    typeof raw.createdAt === 'string' ? raw.createdAt.slice(0, 40) : raw.createdAt;
+  return {
+    id: raw.id,
+    name: rawName || 'Profilim',
+    createdAt: rawCreatedAt,
+    preferences: raw.preferences ?? emptyPreferences(),
+    isDemo: raw.isDemo ?? false,
+  };
+}
+
+async function readStoredProfiles(read: Stage3ReadFn): Promise<Profile[]> {
+  const rows = await read<Profile[]>('profiles', 'global');
+  const payload = findPayload(rows, 'profiles');
+  if (payload === undefined) return [];
+  if (!Array.isArray(payload)) throw new Error('Room profil listesi doğrulanamadı.');
+  return payload;
+}
+
+function indexStoredProfiles(storedProfiles: readonly Profile[]): Map<string, Profile> {
+  const result = new Map<string, Profile>();
+  for (const stored of storedProfiles) {
+    if (!stored || typeof stored.id !== 'string' || result.has(stored.id)) {
+      throw new Error('Room profil listesi yinelenen kimlik içeriyor.');
+    }
+    result.set(stored.id, stored);
+  }
+  return result;
 }
 
 /**
@@ -687,14 +792,22 @@ export async function registerRoomProfiles(
   if (!profiles.some((profile) => profile.id === activeProfileId)) {
     throw new Error('Aktif profil listede yok.');
   }
-  let writeProfiles: Profile[];
+  let createTargets: Profile[] = [];
   let records: RoomRecordWrite[];
-  const hasGroupSelection = verify?.recordGroups !== undefined || verify?.missingProfileIds !== undefined;
-  if (verify && hasGroupSelection) {
-    const groups = verify.recordGroups ?? [];
-    const missingIds = verify.missingProfileIds ?? [];
-    const targetIds = new Set<string>();
+  const createIds = new Set<string>();
+  const hasSelector = Boolean(
+    verify &&
+      (verify.recordGroups !== undefined ||
+        verify.recordProfileIds !== undefined ||
+        verify.createProfileIds !== undefined),
+  );
+  if (verify && !hasSelector) {
+    throw new Error('Room profil onarımı için hedef kayıt belirlenemedi.');
+  }
+  if (verify) {
     const seenRecords = new Set<string>();
+    const targetRecordIds = new Set<string>();
+    const groups = verify.recordGroups ?? [];
     for (const record of groups) {
       if (!ROOM_GROUPS.includes(record.group as RecoveryGroup)) {
         throw new Error('Geçersiz aktarım kayıt grubu.');
@@ -707,57 +820,119 @@ export async function registerRoomProfiles(
         throw new Error('Aktarılacak kayıt yineleniyor.');
       }
       seenRecords.add(recordKey);
-      targetIds.add(record.scopeId);
+      targetRecordIds.add(record.scopeId);
     }
-    for (const id of missingIds) {
+    const recordProfiles: Profile[] = [];
+    if (verify.recordProfileIds !== undefined) {
+      for (const id of verify.recordProfileIds) {
+        assertProfileId(id);
+        const profile = profiles.find((candidate) => candidate.id === id);
+        if (!profile) throw new Error('Aktarılacak profil bulunamadı.');
+        if (recordProfiles.some((existing) => existing.id === id)) {
+          throw new Error('Aktarılacak profil yineleniyor.');
+        }
+        recordProfiles.push(profile);
+        targetRecordIds.add(id);
+      }
+      for (const record of recordProfiles.flatMap(profileGroupRecords)) {
+        const recordKey = `${record.group}:${record.scopeId}:${record.key}`;
+        if (seenRecords.has(recordKey)) throw new Error('Aktarılacak kayıt yineleniyor.');
+        seenRecords.add(recordKey);
+      }
+    }
+    for (const id of verify.createProfileIds ?? []) {
       assertProfileId(id);
       if (!profiles.some((profile) => profile.id === id)) {
         throw new Error('Kurtarılacak profil bulunamadı.');
       }
-      targetIds.add(id);
+      createIds.add(id);
     }
-    if (targetIds.size === 0) {
+    records = [
+      ...groups,
+      ...recordProfiles.flatMap(profileGroupRecords),
+    ];
+    if (createIds.size === 0 && records.length === 0) {
       throw new Error('Aktarılacak kayıt bulunamadı.');
     }
-    records = [...groups];
-    writeProfiles = profiles.filter((profile) => targetIds.has(profile.id));
-  } else {
-    writeProfiles = verify?.recordProfileIds
-      ? profiles.filter((profile) => verify.recordProfileIds?.includes(profile.id))
-      : [...profiles];
-    if (verify && writeProfiles.length === 0) {
+    if (targetRecordIds.size === 0 && records.length > 0) {
       throw new Error('Aktarılacak profil bulunamadı.');
     }
-    records = writeProfiles.flatMap(profileGroupRecords);
+  } else {
+    createTargets = [...profiles];
+    records = profiles.flatMap(profileGroupRecords);
   }
 
-  // Yazım öncesi tüm profillerin mevcut Room kayıtları saklanır. Korunan
-  // profillerin ve yazılmayan grupların sonradan değişmediği doğrulanır.
+  // Yazım öncesi Room profil satırları ve tüm grup görünümleri saklanır.
+  // Hedef olmayan profillerin domain satırları ile grup içeriklerinin
+  // sonradan değişmediği doğrulanır.
+  let beforeProfiles: Map<string, Profile> | null = null;
   const beforeViews = new Map<string, RoomProfileView>();
   if (verify) {
+    beforeProfiles = indexStoredProfiles(await readStoredProfiles(verify.read));
+    // recordProfileIds yalnızca grup yazımını seçer; Room satırı yoksa bu
+    // seçilen profil de hedeflenen eksik satırdır, var olan satır hedef olmaz.
+    if (verify.createProfileIds === undefined && verify.recordProfileIds !== undefined) {
+      for (const id of verify.recordProfileIds) {
+        if (!beforeProfiles.has(id)) createIds.add(id);
+      }
+    }
+    createTargets = profiles.filter((profile) => createIds.has(profile.id));
+    const expectedIds = new Set(profiles.map((profile) => profile.id));
+    for (const profile of profiles) {
+      if (createIds.has(profile.id)) {
+        if (beforeProfiles.has(profile.id)) {
+          throw new Error(`Profil satırı zaten Room'da var: ${profile.id}`);
+        }
+      } else if (!beforeProfiles.has(profile.id)) {
+        throw new Error(`Room profil satırı eksik: ${profile.id}`);
+      }
+    }
+    for (const storedId of beforeProfiles.keys()) {
+      if (!expectedIds.has(storedId)) {
+        throw new Error(`Beklenmeyen Room profili: ${storedId}`);
+      }
+    }
     for (const profile of profiles) {
       beforeViews.set(profile.id, await readTolerantProfileView(verify.read, profile.id));
     }
   }
 
-  assertCreateResult(await create({ profiles: [...profiles], activeProfileId, records }), activeProfileId);
-  if (!verify) return;
+  assertCreateResult(
+    await create({ profiles: createTargets, activeProfileId, records }),
+    activeProfileId,
+  );
+  if (!verify || !beforeProfiles) return;
 
-  const profileRows = await verify.read<Profile[]>('profiles', 'global');
-  const storedProfiles = findPayload(profileRows, 'profiles');
-  if (!Array.isArray(storedProfiles)) {
-    throw new Error('Room profil listesi doğrulanamadı.');
-  }
-  const storedIds = new Set<string>();
-  for (const stored of storedProfiles) {
-    if (!stored || typeof stored.id !== 'string' || storedIds.has(stored.id)) {
-      throw new Error('Room profil listesi yinelenen kimlik içeriyor.');
-    }
-    storedIds.add(stored.id);
-  }
+  const afterProfiles = indexStoredProfiles(await readStoredProfiles(verify.read));
+  const expectedIds = new Set(profiles.map((profile) => profile.id));
   for (const profile of profiles) {
-    if (!storedIds.has(profile.id)) {
+    if (!afterProfiles.has(profile.id)) {
       throw new Error(`Profil Room'dan doğrulanamadı: ${profile.id}`);
+    }
+  }
+  for (const storedId of afterProfiles.keys()) {
+    if (!expectedIds.has(storedId)) {
+      throw new Error(`Beklenmeyen Room profili: ${storedId}`);
+    }
+  }
+  for (const target of createTargets) {
+    const stored = afterProfiles.get(target.id);
+    if (
+      !stored ||
+      canonicalJson(profileCoreDomainSnapshot(stored)) !==
+        canonicalJson(profileCoreDomainSnapshot(target))
+    ) {
+      throw new Error(`Profil alanları Room'dan doğrulanamadı: ${target.id}`);
+    }
+  }
+  for (const [storedId, beforeProfile] of beforeProfiles) {
+    const afterProfile = afterProfiles.get(storedId);
+    if (
+      !afterProfile ||
+      canonicalJson(profileDomainSnapshot(afterProfile)) !==
+        canonicalJson(profileDomainSnapshot(beforeProfile))
+    ) {
+      throw new Error(`Korunan profil alanları değişti: ${storedId}`);
     }
   }
   const activeRows = await verify.read<string>('activeProfile', 'global');
@@ -843,7 +1018,7 @@ export async function hydrateRoomProfilesForStartup(
       hasTarget = true;
     }
     if (hydration.missingProfileIds && hydration.missingProfileIds.length > 0) {
-      verify.missingProfileIds = hydration.missingProfileIds;
+      verify.createProfileIds = hydration.missingProfileIds;
       hasTarget = true;
     }
     if (!hasTarget) {

@@ -20,14 +20,20 @@ internal object Stage3ProfileRecords {
         """{"disliked":[],"hidden":[],"providers":[],"mood":"","reminders":false,"notified":[]}"""
     private val PROFILE_ID = Regex("[A-Za-z0-9_-]{1,100}")
 
-    /** Stage 3 `profiles` payload'ını Room satırlarına çevirir; şema dışı veri reddedilir. */
-    fun parseProfiles(raw: String): List<ProfileEntity> {
+    /**
+     * Stage 3 `profiles` payload'ını Room satırlarına çevirir; şema dışı veri
+     * reddedilir. `allowEmpty` yalnızca hedef satır listesi boş olan grup
+     * onarımı isteklerinde kullanılır; `profiles` aynası yazımı boş listeyi
+     * kabul etmez.
+     */
+    fun parseProfiles(raw: String, allowEmpty: Boolean = false): List<ProfileEntity> {
         val array = try {
             JSONArray(raw)
         } catch (error: JSONException) {
             throw IllegalArgumentException("Profil listesi geçerli JSON değil.", error)
         }
-        require(array.length() in 1..MAX_PROFILES) { "PROFILE_SNAPSHOT_INVALID" }
+        val minCount = if (allowEmpty) 0 else 1
+        require(array.length() in minCount..MAX_PROFILES) { "PROFILE_SNAPSHOT_INVALID" }
         val seen = mutableSetOf<String>()
         val profiles = mutableListOf<ProfileEntity>()
         for (index in 0 until array.length()) {

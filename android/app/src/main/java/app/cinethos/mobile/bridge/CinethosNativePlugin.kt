@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import org.json.JSONObject
 import org.json.JSONArray
+import org.json.JSONTokener
 
 
 @CapacitorPlugin(name = "CinethosNative")
@@ -502,10 +503,11 @@ class CinethosNativePlugin : Plugin() {
     }
 
     /**
-     * Profil oluşturma/kayıt onarımı. Gerçek Room profil satırları, başlangıç
-     * grup kayıtları (preferences, favoriteActors, tombstones, savedItems),
-     * `profiles`/`activeProfile` aynaları ve aktif profil tek transaction'da
-     * yazılır. Hata halinde hiçbir satır kalmaz.
+     * Profil oluşturma/kayıt onarımı. `profilesJson` yalnızca Room'a eklenecek
+     * eksik/yeni profil satırlarını içerir; mevcut profil satırları asla
+     * upsert edilmez. Hedef grup kayıtları, gerçek Room satırlarından yeniden
+     * kurulan `profiles`/`activeProfile` aynaları ve aktif profil tek
+     * transaction'da yazılır. Hata halinde hiçbir satır kalmaz.
      */
     @PluginMethod
     fun createRoomProfile(call: PluginCall) {
@@ -525,21 +527,16 @@ class CinethosNativePlugin : Plugin() {
         ioScope.launch {
             try {
                 val dao = app.database.cinethosDao()
-                val profiles = Stage3ProfileRecords.parseProfiles(profilesPayload)
-                require(profiles.any { it.profileId == activeId }) { "PROFILE_NOT_FOUND" }
-                val now = System.currentTimeMillis()
+                val targetProfiles = Stage3ProfileRecords.parseProfiles(profilesPayload, allowEmpty = true)
                 val records = parseInitialRecords(initialRecordsJson)
                     .filterNot { it.groupName == "profiles" || it.groupName == "activeProfile" }
-                    .toMutableList()
-                records += Stage3RecordEntity("profiles", "global", "profiles", Stage3ProfileRecords.encodeProfiles(profiles), now)
-                records += Stage3RecordEntity("activeProfile", "global", "activeProfile", JSONObject.quote(activeId), now)
-                val result = JSONObject()
-                    .put("schemaVersion", 1)
-                    .put("profilesJson", Stage3ProfileRecords.encodeProfiles(profiles))
-                    .put("activeProfileId", activeId)
-                    .put("recordCount", records.size)
-                    .toString()
-                val committed = dao.createProfilesWithRecords(requestId, result, profiles, activeId, records)
+                require(targetProfiles.isNotEmpty() || records.isNotEmpty()) { "PROFILE_TARGET_EMPTY" }
+                val committed = dao.registerProfilesWithRecords(
+                    requestId,
+                    targetProfiles,
+                    activeId,
+                    records
+                )
                 call.resolve(BridgeContract.success(JSObject(committed), requestId))
             } catch (e: IllegalArgumentException) {
                 val code = if (e.message == "PROFILE_NOT_FOUND") "PROFILE_NOT_FOUND" else "PERSISTENCE_WRITE_FAILED"
@@ -561,10 +558,11 @@ class CinethosNativePlugin : Plugin() {
             val scopeId = row.getString("scopeId")
             val key = row.getString("key")
             val payload = row.getString("payloadJson")
+            require(group != "profiles" && group != "activeProfile") { "INVALID_PERSISTENCE_REQUEST" }
             require(group in STAGE3_GROUPS) { "INVALID_PERSISTENCE_REQUEST" }
             require(scopeId.matches(Regex("[A-Za-z0-9_-]{1,100}"))) { "INVALID_PERSISTENCE_REQUEST" }
             require(key.isNotBlank() && key.length <= 240 && payload.length <= 500_000) { "INVALID_PERSISTENCE_REQUEST" }
-            JSONObject(payload)
+            JSONTokener(payload).nextValue()
             Stage3RecordEntity(group, scopeId, key, payload, now)
         }
     }

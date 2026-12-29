@@ -326,8 +326,8 @@ test('İkinci profil: mevcut profiller korunur, yeni profil kayıtları tek ça�
   }, [first, second], second);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].activeProfileId, 'profile-b');
-  // Mevcut profil boş veriyle ezilmez.
-  assert.deepEqual(calls[0].profiles, [first, second]);
+  // Mevcut profil satırı native tarafa gönderilmez; yalnızca yeni satır gider.
+  assert.deepEqual(calls[0].profiles, [second]);
   assert.ok(calls[0].records.every((record) => record.scopeId === 'profile-b'));
   assert.deepEqual(storageCalls, []);
 });
@@ -470,12 +470,34 @@ test('Eski sürüm kurtarma: Room boşken aktif profil kimliği eski sürümden 
 });
 
 /** Kayıt köprüsünü taklit eder: yazılan satırlar tabloda tutulur. */
+function emptyGroupPayload(payload) {
+  if (Array.isArray(payload)) return payload.length === 0;
+  if (payload === null || typeof payload !== 'object') return false;
+  return Object.keys(payload).length === 0 || !payload.mood &&
+    !(payload.disliked?.length) && !(payload.hidden?.length) &&
+    !(payload.providers?.length) && !payload.reminders && !(payload.notified?.length);
+}
+
+/** Native insert-only davranışı: hedef satırlar eklenir, mevcut satırlar korunur. */
+function insertTargetProfileRows(table, targetProfiles) {
+  const current = table['profiles:global']?.[0]?.payload ?? [];
+  const ids = new Set(current.map((profile) => profile.id));
+  const next = [...current];
+  for (const profile of targetProfiles) {
+    if (ids.has(profile.id)) throw new Error('PROFILE_ALREADY_EXISTS');
+    ids.add(profile.id);
+    next.push(profile);
+  }
+  table['profiles:global'] = [{ key: 'profiles', payload: next }];
+  return next;
+}
+
 function registerRoomStub({ dropItems = false } = {}) {
   const table = {};
   const calls = [];
   const create = async (input) => {
     calls.push(input);
-    table['profiles:global'] = [{ key: 'profiles', payload: input.profiles }];
+    insertTargetProfileRows(table, input.profiles);
     table['activeProfile:global'] = [{ key: 'activeProfile', payload: input.activeProfileId }];
     for (const record of input.records) {
       table[`${record.group}:${record.scopeId}`] = [{
@@ -492,6 +514,8 @@ test('Kayıt onarımı: yalnızca eski profillerin kayıtları yazılır ve read
   const defaultProfile = fakeProfile({ id: 'PROFILE-DEFAULT', name: 'Profilim' });
   const legacy = fakeProfile({ id: 'PROFILE-A', name: 'Eski A', items: [{ id: 1 }] });
   const room = registerRoomStub();
+  room.table['profiles:global'] = [{ key: 'profiles', payload: [defaultProfile] }];
+  room.table['activeProfile:global'] = [{ key: 'activeProfile', payload: 'PROFILE-DEFAULT' }];
   const read = async (group, scopeId) => room.table[`${group}:${scopeId}`] ?? [];
   await registerRoomProfiles(room.create, [defaultProfile, legacy], 'PROFILE-DEFAULT', {
     read,
@@ -502,7 +526,9 @@ test('Kayıt onarımı: yalnızca eski profillerin kayıtları yazılır ve read
     [...new Set(room.calls[0].records.map((record) => record.scopeId))],
     ['PROFILE-A'],
   );
-  assert.equal(room.calls[0].profiles.length, 2);
+  // Mevcut profil satırı native tarafa gönderilmez; yalnızca eksik/onarılan satır gider.
+  assert.deepEqual(room.calls[0].profiles, [legacy]);
+  assert.equal(room.table['profiles:global'][0].payload.length, 2);
 });
 
 test('Kayıt onarımı: Room readback eşleşmezse hata fırlatır', async () => {
@@ -573,7 +599,7 @@ function roomHarness({ profiles, views = {}, dropGroups = [] }) {
   const calls = [];
   const create = async (input) => {
     calls.push(input);
-    table['profiles:global'] = [{ key: 'profiles', payload: input.profiles }];
+    insertTargetProfileRows(table, input.profiles);
     table['activeProfile:global'] = [{ key: 'activeProfile', payload: input.activeProfileId }];
     for (const record of input.records) {
       let payload = record.payload;
@@ -711,7 +737,9 @@ test('Kurtarma 4: varsayılan kabuk ile aynı kimlikli eski profil duplicate ür
   });
   assert.equal(harness.calls.length, 1);
   assertUniqueIds(harness.calls[0].profiles);
-  assert.equal(harness.calls[0].profiles.length, 1);
+  // Var olan varsayılan satır yeniden yazılmaz; yalnızca grup kaydı doldurulur.
+  assert.equal(harness.calls[0].profiles.length, 0);
+  assert.equal(harness.table['profiles:global'][0].payload.length, 1);
   assert.deepEqual(harness.table['savedItems:PROFILE-DEFAULT'][0].payload, [{ id: 7 }]);
 });
 
@@ -804,7 +832,11 @@ test('Kurtarma 7: dolu Room profilinin kayıtları değişmez', async () => {
   assert.deepEqual(harness.table['preferences:PROFILE-A'][0].payload, before.preferences);
   assert.deepEqual(harness.table['favoriteActors:PROFILE-A'][0].payload, before.favoriteActors);
   assert.deepEqual(harness.table['tombstones:PROFILE-A'][0].payload, before.tombstones);
-  assert.deepEqual(harness.calls[0].profiles.find((profile) => profile.id === 'PROFILE-A'), roomA);
+  assert.equal(harness.calls[0].profiles.some((profile) => profile.id === 'PROFILE-A'), false);
+  assert.deepEqual(
+    harness.table['profiles:global'][0].payload.find((profile) => profile.id === 'PROFILE-A'),
+    roomA,
+  );
 });
 
 test('Kurtarma 8: kurtarma sonrası ikinci açılış yeniden import etmez', async () => {
@@ -1053,7 +1085,9 @@ test('Grup kurtarma 7: mevcut dolu grupların içeriği değişmez, profil kimli
   assert.equal(JSON.stringify(harness.table['preferences:PROFILE-A'][0].payload), beforePrefs);
   assert.deepEqual(harness.table['favoriteActors:PROFILE-A'][0].payload, [{ id: 5 }]);
   assert.deepEqual(harness.table['tombstones:PROFILE-A'][0].payload, { 'movie:3': '2026-02-01' });
-  const recoveredProfile = harness.calls[0].profiles.find((profile) => profile.id === 'PROFILE-A');
+  // Mevcut profil satırı native tarafa gönderilmez; Room domain alanları korunur.
+  assert.deepEqual(harness.calls[0].profiles, []);
+  const recoveredProfile = harness.table['profiles:global'][0].payload.find((profile) => profile.id === 'PROFILE-A');
   assert.equal(recoveredProfile.name, 'Room Adı');
   assert.equal(recoveredProfile.createdAt, '2024-05-05T00:00:00.000Z');
   assert.deepEqual(recoveredProfile.items, roomItems);
@@ -1160,9 +1194,12 @@ const groupPayloads = (table, profileId) =>
   );
 
 /**
- * Gerçek Room davranışını taklit eder: profil satırı eksik olan profilin
- * yalnızca verilen grupları okunabilir; diğer grup okumaları PROFILE_NOT_FOUND
- * döner. Profil satırı oluşturulunca tüm gruplar okunabilir olur.
+ * Gerçek Room davranışını taklit eder: Room profil tablosu eksik satırı
+ * içermez; eksik profil ancak eski sürüm kaynağından gelir. Profil satırı
+ * eksik olan profilin yalnızca verilen grupları okunabilir; diğer grup
+ * okumaları PROFILE_NOT_FOUND döner. Hedef satırlar INSERT edilir, mevcut
+ * satırlar hiçbir zaman upsert edilmez; `profiles` aynası gerçek Room
+ * satırlarından yeniden kurulur.
  */
 function auditHarness({
   profiles,
@@ -1170,13 +1207,16 @@ function auditHarness({
   activeProfileId = profiles[0]?.id ?? '',
   missingRowIds = [],
   missingRowGroups = {},
+  roomProfileOverrides = {},
   tamperOnCreate = {},
+  tamperProfileDomainOnCreate = {},
 }) {
-  const profileRows = new Set(
-    profiles.map((profile) => profile.id).filter((id) => !missingRowIds.includes(id)),
-  );
+  const roomProfiles = profiles
+    .filter((profile) => !missingRowIds.includes(profile.id))
+    .map((profile) => ({ ...profile, ...(roomProfileOverrides[profile.id] ?? {}) }));
+  const profileRows = new Set(roomProfiles.map((profile) => profile.id));
   const table = {
-    'profiles:global': [{ key: 'profiles', payload: profiles }],
+    'profiles:global': [{ key: 'profiles', payload: roomProfiles }],
     'activeProfile:global': [{ key: 'activeProfile', payload: activeProfileId }],
   };
   for (const profile of profiles) {
@@ -1184,7 +1224,16 @@ function auditHarness({
     const seeded = missing
       ? new Set(missingRowGroups[profile.id] ?? [])
       : new Set(AUDIT_GROUPS);
-    const view = views[profile.id] ?? emptyView();
+    const roomProfile = roomProfiles.find((candidate) => candidate.id === profile.id);
+    const defaultView = roomProfile
+      ? {
+          items: Array.isArray(roomProfile.items) ? roomProfile.items : [],
+          preferences: roomProfile.preferences ?? emptyView().preferences,
+          favoriteActors: Array.isArray(roomProfile.favoriteActors) ? roomProfile.favoriteActors : [],
+          deletedKeys: roomProfile.deleted_keys ?? {},
+        }
+      : emptyView();
+    const view = views[profile.id] ?? defaultView;
     if (seeded.has('savedItems')) {
       table[`savedItems:${profile.id}`] = [{ key: 'savedItems', payload: view.items }];
     }
@@ -1198,19 +1247,32 @@ function auditHarness({
       table[`tombstones:${profile.id}`] = [{ key: 'tombstones', payload: view.deletedKeys }];
     }
   }
+  const legacySource = legacySourceStub(profiles.map((profile) => ({ ...profile })), activeProfileId);
   const calls = [];
   const create = async (input) => {
     calls.push(input);
-    table['profiles:global'] = [{ key: 'profiles', payload: input.profiles }];
-    table['activeProfile:global'] = [{ key: 'activeProfile', payload: input.activeProfileId }];
-    for (const profile of input.profiles) profileRows.add(profile.id);
+    const roomList = table['profiles:global'][0].payload;
+    for (const target of input.profiles) {
+      if (profileRows.has(target.id)) throw new Error('PROFILE_ALREADY_EXISTS');
+      profileRows.add(target.id);
+      roomList.push({ ...target });
+    }
     for (const record of input.records) {
+      const existing = table[`${record.group}:${record.scopeId}`];
+      if (existing && existing.some((row) => row.key === record.key && !emptyGroupPayload(row.payload))) {
+        throw new Error('STAGE3_RECORD_EXISTS');
+      }
       table[`${record.group}:${record.scopeId}`] = [{ key: record.key, payload: record.payload }];
     }
+    table['activeProfile:global'] = [{ key: 'activeProfile', payload: input.activeProfileId }];
     for (const [profileId, mutations] of Object.entries(tamperOnCreate)) {
       for (const [group, payload] of Object.entries(mutations)) {
         table[`${group}:${profileId}`] = [{ key: group, payload }];
       }
+    }
+    for (const [profileId, mutations] of Object.entries(tamperProfileDomainOnCreate)) {
+      const index = roomList.findIndex((profile) => profile.id === profileId);
+      if (index >= 0) roomList[index] = { ...roomList[index], ...mutations };
     }
     return { activeProfileId: input.activeProfileId };
   };
@@ -1224,8 +1286,16 @@ function auditHarness({
     }
     return row ?? [];
   };
-  return { table, calls, create, read };
+  return { table, calls, create, read, legacySource };
 }
+
+const runAuditStartup = (harness, extra = {}) =>
+  hydrateRoomProfilesForStartup({
+    read: harness.read,
+    create: harness.create,
+    legacySource: harness.legacySource,
+    ...extra,
+  });
 
 test('Denetim 1: yalnızca Room satırı eksik profil onarılır, diğer profilin kayıtlarına yazılmaz', async () => {
   const fullViewA = {
@@ -1257,13 +1327,14 @@ test('Denetim 1: yalnızca Room satırı eksik profil onarılır, diğer profili
     missingRowIds: ['PROFILE-B'],
   });
   const beforeA = groupPayloads(harness.table, 'PROFILE-A');
-  const result = await hydrateRoomProfilesForStartup({ read: harness.read, create: harness.create });
+  const result = await runAuditStartup(harness);
   assert.equal(harness.calls.length, 1);
   assert.deepEqual(
     [...new Set(harness.calls[0].records.map((record) => record.scopeId))],
     ['PROFILE-B'],
   );
   assert.deepEqual(groupsOf(harness.calls[0].records), AUDIT_GROUPS.slice().sort());
+  assert.deepEqual(harness.calls[0].profiles.map((profile) => profile.id), ['PROFILE-B']);
   assert.deepEqual(groupPayloads(harness.table, 'PROFILE-A'), beforeA);
   assert.deepEqual(harness.table['savedItems:PROFILE-B'][0].payload, mirrorB.items);
   assert.deepEqual(harness.table['preferences:PROFILE-B'][0].payload, mirrorB.preferences);
@@ -1296,7 +1367,7 @@ test('Denetim 2: eksik profilin dolu grupları korunur, yalnızca boş gruplar y
   });
   const beforeItems = JSON.stringify(harness.table['savedItems:PROFILE-B'][0].payload);
   const beforePrefs = JSON.stringify(harness.table['preferences:PROFILE-B'][0].payload);
-  const result = await hydrateRoomProfilesForStartup({ read: harness.read, create: harness.create });
+  const result = await runAuditStartup(harness);
   assert.equal(harness.calls.length, 1);
   assert.deepEqual(groupsOf(harness.calls[0].records), ['favoriteActors', 'tombstones']);
   assert.deepEqual(
@@ -1329,7 +1400,7 @@ test('Denetim 3: korunan diğer profillerin dört grubu birebir aynı kalır', a
   });
   const beforeA = JSON.stringify(groupPayloads(harness.table, 'PROFILE-A'));
   const beforeC = JSON.stringify(groupPayloads(harness.table, 'PROFILE-C'));
-  await hydrateRoomProfilesForStartup({ read: harness.read, create: harness.create });
+  await runAuditStartup(harness);
   assert.deepEqual(
     [...new Set(harness.calls[0].records.map((record) => record.scopeId))],
     ['PROFILE-B'],
@@ -1356,7 +1427,7 @@ test('Denetim 4: PROFILE_NOT_FOUND dışındaki okuma hatası yazım başlatmaz'
   };
   const before = JSON.stringify(harness.table);
   await assert.rejects(
-    hydrateRoomProfilesForStartup({ read, create: harness.create }),
+    hydrateRoomProfilesForStartup({ read, create: harness.create, legacySource: harness.legacySource }),
     /disk okuma hatası/,
   );
   assert.equal(harness.calls.length, 0, 'okuma hatasında yazım başlamamalı');
@@ -1395,7 +1466,7 @@ test('Denetim 5: profil JSON aynası eski olsa bile mevcut Room kayıtları ezil
     missingRowIds: ['PROFILE-B'],
   });
   const before = groupPayloads(harness.table, 'PROFILE-A');
-  await hydrateRoomProfilesForStartup({ read: harness.read, create: harness.create });
+  await runAuditStartup(harness);
   assert.equal(harness.calls.length, 1);
   assert.deepEqual(groupPayloads(harness.table, 'PROFILE-A'), before);
   assert.deepEqual(harness.table['savedItems:PROFILE-A'][0].payload, roomItems);
@@ -1403,26 +1474,39 @@ test('Denetim 5: profil JSON aynası eski olsa bile mevcut Room kayıtları ezil
   assert.deepEqual(harness.table['savedItems:PROFILE-B'][0].payload, mirrorB.items);
 });
 
-test('Denetim 6: eksik profil aktifken ve değilken aktif profil korunur', async () => {
-  // Eksik profil aktif.
-  const mirrorActive = fakeProfile({ id: 'PROFILE-B', name: 'B', items: [{ id: 2 }] });
+test('Denetim 6: A eksik ve B aktifken aktif profil B olarak kalır', async () => {
+  const missingA = fakeProfile({
+    id: 'PROFILE-A',
+    name: 'A',
+    items: [{ id: 2 }],
+    preferences: meaningfulPrefs('a'),
+    favoriteActors: [{ id: 5 }],
+    deleted_keys: { 'movie:2': '2026-02-02' },
+  });
+  const roomB = fakeProfile({
+    id: 'PROFILE-B',
+    name: 'B',
+    createdAt: '2024-04-04T00:00:00.000Z',
+    preferences: meaningfulPrefs('room-b'),
+    items: [{ id: 1 }],
+  });
   const activeHarness = auditHarness({
-    profiles: [fakeProfile({ id: 'PROFILE-A', name: 'A' }), mirrorActive],
+    profiles: [missingA, roomB],
     activeProfileId: 'PROFILE-B',
-    missingRowIds: ['PROFILE-B'],
+    missingRowIds: ['PROFILE-A'],
   });
-  activeHarness.table['savedItems:PROFILE-A'] = [{ key: 'savedItems', payload: [{ id: 1 }] }];
-  const activeResult = await hydrateRoomProfilesForStartup({
-    read: activeHarness.read,
-    create: activeHarness.create,
-  });
+  const beforeB = structuredClone(activeHarness.table['profiles:global'][0].payload[0]);
+  const beforeBGroups = groupPayloads(activeHarness.table, 'PROFILE-B');
+  const activeResult = await runAuditStartup(activeHarness);
   assert.equal(activeResult.activeProfileId, 'PROFILE-B');
   assert.equal(activeHarness.table['activeProfile:global'][0].payload, 'PROFILE-B');
-  assert.equal(activeHarness.table['savedItems:PROFILE-B'][0].payload[0].id, 2);
-  assert.deepEqual(activeHarness.table['savedItems:PROFILE-A'][0].payload, [{ id: 1 }]);
+  assert.equal(activeHarness.table['savedItems:PROFILE-A'][0].payload[0].id, 2);
+  assert.deepEqual(activeHarness.table['profiles:global'][0].payload[0], beforeB);
+  assert.deepEqual(groupPayloads(activeHarness.table, 'PROFILE-B'), beforeBGroups);
+  assert.deepEqual(activeHarness.calls[0].profiles.map((profile) => profile.id), ['PROFILE-A']);
   assertUniqueIds(activeHarness.table['profiles:global'][0].payload);
 
-  // Eksik profil aktif değil.
+  // Eksik profil aktif değil; mevcut aktif A korunur.
   const mirrorPassive = fakeProfile({ id: 'PROFILE-B', name: 'B', items: [{ id: 2 }] });
   const passiveHarness = auditHarness({
     profiles: [fakeProfile({ id: 'PROFILE-A', name: 'A' }), mirrorPassive],
@@ -1430,10 +1514,7 @@ test('Denetim 6: eksik profil aktifken ve değilken aktif profil korunur', async
     missingRowIds: ['PROFILE-B'],
   });
   passiveHarness.table['savedItems:PROFILE-A'] = [{ key: 'savedItems', payload: [{ id: 1 }] }];
-  const passiveResult = await hydrateRoomProfilesForStartup({
-    read: passiveHarness.read,
-    create: passiveHarness.create,
-  });
+  const passiveResult = await runAuditStartup(passiveHarness);
   assert.equal(passiveResult.activeProfileId, 'PROFILE-A');
   assert.equal(passiveHarness.table['activeProfile:global'][0].payload, 'PROFILE-A');
   assert.equal(passiveHarness.table['savedItems:PROFILE-B'][0].payload[0].id, 2);
@@ -1458,13 +1539,13 @@ test('Denetim 7: eksik satır senaryosu ikinci açılışta tekrarlanmaz', async
     missingRowIds: ['PROFILE-B'],
   });
   const beforeA = groupPayloads(harness.table, 'PROFILE-A');
-  const first = await hydrateRoomProfilesForStartup({ read: harness.read, create: harness.create });
+  const first = await runAuditStartup(harness);
   assert.equal(harness.calls.length, 1);
   assert.deepEqual(profileIds(first.profiles), ['PROFILE-A', 'PROFILE-B']);
   assert.deepEqual(groupPayloads(harness.table, 'PROFILE-A'), beforeA);
   const afterFirst = JSON.stringify(harness.table);
 
-  const second = await hydrateRoomProfilesForStartup({ read: harness.read, create: harness.create });
+  const second = await runAuditStartup(harness);
   assert.equal(harness.calls.length, 1, 'ikinci açılışta yazım olmamalı');
   assert.deepEqual(profileIds(second.profiles), ['PROFILE-A', 'PROFILE-B']);
   assertUniqueIds(second.profiles);
@@ -1482,7 +1563,7 @@ test('Denetim 8: readback uyuşmazlığı başarı dönmez (yazılan ve korunan 
     tamperOnCreate: { 'PROFILE-B': { savedItems: [] } },
   });
   await assert.rejects(
-    hydrateRoomProfilesForStartup({ read: writtenMismatch.read, create: writtenMismatch.create }),
+    runAuditStartup(writtenMismatch),
     /kayıtları Room'dan doğrulanamadı/,
   );
 
@@ -1494,8 +1575,107 @@ test('Denetim 8: readback uyuşmazlığı başarı dönmez (yazılan ve korunan 
     tamperOnCreate: { 'PROFILE-A': { savedItems: [] } },
   });
   await assert.rejects(
-    hydrateRoomProfilesForStartup({ read: protectedMismatch.read, create: protectedMismatch.create }),
+    runAuditStartup(protectedMismatch),
     /Korunan profil kayıtları değişti/,
+  );
+});
+
+test('Denetim 10: A eksik, B Room alanları eski JSON aynasından farklıysa B Room değerleri korunur', async () => {
+  const staleMirrorB = fakeProfile({
+    id: 'PROFILE-B',
+    name: 'Eski Ayna B',
+    createdAt: '2020-01-01T00:00:00.000Z',
+    preferences: meaningfulPrefs('eski-ayna'),
+    isDemo: true,
+  });
+  const missingA = fakeProfile({ id: 'PROFILE-A', name: 'A', items: [{ id: 2 }] });
+  const roomBPreferences = meaningfulPrefs('room-gercek');
+  const harness = auditHarness({
+    profiles: [missingA, staleMirrorB],
+    activeProfileId: 'PROFILE-B',
+    missingRowIds: ['PROFILE-A'],
+    roomProfileOverrides: {
+      'PROFILE-B': {
+        name: 'Room B',
+        createdAt: '2024-06-06T00:00:00.000Z',
+        preferences: roomBPreferences,
+        isDemo: false,
+        sourceSchemaVersion: 3,
+      },
+    },
+  });
+  const beforeB = structuredClone(harness.table['profiles:global'][0].payload[0]);
+  const beforeBGroups = structuredClone(groupPayloads(harness.table, 'PROFILE-B'));
+  await runAuditStartup(harness);
+  assert.deepEqual(harness.calls[0].profiles.map((profile) => profile.id), ['PROFILE-A']);
+  const storedB = harness.table['profiles:global'][0].payload.find((profile) => profile.id === 'PROFILE-B');
+  assert.deepEqual(storedB, beforeB);
+  assert.equal(storedB.name, 'Room B');
+  assert.equal(storedB.createdAt, '2024-06-06T00:00:00.000Z');
+  assert.deepEqual(storedB.preferences, roomBPreferences);
+  assert.equal(storedB.isDemo, false);
+  assert.deepEqual(groupPayloads(harness.table, 'PROFILE-B'), beforeBGroups);
+  assertUniqueIds(harness.table['profiles:global'][0].payload);
+});
+
+test('Denetim 11: hedef olmayan profilin name, createdAt, preferencesJson ve isDemo alanları değişmez', async () => {
+  const roomB = fakeProfile({
+    id: 'PROFILE-B',
+    name: 'Korunan Ad',
+    createdAt: '2023-07-07T00:00:00.000Z',
+    preferences: meaningfulPrefs('korunan'),
+    isDemo: true,
+  });
+  const missingA = fakeProfile({ id: 'PROFILE-A', name: 'A', items: [{ id: 2 }] });
+  const harness = auditHarness({
+    profiles: [missingA, roomB],
+    activeProfileId: 'PROFILE-B',
+    missingRowIds: ['PROFILE-A'],
+  });
+  const beforeB = structuredClone(harness.table['profiles:global'][0].payload[0]);
+  await runAuditStartup(harness);
+  const afterB = harness.table['profiles:global'][0].payload.find((profile) => profile.id === 'PROFILE-B');
+  assert.deepEqual(afterB, beforeB);
+  assert.deepEqual(harness.calls[0].profiles.map((profile) => profile.id), ['PROFILE-A']);
+  assert.equal(harness.table['profiles:global'][0].payload.length, 2);
+});
+
+test('Denetim 12: readback sırasında hedef olmayan profilin domain alanı değişirse başarı dönmez', async () => {
+  const mirrorB = fakeProfile({ id: 'PROFILE-B', name: 'B', items: [{ id: 2 }] });
+  const harness = auditHarness({
+    profiles: [fakeProfile({ id: 'PROFILE-A', name: 'A', items: [{ id: 1 }] }), mirrorB],
+    activeProfileId: 'PROFILE-A',
+    views: { 'PROFILE-A': { ...emptyView(), items: [{ id: 1 }] } },
+    missingRowIds: ['PROFILE-B'],
+    tamperProfileDomainOnCreate: { 'PROFILE-A': { name: 'Bozulmuş Ad' } },
+  });
+  await assert.rejects(
+    runAuditStartup(harness),
+    /Korunan profil alanları değişti/,
+  );
+});
+
+test('Denetim 13: native köprü ve DAO hedef satırları INSERT eder, tüm profilleri upsert etmez', () => {
+  const dao = fs.readFileSync(
+    path.join(REPO_ROOT, 'android/app/src/main/java/app/cinethos/mobile/data/local/dao/CinethosDao.kt'),
+    'utf8',
+  );
+  const plugin = fs.readFileSync(
+    path.join(REPO_ROOT, 'android/app/src/main/java/app/cinethos/mobile/bridge/CinethosNativePlugin.kt'),
+    'utf8',
+  );
+  const registerBlock = dao.slice(
+    dao.indexOf('suspend fun registerProfilesWithRecords'),
+    dao.indexOf('private const val PROFILE_REGISTRATION_OPERATION'),
+  );
+  assert.match(registerBlock, /insertProfile\(profile\)/);
+  assert.doesNotMatch(registerBlock, /upsertProfiles\(/);
+  assert.match(registerBlock, /PROFILE_ALREADY_EXISTS/);
+  assert.match(plugin, /dao\.registerProfilesWithRecords\(/);
+  assert.doesNotMatch(plugin, /dao\.createProfilesWithRecords\(/);
+  assert.match(
+    fs.readFileSync(path.join(REPO_ROOT, 'android/app/src/test/java/app/cinethos/mobile/bridge/Stage3ProfilePersistenceTest.kt'), 'utf8'),
+    /repairingMissingProfileRowPreservesOtherProfileDomainFieldsActiveProfileAndGroups/,
   );
 });
 
