@@ -1,4 +1,8 @@
-package app.cinethos.mobile
+package app.cinethos.mobile.core.designsystem.components
+
+import app.cinethos.mobile.CinethosBrandMark
+import app.cinethos.mobile.LocalCinethosPalette
+import app.cinethos.mobile.R
 
 import app.cinethos.mobile.explore.CinethosExploreRoute
 import app.cinethos.mobile.explore.ExploreCuratedShelf
@@ -182,7 +186,7 @@ private fun CinethosWordmark(compact: Boolean = false) {
 
 
 @Composable
-private fun PageTopBar(title: String, onBackClick: () -> Unit) {
+internal fun PageTopBar(title: String, onBackClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBackClick, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Filled.ArrowBack, contentDescription = "Geri", tint = LocalCinethosPalette.current.textPrimary, modifier = Modifier.size(22.dp))
@@ -192,7 +196,7 @@ private fun PageTopBar(title: String, onBackClick: () -> Unit) {
 }
 
 @Composable
-private fun TopBar(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
+internal fun TopBar(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
