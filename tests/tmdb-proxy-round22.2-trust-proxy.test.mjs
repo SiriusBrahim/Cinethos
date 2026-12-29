@@ -146,3 +146,35 @@ test('R22.4: fractional request limits are rounded down', () => {
   assert.equal(limiter.check('client-b', 20_000).allowed, true);
   assert.equal(limiter.check('client-b', 20_000).allowed, false);
 });
+
+
+test('R22.5: invalid middleware limit uses and advertises the safe host default', async () => {
+  const app = express();
+  app.get('/api/tmdb', createTmdbRateLimitMiddleware({ bindHost: '0.0.0.0', tmdbRateLimitMax: Number.POSITIVE_INFINITY }), (_req, res) => res.json({ ok: true }));
+  const { server, port } = await listen(app);
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/api/tmdb?path=${encodeURIComponent('/genre/movie/list')}`);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('x-ratelimit-limit'), '60');
+    assert.equal(response.headers.get('x-ratelimit-remaining'), '59');
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('R22.5: fractional middleware limit is normalized consistently', async () => {
+  const app = express();
+  app.get('/api/tmdb', createTmdbRateLimitMiddleware({ bindHost: '0.0.0.0', tmdbRateLimitMax: 1.9 }), (_req, res) => res.json({ ok: true }));
+  const { server, port } = await listen(app);
+  try {
+    const url = `http://127.0.0.1:${port}/api/tmdb?path=${encodeURIComponent('/genre/movie/list')}`;
+    const first = await fetch(url);
+    const second = await fetch(url);
+    assert.equal(first.status, 200);
+    assert.equal(first.headers.get('x-ratelimit-limit'), '1');
+    assert.equal(second.status, 429);
+    assert.equal(second.headers.get('x-ratelimit-limit'), '1');
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
