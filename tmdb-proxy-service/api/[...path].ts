@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Request, Response } from 'express';
-import { createTmdbProxyService, getTmdbRequestCost } from '../src/server/tmdb-proxy.ts';
+import { createTmdbProxyService, getTmdbRequestCostFromQueryValue } from '../src/server/tmdb-proxy.ts';
 import {
   getTrustedClientIp,
   InMemoryRateLimitStore,
@@ -83,8 +83,8 @@ export function createStandaloneHandler(
   }
 
   // Rate limit only endpoints that call upstream TMDB, matching the root handler.
-  const endpointParam = requestUrl.searchParams.get('path');
-  const cost = getTmdbRequestCost(endpointParam ?? '');
+  const endpointParams = requestUrl.searchParams.getAll('path');
+  const cost = getTmdbRequestCostFromQueryValue(endpointParams);
   const clientIp = getTrustedClientIp(req as unknown as Request, {
     trustPlatformHeaders: true,
     trustProxy: false,
