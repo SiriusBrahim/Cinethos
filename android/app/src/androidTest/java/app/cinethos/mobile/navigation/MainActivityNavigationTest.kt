@@ -86,7 +86,7 @@ class MainActivityNavigationTest {
             .performScrollTo()
             .assertIsDisplayed()
 
-        composeRule.onNodeWithText("Cinethos").assertIsDisplayed()
+        composeRule.onNodeWithTag("sidebar-brand-title").assertIsDisplayed()
         composeRule.onNodeWithText("Sinema Tutkunu").assertIsDisplayed()
     }
 
