@@ -9,6 +9,9 @@
     <string name="nav_taste">Taste</string>
     <string name="nav_library">Library</string>
     <string name="nav_profile">Profile</string>
+    <string name="nav_expand">Expand navigation</string>
+    <string name="nav_state_collapsed">Navigation collapsed</string>
+    <string name="nav_state_expanded">Navigation expanded</string>
 
     <!-- Sidebar destinations -->
     <string name="sidebar_archive_subtitle">Cinema Archive</string>

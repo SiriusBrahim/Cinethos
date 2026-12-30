@@ -9,6 +9,9 @@
     <string name="nav_taste">Zevkim</string>
     <string name="nav_library">Kütüphane</string>
     <string name="nav_profile">Profil</string>
+    <string name="nav_expand">Gezinmeyi genişlet</string>
+    <string name="nav_state_collapsed">Gezinme daraltıldı</string>
+    <string name="nav_state_expanded">Gezinme genişletildi</string>
 
     <!-- Sidebar destinations -->
     <string name="sidebar_archive_subtitle">Sinema Arşivi</string>

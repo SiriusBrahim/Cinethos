@@ -2,6 +2,7 @@ package app.cinethos.mobile.core.designsystem.components
 
 import app.cinethos.mobile.LocalCinethosPalette
 import app.cinethos.mobile.R
+import app.cinethos.mobile.about.rememberReducedMotion
 
 import app.cinethos.mobile.explore.CinethosExploreRoute
 import app.cinethos.mobile.explore.ExploreCuratedShelf
@@ -41,8 +42,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,6 +71,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -107,6 +109,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DrawerValue
@@ -149,6 +152,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -166,6 +170,22 @@ internal val navItems = listOf(
     NavItem(R.string.nav_library, Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder),
     NavItem(R.string.nav_profile, Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle)
 )
+
+internal const val COMPACT_BOTTOM_BAR_PREFERRED_WIDTH_DP = 76
+internal const val BOTTOM_BAR_TRANSITION_MILLIS = 240
+
+/**
+ * Compact bottom navigation keeps an expand affordance beside the selected icon
+ * without exceeding the available width on narrow screens.
+ */
+internal fun calculateCompactBottomBarWidth(fullWidth: Dp): Dp {
+    if (fullWidth <= 0.dp) return 0.dp
+    return fullWidth.coerceAtMost(COMPACT_BOTTOM_BAR_PREFERRED_WIDTH_DP.dp)
+}
+
+/** Reduced-motion setting removes the collapse/expand transition delay. */
+internal fun bottomBarTransitionDurationMillis(reducedMotion: Boolean): Int =
+    if (reducedMotion) 0 else BOTTOM_BAR_TRANSITION_MILLIS
 
 @Composable
 private fun CinethosWordmark(compact: Boolean = false) {
@@ -263,19 +283,29 @@ internal fun BottomBar(
 ) {
     val safeSelectedIndex = selectedIndex.coerceIn(navItems.indices)
     val selectedLabel = stringResource(navItems[safeSelectedIndex].labelRes)
+    val expandLabel = stringResource(R.string.nav_expand)
+    val collapsedStateLabel = stringResource(R.string.nav_state_collapsed)
+    val expandedStateLabel = stringResource(R.string.nav_state_expanded)
+    val reducedMotion = rememberReducedMotion()
     val outerShape = CircleShape
     val barHeight = 56.dp
-    val compactSize = 56.dp
     val edgeInset = 6.dp
 
     val visibilityProgress by animateFloatAsState(
         targetValue = if (isVisible) 1f else 0f,
-        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+        animationSpec = tween(
+            durationMillis = bottomBarTransitionDurationMillis(reducedMotion),
+            easing = FastOutSlowInEasing
+        ),
         label = "bottomBarVisibility"
     )
     val animatedIndex by animateFloatAsState(
         targetValue = safeSelectedIndex.toFloat(),
-        animationSpec = spring(dampingRatio = 0.82f, stiffness = 400f),
+        animationSpec = if (reducedMotion) {
+            snap()
+        } else {
+            spring(dampingRatio = 0.82f, stiffness = 400f)
+        },
         label = "activePillPosition"
     )
 
@@ -287,7 +317,8 @@ internal fun BottomBar(
         contentAlignment = Alignment.CenterStart
     ) {
         val fullWidth = maxWidth
-        val surfaceWidth = if (isVisible) fullWidth else compactSize
+        val compactWidth = calculateCompactBottomBarWidth(fullWidth)
+        val surfaceWidth = if (isVisible) fullWidth else compactWidth
         // Keep the expanded tab hit area at its full measured width.
         // Animating this parent width exposed tab semantics before their click
         // targets were fully inside the clipped surface.
@@ -336,19 +367,20 @@ internal fun BottomBar(
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
+                                onClickLabel = expandLabel,
+                                role = Role.Button,
                                 onClick = onCompactClick
                             )
-                            .semantics {
+                            .semantics(mergeDescendants = true) {
                                 testTag = "primary-navigation-compact"
-                                contentDescription = selectedLabel
-                                role = Role.Tab
-                                selected = true
+                                contentDescription = "$selectedLabel, $expandLabel"
+                                stateDescription = collapsedStateLabel
                             }
                     } else Modifier
                 ),
             contentAlignment = Alignment.CenterStart
         ) {
-            // Compact mode: a true 56.dp circle with a centered 23.dp selected icon.
+            // Compact mode: selected icon and an expand chevron inside a 56.dp pill.
             if (visibilityProgress < 1f) {
                 Box(
                     modifier = Modifier
@@ -356,18 +388,31 @@ internal fun BottomBar(
                         .graphicsLayer { alpha = 1f - visibilityProgress },
                     contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(LocalCinethosPalette.current.accent.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(LocalCinethosPalette.current.accent.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = navItems[safeSelectedIndex].selectedIcon,
+                                contentDescription = null,
+                                tint = LocalCinethosPalette.current.accent,
+                                modifier = Modifier.size(23.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(2.dp))
                         Icon(
-                            imageVector = navItems[safeSelectedIndex].selectedIcon,
-                            contentDescription = if (isVisible) null else selectedLabel,
+                            imageVector = Icons.Filled.KeyboardArrowUp,
+                            contentDescription = null,
                             tint = LocalCinethosPalette.current.accent,
-                            modifier = Modifier.size(23.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
@@ -411,7 +456,11 @@ internal fun BottomBar(
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = edgeInset),
+                            .padding(horizontal = edgeInset)
+                            .semantics {
+                                testTag = "primary-navigation-expanded"
+                                stateDescription = expandedStateLabel
+                            },
                         horizontalArrangement = Arrangement.Start,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -421,7 +470,11 @@ internal fun BottomBar(
                             val currentSelected by rememberUpdatedState(safeSelectedIndex)
                             val bounceScale = remember { Animatable(1f) }
 
-                            LaunchedEffect(index) {
+                            LaunchedEffect(index, reducedMotion) {
+                                if (reducedMotion) {
+                                    bounceScale.snapTo(1f)
+                                    return@LaunchedEffect
+                                }
                                 snapshotFlow { currentSelected == index }
                                     .distinctUntilChanged()
                                     .drop(1)
@@ -445,12 +498,18 @@ internal fun BottomBar(
                                 } else {
                                     Color(0xFF7D8597)
                                 },
-                                animationSpec = tween(160, easing = FastOutSlowInEasing),
+                                animationSpec = tween(
+                                    durationMillis = if (reducedMotion) 0 else 160,
+                                    easing = FastOutSlowInEasing
+                                ),
                                 label = "navIconTint"
                             )
                             val selectionScale by animateFloatAsState(
                                 targetValue = if (isSelected) 1.06f else 0.96f,
-                                animationSpec = tween(180, easing = FastOutSlowInEasing),
+                                animationSpec = tween(
+                                    durationMillis = if (reducedMotion) 0 else 180,
+                                    easing = FastOutSlowInEasing
+                                ),
                                 label = "navIconScale"
                             )
 
