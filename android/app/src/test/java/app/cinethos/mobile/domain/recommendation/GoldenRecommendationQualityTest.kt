@@ -174,6 +174,11 @@ class GoldenRecommendationQualityTest {
         assertTrue("Birleşim hem film hem dizi içermeli", unionRecommended.any { it.startsWith("movie:") } && unionRecommended.any { it.startsWith("tv:") })
         val aggregate = RecommendationMetrics.aggregate(perProfile)
         assertEquals(4, aggregate.k)
+        assertEquals(
+            perProfile.map { it.coverage }.average(),
+            aggregate.coverage,
+            1e-9
+        )
         assertTrue("Ortalama NDCG sıfırdan büyük olmalı", aggregate.ndcgAtK > 0.0)
     }
 

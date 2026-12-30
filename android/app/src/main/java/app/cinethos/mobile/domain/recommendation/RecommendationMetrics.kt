@@ -3,7 +3,6 @@ package app.cinethos.mobile.domain.recommendation
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.log2
-import kotlin.math.max
 import kotlin.math.min
 
 /**
@@ -119,7 +118,11 @@ object RecommendationMetrics {
         return if (maxEntropy > 0.0) (entropy / maxEntropy).coerceIn(0.0, 1.0) else 0.0
     }
 
-    /** Combines per-profile metrics without hiding a weak profile behind an average. */
+    /**
+     * Returns the arithmetic mean of per-profile metrics (and the minimum K).
+     * `coverage` here is mean per-profile catalog coverage, not union coverage
+     * across profiles; the latter requires the original recommendation key sets.
+     */
     fun aggregate(results: List<RecommendationQualityMetrics>): RecommendationQualityMetrics {
         if (results.isEmpty()) {
             return RecommendationQualityMetrics(0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
@@ -131,7 +134,7 @@ object RecommendationMetrics {
             precisionAtK = avg { it.precisionAtK },
             recallAtK = avg { it.recallAtK },
             ndcgAtK = avg { it.ndcgAtK },
-            coverage = max(results.maxOf { it.coverage }, avg { it.coverage }),
+            coverage = avg { it.coverage },
             genreDiversity = avg { it.genreDiversity },
             mediaBalance = avg { it.mediaBalance },
             uniqueRatio = avg { it.uniqueRatio }
