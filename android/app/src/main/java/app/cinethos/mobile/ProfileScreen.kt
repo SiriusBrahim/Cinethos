@@ -448,7 +448,7 @@ private fun ProfileReviewsSection(reviews: List<ProfileReview>, modifier: Modifi
                     }
                 }
                 Text(review.excerpt, color = palette.textSecondary, fontSize = 11.sp, lineHeight = 16.sp)
-                Text(review.dateLabel, color = palette.textSecondary.copy(alpha = 0.75f), fontSize = 9.sp)
+                Text(review.dateLabel, color = palette.textSecondary.copy(alpha = 0.75f), fontSize = 11.sp)
             }
         }
     }
@@ -471,7 +471,7 @@ private fun ProfileActivitySection(activities: List<ProfileActivity>, modifier: 
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(activity.title, color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Text(activity.description, color = palette.textSecondary, fontSize = 10.sp, lineHeight = 15.sp)
-                    Text(activity.dateLabel, color = palette.accent, fontSize = 9.sp)
+                    Text(activity.dateLabel, color = palette.accent, fontSize = 11.sp)
                 }
             }
         }
