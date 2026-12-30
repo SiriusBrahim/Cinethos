@@ -218,6 +218,7 @@ private fun MinimalSidebarRow(title: String, isSelected: Boolean, onClick: () ->
                 else Color.Transparent
             )
             .semantics { role = Role.Tab; selected = isSelected }
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
