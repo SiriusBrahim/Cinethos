@@ -95,6 +95,24 @@ class CinethosLocalRepositoryTest {
     }
 
     @Test
+    fun savingAnExistingItemPreservesItsOriginalAddedAt() = runBlocking {
+        val profile = repository.createProfile("Test")
+        repository.saveItem(
+            profile.profileId, "movie", "95", "Original Date", "watchlist",
+            """{"id":95,"media_type":"movie","title":"Original Date","added_at":"2026-01-02T03:04:05Z"}"""
+        )
+        repository.saveItem(
+            profile.profileId, "movie", "95", "Original Date", "completed",
+            """{"id":95,"media_type":"movie","title":"Original Date","newField":"preserved"}"""
+        )
+        val stored = repository.getItem(profile.profileId, "movie", "95")!!
+        val payload = org.json.JSONObject(stored.payloadJson)
+        assertEquals("2026-01-02T03:04:05Z", payload.getString("added_at"))
+        assertEquals("preserved", payload.getString("newField"))
+        assertEquals("completed", stored.status)
+    }
+
+    @Test
     fun concurrentStatusAndRatingWritesPreserveBothIndependentFields() = runBlocking {
         val profile = repository.createProfile("Test")
         val item = SavedItemEntity(

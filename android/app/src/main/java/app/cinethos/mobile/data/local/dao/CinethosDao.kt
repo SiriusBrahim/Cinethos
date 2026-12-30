@@ -73,6 +73,9 @@ interface CinethosDao {
         }
         val rating = current?.personalRating ?: incoming.personalRating
         if (rating != null) mergedJson.put("personal_rating", rating)
+        if (mergedJson.optString("added_at").isBlank()) {
+            mergedJson.put("added_at", incoming.updatedAt ?: current?.updatedAt.orEmpty())
+        }
         val merged = incoming.copy(
             title = incoming.title.ifBlank { current?.title ?: "Başlıksız içerik" },
             personalRating = rating,
