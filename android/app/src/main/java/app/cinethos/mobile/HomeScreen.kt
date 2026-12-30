@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.layout.ContentScale
@@ -141,7 +142,7 @@ private fun HomeSparkleIcon(modifier: Modifier = Modifier, tint: Color? = null, 
 private fun HomeSectionTitle(title:String, action:String?=null, onAction:()->Unit={}) {
     Row(Modifier.fillMaxWidth().padding(start=16.dp,end=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
         Text(title,color=LocalCinethosPalette.current.textPrimary,fontSize=18.sp,fontWeight=FontWeight.Bold)
-        if(action!=null) Text(action,color=LocalCinethosPalette.current.textSecondary,fontSize=12.sp,modifier=Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick=onAction).padding(horizontal=12.dp,vertical=10.dp))
+        if(action!=null) Text(action,color=LocalCinethosPalette.current.textSecondary,fontSize=12.sp,modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick=onAction).padding(horizontal=12.dp,vertical=10.dp).testTag("home-section-action"))
     }
 }
 
@@ -201,8 +202,8 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically) {
                 Row(
-                    Modifier.clip(RoundedCornerShape(10.dp)).background(LocalCinethosPalette.current.accent)
-                        .clickable(onClick=onDetails).padding(horizontal=18.dp,vertical=10.dp),
+                    Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clip(RoundedCornerShape(10.dp)).background(LocalCinethosPalette.current.accent)
+                        .clickable(onClick=onDetails).padding(horizontal=18.dp,vertical=10.dp).testTag("home-hero-details-action"),
                     verticalAlignment=Alignment.CenterVertically
                 ) {
                     Text("Detayları Gör",color=palette.background,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
@@ -298,7 +299,7 @@ private fun HomeRankCard(
 @Composable
 private fun HomeGenreChip(genre:String,selected:Boolean,onClick:()->Unit) {
     val bg by animateColorAsState(if(selected) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.surfaceRaised,label="genreBg")
-    Box(Modifier.clip(RoundedCornerShape(20.dp)).background(bg).border(1.dp,if(selected) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.divider,RoundedCornerShape(20.dp)).clickable(onClick=onClick).padding(horizontal=15.dp,vertical=8.dp)) {
+    Box(Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clip(RoundedCornerShape(20.dp)).background(bg).border(1.dp,if(selected) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.divider,RoundedCornerShape(20.dp)).clickable(onClick=onClick).padding(horizontal=15.dp,vertical=8.dp).testTag("home-genre-chip-$genre")) {
         Text(genre,color=if(selected) LocalCinethosPalette.current.background else LocalCinethosPalette.current.textPrimary,fontSize=12.sp,fontWeight=if(selected) FontWeight.SemiBold else FontWeight.Medium)
     }
 }
@@ -578,7 +579,7 @@ private fun HomeLuckyDraw(
                     Text(
                         current.genre.uppercase(),
                         color = Color.White.copy(alpha = .78f),
-                        fontSize = 7.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = .5.sp,
                         maxLines = 1
@@ -770,7 +771,7 @@ fun CinethosHomeScreen(
                                 Text("Seçtiğin türde şu an uygun bir yapım yok. Aşağıdaki farklı türlerden önerilere göz atabilirsin.", color = LocalCinethosPalette.current.textSecondary, fontSize = 12.sp)
                                 Spacer(Modifier.height(12.dp))
                                 Text("Tüm türleri göster", color = LocalCinethosPalette.current.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { genre = "Tümü" }.padding(horizontal = 10.dp, vertical = 7.dp))
+                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(RoundedCornerShape(8.dp)).clickable { genre = "Tümü" }.padding(horizontal = 10.dp, vertical = 7.dp).testTag("home-clear-genre-filter"))
                             }
                         }
                         if (alternativeMovies.isNotEmpty()) {
