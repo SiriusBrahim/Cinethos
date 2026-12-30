@@ -532,7 +532,8 @@ test('tur sürerken silinen kayıt uygulanan sonuçla geri gelmez', async () => 
 
   await pullStarted;
 
-  const deletedAt = '2026-11-03T00:00:00.000Z';
+  // Tombstone süresi dolmasın: test verisini her çalıştırmada güncel tut.
+  const deletedAt = new Date(Date.now() - 60_000).toISOString();
   const liveProfiles = [
     profile({ items: [], deleted_keys: { 'movie:1': deletedAt }, updatedAt: deletedAt }),
   ];
