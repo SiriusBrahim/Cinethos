@@ -2,7 +2,7 @@
 
 > **Amaç:** Cinethos'un Android uygulama geliştirmesini yalnızca `Android_final` dalındaki gerçek kod, doküman, commit ve test kanıtlarına göre izlemek. Bu dosya `Android_final` için durum panosudur; ana yol haritasının ve teknik tasarım belgelerinin yerine geçmez.
 
-**Son değerlendirme:** 2026-12-29  
+**Son değerlendirme:** 2026-12-31  
 **Tek takip dalı:** `SiriusBrahim/Cinethos` — `Android_final`  
 **Takip dosyası:** `CINETHOS_ANDROID_PROGRESS_TRACKER.md`  
 **Ana yol haritası:** [ANDROID_FINAL_ROADMAP.md](https://github.com/SiriusBrahim/Cinethos/blob/Android_final/docs/ANDROID_FINAL_ROADMAP.md)  
@@ -455,3 +455,41 @@ Kod commit'leri:
 29.12.2026 tarihinde `AppNavHost.kt` ve `PrimaryNavigationHost.kt` doğrudan okundu. Dış `AnimatedContent` hedefi `isAuxiliaryPageOpen || isUniverseDetailOpen` olarak değişiyor; ancak içerik lambda'sı bu state'i kullanmıyor ve her iki tarafta da aynı `PrimaryNavigationHost` çağrısını üretiyor. Böylece yardımcı sayfa açılıp kapanırken aynı `NavController` ile iki `NavHost` örneğinin animasyon boyunca birlikte compose edilmesi olası.
 
 Bu durum son CI'nin başarısız olduğu anlamına gelmez; CI başarılıdır. Ancak geçiş anındaki composition/lifecycle davranışı için test kanıtı yoktur. Bu nedenle bir sonraki kod işi yeni özellik değil, bu mimari riskin giderilmesi ve hedefli emulator testidir. Mevcut animasyon davranışı korunmalı; testleri kaldırarak veya animasyonları sessizce devre dışı bırakarak çözüm üretilmemelidir.
+
+
+## 13. Son doğrulanmış durum — 31 Aralık 2026
+
+### 13.1 Kaynak ve CI doğrulaması
+
+| Alan | Gerçek kontrol |
+|---|---|
+| Depo / dal | `SiriusBrahim/Cinethos` / `Android_final` |
+| Son doğrulanan HEAD | [`98ed0c5b3bd21ec5d08125508f1411656c54805d`](https://github.com/SiriusBrahim/Cinethos/commit/98ed0c5b3bd21ec5d08125508f1411656c54805d) |
+| Son CI | [#382 / run 52777940379](https://github.com/SiriusBrahim/Cinethos/actions/runs/52777940379) |
+| JVM unit tests | **success** |
+| Compose UI emulator tests | **success** |
+| Native Home APK | **skipped** — manuel `workflow_dispatch`; beklenen |
+| Fiziksel cihaz kabulü | Yapılmadı / doğrulanmadı |
+
+### 13.2 Bu oturumda doğrulanıp tamamlanan responsive UI işleri
+
+- Sidebar menü alanı dikey kaydırılabilir; marka başlığı ve profil kartı görünür kalır. İlk testteki yinelenen metin selector hatası `sidebar-brand-title` semantics etiketiyle giderildi. Son kanıt: [CI #377 / run 52761398881](https://github.com/SiriusBrahim/Cinethos/actions/runs/52761398881), başarılı.
+- Drawer genişliği ekran alanına göre hesaplanır; kompakt ekranda kullanılabilir genişliği aşmaz, tablet eşikleri korunur. Kanıt: [CI #379 / run 52763986021](https://github.com/SiriusBrahim/Cinethos/actions/runs/52763986021), JVM ve Compose UI başarılı.
+- Library filtre satırı 520dp altında count + yatay kaydırılabilir filtre satırına dönüşür; 48dp minimum etkileşim yüksekliği korunur. Test, 320dp genişlikte uzun tür etiketiyle taşma/kaydırma davranışını kapsar. Kanıt: [CI #382 / run 52777940379](https://github.com/SiriusBrahim/Cinethos/actions/runs/52777940379), JVM ve Compose UI başarılı.
+- #380 ve #381 başarısız denemeleri geçmişten silinmedi: önce matcher API kullanımı, ardından Activity'nin ikinci `setContent` çağrısı kök nedenleri giderildi. #382 testinde `createComposeRule()` kullanılarak bağımsız Compose içeriği kuruldu.
+
+### 13.3 Dosya bazlı ilerleme ve kapsam sınırı
+
+Hedef envanter `uygulama ağacı.txt` içinde 162 dosya girdisi olarak kalır. Bu UI düzenlemeleri hedef mimari dosyalarını fiziksel olarak ayırmadığından dosya ağacındaki statüler yükseltilmedi. Son kayıtlı dağılım H=117, M=39, G=2, K=0, T=4, E=0, X=0; eşit ağırlıklı ilerleme %9.10'dur. Test/yardımcı dosyaları paydaya eklenmez.
+
+### 13.4 Sonraki UI kalite işleri
+
+Önceki responsive adımlar (sidebar scroll, drawer width ve Library filter layout) CI ile doğrulandı. Bunlar tüm responsive kabul kapısını kapatmaz. Sıradaki planlı paketler:
+1. Dokunma hedefleri (en az 48×48dp) ve tipografi/küçük metin okunabilirliği.
+2. Daraltılmış alt navigasyonun keşfedilebilirliği.
+3. Kart, spacing, radius ve ortak bileşen tutarlılığı.
+4. Animasyon tutarlılığı ve sistem reduced-motion tercihi.
+5. Light/Dark/OLED temalarının tüm ekranlarda görsel doğrulaması.
+
+Küçük/standart/landscape/büyük font kombinasyonlarında tüm ekranların taşma kabulü ve gerçek cihaz doğrulaması açık kalır. Her sonraki paket için aynı CI ve belge güncelleme kapısı uygulanır.
+
