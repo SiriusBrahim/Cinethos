@@ -301,7 +301,7 @@ internal fun AppNavHost(
                     .statusBarsPadding()
                     .nestedScroll(bottomBarScrollConnection)
             ) {
-                Column(Modifier.fillMaxSize()) {
+                Column(Modifier.weight(1f)) {
                         val activeRoute = AppRoute.Primary(selectedDestination)
 
                         when (val route = activeRoute) {
