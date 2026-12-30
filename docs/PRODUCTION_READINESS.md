@@ -23,7 +23,7 @@ ayırır. Durum etiketleri: `DONE`, `PARTIAL`, `PLANNED`, `BLOCKED`, `NOT RUN`.
 | # | İş | Durum | Öncelik | Dosyalar | Test kanıtı | Dış bağımlılık | Boyut |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | B1 | Kök/standalone handler davranış parity'si | DONE | P2 | `api/[...path].ts`, `tmdb-proxy-service/api/[...path].ts` | `tmdb-proxy-round22.3-parity.test.mjs`, `tmdb-proxy-round22.4-rate-limit-store.test.mjs` | Yok | S |
-| B2 | Upstream redirect, SSRF, header, path traversal, MIME, body/timeout/rate limit kontrolleri | DONE (çevrimdışı) | P1 | `src/server/tmdb-proxy.ts` (+ ayna), `src/server/security.ts` (+ ayna) | `tmdb-proxy-security`, `round22`, `round22.2`, `round22.3`, `round22.4`, `image-proxy-hardening` | Canlı WAF/SSO doğrulaması BLOCKED | M |
+| B2 | Upstream redirect, SSRF, header, path traversal, MIME, body/timeout/rate limit kontrolleri | DONE (çevrimdışı) | P1 | `src/server/tmdb-proxy.ts` (+ ayna), `src/server/security.ts` (+ ayna) | `tmdb-proxy-security`, `round22`, `round22.2`, `round22.3`, `round22.4`, `image-proxy-hardening` | Firewall kuralı yapılandırma düzeyinde doğrulandı; gerçek istek/SSO uçtan uca doğrulaması BLOCKED | M |
 | B3 | Hata yanıtlarında hassas upstream bilgisi sızmaması; güvenli CORS/cache | DONE (çevrimdışı) | P1 | `src/server/tmdb-proxy.ts`, `security.ts` | `R22.4` secret-leak/redirect testi; önceki redaksiyon testleri | Yok | S |
 | B4 | Rate limit başlıklarının efektif limit ile tutarlılığı | DONE | P2 | `api/[...path].ts`, standalone handler, `security.ts` | `tmdb-proxy-round22.2`, `R22.4` maliyet parity testi | Yok | S |
 | B5 | `RateLimitStore` portu + `InMemoryRateLimitStore` + fail-closed sözleşme | DONE | P2 | `src/server/security.ts` (+ ayna), handler'lar | `R22.4` 4 sözleşme testi | Yok | S |
@@ -97,21 +97,21 @@ Ayrıntı: `docs/RECOMMENDATION_ENGINE.md`.
 2. **B-2:** Mobilin erişebileceği HTTPS proxy adresi / Deployment Protection
    kararı (SSO'yu aşmak veya token gömmek yasak) — BLOCKED.
 3. **B-3:** GitHub `TMDB_PROXY_BASE_URL` değişkeni — BLOCKED.
-4. **B-4:** Vercel Firewall/WAF IP sınırı — BLOCKED.
+4. **B-4:** Vercel Firewall/WAF IP sınırı — DONE (salt okunur aktif yapılandırma doğrulaması). Vercel aktif config v2, `2026-12-21T14:18:32Z`: `/api/` path koşulunda IP anahtarlı `fixed_window`, 60 istek / 60 saniye, `deny`; kural `Cinethos TMDB API per-IP rate limit` aktif ve valid. Bu, kuralın yapılandırıldığını kanıtlar; gerçek trafik üzerinde enforcement/SSO testi anlamına gelmez.
 5. **B-5:** Gerçek cihaz/emülatörde canlı akış doğrulaması — NOT RUN/BLOCKED.
 6. **B-6:** Redis/Upstash küresel rate-limit deposu — BLOCKED (port + bellek
    adaptörü + fail-closed sözleşme DONE; harici hesap kurulmadı).
 7. **B-7:** Google Play imzalama / mağaza — BLOCKED.
 8. **B-8:** Alan adı/DNS — BLOCKED (isteğe bağlı).
-9. **B-9:** `master`/PR #71 Kotlin hatası — BLOCKED (yetki dışı; bu dalda
-   dokunulmadı).
+9. **B-9:** `master` Kotlin derleme hatası — düzeltme PR #82 açıldı; merge edilmedi. PR #71'e dokunulmadı.
 
 Ayrıntı: `docs/BLOCKED_EXTERNAL_TASKS.md`.
 
 ## 10. Kalan teknik borç (öncelik sırasıyla)
 
-- **P0-1 (BLOCKED, kapsam dışı):** `master` `CinethosExploreViewModel.kt:27`
-  kaçış hatası PR #71 merge-ref Android işlerini kırmızı tutuyor.
+- **P0-1 (PR AÇIK):** `master` `CinethosExploreViewModel.kt:27` hatalı kaçışlı
+  string literal nedeniyle PR #71 merge-ref Android işlerini kırmızı tutuyordu.
+  Tek satırlık düzeltme PR #82'de hazır; merge ve yeşil CI henüz doğrulanmadı.
 - **P1-1 (BLOCKED):** Canlı TMDB/Android uçtan uca akış gerçek cihazda
   doğrulanmadı.
 - **P2-1 (BLOCKED):** Deployment-geneli rate limit; `RateLimitStore` portu hazır,
@@ -140,8 +140,8 @@ Ayrıntı: `docs/BLOCKED_EXTERNAL_TASKS.md`.
    doğrulanan optimizasyonları uygula.
 4. Gerçek kullanıcı verisi (rıza/anonimleştirme ile) sağlanırsa öneri
    kalibrasyonu ve HTML parity çalışması yap.
-5. `master`/PR #71 sahibiyle P0-1 düzeltmesini koordine et; PR #71'i yeniden
-   doğrula.
+5. PR #82'yi inceleyip master'a güvenli biçimde birleştir; ardından PR #71'in
+   merge-ref Android işlerini yeniden çalıştır. PR #71'in kendisini değiştirme.
 
 ## 12. Varsayım – gerçek ayrımı
 
