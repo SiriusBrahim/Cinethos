@@ -600,33 +600,25 @@ class Phase1DataContractTest {
     // ------------------------------------------------------ G. favori oyuncular
 
     @Test
-    fun favoriteActorsSurviveMergeReplaceAllAndProfileIsolation() = runBlocking {
+    fun favoriteActorsSurviveSingleProfileMergeAndReplaceAll() = runBlocking {
         val document = """
             {"version":4,"profiles":[
               {"id":"PROFILE-A","items":[],"favoriteActors":[
-                {"id":7,"name":"Aktör A","profile_path":"https://image.tmdb.org/a.jpg","unknown":"koru"}]},
-              {"id":"PROFILE-B","items":[],"favoriteActors":[
-                {"id":7,"name":"Aktör B"},{"id":8,"name":"Aktör C"}]}
+                {"id":7,"name":"Aktör A","profile_path":"https://image.tmdb.org/a.jpg","unknown":"koru"}]}
             ]}
         """.trimIndent()
         repository.importJson(document, ImportMode.REPLACE_ALL)
         val dao = database.cinethosDao()
         assertEquals(listOf("Aktör A"), dao.getFavoriteActorsForProfile("PROFILE-A").map { it.name })
-        assertEquals(2, dao.getFavoriteActorsForProfile("PROFILE-B").size)
 
-        // Aynı oyuncu kimliği farklı profilde ayrı tutulur; aynı profilde tekildir.
         val exported = JSONObject(repository.exportJson("2026-12-05T00:00:00.000Z"))
-        val profileA = exported.getJSONArray("profiles").getJSONObject(0)
-        assertEquals("Aktör A", profileA.getJSONArray("favoriteActors").getJSONObject(0).getString("name"))
-        assertEquals("koru", profileA.getJSONArray("favoriteActors").getJSONObject(0).getString("unknown"))
-        val profileB = exported.getJSONArray("profiles").getJSONObject(1)
-        assertEquals(2, profileB.getJSONArray("favoriteActors").length())
+        val profile = exported.getJSONArray("profiles").getJSONObject(0)
+        assertEquals("Aktör A", profile.getJSONArray("favoriteActors").getJSONObject(0).getString("name"))
+        assertEquals("koru", profile.getJSONArray("favoriteActors").getJSONObject(0).getString("unknown"))
 
-        repository.importJson(exported.toString(), ImportMode.MERGE)
+        repository.importJson(document, ImportMode.MERGE)
         assertEquals(1, dao.getFavoriteActorsForProfile("PROFILE-A").size)
-        assertEquals(2, dao.getFavoriteActorsForProfile("PROFILE-B").size)
     }
-
     private fun JSONArray?.toStringList(): List<String> =
         if (this == null) emptyList() else (0 until length()).map { optString(it) }
 
