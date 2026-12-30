@@ -521,3 +521,18 @@ Bu belge oluşturulurken referans alınan `Android_final` ilerleme panosu 2026-1
 | Sürüm | Tarih | Değişiklik |
 |---|---|---|
 | 1.0 | 2026-12-29 | Tek ana roadmap + bağlı teknik ekler yaklaşımı; eski parity belgesini özellik kapsamı referansı olarak sınırlandırma; eski native mimariyi otomatik devralmama; Android'e özgü test/CI ve ayrı bakım politikası; güncel Android_final kanıt durumuna göre faz ve kabul kapıları. |
+
+
+## 2026-12-31 uygulama doğrulama eki — responsive UI
+
+Bu ek, Faz 10 kalite başlıklarının bir kısmındaki gerçek Android_final uygulama/CI kanıtını kaydeder; Faz 10'ı veya genel UI kabulünü kapatmaz.
+
+| İş | Uygulama | Kanıt | Durum |
+|---|---|---|---|
+| Sidebar scroll | Marka başlığı ve profil kartı sabit; menü öğeleri dikey kaydırılabilir | [CI #377 / 52761398881](https://github.com/SiriusBrahim/Cinethos/actions/runs/52761398881) | Otomatik testlerle doğrulandı |
+| Responsive drawer width | Kompakt ekran genişliğini aşmayan hesaplama; tablet breakpoint'leri | [CI #379 / 52763986021](https://github.com/SiriusBrahim/Cinethos/actions/runs/52763986021) | Unit + Compose UI başarılı |
+| Library filter row | 520dp altında count üst satırda, filtreler yatay kaydırılabilir; 48dp min yükseklik | [CI #382 / 52777940379](https://github.com/SiriusBrahim/Cinethos/actions/runs/52777940379) | Unit + Compose UI başarılı |
+
+#382'de JVM unit testleri ve emulator Compose UI testleri `success`; Native Home APK işi `skipped` (manuel tetikleme) durumundadır. Testte Activity'nin zaten kurduğu içeriğe ikinci kez `setContent` uygulanmaması için bağımsız `createComposeRule()` kullanılmıştır. Uzun tür etiketi ve 320dp test genişliği ile yatay kaydırma senaryosu hedeflenmiştir.
+
+**Açık kabul kapıları:** tüm ekranlarda dar/standart/landscape/büyük font kombinasyonları; 48×48dp hedeflerin kapsamlı denetimi; TalkBack/semantics; gerçek cihaz/OEM davranışı; reduced-motion ve tema matrisi. Sıradaki UI paketi dokunma hedefleri ve tipografi olacaktır. Bu planlı sıra, açık mimari risklerin ayrıca izlenmesi gereğini ortadan kaldırmaz.
