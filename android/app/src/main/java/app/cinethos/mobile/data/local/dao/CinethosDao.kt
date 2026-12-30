@@ -64,16 +64,26 @@ interface CinethosDao {
     @Transaction
     suspend fun mergeAndUpsertSavedItem(incoming: SavedItemEntity, tombstoneMediaKey: String): SavedItemEntity {
         val current = getSavedItem(incoming.profileId, incoming.mediaType, incoming.mediaId)
-        val mergedJson = runCatching { JSONObject(current?.payloadJson ?: "{}") }.getOrDefault(JSONObject())
+        val currentJson = current?.let { runCatching { JSONObject(it.payloadJson) }.getOrNull() }
+        val preservedAddedAt = currentJson?.optString("added_at")?.takeIf { it.isNotBlank() }
+        val mergedJson = currentJson?.let { JSONObject(it.toString()) } ?: JSONObject()
         val incomingJson = runCatching { JSONObject(incoming.payloadJson) }.getOrDefault(JSONObject())
         val keys = incomingJson.keys()
         while (keys.hasNext()) {
             val key = keys.next()
             mergedJson.put(key, incomingJson.get(key))
         }
-        val rating = current?.personalRating ?: incoming.personalRating
+        val incomingRating = incoming.personalRating ?: incomingJson.opt("personal_rating")
+            .let { if (it is Number) it.toDouble() else null }
+            ?.takeIf { it.isFinite() && it in 0.0..10.0 }
+        val rating = current?.personalRating ?: incomingRating
         if (rating != null) mergedJson.put("personal_rating", rating)
-        if (mergedJson.optString("added_at").isBlank()) {
+        else mergedJson.remove("personal_rating")
+        // The first add timestamp never changes on a later save. An incoming
+        // payload must not overwrite it; only a brand-new row fills it in.
+        if (preservedAddedAt != null) {
+            mergedJson.put("added_at", preservedAddedAt)
+        } else if (mergedJson.optString("added_at").isBlank()) {
             mergedJson.put("added_at", incoming.updatedAt ?: current?.updatedAt.orEmpty())
         }
         val merged = incoming.copy(
@@ -368,6 +378,37 @@ interface CinethosDao {
             if (cinemaKunye.isNotEmpty()) insertCinemaKunye(cinemaKunye)
             if (metadata.isNotEmpty()) insertMetadata(metadata)
         } else {
+            mergeBackupContents(profiles, items, actors, tombstones, cinemaKunye, metadata)
+        }
+    }
+
+    /**
+     * Lossless import of legacy WebView data. Old snapshots can contain
+     * several profiles; all of them and their rows are kept as-is (MERGE).
+     * This path is internal to legacy migration and is never used for user
+     * backup imports, which remain single-profile only.
+     */
+    @Transaction
+    suspend fun applyLegacyMigrationAtomically(
+        profiles: List<ProfileEntity>,
+        items: List<SavedItemEntity>,
+        actors: List<FavoriteActorEntity>,
+        tombstones: List<TombstoneEntity>,
+        cinemaKunye: List<CinemaKunyeEntity>,
+        metadata: List<DocumentMetadataEntity>
+    ) {
+        require(profiles.isNotEmpty()) { "Legacy migration must contain at least one profile." }
+        mergeBackupContents(profiles, items, actors, tombstones, cinemaKunye, metadata)
+    }
+
+    suspend fun mergeBackupContents(
+        profiles: List<ProfileEntity>,
+        items: List<SavedItemEntity>,
+        actors: List<FavoriteActorEntity>,
+        tombstones: List<TombstoneEntity>,
+        cinemaKunye: List<CinemaKunyeEntity>,
+        metadata: List<DocumentMetadataEntity>
+    ) {
             upsertProfiles(profiles)
             if (items.isNotEmpty()) {
                 // HTML `reconcileUserDataDocumentsLossless` çapraz kaynak kuralı:
@@ -422,7 +463,6 @@ interface CinethosDao {
             }
             if (cinemaKunye.isNotEmpty()) upsertCinemaKunye(cinemaKunye)
             if (metadata.isNotEmpty()) putMetadata(metadata)
-        }
     }
 
     /**

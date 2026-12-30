@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cinethos.mobile.data.local.CinethosDatabase
+import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.WatchStatus
 import app.cinethos.mobile.ui.model.toLibraryPayload
@@ -191,9 +192,10 @@ class CatalogLibraryChainTest {
     }
 
     @Test
-    fun removeDeletesTheRowWithoutTouchingOtherProfiles() = runTest {
+    fun removeDeletesTheRowWithoutTouchingLegacyOtherProfile() = runTest {
         val first = repository.getProfiles().single()
-        val second = repository.createProfile("İkinci")
+        val second = ProfileEntity("PROFILE-LEGACY", "Eski Profil", "", "{}", false, 3)
+        database.cinethosDao().insertProfile(second)
         repository.saveItem(first.profileId, "movie", "157336", "Interstellar", WatchStatus.COMPLETED, remote.toLibraryPayload())
         repository.saveItem(second.profileId, "movie", "157336", "Interstellar", WatchStatus.WATCHLIST, remote.toLibraryPayload())
 

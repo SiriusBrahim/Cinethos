@@ -1,7 +1,6 @@
 package app.cinethos.mobile.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,23 +14,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -56,7 +46,6 @@ import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.WatchStatus
 import app.cinethos.mobile.ui.theme.Space
 import app.cinethos.mobile.ui.theme.ThemeMode
-import kotlinx.coroutines.launch
 
 /**
  * Profil ekranı — web `ProfileStatsTab` + `TasteProfileDashboard` karşılığı.
@@ -74,8 +63,6 @@ fun ProfileScreen(
     onThemeMode: (ThemeMode) -> Unit,
     catalogConfigured: Boolean,
     itemCount: Int,
-    onSelectProfile: (String) -> Unit,
-    onCreateProfile: suspend (String) -> Result<Unit>,
     onOpenSettings: () -> Unit,
     onOpenBackup: () -> Unit,
     modifier: Modifier = Modifier,
@@ -84,7 +71,6 @@ fun ProfileScreen(
     onOpenItem: (MediaUi) -> Unit = {},
     onActions: (MediaUi) -> Unit = {}
 ) {
-    var showCreateDialog by remember { mutableStateOf(false) }
     val activeProfile = profiles.firstOrNull { it.profileId == activeProfileId }
         ?: profiles.firstOrNull()
     val stats = remember(items) { computeProfileStats(items) }
@@ -467,67 +453,4 @@ private fun ProfileStats.ratedCountLabel(): String = when (rating.ratedCount) {
     0 -> "henüz puan yok"
     1 -> "1 puanlı kayıt"
     else -> "${rating.ratedCount} puanlı kayıt"
-}
-
-@Composable
-private fun CreateProfileDialog(
-    onDismiss: () -> Unit,
-    onCreate: suspend (String) -> Result<Unit>
-) {
-    val scope = rememberCoroutineScope()
-    var name by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    var submitting by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = { if (!submitting) onDismiss() },
-        modifier = Modifier.testTag("create_profile_dialog"),
-        title = { Text("Yeni profil") },
-        text = {
-            Column {
-                Text(
-                    "Her profilin kendi izleme listesi, puanları ve gizleme tercihleri olur.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(Space.md))
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(40); error = null },
-                    label = { Text("Profil adı") },
-                    singleLine = true,
-                    isError = error != null,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("profile_name_field")
-                )
-                error?.let {
-                    Spacer(Modifier.height(Space.xs))
-                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                enabled = name.isNotBlank() && !submitting,
-                onClick = {
-                    submitting = true
-                    scope.launch {
-                        onCreate(name)
-                            .onSuccess {
-                                submitting = false
-                                onDismiss()
-                            }
-                            .onFailure {
-                                submitting = false
-                                error = it.message ?: "Profil oluşturulamadı."
-                            }
-                    }
-                }
-            ) { Text(if (submitting) "Oluşturuluyor…" else "Oluştur") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !submitting) { Text("Vazgeç") }
-        }
-    )
 }

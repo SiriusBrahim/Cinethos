@@ -259,6 +259,45 @@ class OptimisticLibraryEditsTest {
     }
 
     @Test
+    fun clearWhileWriteIsInFlightDoesNotAffectTheNextEdit() = runTest {
+        val edits = newEdits()
+        val key = "movie:603"
+        val firstGate = CompletableDeferred<Unit>()
+        val secondGate = CompletableDeferred<Unit>()
+        var firstSuccess = 0
+        var secondSuccess = 0
+
+        val first = launch {
+            edits.execute(key, LibraryEdit.Status("watching"), onSuccess = { firstSuccess++ }) {
+                firstGate.await()
+            }
+        }
+        testScheduler.runCurrent()
+        edits.clear()
+        assertNull(edits.edits.value[key])
+
+        val second = launch {
+            edits.execute(key, LibraryEdit.Status("completed"), onSuccess = { secondSuccess++ }) {
+                secondGate.await()
+            }
+        }
+        testScheduler.runCurrent()
+        assertEquals(LibraryEdit.Status("completed"), edits.edits.value[key])
+
+        firstGate.complete(Unit)
+        first.join()
+        assertEquals("Eski işlem clear sonrası yeni katmanı silmemeli",
+            LibraryEdit.Status("completed"), edits.edits.value[key])
+        assertEquals(0, firstSuccess)
+
+        secondGate.complete(Unit)
+        second.join()
+        assertNull(edits.edits.value[key])
+        assertEquals(1, secondSuccess)
+        assertEquals(0, edits.pendingCount)
+    }
+
+    @Test
     fun cancellationWhileWaitingForMutexDoesNotLeaveOverlay() = runTest {
         val edits = newEdits()
         val gate = CompletableDeferred<Unit>()

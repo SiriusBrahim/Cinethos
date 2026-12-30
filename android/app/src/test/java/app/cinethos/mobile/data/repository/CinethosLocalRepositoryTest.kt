@@ -56,6 +56,17 @@ class CinethosLocalRepositoryTest {
     }
 
     @Test
+    fun concurrentProfileCreationCreatesAtMostOneProfile() = runBlocking {
+        val results = coroutineScope {
+            List(4) { index ->
+                async(Dispatchers.IO) { runCatching { repository.createProfile("Profil $index") } }
+            }.awaitAll()
+        }
+        assertEquals(1, results.count { it.isSuccess })
+        assertEquals(1, repository.getProfiles().size)
+    }
+
+    @Test
     fun activeProfileIsCanonicalInRoomAndLegacyPreferenceIsMigratedOnce() = runBlocking {
         val prefs = context.getSharedPreferences("legacy-active-profile", 0)
         prefs.edit().putString("activeProfileId", "PROFILE-LEGACY").apply()
@@ -103,7 +114,7 @@ class CinethosLocalRepositoryTest {
         )
         repository.saveItem(
             profile.profileId, "movie", "95", "Original Date", "completed",
-            """{"id":95,"media_type":"movie","title":"Original Date","newField":"preserved"}"""
+            """{"id":95,"media_type":"movie","title":"Original Date","newField":"preserved","added_at":"2099-12-31T23:59:59Z"}"""
         )
         val stored = repository.getItem(profile.profileId, "movie", "95")!!
         val payload = org.json.JSONObject(stored.payloadJson)

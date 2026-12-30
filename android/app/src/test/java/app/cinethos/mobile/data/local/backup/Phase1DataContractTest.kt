@@ -252,7 +252,14 @@ class Phase1DataContractTest {
         val expected = fixture.getJSONObject("expected")
         val payloads = fixture.getJSONObject("input").getJSONObject("payloads")
         for (version in listOf("v1", "v2", "v3", "v4")) {
-            val decoded = CinethosBackupCodec.decode(payloads.getJSONObject(version).toString())
+            val payload = payloads.getJSONObject(version).toString()
+            if (version == "v4" && (JSONObject(payload).optJSONArray("profiles")?.length() ?: 0) > 1) {
+                assertTrue(
+                    "v4 çok profilli yedek kullanıcı import'unda reddedilmeli",
+                    runCatching { CinethosBackupCodec.decode(payload) }.isFailure
+                )
+            }
+            val decoded = CinethosBackupCodec.decodeLegacyMigration(payload)
             val web = expected.getJSONObject(version)
 
             assertEquals("$version sürümü", web.getInt("version"), decoded.backupVersion)
@@ -554,7 +561,7 @@ class Phase1DataContractTest {
     }
 
     @Test
-    fun v4FullDocumentReplaceAllStillDropsProfilesAbsentFromTheBackup() = runBlocking {
+    fun v4SingleProfileReplaceAllReplacesImportedProfileAndPreservesLegacyProfiles() = runBlocking {
         val dao = database.cinethosDao()
         dao.insertProfiles(listOf(
             ProfileEntity("PROFILE-A", "A", "", "{}", false, 3),
@@ -569,8 +576,9 @@ class Phase1DataContractTest {
             """{"version":4,"profiles":[{"id":"PROFILE-A","items":[]}]}""",
             ImportMode.REPLACE_ALL
         )
-        assertEquals(listOf("PROFILE-A"), dao.getAllProfiles().map { it.profileId })
-        assertEquals(0, dao.countAllSavedItems())
+        assertEquals(setOf("PROFILE-A", "PROFILE-B"), dao.getAllProfiles().map { it.profileId }.toSet())
+        assertEquals(1, dao.countAllSavedItems())
+        assertNotNull(dao.getSavedItem("PROFILE-B", "movie", "1"))
     }
 
     // ------------------------------------------- E. idempotency / silme zinciri

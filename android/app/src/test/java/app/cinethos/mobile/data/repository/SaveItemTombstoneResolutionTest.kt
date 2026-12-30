@@ -2,6 +2,7 @@ package app.cinethos.mobile.data.repository
 
 import androidx.room.Room
 import app.cinethos.mobile.data.local.CinethosDatabase
+import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.data.local.entity.TombstoneEntity
 import kotlinx.coroutines.runBlocking
@@ -57,7 +58,8 @@ class SaveItemTombstoneResolutionTest {
     @Test
     fun resavingDeletedItemClearsOnlyItsOwnTombstone() = runBlocking {
         val profile = repository.createProfile("A10 Yeniden Ekleme")
-        val other = repository.createProfile("Diğer Profil")
+        val other = ProfileEntity("PROFILE-LEGACY-OTHER", "Diğer Profil", "", "{}", false, 3)
+        database.cinethosDao().insertProfile(other)
 
         // İlgisiz tombstone'lar: başka film, aynı sayısal ID'li dizi, başka profil.
         database.cinethosDao().upsertTombstones(listOf(

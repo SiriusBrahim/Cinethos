@@ -2,6 +2,7 @@ package app.cinethos.mobile.data.repository
 
 import androidx.room.Room
 import app.cinethos.mobile.data.local.CinethosDatabase
+import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -58,7 +59,8 @@ class RemoveItemRollbackTest {
         database.cinethosDao().upsertProfile(
             profile.copy(preferencesJson = initialPreferences.toString())
         )
-        val otherProfile = repository.createProfile("Diğer Profil")
+        val otherProfile = ProfileEntity("PROFILE-LEGACY-OTHER", "Diğer Profil", "", "{}", false, 3)
+        database.cinethosDao().insertProfile(otherProfile)
         database.cinethosDao().upsertSavedItems(listOf(
             SavedItemEntity(
                 profile.profileId, "movie", "680", "A10 Film", "completed",
