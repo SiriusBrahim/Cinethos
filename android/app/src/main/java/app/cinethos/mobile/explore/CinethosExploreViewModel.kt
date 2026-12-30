@@ -24,7 +24,7 @@ class CinethosExploreViewModel(private val repository:ExploreRepository=SampleEx
  }
  private fun publish(s:ExploreUiState){_uiState.value=s.copy(
   filteredPersonalItems=personal.filter{matches(it,s)}.sortedByDescending{it.tasteMatchPercent?:-1},
-  allShelves=listOf(ExploreCuratedShelf(\"personal_recommendations\",\"Sana Özel Keşif\",ExploreListSource.CURATED,items=(personal+shelves.flatMap{it.items}).distinctBy{it.id}.take(20)))+shelves,
+  allShelves=listOf(ExploreCuratedShelf("personal_recommendations","Sana Özel Keşif",ExploreListSource.CURATED,items=(personal+shelves.flatMap{it.items}).distinctBy{it.id}.take(20)))+shelves,
   filteredShelves=shelves.mapNotNull{sh->sh.copy(items=sh.items.filter{matches(it,s)}).takeIf{it.items.isNotEmpty()}},
   activeFilterCount=s.selectedFormats.size+s.selectedMoodIds.size+s.selectedGenres.size)}
  private fun change(block:(ExploreUiState)->ExploreUiState){val next=block(_uiState.value);publish(next)}
