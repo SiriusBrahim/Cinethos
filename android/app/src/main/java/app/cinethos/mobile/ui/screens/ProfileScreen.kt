@@ -331,62 +331,15 @@ fun ProfileScreen(
             }
         }
 
-        item {
-            SectionHeader(
-                title = "Profiller",
-                subtitle = "${profiles.size} yerel profil",
-                modifier = Modifier.padding(horizontal = horizontalPadding)
-            )
-        }
-
-        items(profiles, key = { it.profileId }) { profile ->
-            val selected = profile.profileId == activeProfileId
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = horizontalPadding, vertical = 3.dp)
-                    .clickable { onSelectProfile(profile.profileId) }
-                    .testTag("profile_row_${profile.profileId}"),
-                shape = RoundedCornerShape(14.dp),
-                color = if (selected) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                }
-            ) {
-                Row(
-                    Modifier.padding(horizontal = Space.md, vertical = Space.sm),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ProfileAvatar(profile.name, active = selected)
-                    Spacer(Modifier.width(Space.md))
-                    Text(
-                        profile.name,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (selected) {
-                        Text(
-                            "Aktif",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
+        if (profiles.size > 1) {
+            item {
+                Text(
+                    "Önceki sürümden kalan ${profiles.size - 1} ek profil ve verileri korunuyor. Bu sürüm tek profil kullanır; profil değiştirme kapalıdır.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = horizontalPadding, vertical = Space.md)
+                )
             }
-        }
-
-        item {
-            OutlinedButton(
-                onClick = { showCreateDialog = true },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = horizontalPadding, vertical = Space.md)
-                    .height(48.dp),
-                shape = RoundedCornerShape(12.dp)
-            ) { Text("＋ Yeni profil oluştur") }
         }
 
         item {
@@ -450,12 +403,6 @@ fun ProfileScreen(
         }
     }
 
-    if (showCreateDialog) {
-        CreateProfileDialog(
-            onDismiss = { showCreateDialog = false },
-            onCreate = onCreateProfile
-        )
-    }
 }
 
 @Composable

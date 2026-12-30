@@ -5,6 +5,10 @@ import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.ui.model.toLibraryPayload
 import app.cinethos.mobile.ui.model.toMediaUi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -43,15 +47,12 @@ class CinethosLocalRepositoryTest {
     }
 
     @Test
-    fun createsAndSelectsIndependentProfiles() = runBlocking {
+    fun onlyOneProfileCanBeCreatedAndExistingProfileIsPreserved() = runBlocking {
         val first = repository.createProfile("Birinci")
-        val second = repository.createProfile("İkinci")
-
-        repository.selectProfile(second.profileId)
-
-        assertEquals(second.profileId, repository.activeProfileId())
-        assertEquals(second.profileId, database.cinethosDao().getMetadata("activeProfileId"))
-        assertEquals(listOf(first.profileId, second.profileId), repository.getProfiles().map { it.profileId })
+        assertTrue(runCatching { repository.createProfile("İkinci") }.isFailure)
+        repository.selectProfile(first.profileId)
+        assertEquals(first.profileId, repository.activeProfileId())
+        assertEquals(listOf(first.profileId), repository.getProfiles().map { it.profileId })
     }
 
     @Test
@@ -64,12 +65,11 @@ class CinethosLocalRepositoryTest {
         assertEquals("PROFILE-LEGACY", repository.activeProfileId())
         assertEquals("PROFILE-LEGACY", database.cinethosDao().getMetadata("activeProfileId"))
 
-        repository.createProfile("Birinci")
-        val second = repository.createProfile("İkinci")
-        repository.selectProfile(second.profileId)
-
-        assertEquals(second.profileId, repository.activeProfileId())
-        assertEquals(second.profileId, database.cinethosDao().getMetadata("activeProfileId"))
+        val first = repository.createProfile("Birinci")
+        assertTrue(runCatching { repository.createProfile("İkinci") }.isFailure)
+        repository.selectProfile(first.profileId)
+        assertEquals(first.profileId, repository.activeProfileId())
+        assertEquals(first.profileId, database.cinethosDao().getMetadata("activeProfileId"))
         // Eski kopya artık yazılmaz: geri yükleme sonrası hangi deponun kazandığı belirsiz değil.
         assertEquals("PROFILE-LEGACY", prefs.getString("activeProfileId", null))
     }
@@ -92,6 +92,67 @@ class CinethosLocalRepositoryTest {
         val rated = repository.getItem(profile.profileId, "movie", "42")!!
         assertEquals(8.5, rated.personalRating!!, 0.001)
         assertEquals(8.5, org.json.JSONObject(rated.payloadJson).getDouble("personal_rating"), 0.001)
+    }
+
+    @Test
+    fun concurrentStatusAndRatingWritesPreserveBothIndependentFields() = runBlocking {
+        val profile = repository.createProfile("Test")
+        val item = SavedItemEntity(
+            profile.profileId, "movie", "92", "Concurrent Film", "watchlist",
+            null, null, """{"id":92,"media_type":"movie","title":"Concurrent Film","status":"watchlist"}"""
+        )
+        database.cinethosDao().upsertSavedItems(listOf(item))
+        coroutineScope {
+            listOf(
+                async(Dispatchers.IO) { repository.setWatchStatus(item, "completed") },
+                async(Dispatchers.IO) { repository.setRating(item, 8.7) }
+            ).awaitAll()
+        }
+        val stored = repository.getItem(profile.profileId, "movie", "92")!!
+        assertEquals("completed", stored.status)
+        assertEquals(8.7, stored.personalRating!!, 0.001)
+        val payload = org.json.JSONObject(stored.payloadJson)
+        assertEquals("completed", payload.getString("status"))
+        assertEquals(8.7, payload.getDouble("personal_rating"), 0.001)
+    }
+
+    @Test
+    fun concurrentSpecialPreferenceWritesPreserveHiddenAndDisliked() = runBlocking {
+        val profile = repository.createProfile("Test")
+        val item = SavedItemEntity(
+            profile.profileId, "movie", "93", "Concurrent Preferences", "watchlist",
+            null, null, """{"id":93,"media_type":"movie","title":"Concurrent Preferences"}"""
+        )
+        database.cinethosDao().upsertSavedItems(listOf(item))
+        coroutineScope {
+            listOf(
+                async(Dispatchers.IO) { repository.setSpecialStatus(item, CinethosLocalRepository.SPECIAL_HIDDEN) },
+                async(Dispatchers.IO) { repository.setSpecialStatus(item, CinethosLocalRepository.SPECIAL_DISLIKED) }
+            ).awaitAll()
+        }
+        val prefs = repository.getSpecialPreferences(profile.profileId)["movie:93"]!!
+        assertTrue(prefs.hidden)
+        assertTrue(prefs.disliked)
+    }
+
+    @Test
+    fun concurrentSavesMergeUnknownPayloadFields() = runBlocking {
+        val profile = repository.createProfile("Test")
+        coroutineScope {
+            listOf(
+                async(Dispatchers.IO) {
+                    repository.saveItem(profile.profileId, "movie", "94", "Concurrent Save", "watchlist",
+                        """{"id":94,"media_type":"movie","title":"Concurrent Save","sourceA":"kept-A"}""")
+                },
+                async(Dispatchers.IO) {
+                    repository.saveItem(profile.profileId, "movie", "94", "Concurrent Save", "watchlist",
+                        """{"id":94,"media_type":"movie","title":"Concurrent Save","sourceB":"kept-B"}""")
+                }
+            ).awaitAll()
+        }
+        val payload = org.json.JSONObject(repository.getItem(profile.profileId, "movie", "94")!!.payloadJson)
+        assertEquals("kept-A", payload.getString("sourceA"))
+        assertEquals("kept-B", payload.getString("sourceB"))
     }
 
     @Test
@@ -196,15 +257,13 @@ class CinethosLocalRepositoryTest {
     }
 
     @Test
-    fun localSearchDoesNotMixProfiles() = runBlocking {
-        val first = repository.createProfile("Birinci")
-        val second = repository.createProfile("İkinci")
+    fun localSearchReturnsOnlyTheSingleProfileLibrary() = runBlocking {
+        val profile = repository.createProfile("Profilim")
         database.cinethosDao().upsertSavedItems(listOf(
-            SavedItemEntity(first.profileId, "movie", "1", "Arrival", "completed", null, null, "{}"),
-            SavedItemEntity(second.profileId, "movie", "2", "Interstellar", "watchlist", null, null, "{}")
+            SavedItemEntity(profile.profileId, "movie", "1", "Arrival", "completed", null, null, "{}"),
+            SavedItemEntity(profile.profileId, "movie", "2", "Interstellar", "watchlist", null, null, "{}")
         ))
-
-        assertEquals(listOf("Arrival"), repository.searchLocal(first.profileId, "arr").map { it.title })
-        assertTrue(repository.searchLocal(first.profileId, "Interstellar").isEmpty())
+        assertEquals(listOf("Arrival"), repository.searchLocal(profile.profileId, "arr").map { it.title })
+        assertTrue(repository.searchLocal(profile.profileId, "nonexistent").isEmpty())
     }
 }
