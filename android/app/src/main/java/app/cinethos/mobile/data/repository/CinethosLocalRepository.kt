@@ -219,7 +219,6 @@ class CinethosLocalRepository(
         incoming.put("status", status)
         incoming.put("status_changed_at", now)
         incoming.put("updatedAt", now)
-        if (incoming.optString("added_at").isBlank()) incoming.put("added_at", now)
         val candidate = SavedItemEntity(
             profileId = profileId, mediaType = mediaType, mediaId = mediaId,
             title = title, status = status, personalRating = null,
