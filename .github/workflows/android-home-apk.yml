@@ -11,6 +11,12 @@ on:
     paths:
       - "android/**"
       - ".github/workflows/android-home-apk.yml"
+  pull_request:
+    branches:
+      - Android_final
+    paths:
+      - "android/**"
+      - ".github/workflows/android-home-apk.yml"
   workflow_dispatch:
 
 permissions:
