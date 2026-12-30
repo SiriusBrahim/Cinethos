@@ -1,6 +1,7 @@
 package app.cinethos.mobile.core.navigation
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -59,4 +60,28 @@ class NavigationActionsTest {
         assertFalse(f.isSearchOpen.value)
     }
 
+
+    @Test
+    fun drawerWidthNeverExceedsAvailableCompactScreenWidth() {
+        listOf(1, 160, 180, 200, 223, 224, 320, 412, 599).forEach { screenWidth ->
+            val drawerWidth = calculateDrawerWidth(screenWidth)
+            assertTrue(
+                "Drawer width $drawerWidth exceeded screen width $screenWidth dp",
+                drawerWidth <= screenWidth.dp
+            )
+        }
+    }
+
+    @Test
+    fun drawerWidthUsesTabletBreakpointsWithoutExceedingScreenWidth() {
+        assertEquals(360.dp, calculateDrawerWidth(600))
+        assertEquals(360.dp, calculateDrawerWidth(839))
+        assertEquals(420.dp, calculateDrawerWidth(840))
+        assertEquals(420.dp, calculateDrawerWidth(1080))
+    }
+
+    @Test
+    fun drawerWidthIsZeroForUnavailableConfigurationWidth() {
+        assertEquals(0.dp, calculateDrawerWidth(0))
+    }
 }
