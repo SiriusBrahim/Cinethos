@@ -308,3 +308,13 @@ Sonraki aşamalara ertelenen doğrulamalar:
 - A2: Supabase staging migration/CAS/pgTAP, SessionManager + Keystore PoC, API 23–25 uyumluluğu ve gerçek proje kota ölçümü.
 - Yayın öncesi: gerçek kullanıcı hacmi/egress tahmini ve gerekiyorsa mevcut production imza sertifikası/versionCode geçmişinin doğrulanması.
 - Cihazda uninstall, clear data, reinstall veya veri yazan upgrade deneyi A0 kapsamında yapılmaz.
+
+## 2026-12-31 — Responsive UI kalite ilerlemesi
+
+Son doğrulanan kaynak HEAD: [`98ed0c5b3bd21ec5d08125508f1411656c54805d`](https://github.com/SiriusBrahim/Cinethos/commit/98ed0c5b3bd21ec5d08125508f1411656c54805d).
+
+- Sidebar menü alanının dikey kaydırılması, marka/profil alanının sabit tutulması ve dar ekran drawer genişliği CI ile doğrulandı. Son drawer doğrulaması: [run 52763986021](https://github.com/SiriusBrahim/Cinethos/actions/runs/52763986021), JVM + Compose UI başarılı.
+- Library count/filter düzeni 520dp altında iki satırlı ve yatay kaydırılabilir yapıya geçirildi. [run 52777940379](https://github.com/SiriusBrahim/Cinethos/actions/runs/52777940379), JVM + Compose UI başarılı; Native Home APK manuel workflow olduğu için atlandı.
+- Bu doğrulamalar responsive sağlamlaştırmanın belirli bileşenlerini kapsar; tüm ekranlarda font scale, landscape, erişilebilirlik veya fiziksel cihaz kabulü tamamlanmış değildir.
+
+**Güncel UI kalite sırası:** (1) 48×48dp dokunma hedefleri ve tipografi, (2) daraltılmış alt navigasyon keşfedilebilirliği, (3) tasarım sistemi/bileşen tutarlılığı, (4) reduced-motion uyumlu animasyonlar, (5) Light/Dark/OLED tema doğrulaması. Her paket ayrı kapsam, test matrisi ve başarılı CI sonrasında belge güncellemesiyle ilerletilir.
