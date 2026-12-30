@@ -188,3 +188,16 @@ The latest workflow is a **debug build only**. It does not prove runtime navigat
 - Fiziksel cihaz, OEM geri hareketi, erişilebilirlik ve tüm ekranlar için uçtan uca etkileşim taraması yapılmadı.
 
 Bu delta, önceki audit bulgularını silmez; yalnızca yukarıdaki navigation-shell tespitlerini güncel HEAD bakımından supersede eder.
+
+
+## 2026-12-31 — Responsive interaction fixes verified
+
+This addendum supersedes only the matching narrow-layout findings; the original 2026-12-22 audit remains a historical baseline for all other controls and flows.
+
+- **Sidebar menu scrolling:** menu items occupy a vertically scrollable region while the brand header and profile card remain visible. A stable `sidebar-brand-title` test tag avoids ambiguous duplicate text matching. Verified by [CI run 52761398881](https://github.com/SiriusBrahim/Cinethos/actions/runs/52761398881) (JVM and Compose UI tests successful).
+- **Drawer width:** `calculateDrawerWidth` now respects compact available width while preserving tablet breakpoints. Verified by [CI run 52763986021](https://github.com/SiriusBrahim/Cinethos/actions/runs/52763986021) (JVM and Compose UI tests successful).
+- **Library count/filter row:** below 520dp the count is placed above a horizontally scrollable filter row; the 48dp minimum control height is retained. `LibraryResponsiveLayoutTest` exercises a 320dp width with a long selected genre. Verified by [CI run 52777940379](https://github.com/SiriusBrahim/Cinethos/actions/runs/52777940379) (JVM and Compose UI tests successful).
+
+The Library test initially exposed a matcher API issue and then an invalid second Activity `setContent` call. Those failures were corrected; the final test uses `createComposeRule()` to host isolated composable content. The failed runs remain historical evidence and are not represented as successful.
+
+**Remaining checks:** full-screen responsive sweep (compact/standard/landscape/large font), touch-target audit, TalkBack, accessibility traversal, and physical-device/OEM verification remain open. These fixes do not establish that every visible control or every screen has passed interaction acceptance.
