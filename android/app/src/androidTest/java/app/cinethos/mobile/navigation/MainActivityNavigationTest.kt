@@ -66,6 +66,7 @@ class MainActivityNavigationTest {
             .assertWidthIsAtLeast(48.dp)
 
         composeRule.onNodeWithTag("home-genre-chip-Tümü")
+            .performScrollTo()
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
             .assertWidthIsAtLeast(48.dp)
