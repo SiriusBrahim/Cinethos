@@ -4,6 +4,10 @@ import androidx.room.Room
 import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.backup.CinethosBackupRepository
 import app.cinethos.mobile.ui.model.toMediaUi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
@@ -113,6 +117,26 @@ class EpisodeProgressRepositoryTest {
         val payload = JSONObject(repository.advanceEpisode(row(), now)!!.payloadJson)
 
         assertEquals(8, payload.getInt("personal_rating"))
+        assertEquals("2026-01-01T00:00:00.000Z", payload.getString("added_at"))
+        assertEquals("keep-me", payload.getString("futureField"))
+        assertEquals(10, payload.getInt("number_of_episodes"))
+    }
+
+    @Test
+    fun concurrentEpisodeAdvanceAndRatingPreserveBothFields() = runBlocking {
+        saveTv()
+        val stale = row()
+        coroutineScope {
+            listOf(
+                async(Dispatchers.IO) { repository.advanceEpisode(stale, now) },
+                async(Dispatchers.IO) { repository.setRating(stale, 9.0) }
+            ).awaitAll()
+        }
+        val stored = row()
+        val payload = JSONObject(stored.payloadJson)
+        assertEquals(3, payload.getJSONObject("season_progress").getInt("1"))
+        assertEquals(9.0, stored.personalRating!!, 0.001)
+        assertEquals(9.0, payload.getDouble("personal_rating"), 0.001)
         assertEquals("2026-01-01T00:00:00.000Z", payload.getString("added_at"))
         assertEquals("keep-me", payload.getString("futureField"))
         assertEquals(10, payload.getInt("number_of_episodes"))

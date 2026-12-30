@@ -234,8 +234,6 @@ class ScreenUiTest {
                 onThemeMode = {},
                 catalogConfigured = false,
                 itemCount = 1,
-                onSelectProfile = {},
-                onCreateProfile = { Result.success(Unit) },
                 onOpenSettings = {},
                 onOpenBackup = {}
             )

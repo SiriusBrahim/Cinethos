@@ -4,6 +4,11 @@ import androidx.room.Room
 import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.backup.CinethosBackupRepository
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -137,6 +142,45 @@ class LegacyMigrationCoordinatorTest {
     fun cancellationIsRetryable() = runBlocking {
         val result = coordinator { LegacyWebStorageReadResult.Cancelled }.run()
         assertEquals(LegacyMigrationCoordinator.Outcome.FAILED_RETRYABLE, result.outcome)
+    }
+
+    @Test
+    fun coroutineCancellationDuringReadPropagatesAndIsRetryable() = runBlocking {
+        var cancelled = false
+        val started = CompletableDeferred<Unit>()
+        coroutineScope {
+            val job = launch {
+                coordinator {
+                    started.complete(Unit)
+                    awaitCancellation()
+                }.run()
+            }
+            started.await()
+            job.cancelAndJoin()
+            cancelled = job.isCancelled
+        }
+        assertTrue(cancelled)
+        assertEquals("failed_retryable", dao.getMetadata("legacyWebMigration.v1"))
+    }
+
+    @Test
+    fun legacyMultiProfileStorageMigratesLosslessly() = runBlocking {
+        val multi = mapOf(
+            "cinetrack.profiles.v1" to
+                """[{"id":"profile-alpha","name":"Alpha"},{"id":"profile-beta","name":"Beta"}]""",
+            "cinetrack.activeProfile.v1" to "profile-beta",
+            "cinetrack.profile.profile-alpha.watchlist.v1" to
+                """[{"id":603,"media_type":"movie","title":"Matrix","status":"completed"}]""",
+            "cinetrack.profile.profile-beta.watchlist.v1" to
+                """[{"id":1399,"media_type":"tv","title":"Dizi","status":"watching"}]"""
+        )
+        val result = coordinator { LegacyWebStorageReadResult.SuccessWithData(multi) }.run()
+        assertEquals(LegacyMigrationCoordinator.Outcome.IMPORTED, result.outcome)
+        assertEquals(setOf("PROFILE-ALPHA", "PROFILE-BETA"),
+            dao.getAllProfiles().map { it.profileId }.toSet())
+        assertEquals(1, dao.getSavedItemsForProfile("PROFILE-ALPHA").size)
+        assertEquals(1, dao.getSavedItemsForProfile("PROFILE-BETA").size)
+        assertEquals("PROFILE-BETA", dao.getMetadata("activeProfileId"))
     }
 
     @Test
