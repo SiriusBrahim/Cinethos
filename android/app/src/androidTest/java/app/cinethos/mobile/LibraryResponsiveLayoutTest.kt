@@ -4,14 +4,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertHasScrollAction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
-import app.cinethos.mobile.LibraryMediaFormat
-import app.cinethos.mobile.LibrarySortOrder
 import org.junit.Rule
 import org.junit.Test
 
@@ -42,7 +41,7 @@ class LibraryResponsiveLayoutTest {
         composeRule.onNodeWithTag("library-item-count").assertIsDisplayed()
         composeRule.onNodeWithTag("library-filter-controls")
             .assertIsDisplayed()
-            .assertHasScrollAction()
+            .assert(hasScrollAction())
 
         composeRule.onNodeWithText("Format").assertExists()
         composeRule.onNodeWithText("Tür").assertExists()
