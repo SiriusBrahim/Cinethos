@@ -1,5 +1,25 @@
-include ':app'
-include ':capacitor-cordova-android-plugins'
-project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
+pluginManagement {
+    repositories {
+        // Maven Central, CI runner IP'lerinde HTTP 429 (Too Many Requests)
+        // döndürebiliyor; önce Google'ın Maven Central aynası denenir. Ayna bir
+        // eseri bulamazsa Gradle sıradaki depoya geçer.
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
 
-apply from: 'capacitor.settings.gradle'
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "Cinethos"
+include ':app'
+// Round 16 — yalnız emülatör yükseltme testi için kontrollü eski sürüm kabuğu.
+include ':legacy-fixture'

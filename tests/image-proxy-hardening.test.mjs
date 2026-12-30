@@ -121,6 +121,19 @@ test('P1-02: allowlist dışı MIME reddedilir ve gövde iptal edilir', async ()
   }
 });
 
+test('P1-02: SVG içerik aktif içerik olduğu için reddedilir', async () => {
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+  const { response, state } = imageResponse(svg, { contentType: 'image/svg+xml' });
+  const ctx = await startProxy(async () => response);
+  try {
+    const res = await requestImage(ctx.baseUrl, 'active-content.svg');
+    assert.equal(res.status, 502);
+    assert.equal(state.cancelled, true, 'SVG gövdesi okunmadan iptal edilmeli');
+  } finally {
+    await ctx.close();
+  }
+});
+
 test('P1-02: aynı URL için eşzamanlı istekler tek upstream çağrısına iner', async () => {
   let calls = 0;
   const ctx = await startProxy(async () => {

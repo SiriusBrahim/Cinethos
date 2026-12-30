@@ -1,0 +1,59 @@
+name: Cinethos TMDB Live Proxy Check
+
+# P1-8 / A1: canlı TMDB doğrulaması ayrı bir iştir. Proxy adresi yoksa iş
+# SKIPPED / NOT CONFIGURED olarak raporlanır; canlı doğrulama tamamlandı denmez.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ANDROID_NATIVE]
+    paths:
+      - 'src/server/tmdb-proxy.ts'
+      - 'scripts/check-tmdb-proxy.mjs'
+      - '.github/workflows/tmdb-live.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  proxy-live-contract:
+    name: Live proxy contract check
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check deployed proxy contract
+        id: live
+        env:
+          TMDB_PROXY_BASE_URL: ${{ vars.TMDB_PROXY_BASE_URL || secrets.TMDB_PROXY_BASE_URL }}
+        run: |
+          set +e
+          node scripts/check-tmdb-proxy.mjs
+          code=$?
+          set -e
+          if [ "$code" = "2" ]; then
+            echo "::notice::TMDB live check: SKIPPED / NOT CONFIGURED (TMDB_PROXY_BASE_URL is not set)."
+            {
+              echo "### TMDB live proxy check"
+              echo "**SKIPPED / NOT CONFIGURED** — TMDB_PROXY_BASE_URL yok."
+              echo "Hiçbir canlı istek atılmadı. Bu iş canlı bağlantıyı doğrulamadı."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ "$code" != "0" ]; then
+            echo "::error::TMDB live proxy check failed (exit $code)."
+            {
+              echo "### TMDB live proxy check"
+              echo "**FAILED** — proxy canlı değil veya sözleşme bozuk."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          {
+            echo "### TMDB live proxy check"
+            echo "**PASSED** — source=live, gerçek TMDB gövdeleri, negatif testler 400."
+          } >> "$GITHUB_STEP_SUMMARY"

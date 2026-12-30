@@ -1,0 +1,247 @@
+{
+  "fixtureId": "P-013",
+  "title": "Profil metrikleri — Stats bileşeninin gerçek çıktısı",
+  "htmlRef": "051a746068169f27ffad69e705b6c6e2ab81c59e",
+  "generatedBy": "scripts/generate-parity-fixtures.ts",
+  "sourceFiles": [
+    "src/components/Stats.tsx",
+    "src/core/exporters.ts",
+    "src/utils/helpers.ts"
+  ],
+  "sourceFunctions": [
+    "Stats (React bileşeni, renderToStaticMarkup)",
+    "buildTasteDnaProfile",
+    "calculateItemWatchMinutes"
+  ],
+  "notes": "Beklenen değerler Stats bileşeni sunucu tarafında render edilerek okundu; hesaplama yeniden yazılmadı. Render saati 2026-12-05 olarak sabitlendi çünkü bileşen \"bu yıl\" sayacı için new Date() kullanır.",
+  "input": {
+    "items": [
+      {
+        "id": 550,
+        "media_type": "movie",
+        "title": "Fixture Film A",
+        "status": "completed",
+        "genre_ids": [
+          18,
+          878
+        ],
+        "runtime": 139,
+        "personal_rating": 9,
+        "addedAt": "2026-01-05T00:00:00.000Z",
+        "release_date": "2010-07-15"
+      },
+      {
+        "id": 1399,
+        "media_type": "tv",
+        "title": "Fixture Dizi A",
+        "status": "watching",
+        "genre_ids": [
+          18,
+          10765
+        ],
+        "episode_run_time": [
+          57
+        ],
+        "episodes_watched": 6,
+        "personal_rating": 8,
+        "addedAt": "2026-02-10T00:00:00.000Z",
+        "first_air_date": "2011-04-17"
+      },
+      {
+        "id": 603,
+        "media_type": "movie",
+        "title": "Fixture Film B",
+        "status": "completed",
+        "genre_ids": [
+          878,
+          28
+        ],
+        "runtime": 136,
+        "personal_rating": 7,
+        "addedAt": "2025-12-01T00:00:00.000Z",
+        "release_date": "1999-03-31"
+      },
+      {
+        "id": 680,
+        "media_type": "movie",
+        "title": "Fixture Film C",
+        "status": "completed",
+        "genre_ids": [
+          80,
+          53
+        ],
+        "personal_rating": 6,
+        "addedAt": "2026-03-02T00:00:00.000Z",
+        "release_date": "1994-09-10"
+      },
+      {
+        "id": 13,
+        "media_type": "movie",
+        "title": "Fixture Film D",
+        "status": "completed",
+        "genre_ids": [
+          35,
+          18
+        ],
+        "runtime": 142,
+        "personal_rating": 8,
+        "addedAt": "2026-03-03T00:00:00.000Z",
+        "release_date": "1994-06-23"
+      },
+      {
+        "id": 27205,
+        "media_type": "movie",
+        "title": "Fixture Film E",
+        "status": "watchlist",
+        "genre_ids": [
+          878,
+          12
+        ],
+        "runtime": 148,
+        "personal_rating": "",
+        "addedAt": "2026-03-04T00:00:00.000Z",
+        "release_date": "2010-07-16"
+      },
+      {
+        "id": 238,
+        "media_type": "movie",
+        "title": "Fixture Film F",
+        "status": "completed",
+        "genre_ids": [
+          18,
+          80
+        ],
+        "runtime": 175,
+        "personal_rating": 10,
+        "addedAt": "2024-11-11T00:00:00.000Z",
+        "release_date": "1972-03-14"
+      },
+      {
+        "id": 1396,
+        "media_type": "tv",
+        "title": "Fixture Dizi B",
+        "status": "completed",
+        "genre_ids": [
+          18
+        ],
+        "episode_run_time": [
+          49
+        ],
+        "number_of_episodes": 62,
+        "personal_rating": 9,
+        "addedAt": "2026-04-01T00:00:00.000Z",
+        "first_air_date": "2008-01-20"
+      },
+      {
+        "id": 66732,
+        "media_type": "tv",
+        "title": "Fixture Dizi C",
+        "status": "watching",
+        "genre_ids": [
+          18,
+          10765
+        ],
+        "episode_run_time": [
+          51
+        ],
+        "episodes_watched": 8,
+        "personal_rating": 7,
+        "addedAt": "2026-04-02T00:00:00.000Z",
+        "first_air_date": "2016-07-15"
+      },
+      {
+        "id": 71446,
+        "media_type": "tv",
+        "title": "Fixture Dizi D",
+        "status": "watchlist",
+        "genre_ids": [
+          80,
+          18
+        ],
+        "episode_run_time": [
+          50
+        ],
+        "personal_rating": "",
+        "addedAt": "2025-10-09T00:00:00.000Z",
+        "first_air_date": "2017-05-02"
+      },
+      {
+        "id": 456,
+        "media_type": "movie",
+        "title": "Fixture Film G",
+        "status": "completed",
+        "genre_ids": [
+          10749,
+          18
+        ],
+        "runtime": 96,
+        "personal_rating": 5,
+        "addedAt": "2026-05-06T00:00:00.000Z",
+        "release_date": "2019-10-02"
+      },
+      {
+        "id": 100,
+        "media_type": "tv",
+        "title": "Fixture Dizi E",
+        "status": "watching",
+        "genre_ids": [
+          10759,
+          16
+        ],
+        "episode_run_time": [
+          24
+        ],
+        "episodes_watched": 3,
+        "personal_rating": 8,
+        "addedAt": "2026-05-07T00:00:00.000Z",
+        "first_air_date": "2021-11-06"
+      }
+    ],
+    "profileName": "Parity Profil",
+    "renderedAt": "2026-12-05T09:00:00.000Z",
+    "genresMap": "FALLBACK_GENRE_NAMES (Genresiz tür kimlikleri bileşen içindeki sabit eşlemeden çözülür)"
+  },
+  "expected": {
+    "statCards": [
+      {
+        "label": "İzlenen Süre (tahmini)",
+        "value": "3g 5sa"
+      },
+      {
+        "label": "İçerik Sayısı",
+        "value": "12"
+      },
+      {
+        "label": "En Çok Tür",
+        "value": "Dram (8)"
+      },
+      {
+        "label": "2026 Seçkisi",
+        "value": "9 yapım"
+      }
+    ],
+    "tasteDna": {
+      "profileName": "Parity Profil",
+      "dominantEra": "2010'ler",
+      "signatureTraits": [
+        {
+          "label": "Format Dengesi",
+          "value": "Hibrit İzleyici",
+          "detail": "%58 Film · %42 Dizi"
+        },
+        {
+          "label": "Baskın Dönem",
+          "value": "2010'ler",
+          "detail": "6 içerik bu dönemden"
+        },
+        {
+          "label": "Puanlama Karakteri",
+          "value": "Dengeli Değerlendirici",
+          "detail": "Ortalama kişisel puan: 7.7/10"
+        }
+      ],
+      "topGenresText": "Dram (%36) · Bilim Kurgu (%12) · Suç (%12) · Bilim Kurgu & Fantazi (%8) · Komedi (%5)"
+    },
+    "notes": "Değerler render edilen HTML'den okundu. 35 zevk metriği ayrıca P-011'de tam sözlük olarak yer alır."
+  }
+}

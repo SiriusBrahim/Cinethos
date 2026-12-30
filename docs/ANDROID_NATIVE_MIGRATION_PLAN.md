@@ -209,14 +209,14 @@ Mobil ilkeler:
 
 ## 9. Git ve çalışma kuralları
 
-- PR #65 açık ve birleştirilmemiş kalacak; kullanıcı açıkça onaylamadan merge edilmeyecek.
-- master doğrudan değiştirilmez.
-- Mevcut uzun ömürlü dal/PR düzeni korunur; kullanıcı onayı olmadan yeni dal/PR açılmaz.
+- PR #65, 29.11.2026 tarihinde kullanıcı onayıyla master dalına birleştirilmiştir.
+- Native Android geliştirmeleri `ANDROID_NATIVE` dalında yürütülür; `master` doğrudan değiştirilmez.
+- Her aşama ayrı commit, test kanıtı ve sonuç belgesiyle ilerler.
 - Force push, reset, rebase veya geçmişi yeniden yazma yapılmaz.
 - Native Android işi devam eden senkronizasyon/branch konsolidasyonu işleriyle çakıştırılmaz. Aynı dosyalarda eşzamanlı değişiklik varsa önce çalışma durumu uzlaştırılır.
-- Her aşama ayrı commit, test kanıtı ve sonuç belgesiyle ilerler.
 - Kullanıcı verisi üzerinde test yapılmaz; data/ dizini korunur.
 - Eksik canlı servis/cihaz yapılandırmaları açıkça “doğrulanmadı” olarak raporlanır.
+- Hiçbir PR kullanıcı açıkça onaylamadan merge edilmez.
 
 ## 10. İlk uygulama adımı teslimatı
 
@@ -230,3 +230,105 @@ Mobil ilkeler:
 - Yerel uygulamanın Express API'sine bağımlı işlevleri
 
 Ardından N-01 uygulanır. N-02 tamamlanmadan mevcut kullanıcı verisini native veritabanına taşıyan üretim akışı etkinleştirilmez.
+
+
+## 11. Uygulama ilerleme kaydı
+
+### N-01 — İlk native iskelet (başlatıldı)
+
+- [x] Android Gradle ayarları Capacitor modülünden ayrıldı.
+- [x] Kotlin 2.0.21 ve Jetpack Compose derleme eklentileri eklendi.
+- [x] Compose Material 3, Navigation Compose, Room, DataStore ve WorkManager bağımlılıkları eklendi.
+- [x] Native `CinethosApplication` ve Kotlin `MainActivity` oluşturuldu.
+- [x] İlk Compose navigasyon kabuğu (Ana sayfa, Katalog, Profil) oluşturuldu.
+- [x] Uygulama kimliği `app.cinethos.mobile` korundu.
+- [x] Capacitor BridgeActivity ve Capacitor Gradle bağlantıları native Android derlemesinden çıkarıldı.
+- [x] Android APK komutları doğrudan Gradle native derlemesine yönlendirildi.
+- [x] Native debug APK için mevcut Android APK workflow'u native Gradle derlemesine dönüştürüldü; eski Capacitor sync adımı kaldırıldı.
+- [ ] Temiz CI ortamında Gradle derlemesi ve APK üretimi doğrulanacak.
+- [ ] APK gerçek Android cihazda kurulup açılacak.
+
+**Not:** Bu teslimat yalnızca native uygulama iskeletidir. Katalog, kullanıcı verisi, Room şeması ve gerçek cihaz davranışı henüz uygulanmış/doğrulanmış değildir. Bu aşamada kullanıcı verisine dokunulmamıştır.
+
+
+### N-02 — Veri envanteri ve Room v1 (uygulama tamamlandı, CI doğrulaması sürüyor)
+
+- [x] Kanonik `DataDocument`, `Profile`, `SavedItem`, `Preferences`, favori oyuncu ve tombstone tipleri incelendi.
+- [x] JSON yedek v1–v4 sözleşmeleri ve geriye dönük aktif profil alanları incelendi.
+- [x] CinemaKunye belge seviyesinde ayrı veri olarak envantere alındı.
+- [x] Room entity, DAO ve database v1 sınıfları eklendi; destructive migration yok.
+- [x] Alan eşleme tablosu ve IndexedDB yan depo envanteri belgelendi.
+- [x] v1–v3 tek profil ve v4 çoklu profil JSON codec'i eklendi.
+- [x] Profil kimliği normalizasyonu, yinelenen kayıt denetimi, 25 MiB/20 profil/25.000 kayıt sınırları eklendi.
+- [x] REPLACE_ALL ve MERGE aktarım modları tek Room transaction içinde uygulandı.
+- [x] Dışa aktarma, tutarlı Room snapshot transaction'ı içinde v4 yedek üretir.
+- [x] Bilinmeyen SavedItem, favori oyuncu ve CinemaKunye alanları JSON payload içinde korunur.
+- [x] v1–v4, çoklu profil, merge/replace, bozuk dosya, duplicate ID ve round-trip Robolectric JVM testleri eklendi.
+- [x] Linux runner'da KVM bulunmadığı doğrulandı; emülatör bağımlılığı kaldırılarak Room testleri Robolectric/JVM'e taşındı. Room schema export doğrulama ve artifact arşivleme adımı eklendi.
+- [x] Android debug APK derlemesi başarılı (`60e5e8b`; sonrasında yalnızca üretilen şema dosyası eklendi).
+- [x] Room/backup Robolectric JVM testleri başarılı (`:app:testDebugUnitTest`).
+- [x] CI tarafından üretilen Room v1 schema JSON dosyası `android/app/schemas/.../1.json` yolunda depoya eklendi.
+
+**N-02 durumu: TAMAMLANDI.** Room v1 şeması depoda, v1–v4 JSON codec ve transactional import/export hazır; Robolectric testleri ve APK CI doğrulaması başarılı. Storage Access Framework üzerinden kullanıcıya sunulan dosya seçimi/önizleme/onay UX'i N-04 kapsamındadır. N-04'te Storage Access Framework üzerinden kullanıcıya sunulan dosya seçimi/önizleme/onay UX'i ayrıca yapılacaktır.
+
+### N-03 — Yerel kullanım dikey dilimi (uygulama sürüyor)
+
+- [x] Room tabanlı yerel repository eklendi; UI veritabanına doğrudan erişmiyor.
+- [x] İlk açılışta boş veritabanı için varsayılan profil oluşturma eklendi.
+- [x] Profil oluşturma, profil listesi ve aktif profil seçimi eklendi.
+- [x] Profil bazlı yerel katalog listesi ve film/dizi filtreleri eklendi.
+- [x] Başlık/kimlik üzerinden yerel arama eklendi.
+- [x] İçerik detay ekranı ve izleme durumu işlemleri eklendi.
+- [x] Kişisel puan verme, değiştirme ve temizleme eklendi.
+- [x] İlgilenmiyorum/gizle sinyalleri profil tercih JSON'unda korunarak uygulanıyor.
+- [x] Profil, durum, puan, özel sinyal ve profil izolasyonu için Robolectric testleri eklendi.
+- [ ] Android CI derlemesi ve Robolectric testleri başarılı sonuçla doğrulanacak.
+- [ ] Uygulama yeniden başlatma/çevrimdışı akışının gerçek cihazda doğrulanması yapılacak.
+
+**Kapsam notu:** Bu dikey dilim Room'da bulunan yerel kayıtları yönetir. Uzak TMDB kataloğundan yeni film/dizi keşfi, poster indirme ve öneri motoru N-05 kapsamındadır. Dosya seçimi ve JSON yedek önizlemesi N-04 kapsamındadır.
+
+### N-04 — SAF JSON yedekleme (uygulama tamamlandı)
+
+- [x] `data/backup/BackupFileGateway.kt`: `content://` okuma/yazma, 64 KiB tampon, 25 MiB üst sınırı, tipli `BackupFailure`/`BackupFailureCode`.
+- [x] `data/backup/JsonBackupService.kt`: export, `inspect` önizlemesi, `confirmed` zorunlu import, snapshot + doğrulama + rollback.
+- [x] Önizleme alanları: dosya adı, sürüm, aktif profil, `exportedAt`, yedekteki profil/kayıt/favori/tombstone sayıları, cihazdaki toplamlar, `added/updated/unchanged/removed`, seçili mod.
+- [x] MERGE yalnız upsert eder (`removed=0`); REPLACE_ALL silinecek kayıtları önizlemede `removed` olarak gösterir.
+- [x] Yıkıcı onay: `confirmed=false` çağrısı `CONFIRMATION_REQUIRED` ile reddedilir; REPLACE_ALL seçiliyken ekran `AlertDialog` gösterir.
+- [x] Import sırasında dosya yeniden okunur (önizleme ile uygulama arasında değişebilir); aynı anda `snapshot()` alınır ve hata hâlinde `applyBackupAtomically(replaceAll = true)` ile geri yazılıp sayılar doğrulanır.
+- [x] Hata kodları: `EMPTY_FILE`, `TOO_LARGE`, `INVALID_DOCUMENT`, `CONFIRMATION_REQUIRED`, `READ_FAILED`, `WRITE_FAILED`, `ROLLED_BACK`, `ROLLBACK_FAILED`.
+- [x] UX köprüsü: `ui/contract/AndroidBackupGateway`, `JsonBackupService`'e delege eder; SAF `CreateDocument`/`OpenDocument` launcher'ları, önizleme, yıkıcı onay ve ilerleme/başarı/hata durumları UX katmanında (`ui/screens/BackupScreen.kt`).
+- [x] Kanonik codec/repository (N-03) yeniden yazılmadı; v1–v4 okuma ve v4 yazma aynı `CinethosBackupCodec` ile yapılıyor.
+- CSV/Excel: **kapsam dışı bırakıldı** — mevcut sözleşmeler tam ilişkisel yedeği (CinemaKunye, tombstone, metadata, bilinmeyen payload alanları) CSV/Excel'de ifade etmiyor; uydurma bir kapsam sunulmadı.
+
+### N-05 — TMDB kataloğu ve yerel öneri (uygulama tamamlandı)
+
+- [x] `core/network/*`: OkHttp + kotlinx-serialization DTO'ları, sayfa eşlemesi, `CatalogError` (NotConfigured/Unauthorized/RateLimited/Network/Http/Parse).
+- [x] `TmdbConfig`: `TMDB_API_KEY`/`tmdb.apiKey` → `BuildConfig`; anahtar depoda yok, yoksa `NotConfigured` durumu gösterilir.
+- [x] `TmdbCatalogRepository`: popüler/trend/keşif/arama sayfalaması, detay, `catalog_cache` üzerinden çevrimdışı geri dönüş, 429 `Retry-After` soğuması.
+- [x] Room v2: yalnızca `catalog_cache` tablosu + `MIGRATION_1_2`; destructive fallback yok (`fallbackToDestructiveMigration` kodda bulunmuyor).
+- [x] `RecommendationEngineV3` + `TasteProfileBuilder` + `LocalRecommendationUseCase`: kanonik TypeScript ağırlıkları, profil izolasyonu, hidden/disliked filtresi. `lovedSim` nötr 0.5 (web'in sevilen-içerik feature indeksi taşınmadı).
+- [x] UX köprüsü: `ui/contract/TmdbCatalogGateway` sözleşmeyi `TmdbCatalogRepository`'ye bağlar; keşif filtreleri (`popular/top_rated/now_playing/upcoming`) TMDB `sort_by` değerlerine eşlenir. Ekranlar ve poster placeholder/iptal davranışı UX katmanında (`ui/screens/DiscoverScreen.kt`, `SearchScreen.kt`, `DetailScreen.kt`).
+
+### Doğrulama kanıtı (N-04/N-05)
+
+Komut: `cd android && ./gradlew --no-daemon assembleDebug testDebugUnitTest`
+Sonuç: **BUILD SUCCESSFUL**, `app-debug.apk` üretildi (~16 MB).
+
+Test sonuçları (UX katmanı birleştirildikten sonra, `app/build/test-results/testDebugUnitTest`,
+57 test, 0 hata, 0 atlandı):
+
+| Test sınıfı | Test |
+|---|---|
+| `CinethosBackupRepositoryTest` | 7 |
+| `JsonBackupServiceTest` | 5 |
+| `CinethosDatabaseTest` | 2 |
+| `CinethosLocalRepositoryTest` | 4 |
+| `TmdbPagingMappingTest` | 4 |
+| `RecommendationEngineTest` | 9 |
+| `LocalRecommendationUseCaseTest` | 4 |
+| `ContractTest`, `MediaUiTest`, `NavigationUiTest`, `ScreenUiTest` (UX) | 21 |
+| `ExampleUnitTest` | 1 |
+
+`JsonBackupServiceTest` kapsamı: SAF gateway üzerinden export + v4 doğrulaması, önizlemede MERGE/REPLACE_ALL farkı, onaysız import reddi, boş/bozuk/gelecek sürüm dosyalarında verinin korunması, `saved_items` üzerinde enjekte edilmiş SQLite hatasında rollback ve önceki snapshot'ın geri yüklenmesi.
+
+**Doğrulanmadı:** gerçek cihaz/emülatör, gerçek SAF belge sağlayıcısı, canlı TMDB anahtarı, gerçek kullanıcı yedeği. Bu maddeler "doğrulanmadı" olarak raporlanır.

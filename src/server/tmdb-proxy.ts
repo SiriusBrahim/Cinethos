@@ -1,14 +1,30 @@
 import type { Request, Response } from 'express';
 
-export const ALLOWED_TMDB_PATH =
-  /^\/(?:trending\/(?:all|movie|tv)\/(?:day|week)|genre\/(?:movie|tv)\/list|search\/multi|discover\/(?:movie|tv)|collection\/\d+|person\/\d+(?:\/combined_credits)?|tv\/\d+\/season\/\d+|(?:movie|tv)\/(?:popular|top_rated|upcoming|now_playing|on_the_air|\d+(?:\/(?:recommendations|similar|watch\/providers|keywords|external_ids|credits))?))$/;
+// Yalnız uygulamanın gerçekten kullandığı TMDB uçları. Tür ve medya tipi
+// eşleşmeleri sabittir (ör. movie/on_the_air veya tv/now_playing yoktur).
+export const ALLOWED_TMDB_PATH = new RegExp(
+  '^/(?:' +
+    'trending/(?:all|movie|tv)/(?:day|week)' +
+    '|genre/(?:movie|tv)/list' +
+    '|search/multi' +
+    '|discover/(?:movie|tv)' +
+    '|collection/\\d+' +
+    '|person/\\d+(?:/combined_credits)?' +
+    '|tv/\\d+/season/\\d+' +
+    '|movie/(?:popular|top_rated|upcoming|now_playing)' +
+    '|tv/(?:popular|top_rated|on_the_air)' +
+    '|(?:movie|tv)/\\d+(?:/(?:recommendations|similar|watch/providers|keywords|external_ids|credits))?' +
+    ')$'
+);
 
-export const ALLOWED_TMDB_QUERY_KEYS = new Set([
+const LANGUAGE_ONLY_KEYS = ['language'] as const;
+const LIST_KEYS = ['language', 'page'] as const;
+const SEARCH_KEYS = ['language', 'query', 'page', 'include_adult'] as const;
+const DETAIL_KEYS = ['language', 'append_to_response'] as const;
+const DISCOVER_KEYS = [
   'language',
-  'query',
   'page',
   'include_adult',
-  'append_to_response',
   'with_genres',
   'with_keywords',
   'sort_by',
@@ -23,9 +39,54 @@ export const ALLOWED_TMDB_QUERY_KEYS = new Set([
   'with_cast',
   'with_watch_providers',
   'watch_region',
+] as const;
+
+// Genel birleşim; gerçek doğrulama endpoint bazlı getAllowedQueryKeys ile yapılır.
+export const ALLOWED_TMDB_QUERY_KEYS = new Set<string>([
+  ...LANGUAGE_ONLY_KEYS,
+  ...LIST_KEYS,
+  ...SEARCH_KEYS,
+  ...DETAIL_KEYS,
+  ...DISCOVER_KEYS,
 ]);
 
+export function getAllowedQueryKeys(endpoint: string): Set<string> {
+  if (endpoint === '/search/multi') return new Set(SEARCH_KEYS);
+  if (endpoint === '/discover/movie' || endpoint === '/discover/tv') return new Set(DISCOVER_KEYS);
+  if (/^\/(?:movie|tv)\/\d+$/.test(endpoint)) return new Set(DETAIL_KEYS);
+  if (/^\/(?:movie|tv)\/\d+\/(?:similar|recommendations)$/.test(endpoint)) return new Set(LIST_KEYS);
+  if (endpoint.startsWith('/trending/')) return new Set(LIST_KEYS);
+  if (/^\/(?:movie\/(?:popular|top_rated|upcoming|now_playing)|tv\/(?:popular|top_rated|on_the_air))$/.test(endpoint)) {
+    return new Set(LIST_KEYS);
+  }
+  if (
+    endpoint === '/genre/movie/list' ||
+    endpoint === '/genre/tv/list' ||
+    endpoint.startsWith('/collection/') ||
+    endpoint.startsWith('/person/') ||
+    /^\/tv\/\d+\/season\/\d+$/.test(endpoint) ||
+    /\/(?:watch\/providers|keywords|external_ids|credits)$/.test(endpoint)
+  ) {
+    return new Set(LANGUAGE_ONLY_KEYS);
+  }
+  return new Set();
+}
+
+// Maliyetli uçlar kota tüketiminde daha ağır sayılır.
+export function getTmdbRequestCost(endpoint: string): number {
+  if (!endpoint) return 1;
+  if (endpoint.endsWith('/combined_credits')) return 3;
+  if (endpoint.startsWith('/search/')) return 2;
+  if (/\/(?:similar|recommendations)$/.test(endpoint)) return 2;
+  if (/^\/(?:movie|tv)\/\d+$/.test(endpoint)) return 2;
+  return 1;
+}
+
 export const MAX_TMDB_UPSTREAM_BYTES = 10 * 1024 * 1024;
+export const MAX_TMDB_PATH_LENGTH = 256;
+export const MAX_TMDB_REQUEST_URL_LENGTH = 2048;
+export const MAX_TMDB_QUERY_VALUE_LENGTH = 512;
+export const DEFAULT_MAX_CONCURRENT_TMDB_REQUESTS = 16;
 
 class TmdbUpstreamTooLargeError extends Error {
   public readonly code = 'upstream_payload_too_large';
@@ -36,13 +97,19 @@ class TmdbUpstreamTooLargeError extends Error {
 }
 
 export function validateTmdbParam(key: string, value: string): string {
+  if (value.length > MAX_TMDB_QUERY_VALUE_LENGTH) return 'Sorgu değeri çok uzun.';
   if (key === 'language' && !/^[a-z]{2}(?:-[A-Z]{2})?$/.test(value))
     return 'Dil parametresi geçersiz.';
   if (key === 'query' && value.length > 120) return 'Arama ifadesi çok uzun.';
   if (key === 'with_genres' && !/^\d+(?:\|\d+)*$/.test(value)) return 'Tür kimlikleri geçersiz.';
   if (key === 'with_keywords' && !/^\d+(?:[|,]\d+)*$/.test(value))
     return 'Anahtar kelime kimlikleri geçersiz.';
-  if (key === 'sort_by' && !/^(?:popularity|vote_average|release_date)\.(?:asc|desc)$/.test(value))
+  if (
+    key === 'sort_by' &&
+    !/^(?:popularity|vote_average|release_date|primary_release_date|first_air_date)\.(?:asc|desc)$/.test(
+      value
+    )
+  )
     return 'Sıralama seçeneği geçersiz.';
   if (key === 'vote_average.gte' && (!/^\d+(?:\.\d+)?$/.test(value) || Number(value) > 10))
     return 'Puan eşiği geçersiz.';
@@ -66,12 +133,69 @@ export function validateTmdbParam(key: string, value: string): string {
     return 'Sayfa numarası geçersiz.';
   if (
     key === 'append_to_response' &&
-    value.split(',').some((part) => !['credits', 'videos', 'keywords'].includes(part))
+    value.split(',').some((part) => !['credits', 'videos', 'keywords', 'similar', 'recommendations'].includes(part))
   )
     return 'İstenen detay genişletmesi desteklenmiyor.';
   if (key === 'include_adult' && !['true', 'false'].includes(value))
     return 'Yetişkin içerik parametresi geçersiz.';
   return '';
+}
+
+function redactSensitiveText(text: string, apiKey: string): string {
+  let out = String(text);
+  if (apiKey) out = out.split(apiKey).join('[redacted]');
+  out = out.replace(/https?:\/\/[^\s"'<>]+/gi, '[redacted-url]');
+  out = out.replace(/\bapi[_-]?key\s*[=:]\s*[^\s&"']+/gi, '[redacted]');
+  out = out.replace(/\bBearer\s+\S+/gi, '[redacted-token]');
+  out = out.replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, '[redacted-token]');
+  return out;
+}
+
+function defaultUpstreamErrorMessage(status: number): string {
+  if (status === 400) return 'TMDB isteği geçersiz.';
+  if (status === 401 || status === 403) return 'TMDB kimlik doğrulaması başarısız.';
+  if (status === 404) return 'İçerik TMDB\'de bulunamadı.';
+  if (status === 429) return 'TMDB istek sınırı aşıldı.';
+  if (status >= 500) return 'TMDB şu anda yanıt veremiyor.';
+  return 'TMDB isteği başarısız oldu.';
+}
+
+function sanitizeUpstreamErrorBody(status: number, rawBody: string, apiKey: string): string {
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(rawBody);
+  } catch {
+    parsed = null;
+  }
+  const safe: Record<string, unknown> = {};
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    const record = parsed as Record<string, unknown>;
+    if (typeof record.status_code === 'number' && Number.isFinite(record.status_code)) {
+      safe.status_code = record.status_code;
+    }
+    if (typeof record.success === 'boolean') safe.success = record.success;
+    if (typeof record.code === 'string' && record.code.length <= 80) {
+      safe.code = redactSensitiveText(record.code, apiKey);
+    }
+    if (typeof record.status_message === 'string' && record.status_message.trim()) {
+      safe.status_message = redactSensitiveText(record.status_message, apiKey).slice(0, 200);
+    }
+  }
+  if (typeof safe.status_message !== 'string' || !safe.status_message) {
+    safe.status_message = defaultUpstreamErrorMessage(status);
+  }
+  return JSON.stringify(safe);
+}
+
+function classifyUpstreamFailure(error: any): string {
+  if (error instanceof TmdbUpstreamTooLargeError || error?.code === 'upstream_payload_too_large') {
+    return 'upstream_payload_too_large';
+  }
+  const name = String(error?.name || '');
+  if (name === 'TimeoutError' || name === 'AbortError' || error?.code === 'ABORT_ERR') {
+    return 'upstream_timeout';
+  }
+  return 'upstream_unreachable';
 }
 
 const mockGenres = [
@@ -649,22 +773,37 @@ export function buildTmdbCacheKey(endpoint: string, queryParams: Record<string, 
 export interface TmdbProxyServiceOptions {
   tmdbApiKey?: string;
   maxCacheEntries?: number;
+  maxUpstreamBytes?: number;
+  maxConcurrentRequests?: number;
   fetchImpl?: typeof fetch;
 }
 
 export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
   const tmdbApiKey = options.tmdbApiKey ?? '';
   const maxCacheEntries = options.maxCacheEntries ?? 500;
+  const maxUpstreamBytes =
+    Number.isSafeInteger(options.maxUpstreamBytes) && (options.maxUpstreamBytes ?? 0) > 0
+      ? Number(options.maxUpstreamBytes)
+      : MAX_TMDB_UPSTREAM_BYTES;
+  const maxConcurrentRequests =
+    Number.isSafeInteger(options.maxConcurrentRequests) && (options.maxConcurrentRequests ?? 0) > 0
+      ? Number(options.maxConcurrentRequests)
+      : DEFAULT_MAX_CONCURRENT_TMDB_REQUESTS;
   const fetchImpl = options.fetchImpl ?? fetch;
+  let activeUpstreamRequests = 0;
 
   const tmdbCache = new Map<
     string,
     { at: number; body: string; contentType: string; ttl: number; source: 'live' | 'demo' }
   >();
-  const inFlightRequests = new Map<
-    string,
-    Promise<{ status: number; body: string; contentType: string; ok: boolean }>
-  >();
+  interface TmdbProxyFetchResult {
+    status: number;
+    body: string;
+    contentType: string;
+    ok: boolean;
+    retryAfter: string | null;
+  }
+  const inFlightRequests = new Map<string, Promise<TmdbProxyFetchResult>>();
 
   const handleStatus = (_req: Request, res: Response): void => {
     res.setHeader('Cache-Control', 'no-store');
@@ -678,31 +817,54 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
   };
 
   const handleTmdb = async (req: Request, res: Response): Promise<void> => {
-    const endpoint = String(req.query.path || '');
-    if (!ALLOWED_TMDB_PATH.test(endpoint)) {
+    const rejectBadRequest = (message: string): void => {
       res.setHeader('X-CineTrack-Source', 'error');
-      res.status(400).json({ status_message: 'TMDB uç noktası izinli değil.' });
+      res.status(400).json({ status_message: message });
+    };
+
+    const requestWithUrl = req as Request & { originalUrl?: string };
+    const rawUrl =
+      typeof requestWithUrl.originalUrl === 'string' && requestWithUrl.originalUrl
+        ? requestWithUrl.originalUrl
+        : typeof req.url === 'string'
+          ? req.url
+          : '';
+    if (rawUrl.length > MAX_TMDB_REQUEST_URL_LENGTH) {
+      rejectBadRequest('İstek adresi çok uzun.');
       return;
     }
 
-    const queryParams: Record<string, string> = {};
-    for (const [key, val] of Object.entries(req.query)) {
-      if (key === 'path') continue;
-      queryParams[key] = String(val);
+    const rawPath = (req.query as Record<string, unknown> | undefined)?.path;
+    if (typeof rawPath !== 'string') {
+      rejectBadRequest('TMDB uç noktası izinli değil.');
+      return;
+    }
+    const endpoint = rawPath;
+    if (endpoint.length > MAX_TMDB_PATH_LENGTH || !ALLOWED_TMDB_PATH.test(endpoint)) {
+      rejectBadRequest('TMDB uç noktası izinli değil.');
+      return;
     }
 
-    for (const [key, value] of Object.entries(queryParams)) {
-      if (!ALLOWED_TMDB_QUERY_KEYS.has(key)) {
-        res.setHeader('X-CineTrack-Source', 'error');
-        res.status(400).json({ status_message: `Sorgu parametresi '${key}' izinli değil.` });
+    const allowedQueryKeys = getAllowedQueryKeys(endpoint);
+    const queryParams: Record<string, string> = {};
+    for (const [key, rawValue] of Object.entries(req.query)) {
+      // Vercel catch-all functions expose their route capture as "...path" in req.query.
+      // Preview share links append `_vercel_share`; it is not a TMDB parameter.
+      if (key === 'path' || key === '...path' || key === '_vercel_share') continue;
+      if (typeof rawValue !== 'string') {
+        rejectBadRequest('Sorgu parametresi yinelenen veya geçersiz.');
         return;
       }
-      const invalid = validateTmdbParam(key, value);
+      if (!ALLOWED_TMDB_QUERY_KEYS.has(key) || !allowedQueryKeys.has(key)) {
+        rejectBadRequest('Sorgu parametresi izinli değil.');
+        return;
+      }
+      const invalid = validateTmdbParam(key, rawValue);
       if (invalid) {
-        res.setHeader('X-CineTrack-Source', 'error');
-        res.status(400).json({ status_message: invalid });
+        rejectBadRequest(invalid);
         return;
       }
+      queryParams[key] = rawValue;
     }
 
     if (!tmdbApiKey) {
@@ -722,11 +884,13 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
       return;
     }
 
+    // Hedef host sabittir; istemci URL'si asla doğrudan fetch edilmez.
     const target = new URL(`https://api.themoviedb.org/3${endpoint}`);
-    target.searchParams.set('api_key', tmdbApiKey);
     for (const [key, value] of Object.entries(queryParams)) {
       target.searchParams.set(key, value);
     }
+    // İstemci api_key gönderemez; anahtar yalnız burada ve en son eklenir.
+    target.searchParams.set('api_key', tmdbApiKey);
 
     const cacheKey = buildTmdbCacheKey(endpoint, queryParams);
     const ttl = getTmdbEndpointTtl(endpoint);
@@ -746,19 +910,32 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
     try {
       let fetchPromise = inFlightRequests.get(cacheKey);
       if (!fetchPromise) {
+        if (activeUpstreamRequests >= maxConcurrentRequests) {
+          res.setHeader('X-CineTrack-Source', 'error');
+          res.setHeader('Retry-After', '1');
+          res.status(429).json({
+            status_message: 'TMDB isteği yoğunluk sınırı aşıldı. Kısa bir süre sonra yeniden deneyin.',
+            code: 'concurrency_limit_exceeded',
+            retryAfterSeconds: 1,
+          });
+          return;
+        }
+        activeUpstreamRequests += 1;
         fetchPromise = (async () => {
-          const upstream = await fetchImpl(target.toString(), { signal: AbortSignal.timeout(10_000) });
+          const upstream = await fetchImpl(target.toString(), {
+            signal: AbortSignal.timeout(10_000),
+            // Upstream redirects must not move the request to another origin (SSRF guard).
+            redirect: 'manual',
+          });
           const contentLengthRaw =
             upstream.headers?.get?.('Content-Length') ??
             upstream.headers?.get?.('content-length') ??
             null;
-          if (contentLengthRaw !== null && Number(contentLengthRaw) > MAX_TMDB_UPSTREAM_BYTES) {
+          if (contentLengthRaw !== null && Number(contentLengthRaw) > maxUpstreamBytes) {
             try {
               await upstream.body?.cancel?.();
             } catch {}
-            throw new TmdbUpstreamTooLargeError(
-              `TMDB yanıt boyutu izin verilen sınırı (10 MiB) aşıyor (${contentLengthRaw} bayt).`
-            );
+            throw new TmdbUpstreamTooLargeError('TMDB yanıt boyutu izin verilen sınırı aşıyor.');
           }
 
           let body = '';
@@ -771,12 +948,12 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
               if (done) break;
               if (value) {
                 totalBytes += value.byteLength;
-                if (totalBytes > MAX_TMDB_UPSTREAM_BYTES) {
+                if (totalBytes > maxUpstreamBytes) {
                   try {
                     await reader.cancel();
                   } catch {}
                   throw new TmdbUpstreamTooLargeError(
-                    'TMDB akış yanıtı izin verilen azami boyutu (10 MiB) aştı.'
+                    'TMDB akış yanıtı izin verilen azami boyutu aştı.'
                   );
                 }
                 chunks.push(value);
@@ -791,14 +968,17 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
             body = new TextDecoder('utf-8').decode(merged);
           } else {
             body = await upstream.text();
-            if (Buffer.byteLength(body, 'utf8') > MAX_TMDB_UPSTREAM_BYTES) {
+            if (Buffer.byteLength(body, 'utf8') > maxUpstreamBytes) {
               throw new TmdbUpstreamTooLargeError(
-                'TMDB yanıt gövdesi izin verilen azami boyutu (10 MiB) aştı.'
+                'TMDB yanıt gövdesi izin verilen azami boyutu aştı.'
               );
             }
           }
 
           const contentType = upstream.headers?.get?.('Content-Type') || 'application/json; charset=utf-8';
+          // A1: hız sınırı bilgisi istemciye aynen geçer; Android istemcisi
+          // bu başlıktan bekleme süresini öğrenir.
+          const retryAfter = upstream.headers?.get?.('Retry-After') ?? null;
           if (upstream.ok) {
             tmdbCache.delete(cacheKey);
             tmdbCache.set(cacheKey, { at: Date.now(), body, contentType, ttl, source: 'live' });
@@ -808,22 +988,38 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
               tmdbCache.delete(oldestKey);
             }
           }
-          return { status: upstream.status, body, contentType, ok: upstream.ok };
+          return { status: upstream.status, body, contentType, ok: upstream.ok, retryAfter };
         })().finally(() => {
+          activeUpstreamRequests -= 1;
           inFlightRequests.delete(cacheKey);
         });
         inFlightRequests.set(cacheKey, fetchPromise);
       }
 
       const result = await fetchPromise;
-      res.status(result.status);
-      res.setHeader('Content-Type', result.contentType);
-      res.setHeader('Cache-Control', result.ok ? 'public, max-age=180' : 'no-store');
-      res.setHeader('X-CineTrack-Source', result.ok ? 'live' : 'error');
-      res.setHeader('X-CineTrack-Cache', 'miss');
-      res.send(result.body);
+      if (result.ok) {
+        res.status(result.status);
+        res.setHeader('Content-Type', result.contentType);
+        res.setHeader('Cache-Control', 'public, max-age=180');
+        res.setHeader('X-CineTrack-Source', 'live');
+        res.setHeader('X-CineTrack-Cache', 'miss');
+        res.send(result.body);
+      } else {
+        // Upstream hata gövdesi ham geçmez: yalnız güvenli alanlar ve
+        // redakte edilmiş kısa mesaj istemciye döner.
+        res.status(result.status);
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        const retryAfter = typeof result.retryAfter === 'string' ? result.retryAfter.trim() : '';
+        if (/^\d{1,6}$/.test(retryAfter)) res.setHeader('Retry-After', retryAfter);
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-CineTrack-Source', 'error');
+        res.setHeader('X-CineTrack-Cache', 'miss');
+        res.send(sanitizeUpstreamErrorBody(result.status, result.body, tmdbApiKey));
+      }
     } catch (error: any) {
-      console.error('TMDB request failed:', error?.message || error);
+      const reason = classifyUpstreamFailure(error);
+      // Ham hata mesajı loglara ve istemciye yazılmaz; yalnız güvenli sınıf.
+      console.error('TMDB request failed:', reason);
       const staleEntry = tmdbCache.get(cacheKey);
       if (staleEntry) {
         res.status(200);
@@ -831,7 +1027,7 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
         res.setHeader('Cache-Control', 'no-cache, no-store');
         res.setHeader('X-CineTrack-Source', 'stale-cache');
         res.setHeader('X-CineTrack-Cache', 'stale');
-        res.setHeader('X-CineTrack-Stale-Reason', error?.message || 'upstream_unreachable');
+        res.setHeader('X-CineTrack-Stale-Reason', reason);
         res.setHeader('X-CineTrack-Stale-Age-Seconds', Math.round((Date.now() - staleEntry.at) / 1000).toString());
         res.send(staleEntry.body);
         return;
@@ -840,7 +1036,7 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
       res.status(502).json({
         status_message: 'TMDB servisine ulaşılamadı ve geçerli bir önbellek kaydı bulunamadı.',
         source: 'error',
-        upstream_error: error?.message || 'network_error',
+        code: reason,
       });
     }
   };
@@ -918,8 +1114,9 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
     try {
       const upstream = await fetchImpl(targetUrl, {
         signal: AbortSignal.timeout(10000),
+        redirect: 'manual',
         headers: {
-          Accept: 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+          Accept: 'image/avif,image/webp,image/apng,image/jpeg,image/png,image/gif,*/*;q=0.8',
           'User-Agent': 'Cinethos-Proxy/1.0',
         },
       });
@@ -929,9 +1126,17 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
         return { status: upstream.status === 429 ? 429 : 502, error: 'upstream_error' };
       }
 
-      const contentType = upstream.headers.get('content-type') || 'image/jpeg';
-      if (!/^image\//i.test(contentType)) {
-        // Allowlist dışı MIME: gövde okunmadan iptal edilir.
+      const rawContentType = upstream.headers.get('content-type') || 'image/jpeg';
+      const contentType = rawContentType.split(';', 1)[0].trim().toLowerCase();
+      const allowedImageTypes = new Set([
+        'image/avif',
+        'image/gif',
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+      ]);
+      if (!allowedImageTypes.has(contentType)) {
+        // SVG ve diğer aktif/uygunsuz içerik türleri same-origin XSS riskini önlemek için reddedilir.
         await cancelUpstreamBody(upstream);
         return { status: 502, error: 'unsupported_media_type' };
       }
@@ -1029,7 +1234,7 @@ export function createTmdbProxyService(options: TmdbProxyServiceOptions = {}) {
       res.setHeader('X-CineTrack-Image-Proxy', 'miss');
       res.send(buffer);
     } catch (err: any) {
-      console.warn('TMDB image proxy error:', err?.message || err);
+      console.warn('TMDB image proxy error:', err?.name || 'upstream_unreachable');
       res.status(502).json({ error: 'Resim sunucusuna ulaşılamadı.' });
     }
   };

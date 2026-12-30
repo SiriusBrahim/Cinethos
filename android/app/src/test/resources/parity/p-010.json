@@ -1,0 +1,158 @@
+{
+  "fixtureId": "P-010",
+  "title": "Öneri skoru bileşenleri: ağırlıklar, Bayes puanı, tür/hikâye/kadro/atmosfer/dönem benzerliği, lovedSim",
+  "htmlRef": "051a746068169f27ffad69e705b6c6e2ab81c59e",
+  "generatedBy": "scripts/generate-parity-fixtures.ts",
+  "sourceFiles": [
+    "src/core/cinetrack-core.ts",
+    "src/core/loved-similarity.ts"
+  ],
+  "sourceFunctions": [
+    "RECOMMENDATION_WEIGHTS_V3",
+    "bayesianRating",
+    "actorFrequency",
+    "pairMatchScore",
+    "castHarmonyScore",
+    "calculateGenreSim",
+    "calculateStorySim",
+    "calculateCastSim",
+    "calculateAtmosphereSim",
+    "calculateEraSim",
+    "computeLovedSimilarityScore"
+  ],
+  "notes": "Saf skor bileşenleri sabit girdilerle çalıştırılır. Tam sıralama (top-N) canlı TMDB aday havuzu gerektirdiği için bu fixture kapsamı dışındadır.",
+  "input": {
+    "weights": {
+      "genre": 0.16,
+      "mediaType": 0.03,
+      "keywords": 0.12,
+      "story": 0.11,
+      "lovedSim": 0.09,
+      "actor": 0.12,
+      "genreActor": 0.08,
+      "castHarmony": 0.04,
+      "director": 0.04,
+      "quality": 0.08,
+      "exploration": 0.04,
+      "popularity": 0.03,
+      "context": 0.03,
+      "franchise": 0.01,
+      "sourceSignal": 0.02
+    },
+    "bayesian": {
+      "rating": 8,
+      "voteCount": 1000,
+      "priorMean": 6.9,
+      "priorWeight": 500
+    },
+    "actor": {
+      "orderFrequency": 3
+    },
+    "pair": {
+      "a": 9,
+      "b": 7
+    },
+    "castHarmony": {
+      "pairScoresSum": 1.2
+    },
+    "genre": {
+      "candidate": [
+        878,
+        12,
+        18
+      ],
+      "loved": [
+        878,
+        28,
+        12
+      ]
+    },
+    "story": {
+      "candidateTokens": [
+        "uzay",
+        "zaman",
+        "bilinc",
+        "insanlik"
+      ],
+      "lovedTokens": [
+        "ruya",
+        "bilinc",
+        "zaman",
+        "katman",
+        "ekip"
+      ]
+    },
+    "cast": {
+      "candidateIds": [
+        6193,
+        1023
+      ],
+      "lovedIds": [
+        6193,
+        3894
+      ]
+    },
+    "atmosphere": {
+      "candidateGenres": [
+        878,
+        18
+      ],
+      "lovedGenres": [
+        878,
+        53
+      ]
+    },
+    "era": {
+      "candidateYear": 2014,
+      "lovedYear": 2010
+    },
+    "lovedSimilarity": {
+      "candidateKey": "movie:157336",
+      "lovedKeys": [
+        "movie:27205",
+        "movie:603"
+      ]
+    }
+  },
+  "expected": {
+    "weights": {
+      "genre": 0.16,
+      "mediaType": 0.03,
+      "keywords": 0.12,
+      "story": 0.11,
+      "lovedSim": 0.09,
+      "actor": 0.12,
+      "genreActor": 0.08,
+      "castHarmony": 0.04,
+      "director": 0.04,
+      "quality": 0.08,
+      "exploration": 0.04,
+      "popularity": 0.03,
+      "context": 0.03,
+      "franchise": 0.01,
+      "sourceSignal": 0.02
+    },
+    "bayesianRating": 8,
+    "actorFrequency": 0.7124,
+    "pairMatchScore": 7.9373,
+    "castHarmonyScore": 0.8494,
+    "genreSim": 0.6667,
+    "storySim": 0.625,
+    "castSim": 0.8,
+    "atmosphereSim": 0.95,
+    "eraSim": 0.84,
+    "lovedSimilarity": {
+      "score": 0.6818,
+      "breakdown": {
+        "matchedTitle": "Fixture Inception",
+        "matchedKey": "movie:27205",
+        "similarity": 0.725,
+        "genreSim": 0.667,
+        "storySim": 0.55,
+        "castSim": 0.8,
+        "atmosphereSim": 1,
+        "eraSim": 0.84
+      }
+    }
+  }
+}

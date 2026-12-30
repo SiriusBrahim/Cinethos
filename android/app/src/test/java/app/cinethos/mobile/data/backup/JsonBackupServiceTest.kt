@@ -1,0 +1,190 @@
+package app.cinethos.mobile.data.backup
+
+import androidx.room.Room
+import app.cinethos.mobile.data.local.CinethosDatabase
+import app.cinethos.mobile.data.local.backup.CinethosBackupRepository
+import app.cinethos.mobile.data.local.backup.CinethosBackupRepository.ImportMode
+import app.cinethos.mobile.data.local.dao.CinethosDao
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class JsonBackupServiceTest {
+    private lateinit var database: CinethosDatabase
+    private lateinit var dao: CinethosDao
+    private lateinit var gateway: FakeGateway
+    private lateinit var service: JsonBackupService
+
+    @Before
+    fun setUp() {
+        database = Room.inMemoryDatabaseBuilder(
+            RuntimeEnvironment.getApplication(),
+            CinethosDatabase::class.java
+        ).allowMainThreadQueries().build()
+        dao = database.cinethosDao()
+        gateway = FakeGateway()
+        service = JsonBackupService(database, dao, gateway)
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun exportWritesV4DocumentAndInspectReportsCounts() = runBlocking {
+        seed(v4Document(profileId = "PROFILE-A", items = listOf(1L to "One", 2L to "Two")))
+
+        val exported = service.exportTo("content://test/backup.json").getOrThrow()
+        assertEquals(1, exported.profileCount)
+        assertEquals(2, exported.itemCount)
+        val bytes = gateway.written
+        assertNotNull("Export must write through the SAF gateway.", bytes)
+        val document = bytes!!.toString(Charsets.UTF_8)
+        assertEquals(4, JSONObject(document).getInt("version"))
+
+        gateway.content = document
+        val preview = service.inspect(
+            "content://test/backup.json",
+            "backup.json",
+            ImportMode.REPLACE_ALL
+        ).getOrThrow()
+        assertEquals(4, preview.version)
+        assertEquals("PROFILE-A", preview.activeProfileId)
+        assertEquals(1, preview.profileCount)
+        assertEquals(2, preview.itemCount)
+        assertEquals(2, preview.currentItemCount)
+        assertEquals(0, preview.added)
+        assertEquals(2, preview.unchanged)
+        assertEquals(0, preview.updated)
+        assertEquals(0, preview.removed)
+    }
+
+    @Test
+    fun previewSeparatesMergeFromReplaceAllDeletions() = runBlocking {
+        seed(v4Document(profileId = "PROFILE-A", items = listOf(1L to "One", 2L to "Two")))
+        gateway.content = v4Document(profileId = "PROFILE-A", items = listOf(1L to "One", 3L to "Three"))
+
+        val merge = service.inspect("content://test/a.json", "a.json", ImportMode.MERGE).getOrThrow()
+        assertEquals(1, merge.added)
+        assertEquals(0, merge.removed)
+        assertEquals(2, merge.currentItemCount)
+
+        val replace = service.inspect("content://test/a.json", "a.json", ImportMode.REPLACE_ALL).getOrThrow()
+        assertEquals(1, replace.added)
+        assertEquals(1, replace.removed)
+    }
+
+    @Test
+    fun importWithoutConfirmationIsRejectedAndChangesNothing() = runBlocking {
+        seed(v4Document(profileId = "PROFILE-A", items = listOf(1L to "One")))
+        gateway.content = v4Document(profileId = "PROFILE-X", items = listOf(9L to "Nine"))
+
+        val result = service.import("content://test/b.json", ImportMode.REPLACE_ALL, confirmed = false)
+        val failure = result.exceptionOrNull() as BackupFailure
+        assertEquals(BackupFailureCode.CONFIRMATION_REQUIRED, failure.code)
+        assertEquals(listOf("PROFILE-A"), dao.getAllProfiles().map { it.profileId })
+        assertEquals(1, dao.countAllSavedItems())
+    }
+
+    @Test
+    fun malformedAndEmptyDocumentsAreRejectedWithoutTouchingData() = runBlocking {
+        seed(v4Document(profileId = "PROFILE-A", items = listOf(1L to "One")))
+
+        gateway.content = ""
+        val empty = service.inspect("content://test/empty.json", "empty.json", ImportMode.MERGE)
+        assertEquals(BackupFailureCode.EMPTY_FILE, (empty.exceptionOrNull() as BackupFailure).code)
+
+        gateway.content = "{\"version\":4,\"profiles\":\"nope\"}"
+        val broken = service.inspect("content://test/broken.json", "broken.json", ImportMode.MERGE)
+        assertEquals(BackupFailureCode.INVALID_DOCUMENT, (broken.exceptionOrNull() as BackupFailure).code)
+
+        val unsupported = v4Document(profileId = "PROFILE-B", items = listOf(2L to "Two"))
+            .replace("\"version\": 4", "\"version\": 99")
+        gateway.content = unsupported
+        val future = service.import("content://test/future.json", ImportMode.MERGE, confirmed = true)
+        assertEquals(BackupFailureCode.INVALID_DOCUMENT, (future.exceptionOrNull() as BackupFailure).code)
+
+        assertEquals(listOf("PROFILE-A"), dao.getAllProfiles().map { it.profileId })
+        assertEquals(1, dao.countAllSavedItems())
+    }
+
+    @Test
+    fun failedApplyRestoresPreviousSnapshot() = runBlocking {
+        seed(v4Document(profileId = "PROFILE-A", items = listOf(1L to "Keep me")))
+        // Deterministic mid-apply failure: the incoming row aborts the insert, so the
+        // Room transaction rolls back and the service must restore the snapshot itself.
+        database.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER abort_corrupt BEFORE INSERT ON saved_items " +
+                "WHEN NEW.title = 'CORRUPT' BEGIN SELECT RAISE(ABORT, 'injected failure'); END"
+        )
+        gateway.content = v4Document(profileId = "PROFILE-X", items = listOf(7L to "CORRUPT"))
+
+        val result = service.import("content://test/corrupt.json", ImportMode.REPLACE_ALL, confirmed = true)
+        val failure = result.exceptionOrNull() as BackupFailure
+        assertEquals(BackupFailureCode.ROLLED_BACK, failure.code)
+
+        val profiles = dao.getAllProfiles()
+        assertEquals(listOf("PROFILE-A"), profiles.map { it.profileId })
+        val items = dao.getAllSavedItems()
+        assertEquals(1, items.size)
+        assertEquals("Keep me", items.single().title)
+        assertTrue("Previous active profile must be restored.", dao.getAllProfiles().isNotEmpty())
+    }
+
+    private suspend fun seed(document: String) {
+        CinethosBackupRepository(database).importJson(document, ImportMode.REPLACE_ALL)
+    }
+
+    private fun v4Document(profileId: String, items: List<Pair<Long, String>>): String {
+        val itemJson = items.joinToString(",") { (id, title) ->
+            """{"id": $id, "media_type": "movie", "title": "$title", "status": "watchlist"}"""
+        }
+        return """
+            {
+              "version": 4,
+              "activeProfileId": "$profileId",
+              "profiles": [
+                {
+                  "id": "$profileId",
+                  "name": "Test",
+                  "createdAt": "2026-01-01T00:00:00Z",
+                  "preferences": {},
+                  "items": [$itemJson],
+                  "favoriteActors": [],
+                  "isDemo": false
+                }
+              ],
+              "exportedAt": "2026-12-01T00:00:00Z"
+            }
+        """.trimIndent()
+    }
+
+    private class FakeGateway : BackupFileGateway {
+        var content: String = ""
+        var written: ByteArray? = null
+
+        override suspend fun readBytes(uri: String, maxBytes: Long): ByteArray {
+            val bytes = content.toByteArray(Charsets.UTF_8)
+            if (bytes.size > maxBytes) {
+                throw BackupFailure(BackupFailureCode.TOO_LARGE, "Dosya çok büyük.")
+            }
+            return bytes
+        }
+
+        override suspend fun writeBytes(uri: String, bytes: ByteArray) {
+            written = bytes
+        }
+    }
+}
