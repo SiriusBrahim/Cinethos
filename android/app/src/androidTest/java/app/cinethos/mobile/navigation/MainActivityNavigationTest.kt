@@ -11,8 +11,6 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -99,7 +97,6 @@ class MainActivityNavigationTest {
                         .fetchSemanticsNodes()
                     val tabNodes = composeRule.onAllNodesWithTag(tabTag)
                         .fetchSemanticsNodes()
-                    composeRule.onRoot().printToLog("NAVIGATION_FAILURE_$stage")
                     throw AssertionError(
                         "Navigation timeout: stage=$stage, index=$index, label=$label, " +
                             "compactNodeCount=${compactNodes.size}, tabNodeCount=${tabNodes.size}, " +
