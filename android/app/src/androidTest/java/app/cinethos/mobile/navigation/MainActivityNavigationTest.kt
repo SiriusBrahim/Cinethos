@@ -6,6 +6,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,9 +42,9 @@ class MainActivityNavigationTest {
             .onNodeWithContentDescription("Navigasyon menüsünü aç")
             .performClick()
 
-        composeRule
-            .onNodeWithText(composeRule.activity.getString(R.string.sidebar_settings))
-            .performClick()
+        val settingsRow = composeRule.onNodeWithText(composeRule.activity.getString(R.string.sidebar_settings))
+        settingsRow.assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        settingsRow.performClick()
 
         composeRule.onNodeWithText("Ayarlar").assertExists()
 
@@ -52,6 +55,19 @@ class MainActivityNavigationTest {
         composeRule
             .onNodeWithContentDescription("Navigasyon menüsünü aç")
             .assertExists()
+    }
+
+    @Test
+    fun homePrimaryActionsMeetMinimumTouchTargetSize() {
+        composeRule.onNodeWithTag("home-hero-details-action")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+
+        composeRule.onNodeWithTag("home-genre-chip-Tümü")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
     }
 
     @Test
