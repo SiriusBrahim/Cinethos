@@ -42,7 +42,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
@@ -74,6 +73,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -132,7 +132,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -263,7 +262,6 @@ internal fun BottomBar(
     modifier: Modifier = Modifier
 ) {
     val safeSelectedIndex = selectedIndex.coerceIn(navItems.indices)
-    var lastClickedIndex by remember { mutableIntStateOf(-1) }
     val selectedLabel = stringResource(navItems[safeSelectedIndex].labelRes)
     val outerShape = CircleShape
     val barHeight = 56.dp
@@ -460,20 +458,16 @@ internal fun BottomBar(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
-                                    .clickable(
+                                    .selectable(
+                                        selected = isSelected,
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
-                                        onClick = {
-                                            lastClickedIndex = index
-                                            onDestinationSelected(index)
-                                        }
+                                        role = Role.Tab,
+                                        onClick = { onDestinationSelected(index) }
                                     )
                                     .semantics(mergeDescendants = true) {
                                         testTag = "primary-navigation-tab-$index"
                                         contentDescription = itemLabel
-                                        selected = isSelected
-                                        stateDescription = "last-click:$lastClickedIndex"
-                                        role = Role.Tab
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
