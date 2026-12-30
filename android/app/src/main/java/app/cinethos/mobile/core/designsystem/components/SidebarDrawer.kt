@@ -67,7 +67,6 @@ internal fun CinethosSidebarContent(
 ) {
     Column(
         modifier.fillMaxHeight().fillMaxWidth()
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 16.dp)
     ) {
         Row(
@@ -85,7 +84,7 @@ internal fun CinethosSidebarContent(
                 letterSpacing = (-0.5).sp
             )
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
         DrawerProfileCard(
             userName = profileDisplayName,
             archiveSubtitle = stringResource(R.string.sidebar_archive_subtitle),
@@ -93,17 +92,24 @@ internal fun CinethosSidebarContent(
             isSelected = selectedItem == SidebarDestination.PROFILE,
             onClick = { onItemClick(SidebarDestination.PROFILE) }
         )
-        Spacer(Modifier.height(24.dp))
-        sidebarMainItems.forEach { item ->
-            MinimalSidebarRow(stringResource(item.labelRes), selectedItem == item) { onItemClick(item) }
-            Spacer(Modifier.height(2.dp))
-        }
-        Spacer(Modifier.height(24.dp))
-        sidebarBottomItems.forEach { item ->
-            MinimalSidebarRow(stringResource(item.labelRes), selectedItem == item) { onItemClick(item) }
-            Spacer(Modifier.height(2.dp))
-        }
         Spacer(Modifier.height(16.dp))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+        ) {
+            sidebarMainItems.forEach { item ->
+                MinimalSidebarRow(stringResource(item.labelRes), selectedItem == item) { onItemClick(item) }
+                Spacer(Modifier.height(2.dp))
+            }
+            Spacer(Modifier.height(24.dp))
+            sidebarBottomItems.forEach { item ->
+                MinimalSidebarRow(stringResource(item.labelRes), selectedItem == item) { onItemClick(item) }
+                Spacer(Modifier.height(2.dp))
+            }
+            Spacer(Modifier.height(16.dp))
+        }
     }
 }
 

@@ -173,7 +173,7 @@ internal fun AppNavHost(
     val drawerWidth = when {
         screenWidthDp >= 840 -> 420.dp
         screenWidthDp >= 600 -> 360.dp
-        else -> 310.dp
+        else -> (screenWidthDp.dp - 24.dp).coerceAtLeast(200.dp).coerceAtMost(310.dp)
     }
     val selectedDestinationState = rememberSaveable { mutableStateOf(PrimaryDestination.HOME) }
     val navController = rememberNavController()

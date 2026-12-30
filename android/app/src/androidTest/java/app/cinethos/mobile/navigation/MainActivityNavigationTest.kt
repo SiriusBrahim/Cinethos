@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -72,6 +73,21 @@ class MainActivityNavigationTest {
         }
 
         composeRule.onNodeWithText("Seriler ve Evrenler").assertExists()
+    }
+
+    @Test
+    fun sidebarKeepsBrandAndProfileVisibleWhileMenuItemsScroll() {
+        composeRule
+            .onNodeWithContentDescription("Navigasyon menüsünü aç")
+            .performClick()
+
+        composeRule
+            .onNodeWithText(composeRule.activity.getString(R.string.sidebar_about))
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule.onNodeWithText("Cinethos").assertIsDisplayed()
+        composeRule.onNodeWithText("Sinema Tutkunu").assertIsDisplayed()
     }
 
     @Test
