@@ -708,7 +708,7 @@ fun CinethosHomeScreen(
         homeFeatured.isEmpty() && homeContinue.isEmpty() && movies.isEmpty() && homeTrending.isEmpty() && homeUniverses.isEmpty() && homeRecent.isEmpty() ->
             CinethosStatusPanel(CinethosStatusKind.EMPTY, "Henüz keşfedilecek içerik yok", "Yeni yapımlar eklendiğinde ana sayfan burada dolmaya başlayacak.", modifier.fillMaxSize().padding(20.dp))
         else -> Column(modifier.fillMaxSize().background(LocalCinethosPalette.current.background)) {
-        LazyColumn(contentPadding=PaddingValues(bottom=28.dp)) {
+        LazyColumn(modifier = Modifier.testTag("home-content-list"), contentPadding=PaddingValues(bottom=28.dp)) {
             item {
                 LazyRow(
                     contentPadding=PaddingValues(horizontal=16.dp),
