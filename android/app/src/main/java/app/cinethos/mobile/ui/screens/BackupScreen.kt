@@ -138,7 +138,7 @@ fun BackupScreen(
             Column(Modifier.padding(horizontal = Space.lg, vertical = Space.sm)) {
                 Text("Veri ve yedekleme", style = MaterialTheme.typography.headlineLarge)
                 Text(
-                    "Tüm profillerini, izleme kayıtlarını ve puanlarını tek bir JSON dosyasında taşı.",
+                    "İzleme kayıtlarını, puanlarını, favori oyuncularını ve tercihlerini tek bir JSON dosyasında taşı.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -229,7 +229,7 @@ fun BackupScreen(
                 Spacer(Modifier.height(Space.md))
                 Text("Geri yükleme modu", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Birleştir mevcut kayıtları korur; tümünü değiştir yalnızca yedekteki veriyi bırakır.",
+                    "Birleştir mevcut kayıtları korur; tümünü değiştir yalnızca yedekteki profilin verilerini değiştirir.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -397,10 +397,10 @@ fun BackupScreen(
         AlertDialog(
             onDismissRequest = { if (!busy) confirmReplace = false },
             modifier = Modifier.testTag("backup_confirm_dialog"),
-            title = { Text("Tüm veriler değiştirilsin mi?") },
+            title = { Text("Yedekteki profil değiştirilsin mi?") },
             text = {
                 Text(
-                    "Yedekteki profiller ve kayıtlar dışındaki tüm yerel veriler silinir. Bu işlem geri alınamaz. Devam etmeden önce mevcut verinin yedeğini alman önerilir."
+                    "Yedekteki profilin mevcut kayıtları, favorileri ve silme işaretleri kaldırılıp yedekteki veriler yazılır. Önceki sürümden kalan diğer profiller korunur. Bu işlem geri alınamaz. Devam etmeden önce mevcut verinin yedeğini alman önerilir."
                 )
             },
             confirmButton = {

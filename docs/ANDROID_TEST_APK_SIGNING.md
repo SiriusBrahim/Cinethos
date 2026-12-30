@@ -43,6 +43,21 @@ For a successful push build on `ANDROID_NATIVE`, open the GitHub repository's **
 
 The release asset is published only after the Android build, Robolectric tests, and live TMDB integration checks complete successfully. PR runs validate the build but do not publish releases.
 
+## Release signing and versionCode
+
+Release builds read signing material only from environment variables. All four must be set together; a missing value fails the build instead of producing a wrongly signed APK.
+
+| Variable | Value |
+|---|---|
+| `CINETHOS_RELEASE_KEYSTORE_FILE` | Absolute path to the release keystore file on the build machine |
+| `CINETHOS_RELEASE_STORE_PASSWORD` | Keystore password |
+| `CINETHOS_RELEASE_KEY_ALIAS` | Key alias |
+| `CINETHOS_RELEASE_KEY_PASSWORD` | Key password |
+
+No keystore or password is stored in this repository. Without these variables `assembleRelease` produces an unsigned APK that cannot be installed; it is only useful for compile checks.
+
+The Android `versionCode` uses `CINETHOS_VERSION_CODE` when set, otherwise the GitHub Actions run number, otherwise `1`. Every release that updates an installed app must have the same `applicationId` (`app.cinethos.mobile`), the same signing certificate and a strictly higher `versionCode`.
+
 ## Security
 
 - Never commit the `.jks` file, its passwords, or its Base64 representation.

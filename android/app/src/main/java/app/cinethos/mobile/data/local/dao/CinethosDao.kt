@@ -365,21 +365,39 @@ interface CinethosDao {
     ) {
         require(profiles.size == 1) { "Cinethos backup import accepts exactly one profile." }
         if (replaceAll) {
-            deleteAllTombstones()
-            deleteAllFavoriteActors()
-            deleteAllSavedItems()
-            deleteAllCinemaKunye()
-            deleteAllMetadata()
-            deleteAllProfiles()
-            insertProfiles(profiles)
-            if (items.isNotEmpty()) insertSavedItems(items)
-            if (actors.isNotEmpty()) insertFavoriteActors(actors)
-            if (tombstones.isNotEmpty()) insertTombstones(tombstones)
-            if (cinemaKunye.isNotEmpty()) insertCinemaKunye(cinemaKunye)
-            if (metadata.isNotEmpty()) insertMetadata(metadata)
+            restoreSnapshotAtomically(profiles, items, actors, tombstones, cinemaKunye, metadata)
         } else {
             mergeBackupContents(profiles, items, actors, tombstones, cinemaKunye, metadata)
         }
+    }
+
+    /**
+     * Replaces every backup-owned table with a complete snapshot in one
+     * transaction. Unlike user backup import, this internal rollback path may
+     * contain several preserved legacy profiles, so it does not apply the
+     * single-profile import restriction.
+     */
+    @Transaction
+    suspend fun restoreSnapshotAtomically(
+        profiles: List<ProfileEntity>,
+        items: List<SavedItemEntity>,
+        actors: List<FavoriteActorEntity>,
+        tombstones: List<TombstoneEntity>,
+        cinemaKunye: List<CinemaKunyeEntity>,
+        metadata: List<DocumentMetadataEntity>
+    ) {
+        deleteAllTombstones()
+        deleteAllFavoriteActors()
+        deleteAllSavedItems()
+        deleteAllCinemaKunye()
+        deleteAllMetadata()
+        deleteAllProfiles()
+        if (profiles.isNotEmpty()) insertProfiles(profiles)
+        if (items.isNotEmpty()) insertSavedItems(items)
+        if (actors.isNotEmpty()) insertFavoriteActors(actors)
+        if (tombstones.isNotEmpty()) insertTombstones(tombstones)
+        if (cinemaKunye.isNotEmpty()) insertCinemaKunye(cinemaKunye)
+        if (metadata.isNotEmpty()) insertMetadata(metadata)
     }
 
     /**

@@ -25,6 +25,31 @@ def tmdbProxyBaseUrl = (project.findProperty('TMDB_PROXY_BASE_URL')
 def tmdbBaseUrl = tmdbProxyBaseUrl
 def tmdbProxyMode = !tmdbProxyBaseUrl.isEmpty()
 
+// Monotonic versionCode for in-place updates: an explicit override wins, then
+// the CI run number, then 1 for local development builds.
+def buildVersionCode = Math.max(
+        1,
+        (System.getenv('CINETHOS_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+)
+
+// Release signing material is read from the environment only. No keystore,
+// password or alias belongs in the repository. See
+// docs/ANDROID_TEST_APK_SIGNING.md.
+def releaseKeystore = System.getenv('CINETHOS_RELEASE_KEYSTORE_FILE')?.trim()
+if (releaseKeystore) {
+    def required = [
+            System.getenv('CINETHOS_RELEASE_STORE_PASSWORD'),
+            System.getenv('CINETHOS_RELEASE_KEY_ALIAS'),
+            System.getenv('CINETHOS_RELEASE_KEY_PASSWORD')
+    ]
+    if (required.any { !it?.trim() }) {
+        throw new GradleException('All four CINETHOS_RELEASE_* variables must be set together.')
+    }
+    if (!file(releaseKeystore).isFile()) {
+        throw new GradleException("Release keystore file not found: ${releaseKeystore}")
+    }
+}
+
 android {
     namespace "app.cinethos.mobile"
     compileSdk 35
@@ -34,9 +59,10 @@ android {
         minSdk 23
         targetSdk 35
         // GitHub Actions run number increases monotonically so each test APK
-        // can update the previously installed build. Local builds remain version 1.
-        versionCode Math.max(1, (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
-        versionName "1.0.${Math.max(1, (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())}"
+        // can update the previously installed build. CINETHOS_VERSION_CODE
+        // overrides it for local or production release builds.
+        versionCode buildVersionCode
+        versionName "1.0.${buildVersionCode}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField "String", "TMDB_BASE_URL", "\"${tmdbBaseUrl}\""
@@ -71,6 +97,14 @@ android {
                 keyPassword System.getenv('CINETHOS_DEBUG_KEY_PASSWORD')
             }
         }
+        if (releaseKeystore) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv('CINETHOS_RELEASE_STORE_PASSWORD')
+                keyAlias System.getenv('CINETHOS_RELEASE_KEY_ALIAS')
+                keyPassword System.getenv('CINETHOS_RELEASE_KEY_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
@@ -84,6 +118,9 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (releaseKeystore) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 

@@ -161,8 +161,15 @@ class JsonBackupService(
                     else -> updated += 1
                 }
             }
+            // REPLACE_ALL only replaces the profile(s) present in the backup;
+            // legacy extra profiles and their items stay untouched, so they must
+            // not be reported as deleted in the preview.
+            val incomingProfileIds = decoded.profiles.mapTo(mutableSetOf()) { it.profile.profileId }
             val removed = if (mode == CinethosBackupRepository.ImportMode.REPLACE_ALL) {
-                currentByKey.keys.count { it !in incomingKeys }
+                currentItems.count { item ->
+                    item.profileId in incomingProfileIds &&
+                        key(item.profileId, item.mediaType, item.mediaId) !in incomingKeys
+                }
             } else {
                 0
             }
@@ -334,17 +341,21 @@ class JsonBackupService(
     }
 
     private suspend fun restore(snapshot: Snapshot): Boolean = try {
-        dao.applyBackupAtomically(
+        dao.restoreSnapshotAtomically(
             profiles = snapshot.profiles,
             items = snapshot.items,
             actors = snapshot.favoriteActors,
             tombstones = snapshot.tombstones,
             cinemaKunye = snapshot.cinemaKunye,
-            metadata = snapshot.metadata,
-            replaceAll = true
+            metadata = snapshot.metadata
         )
         dao.getAllProfiles().size == snapshot.profiles.size &&
-            dao.countAllSavedItems() == snapshot.items.size
+            dao.countAllSavedItems() == snapshot.items.size &&
+            dao.getAllFavoriteActors().size == snapshot.favoriteActors.size &&
+            dao.getAllTombstones().size == snapshot.tombstones.size &&
+            dao.getAllCinemaKunye().size == snapshot.cinemaKunye.size
+    } catch (cancelled: CancellationException) {
+        throw cancelled
     } catch (_: Exception) {
         false
     }

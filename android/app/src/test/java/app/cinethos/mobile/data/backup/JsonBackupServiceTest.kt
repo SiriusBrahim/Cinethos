@@ -5,6 +5,10 @@ import app.cinethos.mobile.data.local.CinethosDatabase
 import app.cinethos.mobile.data.local.backup.CinethosBackupRepository
 import app.cinethos.mobile.data.local.backup.CinethosBackupRepository.ImportMode
 import app.cinethos.mobile.data.local.dao.CinethosDao
+import app.cinethos.mobile.data.local.entity.FavoriteActorEntity
+import app.cinethos.mobile.data.local.entity.ProfileEntity
+import app.cinethos.mobile.data.local.entity.SavedItemEntity
+import app.cinethos.mobile.data.local.entity.TombstoneEntity
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
@@ -141,6 +145,54 @@ class JsonBackupServiceTest {
         assertEquals(1, items.size)
         assertEquals("Keep me", items.single().title)
         assertTrue("Previous active profile must be restored.", dao.getAllProfiles().isNotEmpty())
+    }
+
+    @Test
+    fun replaceAllPreviewDoesNotReportPreservedLegacyProfileItemsAsRemoved() = runBlocking {
+        seed(v4Document(profileId = "PROFILE-A", items = listOf(1L to "One", 2L to "Two")))
+        dao.insertProfiles(listOf(
+            ProfileEntity("PROFILE-B", "B", "2026-01-02T00:00:00Z", "{}", false, 3)
+        ))
+        dao.insertSavedItems(listOf(
+            SavedItemEntity("PROFILE-B", "movie", "99", "Legacy B", "watchlist", null, null, "{}")
+        ))
+        gateway.content = v4Document(profileId = "PROFILE-A", items = listOf(1L to "One"))
+
+        val replace = service.inspect("content://test/a.json", "a.json", ImportMode.REPLACE_ALL).getOrThrow()
+        assertEquals("Only PROFILE-A may be replaced; legacy PROFILE-B is preserved.", 1, replace.removed)
+        assertEquals(3, replace.currentItemCount)
+    }
+
+    @Test
+    fun failedApplyRestoresPreviousSnapshotWithLegacyMultiProfileData() = runBlocking {
+        dao.insertProfiles(listOf(
+            ProfileEntity("PROFILE-A", "A", "2026-01-01T00:00:00Z", "{}", false, 3),
+            ProfileEntity("PROFILE-B", "B", "2026-01-02T00:00:00Z", "{}", false, 3)
+        ))
+        dao.insertSavedItems(listOf(
+            SavedItemEntity("PROFILE-A", "movie", "1", "A filmi", "completed", 8.0, null, "{}"),
+            SavedItemEntity("PROFILE-B", "tv", "3", "B dizisi", "watching", null, null, "{}")
+        ))
+        dao.insertFavoriteActors(listOf(FavoriteActorEntity("PROFILE-B", 5, "B Oyuncu", "{}")))
+        dao.insertTombstones(listOf(
+            TombstoneEntity("PROFILE-A", "movie:9", "2026-01-03T00:00:00.000Z")
+        ))
+        database.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER abort_corrupt BEFORE INSERT ON saved_items " +
+                "WHEN NEW.title = 'CORRUPT' BEGIN SELECT RAISE(ABORT, 'injected failure'); END"
+        )
+        gateway.content = v4Document(profileId = "PROFILE-X", items = listOf(7L to "CORRUPT"))
+
+        val result = service.import("content://test/corrupt.json", ImportMode.REPLACE_ALL, confirmed = true)
+        val failure = result.exceptionOrNull() as BackupFailure
+        assertEquals(BackupFailureCode.ROLLED_BACK, failure.code)
+
+        assertEquals(setOf("PROFILE-A", "PROFILE-B"), dao.getAllProfiles().map { it.profileId }.toSet())
+        assertEquals(2, dao.countAllSavedItems())
+        assertEquals(1, dao.getAllFavoriteActors().size)
+        assertEquals(1, dao.getAllTombstones().size)
+        assertEquals("A filmi", dao.getSavedItem("PROFILE-A", "movie", "1")?.title)
+        assertEquals("B dizisi", dao.getSavedItem("PROFILE-B", "tv", "3")?.title)
     }
 
     private suspend fun seed(document: String) {
