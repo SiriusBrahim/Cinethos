@@ -21,7 +21,10 @@ import {
 } from '../src/server/sqlite-archive.ts';
 import { createCineTrackApp } from '../src/server/app.ts';
 
-const AS_OF = '2026-11-13T10:00:00.000Z';
+// Tombstone normalizasyonu 30 günden eski damgaları düşürür. Fikstür sabit bir
+// takvim tarihi kullanırsa test o tarihten 30 gün sonra kırılır; bu yüzden
+// damga çalışma anından 1 saat önceye sabitlenir (deterministik ve pencere içi).
+const AS_OF = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 const PNG_BYTES = Buffer.concat([
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
   Buffer.from('stok-poster-verisi'),
