@@ -142,7 +142,7 @@ private fun HomeSparkleIcon(modifier: Modifier = Modifier, tint: Color? = null, 
 private fun HomeSectionTitle(title:String, action:String?=null, onAction:()->Unit={}) {
     Row(Modifier.fillMaxWidth().padding(start=16.dp,end=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
         Text(title,color=LocalCinethosPalette.current.textPrimary,fontSize=18.sp,fontWeight=FontWeight.Bold)
-        if(action!=null) Text(action,color=LocalCinethosPalette.current.textSecondary,fontSize=12.sp,modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick=onAction).padding(horizontal=12.dp,vertical=10.dp).testTag("home-section-action"))
+        if(action!=null) Text(action,color=LocalCinethosPalette.current.textSecondary,fontSize=12.sp,modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).testTag("home-section-action").clip(RoundedCornerShape(8.dp)).clickable(onClick=onAction).padding(horizontal=12.dp,vertical=10.dp))
     }
 }
 
@@ -202,8 +202,8 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically) {
                 Row(
-                    Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clip(RoundedCornerShape(10.dp)).background(LocalCinethosPalette.current.accent)
-                        .clickable(onClick=onDetails).padding(horizontal=18.dp,vertical=10.dp).testTag("home-hero-details-action"),
+                    Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).testTag("home-hero-details-action").clip(RoundedCornerShape(10.dp)).background(LocalCinethosPalette.current.accent)
+                        .clickable(onClick=onDetails).padding(horizontal=18.dp,vertical=10.dp),
                     verticalAlignment=Alignment.CenterVertically
                 ) {
                     Text("Detayları Gör",color=palette.background,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
@@ -299,7 +299,7 @@ private fun HomeRankCard(
 @Composable
 private fun HomeGenreChip(genre:String,selected:Boolean,onClick:()->Unit) {
     val bg by animateColorAsState(if(selected) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.surfaceRaised,label="genreBg")
-    Box(Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clip(RoundedCornerShape(20.dp)).background(bg).border(1.dp,if(selected) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.divider,RoundedCornerShape(20.dp)).clickable(onClick=onClick).padding(horizontal=15.dp,vertical=8.dp).testTag("home-genre-chip-$genre")) {
+    Box(Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).testTag("home-genre-chip-$genre").clip(RoundedCornerShape(20.dp)).background(bg).border(1.dp,if(selected) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.divider,RoundedCornerShape(20.dp)).clickable(onClick=onClick).padding(horizontal=15.dp,vertical=8.dp)) {
         Text(genre,color=if(selected) LocalCinethosPalette.current.background else LocalCinethosPalette.current.textPrimary,fontSize=12.sp,fontWeight=if(selected) FontWeight.SemiBold else FontWeight.Medium)
     }
 }
