@@ -318,3 +318,12 @@ Son doğrulanan kaynak HEAD: [`98ed0c5b3bd21ec5d08125508f1411656c54805d`](https:
 - Bu doğrulamalar responsive sağlamlaştırmanın belirli bileşenlerini kapsar; tüm ekranlarda font scale, landscape, erişilebilirlik veya fiziksel cihaz kabulü tamamlanmış değildir.
 
 **Güncel UI kalite sırası:** (1) 48×48dp dokunma hedefleri ve tipografi, (2) daraltılmış alt navigasyon keşfedilebilirliği, (3) tasarım sistemi/bileşen tutarlılığı, (4) reduced-motion uyumlu animasyonlar, (5) Light/Dark/OLED tema doğrulaması. Her paket ayrı kapsam, test matrisi ve başarılı CI sonrasında belge güncellemesiyle ilerletilir.
+
+
+## 2026-12-31 — Touch target and typography verification
+
+Validated HEAD: [`e8321d4b58497d04556647a1196ac604a7c70bea`](https://github.com/SiriusBrahim/Cinethos/commit/e8321d4b58497d04556647a1196ac604a7c70bea). CI [#396 / run 52855836132](https://github.com/SiriusBrahim/Cinethos/actions/runs/52855836132) passed both JVM unit tests and Compose UI emulator tests; Native Home APK was skipped as a manual workflow.
+
+The current UI-quality package adds 48dp minimum interactive bounds to audited Sidebar, Home, and Library controls, and raises the specified small-text declarations (Home 7sp→10sp; Detail/Profile 9sp→11sp). The Home genre test scrolls the outer LazyColumn to the target section before asserting the lazily composed chip's 48dp dimensions. Assertions were retained.
+
+Local Gradle execution was unavailable in the working environment; source/diff/static checks were performed before push. This package does not complete the global responsive/accessibility acceptance: physical-device, TalkBack, large-font/landscape, collapsed-navigation discoverability, reduced-motion, and theme-matrix checks remain open. The next planned UI-quality package is collapsed bottom-navigation discoverability.

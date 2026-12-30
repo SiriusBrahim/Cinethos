@@ -536,3 +536,17 @@ Bu ek, Faz 10 kalite başlıklarının bir kısmındaki gerçek Android_final uy
 #382'de JVM unit testleri ve emulator Compose UI testleri `success`; Native Home APK işi `skipped` (manuel tetikleme) durumundadır. Testte Activity'nin zaten kurduğu içeriğe ikinci kez `setContent` uygulanmaması için bağımsız `createComposeRule()` kullanılmıştır. Uzun tür etiketi ve 320dp test genişliği ile yatay kaydırma senaryosu hedeflenmiştir.
 
 **Açık kabul kapıları:** tüm ekranlarda dar/standart/landscape/büyük font kombinasyonları; 48×48dp hedeflerin kapsamlı denetimi; TalkBack/semantics; gerçek cihaz/OEM davranışı; reduced-motion ve tema matrisi. Sıradaki UI paketi dokunma hedefleri ve tipografi olacaktır. Bu planlı sıra, açık mimari risklerin ayrıca izlenmesi gereğini ortadan kaldırmaz.
+
+
+## 2026-12-31 — Verification addendum: touch targets and typography
+
+| Item | Change / acceptance | Evidence | Status |
+|---|---|---|---|
+| Sidebar touch target | Navigation row minimum interactive bounds 48dp | [CI #396 / 52855836132](https://github.com/SiriusBrahim/Cinethos/actions/runs/52855836132) | JVM + Compose UI passed |
+| Home touch targets | Section action, hero details, genre chips and clear action minimum 48dp | [CI #396 / 52855836132](https://github.com/SiriusBrahim/Cinethos/actions/runs/52855836132) | JVM + Compose UI passed |
+| Library touch targets | Taste explore, status and filter controls minimum 48dp | [CI #396 / 52855836132](https://github.com/SiriusBrahim/Cinethos/actions/runs/52855836132) | JVM + Compose UI passed |
+| Small typography | Home 7sp→10sp; Detail/Profile 9sp→11sp | Commit `e8321d4b58497d04556647a1196ac604a7c70bea` and its ancestors | CI passed |
+
+The Home genre test explicitly scrolls the outer lazy list to the genre section before resolving the chip node, then retains the 48dp width/height assertions. The earlier failures (#392, #394, #395) are retained as history; the final correction passed in #396. JVM unit tests and emulator Compose UI tests succeeded; Native Home APK was skipped because it is manually dispatched.
+
+Local Gradle execution was unavailable in the working environment. Pre-push source/diff/static checks were completed. This evidence does not close physical-device, TalkBack, full font-scale/orientation, reduced-motion, or theme validation. Next UI package: collapsed bottom-navigation discoverability.

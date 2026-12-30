@@ -8,7 +8,7 @@
 **Dosya girdisi:** 162  
 **Durum dağılımı:** H=117, M=39, G=2, K=0, T=4, E=0, X=0
 **Güncelleme tarihi:** 2026-12-31  
-**Son CI ile doğrulanan HEAD:** `98ed0c5b3bd21ec5d08125508f1411656c54805d`  
+**Son CI ile doğrulanan HEAD:** `e8321d4b58497d04556647a1196ac604a7c70bea`  
 
 
 ## İlerleme özeti
@@ -448,3 +448,13 @@ Hedef dosya envanterindeki 162 kayıt ve durum dağılımı bu iş paketinde de�
 - Library filtre doğrulaması: [CI run 52777940379](https://github.com/SiriusBrahim/Cinethos/actions/runs/52777940379), commit `98ed0c5b3bd21ec5d08125508f1411656c54805d` — JVM ve Compose UI testleri başarılı; Native APK atlandı.
 
 Bu CI kanıtları hedeflenen drawer/Library düzenlemelerini doğrular; tüm ekranlarda küçük/büyük font, landscape, erişilebilirlik ve gerçek cihaz responsive kabulünün tamamlandığı anlamına gelmez.
+
+
+## 2026-12-31 — Touch target and typography package CI verification
+
+- **Validated source HEAD:** `e8321d4b58497d04556647a1196ac604a7c70bea`.
+- **CI:** [Run #396 / 52855836132](https://github.com/SiriusBrahim/Cinethos/actions/runs/52855836132) — JVM unit tests: `success`; Compose UI emulator tests: `success`; Native Home APK: `skipped` (manual `workflow_dispatch`).
+- Touch-target work in the package adds minimum 48dp bounds to sidebar navigation, Home section/hero/genre actions, and Library taste/status/filter actions. Detail/Profile small text declarations were raised from 9sp to 11sp; Home 7sp text was raised to 10sp.
+- The final Home genre assertion now scrolls the outer lazy list to the genre section before querying the lazily composed chip. The test retains explicit 48dp width/height assertions.
+- Target architecture inventory remains 162 entries; this package does not physically split target files, so status counts and equal-weight progress remain H=117, M=39, G=2, K=0, T=4, E=0, X=0 and **9.10%**. Test/helper files remain outside the target denominator.
+- Local Gradle execution was unavailable in the working environment; pre-push source/diff/static checks were performed. CI provides the successful JVM and emulator test evidence. Physical-device, TalkBack, font-scale, and OEM validation remain open.

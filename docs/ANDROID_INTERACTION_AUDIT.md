@@ -201,3 +201,13 @@ This addendum supersedes only the matching narrow-layout findings; the original 
 The Library test initially exposed a matcher API issue and then an invalid second Activity `setContent` call. Those failures were corrected; the final test uses `createComposeRule()` to host isolated composable content. The failed runs remain historical evidence and are not represented as successful.
 
 **Remaining checks:** full-screen responsive sweep (compact/standard/landscape/large font), touch-target audit, TalkBack, accessibility traversal, and physical-device/OEM verification remain open. These fixes do not establish that every visible control or every screen has passed interaction acceptance.
+
+
+## 2026-12-31 — Touch target verification delta
+
+The touch-target package was validated at HEAD `e8321d4b58497d04556647a1196ac604a7c70bea` by [CI run 52855836132](https://github.com/SiriusBrahim/Cinethos/actions/runs/52855836132): JVM unit tests and emulator Compose UI tests both passed; Native Home APK was skipped (manual workflow).
+
+- Sidebar navigation rows, Home section/hero/genre actions, and Library taste/status/filter controls now declare minimum 48dp interactive bounds.
+- The Home genre test scrolls the outer lazy list to the genre section before checking the chip, avoiding a query against an item that has not yet been composed. Its 48dp size assertions remain active.
+- Home small text was raised from 7sp to 10sp; Detail/Profile declarations from 9sp to 11sp.
+- This is component-level test evidence, not a full accessibility audit. Physical-device hit testing, TalkBack traversal, semantics labels, large font/display scaling, landscape layouts, and OEM behavior remain open.

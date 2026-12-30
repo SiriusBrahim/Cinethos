@@ -493,3 +493,30 @@ Hedef envanter `uygulama ağacı.txt` içinde 162 dosya girdisi olarak kalır. B
 
 Küçük/standart/landscape/büyük font kombinasyonlarında tüm ekranların taşma kabulü ve gerçek cihaz doğrulaması açık kalır. Her sonraki paket için aynı CI ve belge güncelleme kapısı uygulanır.
 
+
+## 14. Son doğrulama — dokunma hedefleri ve tipografi (31 Aralık 2026)
+
+### 14.1 Commit ve CI kanıtı
+
+- Dal: `Android_final`
+- Kaynak HEAD: [`e8321d4b58497d04556647a1196ac604a7c70bea`](https://github.com/SiriusBrahim/Cinethos/commit/e8321d4b58497d04556647a1196ac604a7c70bea)
+- CI: [#396 / run 52855836132](https://github.com/SiriusBrahim/Cinethos/actions/runs/52855836132)
+- JVM unit tests: **success**
+- Compose UI emulator tests: **success**
+- Native Home APK: **skipped** — manuel `workflow_dispatch`, beklenen.
+- Yerel Gradle çalıştırması bu çalışma ortamında mümkün değildi. Push öncesi kaynak/diff ve uygulanabilir statik kontroller yapıldı; CI testleri başarılıdır.
+
+### 14.2 Uygulanan ve doğrulanan kapsam
+
+- Sidebar navigation satırları için en az 48dp etkileşim alanı.
+- Home bölüm aksiyonu, hero detay aksiyonu, tür chip'leri ve tür temizleme aksiyonu için en az 48dp sınırı.
+- Library taste explore, status ve filtre kontrollerinde en az 48dp sınırı.
+- Home küçük metin ölçeği 7sp'den 10sp'ye; Detail/Profile 9sp'den 11sp'ye yükseltildi.
+- Home genre UI testi, dış LazyColumn'u hedef bölüme kaydırıp lazy item compose edildikten sonra chip'in 48dp boyutunu doğrular.
+- Test assertion'ları kaldırılmadı veya zayıflatılmadı. İlk başarısız denemeler (#392, #394, #395) tarihsel kayıtta kalır; kök nedenler selector benzersizliği ve lazy composition/scroll sıralamasıydı. Son düzeltme #396'da geçti.
+
+### 14.3 Dosya envanteri ve kalan kabul kapıları
+
+Hedef envanter 162 dosyadır; bu paket hedef dosya ayrıştırması yapmadığından dosya statüleri değiştirilmedi: H=117, M=39, G=2, K=0, T=4, E=0, X=0; ilerleme **%9.10**.
+
+Fiziksel cihaz, TalkBack, tüm ekranlarda büyük font/landscape responsive matrisi, collapsed bottom navigation affordance, reduced-motion ve Light/Dark/OLED görsel doğrulaması açık kalır. Sonraki UI paketi, önceki kalite sırasına göre collapsed bottom navigation keşfedilebilirliğidir.

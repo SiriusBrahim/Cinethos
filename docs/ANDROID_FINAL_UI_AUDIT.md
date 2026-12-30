@@ -127,3 +127,12 @@ The following component-level defects have now been corrected and verified on `A
 The current validated source HEAD is `98ed0c5b3bd21ec5d08125508f1411656c54805d`. For run 52777940379, JVM unit tests and emulator Compose UI tests were successful; Native Home APK was skipped because it is a manual workflow. This is not a physical-device run.
 
 **Not yet accepted:** all-screen responsive coverage at multiple widths/orientations/font scales, systematic 48×48dp target audit, TalkBack traversal, reduced-motion behavior, Light/Dark/OLED visual comparison, and OEM-specific system-bar behavior. Historical audit findings unrelated to the three fixes remain open until separately tested.
+
+
+## 2026-12-31 — Touch target and typography verification delta
+
+Validated HEAD: `e8321d4b58497d04556647a1196ac604a7c70bea`. [CI run 52855836132](https://github.com/SiriusBrahim/Cinethos/actions/runs/52855836132) passed JVM unit tests and Compose UI emulator tests; Native Home APK was skipped because it is manually dispatched.
+
+The current component-level package adds minimum 48dp interactive bounds to Sidebar navigation rows, Home section/hero/genre actions, and Library taste/status/filter controls. Small text declarations changed from Home 7sp to 10sp and Detail/Profile 9sp to 11sp. The Home genre test scrolls the outer lazy list to the target section before resolving the chip and retains 48dp width/height assertions.
+
+This does not close the full UI acceptance matrix. Physical-device hit testing, TalkBack, all-screen large-font/landscape layouts, collapsed-navigation discoverability, reduced-motion behavior, and Light/Dark/OLED visual comparison remain open. Local Gradle execution was unavailable; pre-push source/diff/static checks were performed.
