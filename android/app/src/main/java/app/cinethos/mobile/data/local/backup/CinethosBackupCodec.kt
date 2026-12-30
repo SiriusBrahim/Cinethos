@@ -15,7 +15,7 @@ import java.text.Normalizer
 /**
  * Strict JSON codec for the web application's local backup contract.
  *
- * Supports legacy single-profile backups v1-v3 and full multi-profile v4.
+ * Supports legacy single-profile backups v1-v3 and single-profile v4 imports. Exports may retain legacy extra profiles for lossless recovery.
  * Full SavedItem/FavoriteActor/CinemaKunye payloads are retained as JSON so
  * fields unknown to the current native schema survive a round trip.
  */
@@ -90,8 +90,8 @@ object CinethosBackupCodec {
                 .put("deleted_keys", root.optJSONObject("deleted_keys") ?: JSONObject())
                 .put("isDemo", root.optBoolean("isDemo", false))
         )
-        require(profilesArray.length() in 1..MAX_PROFILES) {
-            "Yedekte 1-$MAX_PROFILES arasında profil bulunmalıdır."
+        require(profilesArray.length() == 1) {
+            "Bu Cinethos sürümü yalnızca tek profilli yedekleri içe aktarabilir. Yerel veriler değiştirilmedi."
         }
 
         val profiles = mutableListOf<ProfileBundle>()

@@ -44,9 +44,9 @@ class CinethosBackupRepository(
         val tombstones = decoded.profiles.flatMap { it.tombstones }
         val metadata = decoded.metadata
 
-        if (mode == ImportMode.REPLACE_ALL && !decoded.fullDocument) {
-            // HTML eski tek profilli yedekte yalnız temsil edilen profili
-            // değiştirir; diğer profiller ve verileri korunur.
+        if (mode == ImportMode.REPLACE_ALL) {
+            // Replace only the profile represented by the backup. This also
+            // preserves any legacy extra local profiles instead of deleting data.
             dao.applyLegacyBackupAtomically(
                 profiles = profiles,
                 items = items,

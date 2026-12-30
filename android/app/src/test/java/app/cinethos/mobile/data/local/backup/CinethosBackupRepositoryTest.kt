@@ -134,11 +134,11 @@ class CinethosBackupRepositoryTest {
         val ids = database.cinethosDao().getAllProfiles().map { it.profileId }.toSet()
         assertTrue(ids.contains("PROFILE-KEEP"))
         assertTrue(ids.contains("PROFILE-A"))
-        assertTrue(ids.contains("PROFILE-B"))
+        assertEquals(setOf("PROFILE-KEEP", "PROFILE-A"), ids)
     }
 
     @Test
-    fun replaceAllRemovesExistingProfilesOnlyAfterBackupHasValidated() = runBlocking {
+    fun replaceAllReplacesOnlyTheImportedProfileAndPreservesLegacyProfiles() = runBlocking {
         database.cinethosDao().insertProfile(
             ProfileEntity("PROFILE-KEEP", "Keep", "", "{}", false, 3)
         )

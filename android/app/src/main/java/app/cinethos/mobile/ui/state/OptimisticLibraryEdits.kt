@@ -79,15 +79,7 @@ class OptimisticLibraryEdits(
         _edits.update { it + (key to edit) }
         val isLatest = { latestToken[key] == token }
         try {
-            lockFor(key).withLock {
-                write()
-                if (isLatest()) {
-                    latestToken.remove(key)
-                    _pending.update { it - key }
-                    _edits.update { it - key }
-                    onSuccess()
-                }
-            }
+            lockFor(key).withLock { write() }
         } catch (cancelled: CancellationException) {
             if (isLatest()) {
                 latestToken.remove(key)
@@ -95,13 +87,23 @@ class OptimisticLibraryEdits(
                 _edits.update { it - key }
             }
             throw cancelled
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             if (isLatest()) {
                 latestToken.remove(key)
                 _pending.update { it - key }
                 _edits.update { it - key }
                 onFailure(error)
             }
+            return
+        }
+
+        // A callback failure must not be reported as a failed persistence write:
+        // the Room transaction has already committed at this point.
+        if (isLatest()) {
+            latestToken.remove(key)
+            _pending.update { it - key }
+            _edits.update { it - key }
+            onSuccess()
         }
     }
 
