@@ -1,5 +1,5 @@
 import express, { type Express, type RequestHandler } from 'express';
-import { createTmdbProxyService, getTmdbRequestCost } from '../src/server/tmdb-proxy.ts';
+import { createTmdbProxyService, getTmdbRequestCostFromQueryValue } from '../src/server/tmdb-proxy.ts';
 import {
   getTrustedClientIp,
   InMemoryRateLimitStore,
@@ -28,13 +28,13 @@ export function createRateLimitMiddleware(
       trustProxy: false,
     });
     const rawPath = (req.query as Record<string, unknown> | undefined)?.path;
-    const endpoint = typeof rawPath === 'string' ? rawPath : '';
+    const requestCost = getTmdbRequestCostFromQueryValue(rawPath);
     res.setHeader('X-RateLimit-Limit', String(rateLimitMax));
 
     void rateLimitStore
       .consume({
         key: clientIp,
-        cost: getTmdbRequestCost(endpoint),
+        cost: requestCost,
         now: Date.now(),
       })
       .then(
