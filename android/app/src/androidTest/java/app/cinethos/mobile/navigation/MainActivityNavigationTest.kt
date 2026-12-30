@@ -59,7 +59,8 @@ class MainActivityNavigationTest {
 
     @Test
     fun homePrimaryActionsMeetMinimumTouchTargetSize() {
-        composeRule.onNodeWithTag("home-hero-details-action")
+        composeRule.onNodeWithTag("home-hero-details-action-Dune: Part Two")
+            .performScrollTo()
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
             .assertWidthIsAtLeast(48.dp)
