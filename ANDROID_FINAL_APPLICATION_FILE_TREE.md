@@ -7,8 +7,8 @@
 **Ağaç satırı:** 303  
 **Dosya girdisi:** 162  
 **Durum dağılımı:** H=117, M=39, G=2, K=0, T=4, E=0, X=0
-**Güncelleme tarihi:** 2026-12-29  
-**Uygulama kaynaklarının kontrol edildiği HEAD:** `044c2193a4980e21462615fc881287ef3c2c6a12`  
+**Güncelleme tarihi:** 2026-12-31  
+**Son CI ile doğrulanan HEAD:** `98ed0c5b3bd21ec5d08125508f1411656c54805d`  
 
 
 ## İlerleme özeti
@@ -435,3 +435,16 @@ Cinethos/
 5. `[X]` eski yol için kullanılır. Yeni hedef yol varsa ayrı dosya girdisi olarak eklenir ve commit belirtilir.
 6. Her güncellemede dosya sayısı, durum dağılımı, genel yüzde, takip dalının HEAD commit'i ve doğrulama tarihi yeniden hesaplanır.
 7. Bu belge yalnızca dosya bazlı uygulama ağacıdır; aşama/roadmap ilerlemesi ayrı tracker'da tutulur.
+
+
+## 2026-12-31 doğrulanmış responsive UI güncellemeleri
+
+Hedef dosya envanterindeki 162 kayıt ve durum dağılımı bu iş paketinde değişmedi; yapılan düzenlemeler mevcut uygulama dosyaları ile test kaynakları üzerindedir. Yardımcı test dosyaları hedef dosya paydasına eklenmez. Dosya bazlı puanlama, yeni bir hedef mimari dosyası taşınmadığı için aynı kalır: H=117, M=39, G=2, K=0, T=4, E=0, X=0; eşit ağırlıklı ilerleme %9.10.
+
+- `AppNavHost.kt`: dar ekranlarda drawer genişliğinin kullanılabilir ekran genişliğini aşmaması sağlandı; 600dp ve 840dp tablet eşikleri korundu. Unit testler 0dp, kompakt ekran ve tablet eşiklerini kapsıyor.
+- `SidebarDrawer.kt`: marka başlığı ve profil kartı sabit kalırken menü öğeleri ayrı kaydırılabilir alana alındı. `sidebar-brand-title` test etiketiyle selector belirsizliği giderildi.
+- `LibraryScreen.kt`: 520dp altında sayım etiketi üst satıra, filtre kontrolleri yatay kaydırılabilir satıra alındı; 48dp minimum etkileşim yüksekliği korundu. `LibraryResponsiveLayoutTest` 320dp genişlik ve uzun tür etiketiyle test ediyor.
+- Responsive drawer doğrulaması: [CI run 52763986021](https://github.com/SiriusBrahim/Cinethos/actions/runs/52763986021), commit `abb441ef5feec5ad61d52d9b46a5838c2ecba3ed` — JVM ve Compose UI testleri başarılı; Native APK manuel workflow olduğu için atlandı.
+- Library filtre doğrulaması: [CI run 52777940379](https://github.com/SiriusBrahim/Cinethos/actions/runs/52777940379), commit `98ed0c5b3bd21ec5d08125508f1411656c54805d` — JVM ve Compose UI testleri başarılı; Native APK atlandı.
+
+Bu CI kanıtları hedeflenen drawer/Library düzenlemelerini doğrular; tüm ekranlarda küçük/büyük font, landscape, erişilebilirlik ve gerçek cihaz responsive kabulünün tamamlandığı anlamına gelmez.
