@@ -495,19 +495,6 @@ fun CinethosApp(
                             onThemeMode = onThemeModeChange,
                             catalogConfigured = catalog.isConfigured,
                             itemCount = media.size,
-                            onSelectProfile = { profileId ->
-                                report {
-                                    store.selectProfile(profileId)
-                                    activeProfileId = profileId
-                                }
-                            },
-                            onCreateProfile = { name ->
-                                runSuspendCatching {
-                                    val profile = store.createProfile(name)
-                                    store.selectProfile(profile.profileId)
-                                    activeProfileId = profile.profileId
-                                }
-                            },
                             onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                             onOpenBackup = { navController.navigate(Routes.BACKUP) },
                             items = media,

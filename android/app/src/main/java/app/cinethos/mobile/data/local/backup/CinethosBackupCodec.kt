@@ -15,7 +15,7 @@ import java.text.Normalizer
 /**
  * Strict JSON codec for the web application's local backup contract.
  *
- * Supports legacy single-profile backups v1-v3 and full multi-profile v4.
+ * Supports legacy single-profile backups v1-v3 and single-profile v4 imports. Exports may retain legacy extra profiles for lossless recovery.
  * Full SavedItem/FavoriteActor/CinemaKunye payloads are retained as JSON so
  * fields unknown to the current native schema survive a round trip.
  */
@@ -49,7 +49,16 @@ object CinethosBackupCodec {
         val fullDocument: Boolean
     )
 
-    fun decode(text: String): DecodedBackup {
+    fun decode(text: String): DecodedBackup = decodeInternal(text, allowMultipleProfiles = false)
+
+    /**
+     * Decodes legacy WebView migration snapshots losslessly. Old snapshots can
+     * contain several profiles; they are preserved, never merged into one.
+     * This is not a user backup import path.
+     */
+    fun decodeLegacyMigration(text: String): DecodedBackup = decodeInternal(text, allowMultipleProfiles = true)
+
+    private fun decodeInternal(text: String, allowMultipleProfiles: Boolean): DecodedBackup {
         require(text.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) {
             "Yedek dosyası 25 MiB sınırını aşıyor."
         }
@@ -90,8 +99,14 @@ object CinethosBackupCodec {
                 .put("deleted_keys", root.optJSONObject("deleted_keys") ?: JSONObject())
                 .put("isDemo", root.optBoolean("isDemo", false))
         )
-        require(profilesArray.length() in 1..MAX_PROFILES) {
-            "Yedekte 1-$MAX_PROFILES arasında profil bulunmalıdır."
+        if (allowMultipleProfiles) {
+            require(profilesArray.length() in 1..MAX_PROFILES) {
+                "Eski veri 1-$MAX_PROFILES arasında profil içermelidir."
+            }
+        } else {
+            require(profilesArray.length() == 1) {
+                "Bu yedek birden fazla profil içeriyor. Bu uygulama sürümü yalnızca tek profilli yedekleri içe aktarabilir. Mevcut verileriniz değiştirilmedi."
+            }
         }
 
         val profiles = mutableListOf<ProfileBundle>()

@@ -44,9 +44,9 @@ class CinethosBackupRepository(
         val tombstones = decoded.profiles.flatMap { it.tombstones }
         val metadata = decoded.metadata
 
-        if (mode == ImportMode.REPLACE_ALL && !decoded.fullDocument) {
-            // HTML eski tek profilli yedekte yalnız temsil edilen profili
-            // değiştirir; diğer profiller ve verileri korunur.
+        if (mode == ImportMode.REPLACE_ALL) {
+            // Replace only the profile represented by the backup. This also
+            // preserves any legacy extra local profiles instead of deleting data.
             dao.applyLegacyBackupAtomically(
                 profiles = profiles,
                 items = items,
@@ -63,20 +63,49 @@ class CinethosBackupRepository(
                 tombstones = tombstones,
                 cinemaKunye = decoded.cinemaKunye,
                 metadata = metadata,
-                replaceAll = mode == ImportMode.REPLACE_ALL
+                replaceAll = false
             )
         }
 
-        return ImportResult(
-            backupVersion = decoded.backupVersion,
-            profileCount = profiles.size,
-            itemCount = items.size,
-            favoriteActorCount = actors.size,
-            tombstoneCount = tombstones.size,
-            cinemaKunyeCount = decoded.cinemaKunye.size,
-            activeProfileId = decoded.activeProfileId
-        )
+        return resultOf(decoded, profiles, items, actors, tombstones)
     }
+
+    /**
+     * Internal lossless import for legacy WebView snapshots. Old snapshots
+     * may hold several profiles; every profile and row is preserved.
+     */
+    internal suspend fun importLegacyMigrationJson(json: String): ImportResult {
+        val decoded = CinethosBackupCodec.decodeLegacyMigration(json)
+        val profiles = decoded.profiles.map { it.profile }
+        val items = decoded.profiles.flatMap { it.items }
+        val actors = decoded.profiles.flatMap { it.favoriteActors }
+        val tombstones = decoded.profiles.flatMap { it.tombstones }
+        dao.applyLegacyMigrationAtomically(
+            profiles = profiles,
+            items = items,
+            actors = actors,
+            tombstones = tombstones,
+            cinemaKunye = decoded.cinemaKunye,
+            metadata = decoded.metadata
+        )
+        return resultOf(decoded, profiles, items, actors, tombstones)
+    }
+
+    private fun resultOf(
+        decoded: CinethosBackupCodec.DecodedBackup,
+        profiles: List<app.cinethos.mobile.data.local.entity.ProfileEntity>,
+        items: List<app.cinethos.mobile.data.local.entity.SavedItemEntity>,
+        actors: List<app.cinethos.mobile.data.local.entity.FavoriteActorEntity>,
+        tombstones: List<app.cinethos.mobile.data.local.entity.TombstoneEntity>
+    ): ImportResult = ImportResult(
+        backupVersion = decoded.backupVersion,
+        profileCount = profiles.size,
+        itemCount = items.size,
+        favoriteActorCount = actors.size,
+        tombstoneCount = tombstones.size,
+        cinemaKunyeCount = decoded.cinemaKunye.size,
+        activeProfileId = decoded.activeProfileId
+    )
 
     suspend fun exportJson(nowIso: String = currentIsoUtc()): String =
         database.withTransaction {

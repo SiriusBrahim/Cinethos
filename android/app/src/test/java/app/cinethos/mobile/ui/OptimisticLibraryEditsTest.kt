@@ -93,6 +93,23 @@ class OptimisticLibraryEditsTest {
     }
 
     @Test
+    fun successCallbackFailureIsNotMisreportedAsPersistenceFailure() = runTest {
+        val edits = newEdits()
+        var failures = 0
+        val result = runCatching {
+            edits.execute(
+                key = "movie:603",
+                edit = LibraryEdit.Status("completed"),
+                onFailure = { failures++ },
+                onSuccess = { throw IllegalStateException("UI callback failed after commit") }
+            ) { }
+        }
+        assertTrue(result.isFailure)
+        assertEquals(0, failures)
+        assertNull(edits.edits.value["movie:603"])
+    }
+
+    @Test
     fun staleWriteDoesNotRemoveTheNewerOptimisticState() = runTest {
         val edits = newEdits()
         val firstGate = CompletableDeferred<Unit>()
@@ -239,6 +256,45 @@ class OptimisticLibraryEditsTest {
         assertEquals(0, edits.pendingCount)
         assertEquals(0, failures)
         assertTrue(job.isCancelled)
+    }
+
+    @Test
+    fun clearWhileWriteIsInFlightDoesNotAffectTheNextEdit() = runTest {
+        val edits = newEdits()
+        val key = "movie:603"
+        val firstGate = CompletableDeferred<Unit>()
+        val secondGate = CompletableDeferred<Unit>()
+        var firstSuccess = 0
+        var secondSuccess = 0
+
+        val first = launch {
+            edits.execute(key, LibraryEdit.Status("watching"), onSuccess = { firstSuccess++ }) {
+                firstGate.await()
+            }
+        }
+        testScheduler.runCurrent()
+        edits.clear()
+        assertNull(edits.edits.value[key])
+
+        val second = launch {
+            edits.execute(key, LibraryEdit.Status("completed"), onSuccess = { secondSuccess++ }) {
+                secondGate.await()
+            }
+        }
+        testScheduler.runCurrent()
+        assertEquals(LibraryEdit.Status("completed"), edits.edits.value[key])
+
+        firstGate.complete(Unit)
+        first.join()
+        assertEquals("Eski işlem clear sonrası yeni katmanı silmemeli",
+            LibraryEdit.Status("completed"), edits.edits.value[key])
+        assertEquals(0, firstSuccess)
+
+        secondGate.complete(Unit)
+        second.join()
+        assertNull(edits.edits.value[key])
+        assertEquals(1, secondSuccess)
+        assertEquals(0, edits.pendingCount)
     }
 
     @Test

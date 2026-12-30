@@ -227,17 +227,19 @@ class RealWebBackupImportTest {
     }
 
     @Test
-    fun profileIsolationHoldsForEveryImportedProfile() = runBlocking {
-        service.import("content://backup/v4.json", ImportMode.REPLACE_ALL, confirmed = true)
+    fun multiProfileWebBackupIsRejectedWithoutTouchingLocalData() = runBlocking {
+        val localProfile = app.cinethos.mobile.data.local.entity.ProfileEntity(
+            "PROFILE-NATIVE", "Yerel", "", "{}", false, 3
+        )
+        dao.insertProfile(localProfile)
         files.content = RealWebBackupFixture.v4Document()
-        service.import("content://backup/v4.json", ImportMode.REPLACE_ALL, confirmed = true).getOrThrow()
 
-        val profileA = dao.getSavedItemsForProfile("PROFILE-A")
-        val profileB = dao.getSavedItemsForProfile("PROFILE-B")
-        assertEquals(listOf("A Filmi"), profileA.map { it.title })
-        assertEquals(listOf("B Dizisi"), profileB.map { it.title })
-        assertEquals(1, dao.countSavedItems("PROFILE-A"))
-        assertEquals(1, dao.countSavedItems("PROFILE-B"))
+        val result = service.import("content://backup/v4.json", ImportMode.REPLACE_ALL, confirmed = true)
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()?.message?.contains("birden fazla profil") == true)
+        assertEquals(listOf("PROFILE-NATIVE"), dao.getAllProfiles().map { it.profileId })
+        assertEquals(0, dao.countAllSavedItems())
     }
 
     @Test

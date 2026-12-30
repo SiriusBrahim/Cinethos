@@ -15,6 +15,10 @@ import app.cinethos.mobile.data.local.entity.ProfileEntity
 import app.cinethos.mobile.data.local.entity.SavedItemEntity
 import app.cinethos.mobile.data.local.entity.TombstoneEntity
 import app.cinethos.mobile.domain.library.ItemTimestamps
+import app.cinethos.mobile.domain.series.advanceTvEpisode
+import app.cinethos.mobile.ui.model.toMediaUi
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -27,6 +31,122 @@ interface CinethosDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertProfile(profile: ProfileEntity)
+
+    /** Atomically enforces the one-profile first-run rule. */
+    @Transaction
+    suspend fun insertProfileIfNoneExists(profile: ProfileEntity): Boolean {
+        if (countProfiles() != 0) return false
+        insertProfile(profile)
+        return true
+    }
+
+    /** Re-reads the latest row and updates only explicitly named payload fields. */
+    @Transaction
+    suspend fun mergeSavedItemFields(incoming: SavedItemEntity, fields: List<String>): SavedItemEntity? {
+        val current = getSavedItem(incoming.profileId, incoming.mediaType, incoming.mediaId) ?: return null
+        val currentJson = runCatching { JSONObject(current.payloadJson) }.getOrDefault(JSONObject())
+        val incomingJson = runCatching { JSONObject(incoming.payloadJson) }.getOrDefault(JSONObject())
+        fields.forEach { field ->
+            if (incomingJson.has(field)) currentJson.put(field, incomingJson.get(field))
+            else currentJson.remove(field)
+        }
+        val updated = current.copy(
+            status = if ("status" in fields) incoming.status else current.status,
+            personalRating = if ("personal_rating" in fields) incoming.personalRating else current.personalRating,
+            updatedAt = if ("updatedAt" in fields) incoming.updatedAt else current.updatedAt,
+            payloadJson = currentJson.toString()
+        )
+        upsertSavedItems(listOf(updated))
+        return updated
+    }
+
+    /** Atomic read/merge/write for save/add, preserving unknown fields and ratings. */
+    @Transaction
+    suspend fun mergeAndUpsertSavedItem(incoming: SavedItemEntity, tombstoneMediaKey: String): SavedItemEntity {
+        val current = getSavedItem(incoming.profileId, incoming.mediaType, incoming.mediaId)
+        val currentJson = current?.let { runCatching { JSONObject(it.payloadJson) }.getOrNull() }
+        val preservedAddedAt = currentJson?.optString("added_at")?.takeIf { it.isNotBlank() }
+        val mergedJson = currentJson?.let { JSONObject(it.toString()) } ?: JSONObject()
+        val incomingJson = runCatching { JSONObject(incoming.payloadJson) }.getOrDefault(JSONObject())
+        val keys = incomingJson.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            mergedJson.put(key, incomingJson.get(key))
+        }
+        val incomingRating = incoming.personalRating ?: incomingJson.opt("personal_rating")
+            .let { if (it is Number) it.toDouble() else null }
+            ?.takeIf { it.isFinite() && it in 0.0..10.0 }
+        val rating = current?.personalRating ?: incomingRating
+        if (rating != null) mergedJson.put("personal_rating", rating)
+        else mergedJson.remove("personal_rating")
+        // The first add timestamp never changes on a later save. An incoming
+        // payload must not overwrite it; only a brand-new row fills it in.
+        if (preservedAddedAt != null) {
+            mergedJson.put("added_at", preservedAddedAt)
+        } else if (mergedJson.optString("added_at").isBlank()) {
+            mergedJson.put("added_at", incoming.updatedAt ?: current?.updatedAt.orEmpty())
+        }
+        val merged = incoming.copy(
+            title = incoming.title.ifBlank { current?.title ?: "Başlıksız içerik" },
+            personalRating = rating,
+            payloadJson = mergedJson.toString()
+        )
+        upsertSavedItems(listOf(merged))
+        deleteTombstone(merged.profileId, tombstoneMediaKey)
+        return merged
+    }
+
+    /** Reads and increments the latest episode state within one transaction. */
+    @Transaction
+    suspend fun advanceEpisodeAtomically(
+        profileId: String,
+        mediaType: String,
+        mediaId: String,
+        nowIso: String
+    ): SavedItemEntity? {
+        val current = getSavedItem(profileId, mediaType, mediaId) ?: return null
+        val advance = advanceTvEpisode(current.toMediaUi()) ?: return null
+        val nextStatus = if (advance.reachedEnd) "completed" else "watching"
+        if (!advance.added && nextStatus == current.status) return current
+        val payload = runCatching { JSONObject(current.payloadJson) }.getOrDefault(JSONObject())
+        payload.put("season_progress", JSONObject().also { seasons ->
+            advance.seasonProgress.forEach { (season, count) -> seasons.put(season.toString(), count) }
+        })
+        payload.put("episodes_watched", advance.episodesWatched)
+        payload.put("current_season", advance.season)
+        payload.put("status", nextStatus)
+        payload.put("watchedAt", nowIso)
+        payload.put("updatedAt", nowIso)
+        advance.watchedEpisodes?.let { marks ->
+            payload.put("watched_episodes", JSONObject().also { seasons ->
+                marks.forEach { (season, episodes) -> seasons.put(season.toString(), JSONArray(episodes)) }
+            })
+        }
+        if (advance.reachedEnd && payload.optString("completedAt").isBlank()) payload.put("completedAt", nowIso)
+        val updated = current.copy(status = nextStatus, updatedAt = nowIso, payloadJson = payload.toString())
+        upsertSavedItems(listOf(updated))
+        return updated
+    }
+
+    /** Atomic preference read/modify/write; hidden and disliked remain independent sets. */
+    @Transaction
+    suspend fun updateSpecialPreference(profileId: String, mediaKey: String, status: String?): ProfileEntity? {
+        val profile = getProfile(profileId) ?: return null
+        val prefs = runCatching { JSONObject(profile.preferencesJson) }.getOrDefault(JSONObject())
+        val disliked = prefs.optJSONArray("disliked").toStringSet()
+        val hidden = prefs.optJSONArray("hidden").toStringSet()
+        when (status) {
+            "disliked" -> disliked.add(mediaKey)
+            "hidden" -> hidden.add(mediaKey)
+            null -> { disliked.remove(mediaKey); hidden.remove(mediaKey) }
+        }
+        prefs.put("disliked", JSONArray(disliked.sorted()))
+        prefs.put("hidden", JSONArray(hidden.sorted()))
+        val updated = profile.copy(preferencesJson = prefs.toString())
+        upsertProfile(updated)
+        return updated
+    }
+
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertProfiles(profiles: List<ProfileEntity>)
@@ -243,7 +363,7 @@ interface CinethosDao {
         metadata: List<DocumentMetadataEntity>,
         replaceAll: Boolean
     ) {
-        require(profiles.isNotEmpty()) { "Backup must contain at least one profile." }
+        require(profiles.size == 1) { "Cinethos backup import accepts exactly one profile." }
         if (replaceAll) {
             deleteAllTombstones()
             deleteAllFavoriteActors()
@@ -258,6 +378,37 @@ interface CinethosDao {
             if (cinemaKunye.isNotEmpty()) insertCinemaKunye(cinemaKunye)
             if (metadata.isNotEmpty()) insertMetadata(metadata)
         } else {
+            mergeBackupContents(profiles, items, actors, tombstones, cinemaKunye, metadata)
+        }
+    }
+
+    /**
+     * Lossless import of legacy WebView data. Old snapshots can contain
+     * several profiles; all of them and their rows are kept as-is (MERGE).
+     * This path is internal to legacy migration and is never used for user
+     * backup imports, which remain single-profile only.
+     */
+    @Transaction
+    suspend fun applyLegacyMigrationAtomically(
+        profiles: List<ProfileEntity>,
+        items: List<SavedItemEntity>,
+        actors: List<FavoriteActorEntity>,
+        tombstones: List<TombstoneEntity>,
+        cinemaKunye: List<CinemaKunyeEntity>,
+        metadata: List<DocumentMetadataEntity>
+    ) {
+        require(profiles.isNotEmpty()) { "Legacy migration must contain at least one profile." }
+        mergeBackupContents(profiles, items, actors, tombstones, cinemaKunye, metadata)
+    }
+
+    suspend fun mergeBackupContents(
+        profiles: List<ProfileEntity>,
+        items: List<SavedItemEntity>,
+        actors: List<FavoriteActorEntity>,
+        tombstones: List<TombstoneEntity>,
+        cinemaKunye: List<CinemaKunyeEntity>,
+        metadata: List<DocumentMetadataEntity>
+    ) {
             upsertProfiles(profiles)
             if (items.isNotEmpty()) {
                 // HTML `reconcileUserDataDocumentsLossless` çapraz kaynak kuralı:
@@ -312,7 +463,6 @@ interface CinethosDao {
             }
             if (cinemaKunye.isNotEmpty()) upsertCinemaKunye(cinemaKunye)
             if (metadata.isNotEmpty()) putMetadata(metadata)
-        }
     }
 
     /**
@@ -331,7 +481,7 @@ interface CinethosDao {
         cinemaKunye: List<CinemaKunyeEntity>,
         metadata: List<DocumentMetadataEntity>
     ) {
-        require(profiles.isNotEmpty()) { "Backup must contain at least one profile." }
+        require(profiles.size == 1) { "Cinethos backup import accepts exactly one profile." }
         for (profile in profiles) {
             deleteSavedItemsForProfile(profile.profileId)
             deleteFavoriteActorsForProfile(profile.profileId)
@@ -345,6 +495,14 @@ interface CinethosDao {
         if (metadata.isNotEmpty()) putMetadata(metadata)
     }
 
+}
+
+private fun JSONArray?.toStringSet(): MutableSet<String> {
+    val values = linkedSetOf<String>()
+    if (this != null) for (index in 0 until length()) {
+        optString(index).takeIf { it.isNotBlank() }?.let(values::add)
+    }
+    return values
 }
 
 /** `mediaKey` ("movie:42") → Room birincil anahtar üçlüsü. */

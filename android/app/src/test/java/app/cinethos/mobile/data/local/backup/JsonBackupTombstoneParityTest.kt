@@ -61,7 +61,7 @@ class JsonBackupTombstoneParityTest {
     // ------------------------------------------------------- Senaryo A: round-trip
 
     @Test
-    fun exportImportRoundTripPreservesTombstonesPerProfile() = runBlocking {
+    fun legacyMultiProfileExportStaysLosslessAndImportIsRejected() = runBlocking {
         seedProfile("PROFILE-A", "Ana Profil")
         seedProfile("PROFILE-B", "İkinci Profil")
         seedItem("PROFILE-A", "movie", "680", "A Filmi")
@@ -101,7 +101,33 @@ class JsonBackupTombstoneParityTest {
         assertFalse("Boş deleted_keys yazılmamalı", profileB.has("deleted_keys"))
         assertEquals(setOf("movie:680"), itemKeys(profileB.getJSONArray("items")))
 
-        // Temiz veritabanına aktarım: profil, anahtar ve deletedAt birebir korunmalı.
+        // Eski çok profilli yerel veri dışa aktarılabilir; yeni sürüm bu yedeği
+        // içe aktarmaz ve hedef veritabanına hiçbir şey yazmaz.
+        withFreshDatabase { target, targetRepository ->
+            val result = runCatching { targetRepository.importJson(exported, ImportMode.REPLACE_ALL) }
+            assertTrue(result.isFailure)
+            assertTrue(result.exceptionOrNull()?.message?.contains("birden fazla profil") == true)
+            assertTrue(target.cinethosDao().getAllProfiles().isEmpty())
+        }
+    }
+
+    @Test
+    fun exportImportRoundTripPreservesTombstones() = runBlocking {
+        seedProfile("PROFILE-A", "Ana Profil")
+        seedItem("PROFILE-A", "movie", "680", "A Filmi")
+        seedItem("PROFILE-A", "tv", "680", "A Dizisi")
+        dao.upsertTombstones(
+            listOf(
+                TombstoneEntity("PROFILE-A", "movie:603", "2026-11-20T10:00:00.000Z"),
+                TombstoneEntity("PROFILE-A", "tv:603", "2026-11-22T10:00:00.000Z")
+            )
+        )
+        seedMetadata()
+
+        val exported = repository.exportJson("2026-12-05T09:00:00.000Z")
+        val root = JSONObject(exported)
+        assertEquals(1, root.getJSONArray("profiles").length())
+
         withFreshDatabase { target, targetRepository ->
             targetRepository.importJson(exported, ImportMode.REPLACE_ALL)
             val targetDao = target.cinethosDao()
@@ -112,17 +138,14 @@ class JsonBackupTombstoneParityTest {
                 ),
                 tombstoneMap(targetDao.getTombstones("PROFILE-A"))
             )
-            assertEquals(emptyMap<String, String>(), tombstoneMap(targetDao.getTombstones("PROFILE-B")))
             assertEquals(
                 setOf("movie:680", "tv:680"),
                 targetDao.getSavedItemsForProfile("PROFILE-A")
                     .map { it.mediaType + ":" + it.mediaId }.toSet()
             )
-
-            // Export → import → export: profil gövdeleri (tombstone'lar dahil) değişmemeli.
             val reExported = JSONObject(targetRepository.exportJson("2026-12-05T09:00:00.000Z"))
             assertEquals(
-                "Export/import/export profil gövdeleri değişmemeli",
+                "Export/import/export profil gövdesi değişmemeli",
                 canonicalJson(root.getJSONArray("profiles")),
                 canonicalJson(reExported.getJSONArray("profiles"))
             )
@@ -162,10 +185,6 @@ class JsonBackupTombstoneParityTest {
                                     .put("tv:680", "2026-11-20T10:00:00.000Z")
                             )
                     )
-                    .put(
-                        profileJson("PROFILE-C", "Yeni Profil")
-                            .put("deleted_keys", JSONObject().put("movie:680", "2026-11-21T10:00:00.000Z"))
-                    )
             )
             .toString()
 
@@ -185,24 +204,20 @@ class JsonBackupTombstoneParityTest {
             setOf("movie:680", "tv:1396"),
             dao.getSavedItemsForProfile("PROFILE-A").map { it.mediaType + ":" + it.mediaId }.toSet()
         )
-        // Profil izolasyonu: aynı `movie:680` anahtarı B ve C'ye sızmamalı.
+        // Eski yerel profil B ve tombstone'u korunur; yedekte olmayan C eklenmez.
         assertEquals(
             mapOf("movie:777" to "2026-12-01T10:00:00.000Z"),
             tombstoneMap(dao.getTombstones("PROFILE-B"))
         )
-        assertEquals(
-            mapOf("movie:680" to "2026-11-21T10:00:00.000Z"),
-            tombstoneMap(dao.getTombstones("PROFILE-C"))
-        )
-        assertEquals("Tombstone çoğalmamalı", 5, dao.getAllTombstones().size)
-        assertEquals(setOf("PROFILE-A", "PROFILE-B", "PROFILE-C"),
+        assertEquals("Tombstone çoğalmamalı", 4, dao.getAllTombstones().size)
+        assertEquals(setOf("PROFILE-A", "PROFILE-B"),
             dao.getAllProfiles().map { it.profileId }.toSet())
     }
 
     // ------------------------------------------------------- Senaryo C: REPLACE_ALL
 
     @Test
-    fun replaceAllRestoresBackupTombstonesAndDropsLocalOnes() = runBlocking {
+    fun replaceAllReplacesImportedProfileAndPreservesLegacyProfiles() = runBlocking {
         seedProfile("PROFILE-A", "Ana Profil")
         seedProfile("PROFILE-B", "Yerel Profil")
         seedItem("PROFILE-A", "movie", "680", "Yerel Film")
@@ -229,10 +244,6 @@ class JsonBackupTombstoneParityTest {
                                     .put("tv:603", "2026-11-22T10:00:00.000Z")
                             )
                     )
-                    .put(
-                        profileJson("PROFILE-D", "Yedek Profil")
-                            .put("deleted_keys", JSONObject().put("movie:603", "2026-11-25T10:00:00.000Z"))
-                    )
             )
             .toString()
 
@@ -247,31 +258,32 @@ class JsonBackupTombstoneParityTest {
             tombstoneMap(dao.getTombstones("PROFILE-A"))
         )
         assertEquals(
-            mapOf("movie:603" to "2026-11-25T10:00:00.000Z"),
-            tombstoneMap(dao.getTombstones("PROFILE-D"))
-        )
-        assertEquals(
             "Yedekte olmayan kayıt kalmamalı",
             setOf("tv:1396"),
             dao.getSavedItemsForProfile("PROFILE-A").map { it.mediaType + ":" + it.mediaId }.toSet()
         )
-        assertEquals(emptyList<SavedItemEntity>(), dao.getSavedItemsForProfile("PROFILE-B"))
-        assertNull(dao.getProfile("PROFILE-B"))
         assertNull(dao.getTombstones("PROFILE-A").firstOrNull { it.mediaKey == "movie:900" })
-        // HTML `overwrite` tam belgede yedekteki profilleri bırakır.
-        assertEquals(setOf("PROFILE-A", "PROFILE-D"),
+        // Eski ek profil B ve verileri korunur (veri kaybı yok).
+        assertEquals(listOf("tv:550"), dao.getSavedItemsForProfile("PROFILE-B").map { it.mediaType + ":" + it.mediaId })
+        assertEquals(mapOf("tv:550" to "2026-12-01T10:00:00.000Z"), tombstoneMap(dao.getTombstones("PROFILE-B")))
+        assertEquals(setOf("PROFILE-A", "PROFILE-B"),
             dao.getAllProfiles().map { it.profileId }.toSet())
     }
 
     // ------------------------------------------------- P-008 fixture + normalizasyon
 
     @Test
-    fun p008FixtureTombstonesDecodeAndImportWithProfileIsolation() = runBlocking {
+    fun p008FixtureTombstonesDecodeAndLegacyMigrationImportKeepsIsolation() = runBlocking {
         val fixture = p008Fixture()
         for (version in listOf("v3", "v4")) {
-            val decoded = CinethosBackupCodec.decode(
-                fixture.getJSONObject("input").getJSONObject("payloads").getJSONObject(version).toString()
-            )
+            val payload = fixture.getJSONObject("input").getJSONObject("payloads").getJSONObject(version).toString()
+            if (version == "v4") {
+                assertTrue(
+                    "v4 çok profilli yedek kullanıcı import'unda reddedilmeli",
+                    runCatching { CinethosBackupCodec.decode(payload) }.isFailure
+                )
+            }
+            val decoded = CinethosBackupCodec.decodeLegacyMigration(payload)
             val profileA = decoded.profiles.first { it.profile.profileId == "PROFILE-A" }
             assertEquals(
                 "$version: tombstone profili ve damgası korunmalı",
@@ -288,7 +300,9 @@ class JsonBackupTombstoneParityTest {
         }
 
         val v4 = fixture.getJSONObject("input").getJSONObject("payloads").getJSONObject("v4").toString()
-        repository.importJson(v4, ImportMode.REPLACE_ALL)
+        assertTrue(runCatching { repository.importJson(v4, ImportMode.REPLACE_ALL) }.isFailure)
+        assertTrue(dao.getAllProfiles().isEmpty())
+        repository.importLegacyMigrationJson(v4)
         assertEquals(
             mapOf("movie:603" to "2026-11-20T10:00:00.000Z"),
             tombstoneMap(dao.getTombstones("PROFILE-A"))

@@ -1,5 +1,6 @@
 package app.cinethos.mobile.data.migration
 
+import app.cinethos.mobile.core.coroutines.runSuspendCatching
 import app.cinethos.mobile.data.local.backup.CinethosBackupRepository
 import app.cinethos.mobile.data.local.dao.CinethosDao
 import app.cinethos.mobile.data.local.entity.DocumentMetadataEntity
@@ -11,6 +12,9 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /**
  * A1 — eski WebView verisinin güvenli göçü.
@@ -63,7 +67,9 @@ class LegacyMigrationCoordinator(
         val readResult = try {
             readLocalStorage()
         } catch (ce: kotlinx.coroutines.CancellationException) {
-            mark(STATE_FAILED_RETRYABLE, "iptal edildi")
+            withContext(NonCancellable) {
+                runSuspendCatching { mark(STATE_FAILED_RETRYABLE, "iptal edildi") }
+            }
             throw ce
         } catch (error: Exception) {
             mark(STATE_FAILED_RETRYABLE, error.message ?: "okuma hatası")
@@ -105,14 +111,20 @@ class LegacyMigrationCoordinator(
             return Result(Outcome.FAILED_RETRYABLE, "kurtarma dosyası yazılamadı")
         }
 
-        return runCatching {
-            val imported = backupRepository.importJson(json, CinethosBackupRepository.ImportMode.MERGE)
-            mark(STATE_DONE, "items=${imported.itemCount}")
-            Result(Outcome.IMPORTED, "items=${imported.itemCount}")
-        }.getOrElse { error ->
+        val imported = try {
+            backupRepository.importLegacyMigrationJson(json)
+        } catch (cancelled: CancellationException) {
+            // Cancellation must propagate; keep a best-effort retry marker.
+            withContext(NonCancellable) {
+                runSuspendCatching { mark(STATE_FAILED_RETRYABLE, "iptal edildi") }
+            }
+            throw cancelled
+        } catch (error: Exception) {
             mark(STATE_FAILED_RETRYABLE, error.message ?: "içe aktarma başarısız")
-            Result(Outcome.FAILED_RETRYABLE, error.message ?: "içe aktarma başarısız")
+            return Result(Outcome.FAILED_RETRYABLE, error.message ?: "içe aktarma başarısız")
         }
+        mark(STATE_DONE, "items=${imported.itemCount}")
+        return Result(Outcome.IMPORTED, "items=${imported.itemCount}")
     }
 
     private suspend fun hasNativeData(): Boolean {

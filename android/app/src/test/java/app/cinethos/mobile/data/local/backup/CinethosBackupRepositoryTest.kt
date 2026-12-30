@@ -39,21 +39,21 @@ class CinethosBackupRepositoryTest {
     }
 
     @Test
-    fun v4MultiProfileImportExportImportPreservesPayloadsAndMetadata() = runBlocking {
+    fun v4SingleProfileImportExportImportPreservesPayloadsAndMetadata() = runBlocking {
         val original = v4Fixture()
         val first = repository.importJson(original, ImportMode.REPLACE_ALL)
-        assertEquals(2, first.profileCount)
+        assertEquals(1, first.profileCount)
         assertEquals(2, first.itemCount)
         assertEquals(1, first.favoriteActorCount)
         assertEquals(1, first.tombstoneCount)
         assertEquals(1, first.cinemaKunyeCount)
-        assertEquals("PROFILE-B", first.activeProfileId)
+        assertEquals("PROFILE-A", first.activeProfileId)
 
         val exported = repository.exportJson("2026-12-01T00:00:00Z")
         val root = JSONObject(exported)
         assertEquals(4, root.getInt("version"))
-        assertEquals("PROFILE-B", root.getString("activeProfileId"))
-        assertEquals(2, root.getJSONArray("profiles").length())
+        assertEquals("PROFILE-A", root.getString("activeProfileId"))
+        assertEquals(1, root.getJSONArray("profiles").length())
         assertEquals("PROFILE-A", root.getJSONArray("profiles").getJSONObject(0).getString("id"))
         val exportedItems = root.getJSONArray("profiles").getJSONObject(0).getJSONArray("items")
         val movie = (0 until exportedItems.length())
@@ -134,11 +134,11 @@ class CinethosBackupRepositoryTest {
         val ids = database.cinethosDao().getAllProfiles().map { it.profileId }.toSet()
         assertTrue(ids.contains("PROFILE-KEEP"))
         assertTrue(ids.contains("PROFILE-A"))
-        assertTrue(ids.contains("PROFILE-B"))
+        assertEquals(setOf("PROFILE-KEEP", "PROFILE-A"), ids)
     }
 
     @Test
-    fun replaceAllRemovesExistingProfilesOnlyAfterBackupHasValidated() = runBlocking {
+    fun replaceAllReplacesOnlyTheImportedProfileAndPreservesLegacyProfiles() = runBlocking {
         database.cinethosDao().insertProfile(
             ProfileEntity("PROFILE-KEEP", "Keep", "", "{}", false, 3)
         )
@@ -150,12 +150,12 @@ class CinethosBackupRepositoryTest {
 
         repository.importJson(v4Fixture(), ImportMode.REPLACE_ALL)
         val ids = database.cinethosDao().getAllProfiles().map { it.profileId }.toSet()
-        assertFalse(ids.contains("PROFILE-KEEP"))
-        assertEquals(setOf("PROFILE-A", "PROFILE-B"), ids)
+        assertTrue(ids.contains("PROFILE-KEEP"))
+        assertEquals(setOf("PROFILE-KEEP", "PROFILE-A"), ids)
     }
 
     @Test
-    fun rejectsFutureVersionMalformedV4AndDuplicateProfileIds() {
+    fun rejectsFutureVersionMalformedV4DuplicateIdsAndMultiProfileBackups() {
         assertTrue(runCatching {
             CinethosBackupCodec.decode("""{"version":5,"profiles":[]}""")
         }.isFailure)
@@ -168,8 +168,23 @@ class CinethosBackupRepositoryTest {
             )
         }.isFailure)
         assertTrue(runCatching {
+            CinethosBackupCodec.decode("""{"version":4,"profiles":[{"id":"PROFILE-A"},{"id":"PROFILE-B"}]}""")
+        }.exceptionOrNull()?.message?.contains("tek profilli") == true)
+        assertTrue(runCatching {
             CinethosBackupCodec.decode("{not-json")
         }.isFailure)
+    }
+
+    @Test
+    fun multiProfileImportIsRejectedBeforeDatabaseMutation() = runBlocking {
+        database.cinethosDao().insertProfile(
+            ProfileEntity("PROFILE-KEEP", "Keep", "", "{}", false, 3)
+        )
+        val multiProfile = """{"version":4,"profiles":[{"id":"PROFILE-A"},{"id":"PROFILE-B"}]}"""
+        assertTrue(runCatching {
+            repository.importJson(multiProfile, ImportMode.REPLACE_ALL)
+        }.isFailure)
+        assertEquals(listOf("PROFILE-KEEP"), database.cinethosDao().getAllProfiles().map { it.profileId })
     }
 
     @Test
@@ -219,7 +234,7 @@ class CinethosBackupRepositoryTest {
           "version": 4,
           "schemaVersion": 3,
           "engineVersion": "v3.2.0",
-          "activeProfileId": "PROFILE-B",
+          "activeProfileId": "PROFILE-A",
           "revision": 17,
           "updatedAt": "2026-11-30T22:00:00Z",
           "profiles": [
@@ -243,15 +258,6 @@ class CinethosBackupRepositoryTest {
                 "character": "Lead"}],
               "deleted_keys": {"movie:41": "2026-11-30T10:00:00Z"},
               "isDemo": false
-            },
-            {
-              "id": "PROFILE-B",
-              "name": "Second",
-              "createdAt": "2025-01-01T00:00:00Z",
-              "preferences": {"disliked": [], "providers": [], "mood": ""},
-              "items": [],
-              "favoriteActors": [],
-              "isDemo": true
             }
           ],
           "cinemaKunye": {

@@ -74,7 +74,7 @@ class CinethosLocalRepository(
     suspend fun createProfile(name: String): ProfileEntity {
         val cleanName = name.trim().take(40)
         require(cleanName.isNotBlank()) { "Profil adı boş olamaz." }
-        require(dao.countProfiles() < 20) { "En fazla 20 profil oluşturulabilir." }
+        require(dao.countProfiles() == 0) { "Cinethos yalnızca tek profil destekler. Mevcut profil korunuyor." }
         val profile = ProfileEntity(
             profileId = "PROFILE-" + UUID.randomUUID().toString().replace("-", "").take(16).uppercase(Locale.ROOT),
             name = cleanName,
@@ -83,7 +83,8 @@ class CinethosLocalRepository(
             isDemo = false,
             sourceSchemaVersion = 3
         )
-        dao.insertProfile(profile)
+        val inserted = dao.insertProfileIfNoneExists(profile)
+        check(inserted) { "Cinethos yalnızca tek profil destekler. Mevcut profil korunuyor." }
         if (activeProfileId() == null) selectProfile(profile.profileId)
         return profile
     }
@@ -123,7 +124,7 @@ class CinethosLocalRepository(
         // Watch status and recommendation preferences are independent dimensions.
         // A completed title can also be disliked/hidden and must remain in both
         // corresponding library filters, matching the HTML data contract.
-        dao.upsertSavedItems(listOf(updated))
+        dao.mergeSavedItemFields(updated, listOf("status", "status_changed_at", "updatedAt"))
     }
 
     suspend fun setSpecialStatus(item: SavedItemEntity, status: String?) {
@@ -139,11 +140,10 @@ class CinethosLocalRepository(
             .put("personal_rating", rating ?: JSONObject.NULL)
             .put("rating_changed_at", nowIso())
             .put("updatedAt", nowIso())
-        dao.upsertSavedItems(listOf(item.copy(
-            personalRating = rating,
-            updatedAt = payload.optString("updatedAt"),
-            payloadJson = payload.toString()
-        )))
+        dao.mergeSavedItemFields(
+            item.copy(personalRating = rating, updatedAt = payload.optString("updatedAt"), payloadJson = payload.toString()),
+            listOf("personal_rating", "rating_changed_at", "updatedAt")
+        )
     }
 
     /**
@@ -156,43 +156,7 @@ class CinethosLocalRepository(
      */
     suspend fun advanceEpisode(item: SavedItemEntity, nowIso: String = nowIso()): SavedItemEntity? {
         require(item.mediaType == "tv") { "Yalnızca dizilerde bölüm ilerletilebilir." }
-        val advance = advanceTvEpisode(item.toMediaUi()) ?: return null
-        val nextStatus = if (advance.reachedEnd) "completed" else "watching"
-        if (!advance.added && nextStatus == item.status) return item
-
-        val payload = runCatching { JSONObject(item.payloadJson) }.getOrDefault(JSONObject())
-        payload.put(
-            "season_progress",
-            JSONObject().also { seasons ->
-                advance.seasonProgress.forEach { (season, count) -> seasons.put(season.toString(), count) }
-            }
-        )
-        payload.put("episodes_watched", advance.episodesWatched)
-        payload.put("current_season", advance.season)
-        payload.put("status", nextStatus)
-        payload.put("watchedAt", nowIso)
-        payload.put("updatedAt", nowIso)
-        advance.watchedEpisodes?.let { marks ->
-            payload.put(
-                "watched_episodes",
-                JSONObject().also { seasons ->
-                    marks.forEach { (season, episodes) ->
-                        seasons.put(season.toString(), JSONArray(episodes))
-                    }
-                }
-            )
-        }
-        if (advance.reachedEnd && payload.optString("completedAt").isBlank()) {
-            payload.put("completedAt", nowIso)
-        }
-
-        val updated = item.copy(
-            status = nextStatus,
-            updatedAt = nowIso,
-            payloadJson = payload.toString()
-        )
-        dao.upsertSavedItems(listOf(updated))
-        return updated
+        return dao.advanceEpisodeAtomically(item.profileId, item.mediaType, item.mediaId, nowIso)
     }
 
     suspend fun currentSpecialStatus(profileId: String, mediaType: String, mediaId: String): String? =
@@ -250,38 +214,17 @@ class CinethosLocalRepository(
         require(status in WATCH_STATUSES) { "Desteklenmeyen izleme durumu." }
         require(dao.getProfile(profileId) != null) { "Profil bulunamadı." }
 
-        val existing = dao.getSavedItem(profileId, mediaType, mediaId)
-
         val incoming = runCatching { JSONObject(payloadJson) }.getOrDefault(JSONObject())
-        val merged = runCatching { JSONObject(existing?.payloadJson ?: "{}") }.getOrDefault(JSONObject())
-        val keys = incoming.keys()
-        while (keys.hasNext()) {
-            val key = keys.next()
-            merged.put(key, incoming.get(key))
-        }
         val now = nowIso()
-        merged.put("status", status)
-        merged.put("status_changed_at", now)
-        merged.put("updatedAt", now)
-        if (merged.optString("added_at").isBlank()) merged.put("added_at", now)
-        if (existing?.personalRating != null) {
-            merged.put("personal_rating", existing.personalRating)
-        }
-
-        val saved = SavedItemEntity(
-            profileId = profileId,
-            mediaType = mediaType,
-            mediaId = existing?.mediaId ?: mediaId,
-            title = title.ifBlank { existing?.title ?: "Başlıksız içerik" },
-            status = status,
-            personalRating = existing?.personalRating,
-            updatedAt = now,
-            payloadJson = merged.toString()
+        incoming.put("status", status)
+        incoming.put("status_changed_at", now)
+        incoming.put("updatedAt", now)
+        val candidate = SavedItemEntity(
+            profileId = profileId, mediaType = mediaType, mediaId = mediaId,
+            title = title, status = status, personalRating = null,
+            updatedAt = now, payloadJson = incoming.toString()
         )
-        // B0-19: HTML `save`/`addItem` bilinçli yeniden eklemede `deleted_keys`
-        // girdisini kaldırır; aynı profil+anahtar tombstone'u çözülür, diğerleri korunur.
-        dao.upsertSavedItemAndClearTombstone(saved, mediaKey(mediaType, mediaId))
-        return saved
+        return dao.mergeAndUpsertSavedItem(candidate, mediaKey(mediaType, mediaId))
     }
 
     /**
@@ -344,25 +287,8 @@ class CinethosLocalRepository(
         mediaId: String,
         status: String?
     ) {
-        val profile = dao.getProfile(profileId) ?: error("Profil bulunamadı.")
         val key = mediaKey(mediaType, mediaId)
-        val prefs = JSONObject(profile.preferencesJson)
-        val disliked = prefs.optJSONArray("disliked").toStringSet()
-        val hidden = prefs.optJSONArray("hidden").toStringSet()
-        // Web (`handleToggleDislike` / `handleToggleHide`) yalnızca kendi
-        // listesini değiştirir. Bir tercih diğerini silmez; `null` ise
-        // kullanıcının "kaldır" eylemidir ve iki listeyi de temizler.
-        when (status) {
-            SPECIAL_DISLIKED -> disliked.add(key)
-            SPECIAL_HIDDEN -> hidden.add(key)
-            null -> {
-                disliked.remove(key)
-                hidden.remove(key)
-            }
-        }
-        prefs.put("disliked", JSONArray(disliked.sorted()))
-        prefs.put("hidden", JSONArray(hidden.sorted()))
-        dao.upsertProfile(profile.copy(preferencesJson = prefs.toString()))
+        check(dao.updateSpecialPreference(profileId, key, status) != null) { "Profil bulunamadı." }
     }
 
     private fun nowIso(): String =
