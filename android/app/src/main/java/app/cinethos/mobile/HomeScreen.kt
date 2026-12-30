@@ -202,7 +202,7 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically) {
                 Row(
-                    Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).testTag("home-hero-details-action").clip(RoundedCornerShape(10.dp)).background(LocalCinethosPalette.current.accent)
+                    Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).testTag("home-hero-details-action-${item.title}").clip(RoundedCornerShape(10.dp)).background(LocalCinethosPalette.current.accent)
                         .clickable(onClick=onDetails).padding(horizontal=18.dp,vertical=10.dp),
                     verticalAlignment=Alignment.CenterVertically
                 ) {
