@@ -40,9 +40,8 @@ test('R22.5: duplicate path values use the highest rate cost in both handlers, r
   for (const [first, second] of duplicateOrders) {
     for (const kind of ['root', 'standalone']) {
       const store = recordingStore();
-      const handler = kind === 'root'
-        ? createRootApp(store)
-        : (req, res) => createStandaloneHandler(store)(req, res);
+      const standalone = createStandaloneHandler(store);
+      const handler = kind === 'root' ? createRootApp(store) : standalone;
       const server = http.createServer(handler);
       const port = await listen(server);
       try {
