@@ -1191,7 +1191,7 @@ private fun RatingMetricPill(
         Text(
             text = label,
             color = cinethosPalette.textSecondary,
-            fontSize = 9.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.35.sp,
             maxLines = 1,
