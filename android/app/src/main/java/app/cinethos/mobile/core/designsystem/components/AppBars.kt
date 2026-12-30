@@ -290,11 +290,10 @@ internal fun BottomBar(
     ) {
         val fullWidth = maxWidth
         val surfaceWidth = if (isVisible) fullWidth else compactSize
-        val animatedSurfaceWidth by animateDpAsState(
-            targetValue = surfaceWidth,
-            animationSpec = spring(dampingRatio = 0.84f, stiffness = 420f),
-            label = "bottomBarSurfaceWidth"
-        )
+        // Keep the expanded tab hit area at its full measured width.
+        // Animating this parent width exposed tab semantics before their click
+        // targets were fully inside the clipped surface.
+        val animatedSurfaceWidth = surfaceWidth
 
         val usableWidth = (fullWidth - edgeInset * 2).coerceAtLeast(1.dp)
         val tabWidth = usableWidth / navItems.size
