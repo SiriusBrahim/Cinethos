@@ -4,6 +4,8 @@ import app.cinethos.mobile.MainActivity
 import app.cinethos.mobile.R
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -120,11 +122,15 @@ class MainActivityNavigationTest {
             waitForNavigationStage("expanded-tab-available") {
                 composeRule.onAllNodesWithTag(tabTag).fetchSemanticsNodes().isNotEmpty()
             }
-            // The tab semantics appear as soon as the expanded bar starts animating.
-            // Wait for its width/visibility animations to settle before clicking a tab.
+            // The expanded tab semantics are published while the capsule is animating.
+            // Advance past the 240 ms visibility transition before interacting with it.
+            composeRule.mainClock.advanceTimeBy(300)
             composeRule.waitForIdle()
 
-            composeRule.onNodeWithTag(tabTag).performClick()
+            val tab = composeRule.onNodeWithTag(tabTag)
+            tab.assertIsDisplayed()
+            tab.assertHasClickAction()
+            tab.performClick()
 
             waitForNavigationStage("tab-selected") {
                 composeRule.onAllNodesWithTag(tabTag).fetchSemanticsNodes().any { node ->
