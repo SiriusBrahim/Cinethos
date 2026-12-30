@@ -225,7 +225,7 @@ class ScreenUiTest {
 
     @Test
     @Config(sdk = [35], qualifiers = "w720dp-h900dp-xhdpi")
-    fun profileValidatesNewProfileNameBeforeCreating() {
+    fun profileScreenDoesNotExposeProfileSwitchOrCreationControls() {
         setScreen {
             ProfileScreen(
                 profiles = listOf(FakeLocalStore.testProfile),
@@ -241,16 +241,10 @@ class ScreenUiTest {
             )
         }
 
-        compose.onNodeWithText("＋ Yeni profil oluştur").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag("create_profile_dialog").assertIsDisplayed()
-        compose.onNodeWithText("Oluştur").assertIsNotEnabled()
-
-        compose.onNodeWithTag("profile_name_field").performTextInput("İkinci Profil")
-        compose.waitForIdle()
-        compose.onNodeWithText("Oluştur").assertIsEnabled()
+        compose.onNodeWithText("＋ Yeni profil oluştur").assertDoesNotExist()
+        compose.onNodeWithTag("create_profile_dialog").assertDoesNotExist()
+        compose.onNodeWithText("Profil").assertIsDisplayed()
     }
-
     @Test
     fun settingsStatesCatalogIsNotConfiguredAndThemeIsSelectable() {
         var theme: ThemeMode? = null
