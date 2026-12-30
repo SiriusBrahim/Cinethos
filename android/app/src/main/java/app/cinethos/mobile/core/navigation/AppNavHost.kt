@@ -163,6 +163,15 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.launch
 
 
+internal fun calculateDrawerWidth(screenWidthDp: Int): androidx.compose.ui.unit.Dp {
+    if (screenWidthDp <= 0) return 0.dp
+    return when {
+        screenWidthDp >= 840 -> 420.dp
+        screenWidthDp >= 600 -> 360.dp
+        else -> (screenWidthDp.dp - 24.dp).coerceAtLeast(1.dp).coerceAtMost(310.dp)
+    }
+}
+
 @Composable
 internal fun AppNavHost(
     themeSettings: CinethosThemeSettings,
@@ -170,11 +179,7 @@ internal fun AppNavHost(
     onAccentPaletteChange: (CinethosAccentPalette) -> Unit
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val drawerWidth = when {
-        screenWidthDp >= 840 -> 420.dp
-        screenWidthDp >= 600 -> 360.dp
-        else -> (screenWidthDp.dp - 24.dp).coerceAtLeast(200.dp).coerceAtMost(310.dp)
-    }
+    val drawerWidth = calculateDrawerWidth(screenWidthDp)
     val selectedDestinationState = rememberSaveable { mutableStateOf(PrimaryDestination.HOME) }
     val navController = rememberNavController()
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
