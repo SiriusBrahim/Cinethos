@@ -327,3 +327,14 @@ Validated HEAD: [`e8321d4b58497d04556647a1196ac604a7c70bea`](https://github.com/
 The current UI-quality package adds 48dp minimum interactive bounds to audited Sidebar, Home, and Library controls, and raises the specified small-text declarations (Home 7sp→10sp; Detail/Profile 9sp→11sp). The Home genre test scrolls the outer LazyColumn to the target section before asserting the lazily composed chip's 48dp dimensions. Assertions were retained.
 
 Local Gradle execution was unavailable in the working environment; source/diff/static checks were performed before push. This package does not complete the global responsive/accessibility acceptance: physical-device, TalkBack, large-font/landscape, collapsed-navigation discoverability, reduced-motion, and theme-matrix checks remain open. The next planned UI-quality package is collapsed bottom-navigation discoverability.
+
+
+## 2026-12-31 — Collapsed bottom navigation discoverability verification
+
+Validated source HEAD: [`92e60d9afd2ae9822fd89b346ad848a9eb2770b2`](https://github.com/SiriusBrahim/Cinethos/commit/92e60d9afd2ae9822fd89b346ad848a9eb2770b2). CI [#397 / run 52859983745](https://github.com/SiriusBrahim/Cinethos/actions/runs/52859983745) passed JVM unit tests and Compose UI emulator tests; Native Home APK was skipped as a manual workflow.
+
+The compact bottom bar now shows the selected icon with an expand chevron in a 76dp pill bounded by available width, exposes an expand action with collapsed/expanded state descriptions, keeps the selected tab across collapse and expand, and follows the system reduced-motion preference. Four JVM metric tests and four Compose UI tests cover semantics, 48dp touch targets, selection retention and 280dp layout without overflow. Existing navigation tests were not weakened.
+
+Pre-push local checks were available this time: `testDebugUnitTest` (23 tests, 0 failures), `compileDebugAndroidTestKotlin`, `lintDebug` and `git diff --check` all passed. Local emulator Compose UI execution was not possible (no KVM/emulator); the CI emulator job provides that evidence. Target inventory remains 162 entries with statuses H=117, M=39, G=2, K=0, T=4, E=0, X=0 and **9.10%** progress.
+
+This does not close the full UI acceptance matrix: physical-device hit testing, TalkBack, large-font/landscape coverage, reduced-motion behavior outside the bottom bar, and Light/Dark/OLED visual comparison remain open. Next planned UI-quality package: design system and component consistency.

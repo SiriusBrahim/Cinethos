@@ -520,3 +520,50 @@ Küçük/standart/landscape/büyük font kombinasyonlarında tüm ekranların ta
 Hedef envanter 162 dosyadır; bu paket hedef dosya ayrıştırması yapmadığından dosya statüleri değiştirilmedi: H=117, M=39, G=2, K=0, T=4, E=0, X=0; ilerleme **%9.10**.
 
 Fiziksel cihaz, TalkBack, tüm ekranlarda büyük font/landscape responsive matrisi, collapsed bottom navigation affordance, reduced-motion ve Light/Dark/OLED görsel doğrulaması açık kalır. Sonraki UI paketi, önceki kalite sırasına göre collapsed bottom navigation keşfedilebilirliğidir.
+
+
+## 15. Son doğrulama — daraltılmış alt navigasyon keşfedilebilirliği (31 Aralık 2026)
+
+### 15.1 Kök neden
+
+`AppBars.kt` içindeki `BottomBar`, kaydırmayla daraltıldığında (`isVisible = false`) yalnızca seçili sekmenin ikonunu gösteren 56dp genişliğinde bir daire çiziyordu. Bu yüzeyin açılıp kapanabildiğine dair görsel bir işaret yoktu. Erişilebilirlik tarafında da daraltılmış düğüm yalnızca seçili sayfa adını `contentDescription` olarak veriyor, `Role.Tab` ve `selected = true` bildiriyordu. Genişletme eylemi, açık/kapalı durum bilgisi ve bu düğümün bir genişletme kontrolü olduğu bilgisi semantics'e yazılmıyordu. Ayrıca içteki ikon aynı seçili etiketi ikinci kez `contentDescription` olarak taşıyordu. `BottomBar` animasyonları reduced-motion tercihini okumuyordu; daraltılmış genişlik de sabit 56dp idi ve ekran genişliğine göre sınırlama yardımcısı/testi yoktu. Seçili hedef `AppNavHost` içindeki `selectedDestination` durumunda tutulduğu için daraltma sırasında korunuyordu, ancak bu davranışın testi yoktu.
+
+### 15.2 Uygulanan değişiklikler
+
+- `AppBars.kt`: daraltılmış bar, seçili ikon + yukarı chevron içeren tercih edilen 76dp genişliğinde bir pill oldu. Genişlik `calculateCompactBottomBarWidth(fullWidth)` ile kullanılabilir alana sınırlanır; yükseklik 56dp ve dokunma alanı en az 48×48dp kalır.
+- Daraltılmış semantics: `Role.Button`, genişletme `onClickLabel`, `"<seçili etiket>, <genişletme etiketi>"` `contentDescription` ve daraltılmış durum açıklaması. Dekoratif ikon/chevron `contentDescription = null` yapıldı; yinelenen okuma kaldırıldı.
+- Genişletilmiş kapsayıcı: `primary-navigation-expanded` test etiketi ve genişletilmiş durum açıklaması. Sekmelerin mevcut `Role.Tab`/`selected` semantics davranışı korundu.
+- `rememberReducedMotion()`: görünürlük geçişi 0ms, aktif pill indeksi `snap()`, sekme zıplama animasyonu kapalı, ikon renk/ölçek geçişleri 0ms.
+- `values/strings.xml` ve `values-tr/strings.xml`: `nav_expand`, `nav_state_collapsed`, `nav_state_expanded` anahtarları eklendi.
+- Sistem geri davranışı ve `MainNavigationBackHandler` öncelik sırası değiştirilmedi. Daraltma navigasyon katmanı değil, yalnızca arayüz kabuğu durumudur; geri tuşu mevcut hedef/katman davranışını korur.
+
+### 15.3 Eklenen testler
+
+- JVM: `BottomBarMetricsTest.kt` (4 test) — kompakt genişlik tercih değeri, kullanılabilir genişliği aşmama, 0/negatif genişlik ve reduced-motion geçiş süresi.
+- Compose UI: `BottomBarCompactTest.kt` (4 test) — daraltılmış görünümde genişletme etiketi/semantics/durum/rol ve 48×48dp dokunma alanı; genişletmede seçili sekmenin korunması; sekme seçip daraltma/yeniden genişletmede seçimin korunması; 280dp genişlikte açık/kapalı durumda taşma olmaması.
+- Mevcut `MainActivityNavigationTest` ve diğer testler değiştirilmedi; assertion'lar kaldırılmadı.
+
+### 15.4 Gönderim öncesi kontroller
+
+- Yerel Gradle bu kez kullanılabildi: JDK 21, Gradle 8.11.1 ve Android SDK 35 bu çalışma ortamında kuruldu.
+- `gradle testDebugUnitTest compileDebugAndroidTestKotlin --no-daemon`: `BUILD SUCCESSFUL`. JVM testleri: 23 test, 0 hata (`BottomBarMetricsTest` 4, `NavigationActionsTest` 5, `RoutesTest` 12, `TasteMatchCategoryTest` 2). Android instrumentation test kaynakları derlendi.
+- `gradle lintDebug --no-daemon`: `BUILD SUCCESSFUL`; yalnızca önceden var olan uyarılar (ör. `BottomBar` modifier parametre sırası) görüldü, yeni hata yok.
+- `git diff --check`: temiz.
+- Yerel emulator Compose UI testi çalıştırılamadı: ortamda `/dev/kvm` ve emulator yok. Bu kanıtı CI emulator işi sağladı.
+- Diff ve kaynak incelemesi yapıldı; istenmeyen dosya değişikliği yok.
+
+### 15.5 Commit ve CI kanıtı
+
+- Dal: `Android_final`
+- Kaynak commit: `92e60d9afd2ae9822fd89b346ad848a9eb2770b2`
+- CI: [#397 / run 52859983745](https://github.com/SiriusBrahim/Cinethos/actions/runs/52859983745)
+- JVM unit tests: **success**
+- Compose UI emulator tests: **success**
+- Native Home APK: **skipped** — manuel `workflow_dispatch`, beklenen.
+- CI çalışırken kod değiştirilmedi.
+
+### 15.6 Envanter ve kalan kabul kapıları
+
+Gerçek ağaç kontrolü: 124 recursive kayıt (79 blob + 45 klasör); `src/main` 41 Kotlin, `src/test` 4 Kotlin, `src/androidTest` 3 Kotlin dosyası. İki yeni test dosyası yardımcı/test dosyasıdır ve hedef paydaya eklenmez. Hedef envanter 162 kayıt; dağılım H=117, M=39, G=2, K=0, T=4, E=0, X=0; ilerleme **%9.10** olarak kaldı (hedef dosya ayrıştırması yapılmadı).
+
+Daraltılmış alt navigasyon için görsel ipucu, 48×48dp dokunma alanı, açık/kapalı semantics, seçim koruma, dar genişlikte taşmama ve bottom bar için reduced-motion otomatik testlerle doğrulandı. Fiziksel cihaz, TalkBack, tüm ekranlarda büyük font/landscape matrisi, diğer ekranlarda reduced-motion kapsamı ve Light/Dark/OLED görsel doğrulaması açık kalır. Sıradaki UI paketi tasarım sistemi/bileşen tutarlılığıdır.

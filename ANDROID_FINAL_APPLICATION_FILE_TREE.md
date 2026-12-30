@@ -8,7 +8,7 @@
 **Dosya girdisi:** 162  
 **Durum dağılımı:** H=117, M=39, G=2, K=0, T=4, E=0, X=0
 **Güncelleme tarihi:** 2026-12-31  
-**Son CI ile doğrulanan HEAD:** `e8321d4b58497d04556647a1196ac604a7c70bea`  
+**Son CI ile doğrulanan HEAD:** `92e60d9afd2ae9822fd89b346ad848a9eb2770b2`  
 
 
 ## İlerleme özeti
@@ -458,3 +458,16 @@ Bu CI kanıtları hedeflenen drawer/Library düzenlemelerini doğrular; tüm ekr
 - The final Home genre assertion now scrolls the outer lazy list to the genre section before querying the lazily composed chip. The test retains explicit 48dp width/height assertions.
 - Target architecture inventory remains 162 entries; this package does not physically split target files, so status counts and equal-weight progress remain H=117, M=39, G=2, K=0, T=4, E=0, X=0 and **9.10%**. Test/helper files remain outside the target denominator.
 - Local Gradle execution was unavailable in the working environment; pre-push source/diff/static checks were performed. CI provides the successful JVM and emulator test evidence. Physical-device, TalkBack, font-scale, and OEM validation remain open.
+
+
+## 2026-12-31 — Collapsed bottom navigation discoverability CI verification
+
+- **Validated source HEAD:** `92e60d9afd2ae9822fd89b346ad848a9eb2770b2`.
+- **CI:** [Run #397 / 52859983745](https://github.com/SiriusBrahim/Cinethos/actions/runs/52859983745) — JVM unit tests: `success`; Compose UI emulator tests: `success`; Native Home APK: `skipped` (manual `workflow_dispatch`).
+- **Current branch tree check:** 124 recursive tree records = 79 blobs + 45 folders. `android/app/src/main` has 41 Kotlin files, `src/test` has 4 Kotlin files and `src/androidTest` has 3 Kotlin files. The two new test files (`BottomBarMetricsTest.kt`, `BottomBarCompactTest.kt`) are helper/test files and stay outside the target denominator.
+- **Target inventory:** 162 entries unchanged; statuses unchanged H=117, M=39, G=2, K=0, T=4, E=0, X=0; equal-weight progress **9.10%**. This package changes component behavior and tests, not target file boundaries.
+- `AppBars.kt` compact bottom bar: preferred width 76dp bounded by available width (`calculateCompactBottomBarWidth`), selected icon plus expand chevron, compact semantics (`Role.Button`, expand `onClickLabel`, `"<selected>, <expand>"` content description, collapsed state description), expanded state description (`primary-navigation-expanded`), and reduced-motion handling through `rememberReducedMotion()` (0ms tween, snapped pill index, no bounce, 0ms tint/scale).
+- `strings.xml` / `values-tr/strings.xml`: `nav_expand`, `nav_state_collapsed`, `nav_state_expanded`.
+- Tests: 4 new JVM tests in `BottomBarMetricsTest`; 4 new Compose UI tests in `BottomBarCompactTest` for collapsed affordance/touch target, expand selection retention, collapse/re-expand retention, and 280dp compact width layout. Existing navigation tests were not weakened.
+- **Local pre-push checks:** `gradle testDebugUnitTest compileDebugAndroidTestKotlin --no-daemon` → `BUILD SUCCESSFUL`; 23 JVM tests passed (0 failures), androidTest sources compiled; `gradle lintDebug --no-daemon` → `BUILD SUCCESSFUL` (pre-existing warnings only); `git diff --check` clean. Local emulator Compose UI execution was not possible (no KVM/emulator in this environment); CI emulator job supplies that evidence.
+- **Remaining open:** physical-device hit testing, TalkBack traversal, full large-font/landscape matrix, theme visual comparison, and reduced-motion coverage outside the bottom bar remain open. System back behavior was intentionally left unchanged; bar collapse is chrome state, not a navigation layer.

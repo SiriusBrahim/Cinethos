@@ -211,3 +211,19 @@ The touch-target package was validated at HEAD `e8321d4b58497d04556647a1196ac604
 - The Home genre test scrolls the outer lazy list to the genre section before checking the chip, avoiding a query against an item that has not yet been composed. Its 48dp size assertions remain active.
 - Home small text was raised from 7sp to 10sp; Detail/Profile declarations from 9sp to 11sp.
 - This is component-level test evidence, not a full accessibility audit. Physical-device hit testing, TalkBack traversal, semantics labels, large font/display scaling, landscape layouts, and OEM behavior remain open.
+
+
+## 2026-12-31 — Collapsed bottom navigation discoverability delta
+
+Validated source HEAD: `92e60d9afd2ae9822fd89b346ad848a9eb2770b2`. [CI run 52859983745 / #397](https://github.com/SiriusBrahim/Cinethos/actions/runs/52859983745) passed JVM unit tests and Compose UI emulator tests; Native Home APK was skipped (manual workflow).
+
+Root cause: the collapsed `BottomBar` drew only the selected tab icon in a 56dp circle. It had no visual expand cue, exposed the selected label as if it were a regular selected `Role.Tab`, carried no collapsed/expanded state or expand action label, and duplicated the selected label on the child icon. Reduced motion and bounded compact width were also untested. The selected destination was already held in `AppNavHost` state, so it was preserved but not verified by tests.
+
+Fixes:
+- Compact surface is a 76dp pill (bounded by available width through `calculateCompactBottomBarWidth`) with the selected icon and an expand chevron; height remains 56dp and width stays at least 48dp on normal screens.
+- Compact semantics: `Role.Button`, expand `onClickLabel`, `"<selected>, <expand>"` content description and collapsed `stateDescription`; decorative icons use `contentDescription = null`.
+- Expanded row exposes `primary-navigation-expanded` and expanded `stateDescription`; tab semantics stay unchanged.
+- Bottom bar visibility tween, pill position, tab bounce and tint/scale honor `rememberReducedMotion()`.
+- Existing system back priority in `MainNavigationBackHandler` is unchanged; collapse is transient chrome state, not a back-stack layer.
+
+Verification: 4 new JVM tests in `BottomBarMetricsTest` and 4 new Compose UI tests in `BottomBarCompactTest` cover collapsed affordance/semantics/touch target, expand and collapse selection retention, and 280dp layout without overflow. Local pre-push `testDebugUnitTest` (23 tests), `compileDebugAndroidTestKotlin`, `lintDebug` and `git diff --check` passed; local emulator tests were not possible without KVM and are covered by CI #397. Physical-device, TalkBack, large-font/landscape, reduced-motion outside the bottom bar, and theme validation remain open.

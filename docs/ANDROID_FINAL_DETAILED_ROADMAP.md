@@ -550,3 +550,19 @@ Bu ek, Faz 10 kalite başlıklarının bir kısmındaki gerçek Android_final uy
 The Home genre test explicitly scrolls the outer lazy list to the genre section before resolving the chip node, then retains the 48dp width/height assertions. The earlier failures (#392, #394, #395) are retained as history; the final correction passed in #396. JVM unit tests and emulator Compose UI tests succeeded; Native Home APK was skipped because it is manually dispatched.
 
 Local Gradle execution was unavailable in the working environment. Pre-push source/diff/static checks were completed. This evidence does not close physical-device, TalkBack, full font-scale/orientation, reduced-motion, or theme validation. Next UI package: collapsed bottom-navigation discoverability.
+
+
+## 2026-12-31 — Verification addendum: collapsed bottom navigation discoverability
+
+| Item | Change / acceptance | Evidence | Status |
+|---|---|---|---|
+| Compact affordance | Selected icon plus expand chevron in a 76dp pill bounded by available width; height remains 56dp | [CI #397 / 52859983745](https://github.com/SiriusBrahim/Cinethos/actions/runs/52859983745) | JVM + Compose UI passed |
+| Compact semantics | Role.Button, expand onClickLabel, combined selected+expand content description, collapsed state description | [CI #397 / 52859983745](https://github.com/SiriusBrahim/Cinethos/actions/runs/52859983745) | JVM + Compose UI passed |
+| Expanded state | `primary-navigation-expanded` container exposes expanded state description; tab roles/selection unchanged | [CI #397 / 52859983745](https://github.com/SiriusBrahim/Cinethos/actions/runs/52859983745) | JVM + Compose UI passed |
+| Selection retention | Selected destination survives collapse, expand and tab changes | `BottomBarCompactTest` in CI #397 | Compose UI passed |
+| Reduced motion | Bottom bar visibility tween, pill index, tab bounce and tint/scale honor `rememberReducedMotion()` | `BottomBarMetricsTest` + source review in CI #397 | JVM passed |
+| Narrow layout | 280dp host keeps expanded tabs and compact pill at least 48dp without overflow | `BottomBarCompactTest` in CI #397 | Compose UI passed |
+
+Source commit: `92e60d9afd2ae9822fd89b346ad848a9eb2770b2`. JVM unit tests and emulator Compose UI tests succeeded; Native Home APK was skipped because it is manually dispatched. Pre-push local checks (`testDebugUnitTest` with 23 tests, `compileDebugAndroidTestKotlin`, `lintDebug`, `git diff --check`) passed; local emulator execution was not possible without KVM. Target inventory remains 162 entries and **9.10%** progress.
+
+This evidence does not close physical-device, TalkBack, full font-scale/orientation, reduced-motion coverage outside the bottom bar, or theme validation. Next UI package: design system and component consistency.
