@@ -93,6 +93,23 @@ class OptimisticLibraryEditsTest {
     }
 
     @Test
+    fun successCallbackFailureIsNotMisreportedAsPersistenceFailure() = runTest {
+        val edits = newEdits()
+        var failures = 0
+        val result = runCatching {
+            edits.execute(
+                key = "movie:603",
+                edit = LibraryEdit.Status("completed"),
+                onFailure = { failures++ },
+                onSuccess = { throw IllegalStateException("UI callback failed after commit") }
+            ) { }
+        }
+        assertTrue(result.isFailure)
+        assertEquals(0, failures)
+        assertNull(edits.edits.value["movie:603"])
+    }
+
+    @Test
     fun staleWriteDoesNotRemoveTheNewerOptimisticState() = runTest {
         val edits = newEdits()
         val firstGate = CompletableDeferred<Unit>()

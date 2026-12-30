@@ -40,6 +40,7 @@ class OptimisticLibraryEdits(
     private data class Pending(val edit: LibraryEdit, val token: Long)
 
     private val tokens = AtomicLong(0)
+    private val stateLock = Any()
     private val locks = ConcurrentHashMap<String, Mutex>()
     private val latestToken = ConcurrentHashMap<String, Long>()
     private val _pending = MutableStateFlow<Map<String, Pending>>(emptyMap())
@@ -74,47 +75,44 @@ class OptimisticLibraryEdits(
         write: suspend () -> Unit
     ) {
         val token = tokens.incrementAndGet()
-        latestToken[key] = token
-        _pending.update { it + (key to Pending(edit, token)) }
-        _edits.update { it + (key to edit) }
-        val isLatest = { latestToken[key] == token }
+        synchronized(stateLock) {
+            latestToken[key] = token
+            _pending.update { it + (key to Pending(edit, token)) }
+            _edits.update { it + (key to edit) }
+        }
         try {
             lockFor(key).withLock { write() }
         } catch (cancelled: CancellationException) {
-            if (isLatest()) {
-                latestToken.remove(key)
-                _pending.update { it - key }
-                _edits.update { it - key }
-            }
+            clearIfLatest(key, token)
             throw cancelled
         } catch (error: Exception) {
-            if (isLatest()) {
-                latestToken.remove(key)
-                _pending.update { it - key }
-                _edits.update { it - key }
-                onFailure(error)
-            }
+            if (clearIfLatest(key, token)) onFailure(error)
             return
         }
 
         // A callback failure must not be reported as a failed persistence write:
         // the Room transaction has already committed at this point.
-        if (isLatest()) {
-            latestToken.remove(key)
-            _pending.update { it - key }
-            _edits.update { it - key }
-            onSuccess()
-        }
+        if (clearIfLatest(key, token)) onSuccess()
     }
 
     /** Profil değişiminde veya testte tüm katmanları temizler. */
     fun clear() {
-        latestToken.clear()
-        _pending.value = emptyMap()
-        _edits.value = emptyMap()
+        synchronized(stateLock) {
+            latestToken.clear()
+            _pending.value = emptyMap()
+            _edits.value = emptyMap()
+        }
     }
 
     val pendingCount: Int get() = _edits.value.size
+
+    private fun clearIfLatest(key: String, token: Long): Boolean = synchronized(stateLock) {
+        if (latestToken[key] != token) return@synchronized false
+        latestToken.remove(key)
+        _pending.update { it - key }
+        _edits.update { it - key }
+        true
+    }
 
     private fun lockFor(key: String): Mutex = locks.getOrPut(key) { Mutex() }
 }
