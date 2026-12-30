@@ -395,7 +395,7 @@ private fun LibrarySummaryCard(totalCount: Int, watchedCount: Int, averageMatch:
         }
         HorizontalDivider(color = p.borderSubtle.copy(alpha = 0.65f))
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpenTasteExplore).padding(vertical = 2.dp),
+            Modifier.fillMaxWidth().sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpenTasteExplore).padding(vertical = 2.dp).testTag("library-summary-discover-action"),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
         ) {
             Text("ZEVKİM'DE KEŞFET", color = p.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
@@ -498,10 +498,10 @@ private fun FilterDropdown(
         Text(title, color = p.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 2.dp))
         Box {
             Row(
-                Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
+                Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(RoundedCornerShape(8.dp))
                     .background(if (active) p.accent.copy(alpha = 0.16f) else p.cardSurface)
                     .border(1.dp, if (active) p.accent.copy(alpha = 0.75f) else p.borderSubtle, RoundedCornerShape(8.dp))
-                    .clickable { setExpanded(true) }.padding(horizontal = 9.dp),
+                    .clickable { setExpanded(true) }.padding(horizontal = 9.dp).testTag("library-filter-$title"),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(value, color = if (active) p.neonCore else p.textPrimary, fontSize = 11.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -589,9 +589,9 @@ private fun LibraryItemCard(
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Row(
-                        Modifier.clip(RoundedCornerShape(8.dp)).background(statusColor.copy(alpha = 0.12f))
+                        Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(RoundedCornerShape(8.dp)).background(statusColor.copy(alpha = 0.12f))
                             .border(1.dp, statusColor.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                            .clickable { menuOpen = true }.padding(horizontal = 8.dp, vertical = 4.dp),
+                            .clickable { menuOpen = true }.padding(horizontal = 8.dp, vertical = 4.dp).testTag("library-item-status-${item.id}"),
                         horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(statusIcon, null, tint = statusColor, modifier = Modifier.size(13.dp))
