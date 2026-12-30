@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -31,6 +33,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -411,7 +414,7 @@ private fun SummaryMetric(value: String, label: String) {
 }
 
 @Composable
-private fun LibraryCountFilterAndSortRow(
+internal fun LibraryCountFilterAndSortRow(
     count: Int, selectedFormat: LibraryMediaFormat, selectedGenre: String?, availableGenres: List<String>,
     sortBy: LibrarySortOrder, onSelectFormat: (LibraryMediaFormat) -> Unit, onSelectGenre: (String?) -> Unit,
     onSelectSort: (LibrarySortOrder) -> Unit, modifier: Modifier = Modifier
@@ -422,19 +425,65 @@ private fun LibraryCountFilterAndSortRow(
     var sortExpanded by remember { mutableStateOf(false) }
     val hasFormat = selectedFormat != LibraryMediaFormat.ALL
     val hasGenre = selectedGenre != null
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-        Text("$count YAPIM", color = p.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp, modifier = Modifier.padding(bottom = 12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-            FilterDropdown("Format", selectedFormat.label, hasFormat, formatExpanded, { formatExpanded = it }, LibraryMediaFormat.entries.map { it.label }, p) { label ->
-                onSelectFormat(LibraryMediaFormat.entries.first { it.label == label })
+
+    val filterControls: @Composable RowScope.() -> Unit = {
+        FilterDropdown("Format", selectedFormat.label, hasFormat, formatExpanded, { formatExpanded = it }, LibraryMediaFormat.entries.map { it.label }, p) { label ->
+            onSelectFormat(LibraryMediaFormat.entries.first { it.label == label })
+        }
+        if (availableGenres.isNotEmpty()) {
+            FilterDropdown("Tür", selectedGenre ?: "Tümü", hasGenre, genreExpanded, { genreExpanded = it }, listOf("Tümü") + availableGenres, p) { label ->
+                onSelectGenre(if (label == "Tümü") null else label)
             }
-            if (availableGenres.isNotEmpty()) {
-                FilterDropdown("Tür", selectedGenre ?: "Tümü", hasGenre, genreExpanded, { genreExpanded = it }, listOf("Tümü") + availableGenres, p) { label ->
-                    onSelectGenre(if (label == "Tümü") null else label)
-                }
+        }
+        FilterDropdown("Sırala", sortBy.label, sortBy != LibrarySortOrder.RECENT, sortExpanded, { sortExpanded = it }, LibrarySortOrder.entries.map { it.label }, p) { label ->
+            onSelectSort(LibrarySortOrder.entries.first { it.label == label })
+        }
+    }
+
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val compactLayout = maxWidth < 520.dp
+        val countLabel = @Composable {
+            Text(
+                "$count YAPIM",
+                color = p.textPrimary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.5.sp,
+                modifier = Modifier
+                    .testTag("library-item-count")
+                    .padding(bottom = if (compactLayout) 0.dp else 12.dp)
+            )
+        }
+
+        if (compactLayout) {
+            Column(
+                Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                countLabel()
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .testTag("library-filter-controls"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    content = filterControls
+                )
             }
-            FilterDropdown("Sırala", sortBy.label, sortBy != LibrarySortOrder.RECENT, sortExpanded, { sortExpanded = it }, LibrarySortOrder.entries.map { it.label }, p) { label ->
-                onSelectSort(LibrarySortOrder.entries.first { it.label == label })
+        } else {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                countLabel()
+                Row(
+                    Modifier.testTag("library-filter-controls"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    content = filterControls
+                )
             }
         }
     }
