@@ -82,6 +82,19 @@ export function getTmdbRequestCost(endpoint: string): number {
   return 1;
 }
 
+/**
+ * Duplicate `path` parameters are rejected by the proxy service, but they
+ * still consume quota. Charge the highest candidate cost so parameter order
+ * cannot reduce the rate-limit cost of an invalid request.
+ */
+export function getTmdbRequestCostFromQueryValue(value: unknown): number {
+  const candidates = Array.isArray(value) ? value : [value];
+  return candidates.reduce((highest, candidate) => {
+    const cost = typeof candidate === 'string' ? getTmdbRequestCost(candidate) : 1;
+    return Math.max(highest, cost);
+  }, 1);
+}
+
 export const MAX_TMDB_UPSTREAM_BYTES = 10 * 1024 * 1024;
 export const MAX_TMDB_PATH_LENGTH = 256;
 export const MAX_TMDB_REQUEST_URL_LENGTH = 2048;
