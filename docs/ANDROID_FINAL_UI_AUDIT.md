@@ -114,3 +114,16 @@ UI envanterinde listelenen ana ve yardımcı ekranlar Navigation Compose NavHost
 - [CI run 52604913772](https://github.com/SiriusBrahim/Cinethos/actions/runs/52604913772): JVM Unit Tests ve Compose UI Tests on emulator `success`.
 - Native Home APK `skipped` (manuel workflow); fiziksel cihaz doğrulaması yapılmadı.
 - Bu doğrulama ekranların veri katmanı, tüm görsel parity kriterleri veya cihazlar arası davranışının tamamlandığı anlamına gelmez.
+
+
+## 2026-12-31 responsive layout verification delta
+
+The following component-level defects have now been corrected and verified on `Android_final`:
+
+1. **Sidebar:** menu items scroll independently; brand and profile areas remain visible. Test selector uses a stable semantics tag. [CI run 52761398881](https://github.com/SiriusBrahim/Cinethos/actions/runs/52761398881) passed the JVM and Compose UI jobs.
+2. **Drawer width:** compact widths are bounded by available screen width; tablet breakpoints remain 600dp/840dp. [CI run 52763986021](https://github.com/SiriusBrahim/Cinethos/actions/runs/52763986021) passed JVM and Compose UI jobs.
+3. **Library filters:** under 520dp, count moves to a separate row and filter controls become horizontally scrollable; minimum 48dp control height is retained. The 320dp long-label scenario passed in [CI run 52777940379](https://github.com/SiriusBrahim/Cinethos/actions/runs/52777940379).
+
+The current validated source HEAD is `98ed0c5b3bd21ec5d08125508f1411656c54805d`. For run 52777940379, JVM unit tests and emulator Compose UI tests were successful; Native Home APK was skipped because it is a manual workflow. This is not a physical-device run.
+
+**Not yet accepted:** all-screen responsive coverage at multiple widths/orientations/font scales, systematic 48×48dp target audit, TalkBack traversal, reduced-motion behavior, Light/Dark/OLED visual comparison, and OEM-specific system-bar behavior. Historical audit findings unrelated to the three fixes remain open until separately tested.
