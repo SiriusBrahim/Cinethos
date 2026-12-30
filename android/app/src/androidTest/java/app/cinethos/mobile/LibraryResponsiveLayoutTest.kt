@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
@@ -17,7 +17,7 @@ import org.junit.Test
 class LibraryResponsiveLayoutTest {
 
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val composeRule = createComposeRule()
 
     @Test
     fun compactLibraryFiltersStackCountAndExposeScrollableControls() {
@@ -27,8 +27,8 @@ class LibraryResponsiveLayoutTest {
                     LibraryCountFilterAndSortRow(
                         count = 6,
                         selectedFormat = LibraryMediaFormat.ALL,
-                        selectedGenre = null,
-                        availableGenres = listOf("Bilim Kurgu", "Dram"),
+                        selectedGenre = "Bilim Kurgu ve Fantastik Macera",
+                        availableGenres = listOf("Bilim Kurgu ve Fantastik Macera", "Dram"),
                         sortBy = LibrarySortOrder.RECENT,
                         onSelectFormat = {},
                         onSelectGenre = {},
