@@ -19,7 +19,8 @@ import {
   getTmdbRequestCost,
   createTmdbProxyService,
 } from '../src/server/tmdb-proxy.ts';
-import handler from '../tmdb-proxy-service/api/[...path].ts';
+import handler, { createStandaloneHandler } from '../tmdb-proxy-service/api/[...path].ts';
+import { createRateLimitMiddleware, createRootApp } from '../api/[...path].ts';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -110,6 +111,94 @@ test('R22.4: status and 404 paths stay free while proxy costs match between hand
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test('R22.4: rejecting store returns fail-closed 503 with safe body on both real handlers', async () => {
+  for (const kind of ['root', 'standalone']) {
+    const calls = [];
+    const rejectingStore = {
+      async consume(request) {
+        calls.push(request);
+        throw new Error('store down secret-store-token https://redis.internal.example');
+      },
+    };
+    const appOrHandler = kind === 'root'
+      ? createRootApp(rejectingStore)
+      : createStandaloneHandler(rejectingStore);
+    const server = http.createServer(appOrHandler);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address();
+    try {
+      const res = await fetch(
+        `http://127.0.0.1:${port}/api/tmdb?path=${encodeURIComponent('/search/multi?query=x')}`,
+        { headers: { 'x-vercel-forwarded-for': '203.0.113.242' } }
+      );
+      assert.equal(res.status, 503, `${kind}: store rejection must fail closed`);
+      assert.equal(res.headers.get('retry-after'), '5', `${kind}: Retry-After must be 5`);
+      assert.equal(res.headers.get('x-ratelimit-remaining'), '0');
+      assert.equal(res.headers.get('x-ratelimit-limit'), '60');
+      assert.equal(res.headers.get('x-cinetrack-source'), 'error');
+      const body = await res.json();
+      assert.equal(body.code, 'rate_limit_unavailable');
+      assert.equal(body.retryAfterSeconds, 5);
+      assert.equal(typeof body.status_message, 'string');
+      assert.ok(body.status_message.length > 0);
+      const serialized = JSON.stringify(body);
+      assert.equal(serialized.includes('secret-store-token'), false);
+      assert.equal(serialized.includes('redis.internal.example'), false);
+      assert.equal(serialized.includes('http'), false);
+      assert.equal(serialized.includes('Error'), false);
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].cost, 2, 'search requests must keep cost 2');
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  }
+});
+
+test('R22.4: next() errors are forwarded to Express, not converted to rate_limit_unavailable', async () => {
+  const middleware = createRateLimitMiddleware(new InMemoryRateLimitStore(10, 60_000), 10);
+  const headers = new Map();
+  const res = {
+    statusCode: undefined,
+    body: undefined,
+    setHeader(name, value) {
+      headers.set(name, String(value));
+      return res;
+    },
+    status(code) {
+      res.statusCode = code;
+      return res;
+    },
+    json(value) {
+      res.body = value;
+      return res;
+    },
+  };
+  const req = {
+    query: { path: '/discover/movie' },
+    headers: { 'x-vercel-forwarded-for': '203.0.113.243' },
+    socket: {},
+  };
+  const errors = [];
+  let nextCalls = 0;
+  const next = (error) => {
+    nextCalls += 1;
+    if (error) {
+      errors.push(error);
+      return;
+    }
+    throw new Error('downstream failed');
+  };
+
+  middleware(req, res, next);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  assert.equal(nextCalls, 2, 'first next() throws, second next(error) forwards it');
+  assert.equal(errors.length, 1);
+  assert.match(String(errors[0]), /downstream failed/);
+  assert.equal(res.statusCode, undefined, 'downstream failure must not send 503');
+  assert.equal(res.body, undefined, 'downstream failure must not write rate_limit_unavailable');
 });
 
 test('R22.4: proxy service keeps manual redirect and does not leak upstream error secrets', async () => {

@@ -5,6 +5,7 @@ import {
   getTrustedClientIp,
   InMemoryRateLimitStore,
   rateLimitUnavailablePayload,
+  type RateLimitStore,
 } from '../src/server/security.ts';
 
 type QueryValue = string | string[];
@@ -53,9 +54,10 @@ const configuredLimit = Number(process.env.CINETRACK_TMDB_RATE_LIMIT ?? 60);
 const rateLimitMax = Number.isSafeInteger(configuredLimit) && configuredLimit > 0 ? configuredLimit : 60;
 const configuredWindow = Number(process.env.CINETRACK_TMDB_RATE_WINDOW_MS ?? 60_000);
 const rateLimitWindowMs = Number.isSafeInteger(configuredWindow) && configuredWindow > 0 ? configuredWindow : 60_000;
-const rateLimitStore = new InMemoryRateLimitStore(rateLimitMax, rateLimitWindowMs);
-
-export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
+export function createStandaloneHandler(
+  rateLimitStore: RateLimitStore
+): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
+  return async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (req.method !== 'GET') {
     res.statusCode = 405;
     res.setHeader('Allow', 'GET');
@@ -131,4 +133,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return;
   }
   await proxy.handleTmdbImage(proxyReq, proxyRes);
+  };
 }
+
+export default createStandaloneHandler(new InMemoryRateLimitStore(rateLimitMax, rateLimitWindowMs));
