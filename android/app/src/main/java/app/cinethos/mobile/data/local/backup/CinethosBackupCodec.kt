@@ -15,7 +15,8 @@ import java.text.Normalizer
 /**
  * Strict JSON codec for the web application's local backup contract.
  *
- * Supports legacy single-profile backups v1-v3 and single-profile v4 imports. Exports may retain legacy extra profiles for lossless recovery.
+ * Supports legacy flat backups v1-v3 and multi-profile v4 backups. Every
+ * profile is decoded independently so import can preserve profile boundaries.
  * Full SavedItem/FavoriteActor/CinemaKunye payloads are retained as JSON so
  * fields unknown to the current native schema survive a round trip.
  */
@@ -49,7 +50,7 @@ object CinethosBackupCodec {
         val fullDocument: Boolean
     )
 
-    fun decode(text: String): DecodedBackup = decodeInternal(text, allowMultipleProfiles = false)
+    fun decode(text: String): DecodedBackup = decodeInternal(text, allowMultipleProfiles = true)
 
     /**
      * Decodes legacy WebView migration snapshots losslessly. Old snapshots can

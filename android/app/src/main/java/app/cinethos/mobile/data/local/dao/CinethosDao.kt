@@ -367,7 +367,6 @@ interface CinethosDao {
         metadata: List<DocumentMetadataEntity>,
         replaceAll: Boolean
     ) {
-        require(profiles.size == 1) { "Cinethos backup import accepts exactly one profile." }
         if (replaceAll) {
             restoreSnapshotAtomically(profiles, items, actors, tombstones, cinemaKunye, metadata)
         } else {
@@ -378,8 +377,8 @@ interface CinethosDao {
     /**
      * Replaces every backup-owned table with a complete snapshot in one
      * transaction. Unlike user backup import, this internal rollback path may
-     * contain several preserved legacy profiles, so it does not apply the
-     * single-profile import restriction.
+     * contain several profiles, and the public backup import path also accepts
+     * multi-profile documents while preserving profile boundaries.
      */
     @Transaction
     suspend fun restoreSnapshotAtomically(
@@ -407,8 +406,8 @@ interface CinethosDao {
     /**
      * Lossless import of legacy WebView data. Old snapshots can contain
      * several profiles; all of them and their rows are kept as-is (MERGE).
-     * This path is internal to legacy migration and is never used for user
-     * backup imports, which remain single-profile only.
+     * User backup imports use the profile-scoped replace/merge operations below
+     * and preserve unrelated local profiles.
      */
     @Transaction
     suspend fun applyLegacyMigrationAtomically(
@@ -503,7 +502,7 @@ interface CinethosDao {
         cinemaKunye: List<CinemaKunyeEntity>,
         metadata: List<DocumentMetadataEntity>
     ) {
-        require(profiles.size == 1) { "Cinethos backup import accepts exactly one profile." }
+        require(profiles.isNotEmpty()) { "Cinethos backup must contain at least one profile." }
         for (profile in profiles) {
             deleteSavedItemsForProfile(profile.profileId)
             deleteFavoriteActorsForProfile(profile.profileId)

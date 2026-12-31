@@ -253,12 +253,10 @@ class Phase1DataContractTest {
         val payloads = fixture.getJSONObject("input").getJSONObject("payloads")
         for (version in listOf("v1", "v2", "v3", "v4")) {
             val payload = payloads.getJSONObject(version).toString()
-            if (version == "v4" && (JSONObject(payload).optJSONArray("profiles")?.length() ?: 0) > 1) {
-                assertTrue(
-                    "v4 çok profilli yedek kullanıcı import'unda reddedilmeli",
-                    runCatching { CinethosBackupCodec.decode(payload) }.isFailure
-                )
-            }
+            val userBackup = CinethosBackupCodec.decode(payload)
+            val expectedProfileCount = expected.getJSONObject(version).getJSONArray("profiles").length()
+            assertEquals("$version kullanıcı yedeği profil sayısı", expectedProfileCount, userBackup.profiles.size)
+
             val decoded = CinethosBackupCodec.decodeLegacyMigration(payload)
             val web = expected.getJSONObject(version)
 
