@@ -81,9 +81,29 @@ jobs:
       # P1-1 / A9: the APK carries no TMDB credential, so assemble does not need
       # the secret. Round 20: the proxy base URL is the single build input
       # (TMDB_PROXY_BASE_URL); the test JVM receives it for the live check.
+      - name: Validate public live TMDB proxy for APK
+        env:
+          TMDB_PROXY_BASE_URL: ${{ vars.TMDB_PROXY_BASE_URL || secrets.TMDB_PROXY_BASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TMDB_PROXY_BASE_URL" ]; then
+            echo "::error::TMDB_PROXY_BASE_URL is not configured; refusing to produce a disconnected APK."
+            exit 1
+          fi
+          STATUS="$(curl --fail --silent --show-error --max-time 20 "${TMDB_PROXY_BASE_URL%/}/api/tmdb-status")" || {
+            echo "::error::TMDB proxy is not publicly reachable from the Android build runner."
+            exit 1
+          }
+          printf '%s' "$STATUS" | jq -e '.configured == true and .source == "live"' >/dev/null || {
+            echo "::error::TMDB proxy did not confirm configured=true and source=live."
+            exit 1
+          }
+          echo "TMDB proxy preflight passed; no credential was exposed."
+
       - name: Assemble native debug APK
         working-directory: android
         env:
+          TMDB_PROXY_BASE_URL: ${{ vars.TMDB_PROXY_BASE_URL || secrets.TMDB_PROXY_BASE_URL }}
           CINETHOS_DEBUG_STORE_PASSWORD: ${{ secrets.CINETHOS_DEBUG_STORE_PASSWORD }}
           CINETHOS_DEBUG_KEY_ALIAS: ${{ secrets.CINETHOS_DEBUG_KEY_ALIAS }}
           CINETHOS_DEBUG_KEY_PASSWORD: ${{ secrets.CINETHOS_DEBUG_KEY_PASSWORD }}

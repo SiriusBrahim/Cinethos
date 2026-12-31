@@ -363,7 +363,6 @@ interface CinethosDao {
         metadata: List<DocumentMetadataEntity>,
         replaceAll: Boolean
     ) {
-        require(profiles.size == 1) { "Cinethos backup import accepts exactly one profile." }
         if (replaceAll) {
             restoreSnapshotAtomically(profiles, items, actors, tombstones, cinemaKunye, metadata)
         } else {
@@ -500,6 +499,7 @@ interface CinethosDao {
         metadata: List<DocumentMetadataEntity>
     ) {
         require(profiles.size == 1) { "Cinethos backup import accepts exactly one profile." }
+        require(profiles.isNotEmpty()) { "Cinethos backup must contain at least one profile." }
         for (profile in profiles) {
             deleteSavedItemsForProfile(profile.profileId)
             deleteFavoriteActorsForProfile(profile.profileId)

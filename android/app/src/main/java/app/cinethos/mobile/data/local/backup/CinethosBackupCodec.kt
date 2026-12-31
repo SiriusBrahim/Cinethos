@@ -49,7 +49,7 @@ object CinethosBackupCodec {
         val fullDocument: Boolean
     )
 
-    fun decode(text: String): DecodedBackup = decodeInternal(text, allowMultipleProfiles = false)
+    fun decode(text: String): DecodedBackup = decodeInternal(text, allowMultipleProfiles = true)
 
     /**
      * Decodes legacy WebView migration snapshots losslessly. Old snapshots can
