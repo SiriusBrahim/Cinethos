@@ -69,7 +69,10 @@ test('R22.3: standalone and root package/lock proxy-addr declarations stay consi
   );
 
   assert.equal(standalonePkg.dependencies['proxy-addr'], rootPkg.dependencies['proxy-addr']);
-  assert.equal(standalonePkg.engines.node, rootPkg.engines.node);
+  assert.equal(rootPkg.engines.node, '>=22.18.0');
+  assert.equal(rootLock.packages[''].engines.node, rootPkg.engines.node);
+  assert.equal(standalonePkg.engines.node, '>=22.18.0 <23');
+  assert.equal(standaloneLock.packages[''].engines.node, standalonePkg.engines.node);
   assert.equal(standaloneLock.packages[''].dependencies['proxy-addr'], standalonePkg.dependencies['proxy-addr']);
   assert.ok(standaloneLock.packages['node_modules/proxy-addr'], 'standalone lock must pin proxy-addr');
   assert.equal(rootLock.packages[''].dependencies['proxy-addr'], rootPkg.dependencies['proxy-addr']);
@@ -157,4 +160,29 @@ test('R22.3: status checks do not consume TMDB rate-limit quota in either handle
   } finally {
     await close(rootServer);
   }
+});
+
+
+test('R22.4: standalone Vercel function bundles all imported server TypeScript modules', () => {
+  const config = JSON.parse(
+    fs.readFileSync(path.join(repoRoot, 'tmdb-proxy-service/vercel.json'), 'utf8')
+  );
+  const includeFiles = config.functions['api/[...path].ts'].includeFiles;
+  assert.equal(includeFiles, 'src/server/**/*.ts');
+
+  const serverDir = path.join(repoRoot, 'tmdb-proxy-service/src/server');
+  for (const relative of ['config.ts', 'security.ts', 'tmdb-proxy.ts']) {
+    assert.equal(
+      fs.existsSync(path.join(serverDir, relative)),
+      true,
+      `standalone server module missing from source tree: ${relative}`
+    );
+  }
+
+  const entry = fs.readFileSync(
+    path.join(repoRoot, 'tmdb-proxy-service/api/[...path].ts'),
+    'utf8'
+  );
+  assert.match(entry, /from ['"]\.\.\/src\/server\/security\.ts['"]/);
+  assert.match(entry, /from ['"]\.\.\/src\/server\/tmdb-proxy\.ts['"]/);
 });
