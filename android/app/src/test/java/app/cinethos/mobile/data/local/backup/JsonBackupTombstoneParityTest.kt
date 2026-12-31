@@ -286,12 +286,12 @@ class JsonBackupTombstoneParityTest {
         val fixture = p008Fixture()
         for (version in listOf("v3", "v4")) {
             val payload = fixture.getJSONObject("input").getJSONObject("payloads").getJSONObject(version).toString()
-            if (version == "v4") {
-                assertTrue(
-                    "v4 çok profilli yedek kullanıcı import'unda reddedilmeli",
-                    runCatching { CinethosBackupCodec.decode(payload) }.isFailure
-                )
-            }
+            val userBackup = CinethosBackupCodec.decode(payload)
+            assertEquals(
+                "$version: kullanıcı yedeğindeki tüm profiller çözülmeli",
+                fixture.getJSONObject("expected").getJSONObject(version).getJSONArray("profiles").length(),
+                userBackup.profiles.size
+            )
             val decoded = CinethosBackupCodec.decodeLegacyMigration(payload)
             val profileA = decoded.profiles.first { it.profile.profileId == "PROFILE-A" }
             assertEquals(
@@ -309,15 +309,27 @@ class JsonBackupTombstoneParityTest {
         }
 
         val v4 = fixture.getJSONObject("input").getJSONObject("payloads").getJSONObject("v4").toString()
-        assertTrue(runCatching { repository.importJson(v4, ImportMode.REPLACE_ALL) }.isFailure)
-        assertTrue(dao.getAllProfiles().isEmpty())
-        repository.importLegacyMigrationJson(v4)
+        val imported = repository.importJson(v4, ImportMode.REPLACE_ALL)
+        assertEquals(2, imported.profileCount)
+        assertEquals(setOf("PROFILE-A", "PROFILE-B"), dao.getAllProfiles().map { it.profileId }.toSet())
         assertEquals(
             mapOf("movie:603" to "2026-11-20T10:00:00.000Z"),
             tombstoneMap(dao.getTombstones("PROFILE-A"))
         )
         assertEquals(emptyMap<String, String>(), tombstoneMap(dao.getTombstones("PROFILE-B")))
         assertEquals("activeProfileId yedekten gelmeli", "PROFILE-A", dao.getMetadata("activeProfileId"))
+
+        withFreshDatabase { migrationDb, migrationRepository ->
+            migrationRepository.importLegacyMigrationJson(v4)
+            val migrationDao = migrationDb.cinethosDao()
+            assertEquals(setOf("PROFILE-A", "PROFILE-B"),
+                migrationDao.getAllProfiles().map { it.profileId }.toSet())
+            assertEquals(
+                mapOf("movie:603" to "2026-11-20T10:00:00.000Z"),
+                tombstoneMap(migrationDao.getTombstones("PROFILE-A"))
+            )
+            assertTrue(migrationDao.getTombstones("PROFILE-B").isEmpty())
+        }
     }
 
     @Test
