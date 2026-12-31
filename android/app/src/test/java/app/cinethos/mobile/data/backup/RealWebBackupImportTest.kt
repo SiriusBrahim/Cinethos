@@ -227,19 +227,47 @@ class RealWebBackupImportTest {
     }
 
     @Test
-    fun multiProfileWebBackupIsRejectedWithoutTouchingLocalData() = runBlocking {
-        val localProfile = app.cinethos.mobile.data.local.entity.ProfileEntity(
+    fun multiProfileWebBackupRestoresEveryProfileAndPreservesUnrelatedLocalData() = runBlocking {
+        val localProfile = ProfileEntity(
             "PROFILE-NATIVE", "Yerel", "", "{}", false, 3
         )
         dao.insertProfile(localProfile)
+        dao.insertSavedItems(
+            listOf(
+                SavedItemEntity(
+                    profileId = "PROFILE-NATIVE",
+                    mediaType = "movie",
+                    mediaId = "99",
+                    title = "Yerel kayıt",
+                    status = "completed",
+                    personalRating = null,
+                    updatedAt = "2026-01-01T00:00:00.000Z",
+                    payloadJson = """{"id":99,"media_type":"movie","title":"Yerel kayıt","status":"completed"}"""
+                )
+            )
+        )
         files.content = RealWebBackupFixture.v4Document()
 
-        val result = service.import("content://backup/v4.json", ImportMode.REPLACE_ALL, confirmed = true)
+        val summary = service.import(
+            "content://backup/v4.json",
+            ImportMode.REPLACE_ALL,
+            confirmed = true
+        ).getOrThrow()
 
-        assertTrue(result.isFailure)
-        assertTrue(result.exceptionOrNull()?.message?.contains("birden fazla profil") == true)
-        assertEquals(listOf("PROFILE-NATIVE"), dao.getAllProfiles().map { it.profileId })
-        assertEquals(0, dao.countAllSavedItems())
+        assertEquals(2, summary.profileCount)
+        assertEquals(2, summary.itemCount)
+        assertEquals("PROFILE-B", summary.activeProfileId)
+        assertEquals(
+            setOf("PROFILE-NATIVE", "PROFILE-A", "PROFILE-B"),
+            dao.getAllProfiles().map { it.profileId }.toSet()
+        )
+        assertEquals(1, dao.countSavedItems("PROFILE-NATIVE"))
+        assertEquals(1, dao.countSavedItems("PROFILE-A"))
+        assertEquals(1, dao.countSavedItems("PROFILE-B"))
+        assertEquals("Yerel kayıt", dao.getSavedItem("PROFILE-NATIVE", "movie", "99")?.title)
+        assertEquals("A Filmi", dao.getSavedItem("PROFILE-A", "movie", "11")?.title)
+        assertEquals("B Dizisi", dao.getSavedItem("PROFILE-B", "tv", "22")?.title)
+        assertEquals("PROFILE-B", dao.getMetadata("activeProfileId"))
     }
 
     @Test
