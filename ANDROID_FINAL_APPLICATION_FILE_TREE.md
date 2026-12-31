@@ -8,7 +8,7 @@
 **Dosya girdisi:** 162  
 **Durum dağılımı:** H=117, M=39, G=2, K=0, T=4, E=0, X=0
 **Güncelleme tarihi:** 2026-12-31  
-**Son CI ile doğrulanan HEAD:** `92e60d9afd2ae9822fd89b346ad848a9eb2770b2`  
+**Son CI ile doğrulanan HEAD:** `6279c3cee7fdaa1109b3e05d3ab2867400d18bb6`  
 
 
 ## İlerleme özeti
@@ -471,3 +471,20 @@ Bu CI kanıtları hedeflenen drawer/Library düzenlemelerini doğrular; tüm ekr
 - Tests: 4 new JVM tests in `BottomBarMetricsTest`; 4 new Compose UI tests in `BottomBarCompactTest` for collapsed affordance/touch target, expand selection retention, collapse/re-expand retention, and 280dp compact width layout. Existing navigation tests were not weakened.
 - **Local pre-push checks:** `gradle testDebugUnitTest compileDebugAndroidTestKotlin --no-daemon` → `BUILD SUCCESSFUL`; 23 JVM tests passed (0 failures), androidTest sources compiled; `gradle lintDebug --no-daemon` → `BUILD SUCCESSFUL` (pre-existing warnings only); `git diff --check` clean. Local emulator Compose UI execution was not possible (no KVM/emulator in this environment); CI emulator job supplies that evidence.
 - **Remaining open:** physical-device hit testing, TalkBack traversal, full large-font/landscape matrix, theme visual comparison, and reduced-motion coverage outside the bottom bar remain open. System back behavior was intentionally left unchanged; bar collapse is chrome state, not a navigation layer.
+
+
+## 2026-12-31 — Design consistency CI verification
+
+- **Validated source HEAD:** `6279c3cee7fdaa1109b3e05d3ab2867400d18bb6`.
+- **CI:** [Run #398 / 52873048340](https://github.com/SiriusBrahim/Cinethos/actions/runs/52873048340) — JVM unit tests: `success`; Compose UI emulator tests: `success`; Native Home APK: `skipped` (manual `workflow_dispatch`).
+- **Current branch tree check:** 128 recursive tree records = 82 blobs + 46 folders. `android/app/src/main` has 41 Kotlin files, `src/test` has 6 Kotlin files and `src/androidTest` has 4 Kotlin files. The three new test files (`BottomBarThemeColorTest.kt`, `NavigationTransitionTest.kt`, `TastePillTouchTargetTest.kt`) are helper/test files and stay outside the target denominator.
+- **Target inventory:** 162 entries unchanged; statuses unchanged H=117, M=39, G=2, K=0, T=4, E=0, X=0; equal-weight progress **9.10%**. This package changes component styling, motion and tests, not target file boundaries.
+- `AppBars.kt`: expanded bottom navigation tab tints now use `bottomBarIconTint` with `LocalCinethosPalette` tokens (`accent` selected, `textSecondary` unselected), and the capsule/pill border highlights follow light/dark tokens instead of fixed white/black values.
+- `AboutComponents.kt`: `CinethosAboutTheme` now chooses `darkColorScheme` or `lightColorScheme` from the active global palette and maps `surfaceVariant`/`outline` roles.
+- All 48 `10.sp` text declarations in 12 main source files were raised to the documented 11sp minimum; tight line heights were adjusted.
+- Remaining compact controls now enforce at least 48dp touch targets: Explore clear/filter/section action/shelf button; Taste profile edit/filter pills/sort/match badge/bookmark/load more; Settings accent cards/picker options; Operations action chips/frequency chips; Home lucky actions; About feedback category; Detail back/status/rating metric.
+- Alert dialogs in Detail, Library, Taste, About, Settings and Operations now share the elevated dialog surface, title/content colors and an 18sp SemiBold title style.
+- Reduced-motion handling was added to primary auxiliary/universe route transitions (`navigationTransitionDurations`) and Settings nested page transitions; the bottom bar already honored it.
+- Tests: 2 new JVM tests in `BottomBarThemeColorTest`, 2 new JVM tests in `NavigationTransitionTest`, 1 new Compose UI test in `TastePillTouchTargetTest`; existing tests were not weakened.
+- **Local pre-push checks:** `gradle testDebugUnitTest compileDebugAndroidTestKotlin --no-daemon` → `BUILD SUCCESSFUL`; 27 JVM tests passed (0 failures), androidTest sources compiled; `gradle lintDebug --no-daemon` → `BUILD SUCCESSFUL` (pre-existing warnings only); `git diff --check` clean. Local emulator Compose UI execution was not possible (no KVM/emulator in this environment); the CI emulator job supplies that evidence.
+- **Remaining open:** full shared typography scale adoption beyond the 11sp minimum, remaining card radius outliers (13/14/15/17/18dp vs 16dp standard), theme-independent match badge colors and placeholder gradients, legacy dark-only preview palette objects, reduced-motion coverage for Home/Detail/Taste continuous animations, hardcoded Turkish accessibility strings vs string resources, and physical-device/TalkBack/large-font/landscape/Light-Dark-OLED visual validation.

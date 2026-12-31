@@ -227,3 +227,19 @@ Fixes:
 - Existing system back priority in `MainNavigationBackHandler` is unchanged; collapse is transient chrome state, not a back-stack layer.
 
 Verification: 4 new JVM tests in `BottomBarMetricsTest` and 4 new Compose UI tests in `BottomBarCompactTest` cover collapsed affordance/semantics/touch target, expand and collapse selection retention, and 280dp layout without overflow. Local pre-push `testDebugUnitTest` (23 tests), `compileDebugAndroidTestKotlin`, `lintDebug` and `git diff --check` passed; local emulator tests were not possible without KVM and are covered by CI #397. Physical-device, TalkBack, large-font/landscape, reduced-motion outside the bottom bar, and theme validation remain open.
+
+
+## 2026-12-31 — Design consistency interaction delta
+
+Validated source HEAD: `6279c3cee7fdaa1109b3e05d3ab2867400d18bb6`. [CI run 52873048340 / #398](https://github.com/SiriusBrahim/Cinethos/actions/runs/52873048340) passed JVM unit tests and Compose UI emulator tests; Native Home APK was skipped (manual workflow).
+
+Root causes: interactive tab colors bypassed semantic palette tokens; many compact controls used padding-only hit areas; dialog surfaces/titles varied; About forced a dark Material scheme; primary route and Settings transitions used fixed durations regardless of system reduced-motion preference.
+
+Fixes:
+- Expanded bottom bar tabs use `palette.accent`/`palette.textSecondary` via `bottomBarIconTint`; capsule/pill highlights use dark/light palette tokens.
+- Compact click targets in Explore, Taste, Settings, Operations, Home, About and Detail now reserve at least 48×48dp; decorative badges/bookmark icons keep their visual size inside a 48dp interactive wrapper.
+- Dialog titles are 18sp SemiBold with shared elevated container and text colors across Detail, Library, Taste, About, Settings and Operations.
+- `navigationTransitionDurations(reducedMotion)` returns 0ms slide/fade durations for auxiliary/universe routes; Settings nested page transitions use 0ms under reduced motion.
+- About flow selects light/dark Material scheme from the active palette and provides surfaceVariant/outline roles.
+
+Verification: `BottomBarThemeColorTest` (2 JVM), `NavigationTransitionTest` (2 JVM) and `TastePillTouchTargetTest` (1 Compose UI) were added. Local pre-push `testDebugUnitTest` (27 tests, 0 failures), `compileDebugAndroidTestKotlin`, `lintDebug` and `git diff --check` passed; local emulator execution was not possible without KVM and is covered by CI #398. Touch-target coverage for all remaining compact controls and physical-device, TalkBack, large-font/landscape, continuous-motion reduced-motion, and theme visual validation remain open.

@@ -145,3 +145,32 @@ Validated source HEAD: `92e60d9afd2ae9822fd89b346ad848a9eb2770b2`. [CI run 52859
 The compact bottom bar no longer shows only an unexplained selected icon. It shows the selected icon with an expand chevron in a 76dp pill that is bounded by available width, while the outer box remains 56dp tall and keeps at least a 48×48dp touch target. Compact semantics now use `Role.Button`, an expand `onClickLabel`, a combined selected+expand content description and a collapsed state description; decorative child icons are hidden from accessibility. The expanded tab row exposes an expanded state description while preserving existing tab role/selection semantics. Selection remains owned by `AppNavHost` and is covered by tests for collapse, expand and tab switching. Bottom bar transitions, pill index, tab bounce and icon tint/scale follow the system reduced-motion preference. System back behavior was left unchanged: collapse is chrome state, not a navigation layer.
 
 Tests added: `BottomBarMetricsTest` (4 JVM tests) and `BottomBarCompactTest` (4 Compose UI tests). Local pre-push checks succeeded (`testDebugUnitTest` 23 tests, `compileDebugAndroidTestKotlin`, `lintDebug`, `git diff --check`); local emulator execution was not possible without KVM. This closes the component-level collapsed-navigation discoverability gap only. Physical-device hit testing, TalkBack traversal, all-screen large-font/landscape layouts, reduced-motion behavior outside the bottom bar, and Light/Dark/OLED visual comparison remain open.
+
+
+## 2026-12-31 — Design consistency audit and verification delta
+
+Validated source HEAD: `6279c3cee7fdaa1109b3e05d3ab2867400d18bb6`. [CI run 52873048340 / #398](https://github.com/SiriusBrahim/Cinethos/actions/runs/52873048340) passed JVM unit tests and Compose UI emulator tests; Native Home APK was skipped because it is manually dispatched.
+
+### Findings addressed
+
+- **Color system (P0):** expanded bottom bar tabs used fixed `#EDE7FF`/`#7D8597` instead of palette tokens. In Light mode the selected icon had very low contrast and accent changes did not apply. Tabs now use `palette.accent`/`palette.textSecondary`; capsule and pill highlights follow dark/light divider/accent tokens. Verified by `BottomBarThemeColorTest`.
+- **Color system / theme roles (P1):** `CinethosAboutTheme` always built a dark Material scheme. It now selects light or dark scheme from the active palette and maps surface variant/outline roles.
+- **Typography (P0/P1):** 48 `10.sp` declarations in 12 files violated the documented 11sp minimum. All were raised to 11sp and tight line heights adjusted.
+- **Components / dialogs (P1):** seven AlertDialogs used mixed surfaces, title sizes and button weights. They now share elevated background, title/content colors and 18sp SemiBold titles; Touch/About/Settings/Operations lists also align their option rows.
+- **Touch targets (P1):** remaining sub-48dp custom controls on Explore, Taste, Settings, Operations, Home, About and Detail screens now reserve at least 48×48dp. Visual-only badges use an outer 48dp hit area to keep their visual size.
+- **Motion (P1/P2):** primary auxiliary/universe route transitions and Settings inner page transitions now use 0ms durations under reduced motion; bottom bar support remains unchanged.
+
+### Verification
+
+- New tests: 2 JVM in `BottomBarThemeColorTest`, 2 JVM in `NavigationTransitionTest`, 1 Compose UI in `TastePillTouchTargetTest`. Existing assertions were not weakened.
+- Local pre-push: `testDebugUnitTest` (27 tests, 0 failures), `compileDebugAndroidTestKotlin`, `lintDebug` and `git diff --check` passed; local emulator execution was not possible without KVM.
+- Target inventory remains 162 entries, statuses H=117, M=39, G=2, K=0, T=4, E=0, X=0 and **9.10%** progress; current tree has 128 records (82 blobs + 46 folders), 41 main Kotlin, 6 unit-test Kotlin, 4 androidTest Kotlin files.
+
+### Remaining audit findings (not closed by this package)
+
+- **P1/P2 typography hierarchy:** screen titles still vary 19/20/22/26/30sp and section headers vary between 12sp uppercase and 18sp bold with no shared typography scale tokens; 4sp spacing scale is not centralized.
+- **P2 radius:** standard card radius is 16dp, but 13/14/15/17/18dp card outliers remain in About, Settings, Operations, SeriesDetail, AuxiliaryScreens and StatePanels.
+- **P2 color:** Detail match category badge colors are fixed hex values while Taste match tiers map to palette tokens; artwork fallback gradients and legacy `CinethosColors`/`DetailColors` preview objects remain dark-only.
+- **P2 motion:** Home crossfade/hero, Detail continuous animations and Taste feedback animations still ignore reduced motion.
+- **P2 accessibility strings:** several content descriptions in `AppBars.kt`, `TasteComponents.kt` and aux/About components are hardcoded Turkish rather than string resources.
+- **Not yet verified:** physical-device rendering, TalkBack traversal, large-font/landscape matrix, and Light/Dark/OLED visual comparison. Local emulator unavailable (no KVM); CI supplies automated evidence only.

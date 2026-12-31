@@ -338,3 +338,21 @@ The compact bottom bar now shows the selected icon with an expand chevron in a 7
 Pre-push local checks were available this time: `testDebugUnitTest` (23 tests, 0 failures), `compileDebugAndroidTestKotlin`, `lintDebug` and `git diff --check` all passed. Local emulator Compose UI execution was not possible (no KVM/emulator); the CI emulator job provides that evidence. Target inventory remains 162 entries with statuses H=117, M=39, G=2, K=0, T=4, E=0, X=0 and **9.10%** progress.
 
 This does not close the full UI acceptance matrix: physical-device hit testing, TalkBack, large-font/landscape coverage, reduced-motion behavior outside the bottom bar, and Light/Dark/OLED visual comparison remain open. Next planned UI-quality package: design system and component consistency.
+
+
+## 2026-12-31 — Design system and component consistency verification
+
+Validated source HEAD: `6279c3cee7fdaa1109b3e05d3ab2867400d18bb6`. [CI #398 / run 52873048340](https://github.com/SiriusBrahim/Cinethos/actions/runs/52873048340) passed JVM unit tests and Compose UI emulator tests; Native Home APK was skipped because it is manually dispatched.
+
+| Area | Change | Evidence | Status |
+|---|---|---|---|
+| Theme tokens | Expanded bottom navigation tab tints and capsule highlights use `LocalCinethosPalette` tokens across Light/Dark/OLED and all accent palettes | `BottomBarThemeColorTest` (2 JVM) in CI #398 | Passed |
+| About light theme | `CinethosAboutTheme` selects light/dark Material scheme from the global palette and maps `surfaceVariant`/`outline` | Source review + CI compile | Passed |
+| Typography floor | All 48 `10.sp` declarations across 12 files raised to the 11sp documented minimum; tight line heights adjusted | Source scan (0 remaining) + CI | Passed |
+| Touch targets | Remaining compact actions in Explore, Taste, Settings, Operations, Home, About and Detail enforce at least 48×48dp | `TastePillTouchTargetTest` + CI emulator | Passed |
+| Dialogs | Detail, Library, Taste, About, Settings and Operations dialogs share elevated surface, title/content colors and 18sp SemiBold titles | Source review + CI compile | Passed |
+| Reduced motion | Primary auxiliary/universe transitions and Settings nested transitions use 0ms durations when reduced motion is enabled | `NavigationTransitionTest` (2 JVM) + CI | Passed |
+
+Local pre-push checks succeeded: `testDebugUnitTest` (27 tests, 0 failures), `compileDebugAndroidTestKotlin`, `lintDebug`, `git diff --check`. Local emulator Compose UI execution was not possible without KVM; CI emulator job supplies evidence. Target inventory remains 162 entries with statuses H=117, M=39, G=2, K=0, T=4, E=0, X=0 and **9.10%** progress.
+
+This does not close the full UI acceptance matrix: shared typography scale adoption, remaining card radius outliers, theme-independent badge/placeholder colors, legacy preview palettes, reduced-motion for Home/Detail/Taste continuous animations, hardcoded Turkish accessibility strings, physical-device hit testing, TalkBack, large-font/landscape visuals, and Light/Dark/OLED comparison remain open. Next planned UI-quality package: theme visual validation and shared typography scale.

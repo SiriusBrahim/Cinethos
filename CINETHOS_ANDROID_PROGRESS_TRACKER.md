@@ -567,3 +567,50 @@ Fiziksel cihaz, TalkBack, tüm ekranlarda büyük font/landscape responsive matr
 Gerçek ağaç kontrolü: 124 recursive kayıt (79 blob + 45 klasör); `src/main` 41 Kotlin, `src/test` 4 Kotlin, `src/androidTest` 3 Kotlin dosyası. İki yeni test dosyası yardımcı/test dosyasıdır ve hedef paydaya eklenmez. Hedef envanter 162 kayıt; dağılım H=117, M=39, G=2, K=0, T=4, E=0, X=0; ilerleme **%9.10** olarak kaldı (hedef dosya ayrıştırması yapılmadı).
 
 Daraltılmış alt navigasyon için görsel ipucu, 48×48dp dokunma alanı, açık/kapalı semantics, seçim koruma, dar genişlikte taşmama ve bottom bar için reduced-motion otomatik testlerle doğrulandı. Fiziksel cihaz, TalkBack, tüm ekranlarda büyük font/landscape matrisi, diğer ekranlarda reduced-motion kapsamı ve Light/Dark/OLED görsel doğrulaması açık kalır. Sıradaki UI paketi tasarım sistemi/bileşen tutarlılığıdır.
+
+
+## 16. Son doğrulama — tasarım sistemi/bileşen tutarlılığı (31 Aralık 2026)
+
+### 16.1 Denetim bulguları ve kök neden
+
+- **P0 — Tema tokenı yerine sabit alt navigasyon renkleri:** `AppBars.kt` içindeki genişletilmiş `BottomBar` sekme ikonları seçili için `Color(0xFFEDE7FF)`, seçili olmayan için `Color(0xFF7D8597)` kullanıyordu. Bu değerler Light temada neredeyse beyaz yüzey üzerinde seçili ikonu görünmez kılıyor, vurgu paleti değişince güncellenmiyor ve aynı bileşendeki kompakt pill'in `palette.accent` kullanımıyla çelişiyordu. Beş ana sekmenin tümünde görülen en yüksek etkili sorundu.
+- **P0/P1 — Okunabilir minimum tipografi altı metinler:** 12 kaynak dosyasında 48 adet `10.sp` metin vardı; tasarım sistemi belgesindeki minimum 11sp kuralına ve ekranların genel 11–12sp metadata diline aykırıydı.
+- **P1 — 48dp altı kalan özel dokunma hedefleri:** Explore filtre/temizle/bölüm aksiyonu, Taste profil düzenle/filtre pill/sırala/uyum rozeti/kaydetme/daha fazla, Settings vurgu kartları ve seçici satırları, Operations aksiyon/sıklık chip'leri, Home şans önerisi aksiyonları, About geri bildirim kategorisi ve Detail geri/durum/uyum metrik kontrolleri 48dp altında kalıyordu.
+- **P1 — Diyalog tutarsızlığı:** 7 `AlertDialog` üç farklı yüzey (backgroundElevated/cardSurface/default surface), farklı başlık ölçüleri (16/17/varsayılan) ve farklı buton ağırlıkları kullanıyordu.
+- **P1 — About akışı açık temada koyu şema:** `CinethosAboutTheme` her zaman `darkColorScheme` kuruyordu; sağlanmayan Material rolleri Light temada koyu taban değerlerini kullanabiliyordu.
+- **P1/P2 — Reduced-motion kapsamı:** `PrimaryNavigationHost` rota geçişleri ve `SettingsFlowScreen` iç sayfa geçişleri sabit süre kullanıyor, `rememberReducedMotion()` değerini okumuyordu.
+- **P2/P3 — Açık kalan tutarlılık borcu:** Ekran başlıkları 19/20/22/26/30sp arasında değişiyor ve ortak tipografi ölçeği token'ı yok; standart 16dp kart yarıçapından sapan 13/14/15/17/18dp yüzeyler var; Detail uyum renkleri sabit, Taste ise palete bağlı; Home/Detail/Taste dekoratif animasyonları reduced-motion'ı okumuyor; bazı erişilebilirlik metinleri string resource yerine sabit Türkçe; eski `CinethosColors`/`DetailColors` yalnız koyu önizleme paletleri duruyor.
+
+### 16.2 Uygulanan değişiklikler
+
+- `AppBars.kt`: `bottomBarIconTint(isSelected, palette)` yardımcı fonksiyonu eklendi; seçili ikon `palette.accent`, seçili olmayan `palette.textSecondary`. Bar ve seçili pill kenar vurguları `palette.isDark` / `palette.divider` / `palette.accent` tokenlarına bağlandı.
+- `AboutComponents.kt`: `CinethosAboutTheme` aktif paletin `isDark` değerine göre `darkColorScheme`/`lightColorScheme` seçiyor; `surfaceVariant` ve `outline` rolleri eklendi.
+- 12 dosyada tüm `10.sp` değerleri 11sp'ye yükseltildi; sıkışık `lineHeight` değerleri 15/16sp'ye çekildi.
+- Explore, Taste, Settings, Operations, Home, About ve Detail ekranlarındaki kalan kompakt kontroller en az 48×48dp dokunma alanına kavuştu; görsel boyutu korunması gereken Taste uyum rozeti ve kaydetme ikonu dış 48dp kapsayıcıyla sarıldı.
+- Detail, Library, Taste, About, Settings ve Operations diyalogları ortak `backgroundElevated` yüzeyi, `textPrimary`/`textSecondary` içerik renkleri, 18sp SemiBold başlık ve accent SemiBold onay butonuna hizalandı.
+- `PrimaryNavigationHost.kt`: `navigationTransitionDurations(reducedMotion)` yardımcı fonksiyonu ile yardımcı sayfa/evren detay geçişleri reduced-motion'da 0ms; `SettingsFlowScreen.kt` iç `AnimatedContent` süreleri de reduced-motion'da 0ms.
+- Yeni testler: `BottomBarThemeColorTest.kt` (2 JVM), `NavigationTransitionTest.kt` (2 JVM), `TastePillTouchTargetTest.kt` (1 Compose UI). Mevcut testler ve assertion'lar değiştirilmedi.
+
+### 16.3 Gönderim öncesi kontroller
+
+- `gradle testDebugUnitTest compileDebugAndroidTestKotlin --no-daemon`: `BUILD SUCCESSFUL`. JVM testleri: 27 test, 0 hata (`BottomBarMetricsTest` 4, `BottomBarThemeColorTest` 2, `NavigationActionsTest` 5, `NavigationTransitionTest` 2, `RoutesTest` 12, `TasteMatchCategoryTest` 2). Android instrumentation test kaynakları derlendi.
+- `gradle lintDebug --no-daemon`: `BUILD SUCCESSFUL`; yalnızca önceden var olan uyarılar, yeni hata yok.
+- `git diff --check`: temiz.
+- Kaynak taraması: `fontSize = 10.sp` kalmadı (0 eşleşme).
+- Yerel emulator Compose UI testi çalıştırılamadı: ortamda `/dev/kvm` ve emulator yok. Bu kanıtı CI emulator işi sağladı.
+
+### 16.4 Commit ve CI kanıtı
+
+- Dal: `Android_final`
+- Kaynak commit: `6279c3cee7fdaa1109b3e05d3ab2867400d18bb6`
+- CI: [#398 / run 52873048340](https://github.com/SiriusBrahim/Cinethos/actions/runs/52873048340)
+- JVM unit tests: **success**
+- Compose UI emulator tests: **success**
+- Native Home APK: **skipped** — manuel `workflow_dispatch`, beklenen.
+- CI çalışırken kod değiştirilmedi.
+
+### 16.5 Envanter ve kalan kabul kapıları
+
+Gerçek ağaç kontrolü: 128 recursive kayıt (82 blob + 46 klasör); `src/main` 41 Kotlin, `src/test` 6 Kotlin, `src/androidTest` 4 Kotlin dosyası. Üç yeni test dosyası yardımcı/test dosyasıdır ve hedef paydaya eklenmez. Hedef envanter 162 kayıt; dağılım H=117, M=39, G=2, K=0, T=4, E=0, X=0; ilerleme **%9.10** (hedef dosya ayrıştırması yapılmadı).
+
+Bu paket Light/Dark/OLED token kullanımını, 11sp minimum metni, kalan 48dp hedefleri, diyalog yüzeylerini ve navigasyon/Settings reduced-motion davranışını güçlendirdi. Açık kalanlar: ortak tipografi ölçeği token'larının tüm ekranlara uygulanması ve başlık hiyerarşisi farkları; 16dp standart dışındaki kart yarıçapları; sabit uyum rozeti/placeholder renkleri ve eski önizleme paletleri; Home/Detail/Taste sürekli animasyonlarında reduced-motion; sabit Türkçe erişilebilirlik metinleri; fiziksel cihaz, TalkBack, büyük font/landscape ve Light/Dark/OLED görsel doğrulaması. Sıradaki UI paketi, önceki kalite sırasına göre tema doğrulaması ve tipografi ölçeği tutarlılığıdır.

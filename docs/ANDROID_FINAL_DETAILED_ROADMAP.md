@@ -566,3 +566,19 @@ Local Gradle execution was unavailable in the working environment. Pre-push sour
 Source commit: `92e60d9afd2ae9822fd89b346ad848a9eb2770b2`. JVM unit tests and emulator Compose UI tests succeeded; Native Home APK was skipped because it is manually dispatched. Pre-push local checks (`testDebugUnitTest` with 23 tests, `compileDebugAndroidTestKotlin`, `lintDebug`, `git diff --check`) passed; local emulator execution was not possible without KVM. Target inventory remains 162 entries and **9.10%** progress.
 
 This evidence does not close physical-device, TalkBack, full font-scale/orientation, reduced-motion coverage outside the bottom bar, or theme validation. Next UI package: design system and component consistency.
+
+
+## 2026-12-31 — Verification addendum: design system and component consistency
+
+| Item | Change / acceptance | Evidence | Status |
+|---|---|---|---|
+| Bottom navigation tokens | Selected/unselected tab tints use `palette.accent`/`palette.textSecondary`; capsule and pill highlights are theme-aware in Light/Dark/OLED and all four accents | `BottomBarThemeColorTest` + [CI #398 / 52873048340](https://github.com/SiriusBrahim/Cinethos/actions/runs/52873048340) | JVM + Compose UI passed |
+| About theme roles | `CinethosAboutTheme` chooses light/dark `ColorScheme` from active palette and maps `surfaceVariant`/`outline` | Source review + CI compile | Passed |
+| Readable text floor | 48 `10.sp` declarations in 12 files raised to 11sp; tight line heights adjusted | Source scan + CI | Passed |
+| Remaining touch targets | Explore, Taste, Settings, Operations, Home, About and Detail compact controls enforce at least 48×48dp | `TastePillTouchTargetTest` + CI emulator | Compose UI passed |
+| Dialog consistency | Shared elevated container, title/content colors and 18sp SemiBold title across Detail/Library/Taste/About/Settings/Operations dialogs | Source review + CI compile | Passed |
+| Reduced motion | `navigationTransitionDurations` gives 0ms slide/fade for auxiliary/universe routes; Settings inner transitions also 0ms | `NavigationTransitionTest` + CI | JVM passed |
+
+Source commit: `6279c3cee7fdaa1109b3e05d3ab2867400d18bb6`. JVM unit tests (27 tests, 0 failures) and emulator Compose UI tests succeeded; Native Home APK was skipped because it is manually dispatched. Pre-push local checks (`testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `lintDebug`, `git diff --check`) passed; local emulator execution was not possible without KVM. Target inventory remains 162 entries and **9.10%** progress.
+
+Remaining open: shared typography scale and title hierarchy token adoption, card radius outliers, theme-independent match/placeholder colors, legacy preview palettes, continuous animation reduced-motion in Home/Detail/Taste, hardcoded accessibility strings, physical-device, TalkBack, full font-scale/orientation, and Light/Dark/OLED visual validation.
