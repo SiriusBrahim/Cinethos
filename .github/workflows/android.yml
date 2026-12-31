@@ -10,7 +10,7 @@ on:
       # Yol haritası/kabul kriteri değiştiren PR da doğrulanır (push ile aynı kapsam).
       - 'docs/**'
   push:
-    branches: [main, master, ANDROID_NATIVE]
+    branches: [main, master, ANDROID_NATIVE, 'freebuff/fba84e4a23ab23ff08c935a5']
     paths:
       - 'android/**'
       - '.github/workflows/android.yml'
