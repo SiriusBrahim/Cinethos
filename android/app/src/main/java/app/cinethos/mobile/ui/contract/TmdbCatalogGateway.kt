@@ -75,14 +75,19 @@ class TmdbCatalogGateway(
     ): CatalogLoadState {
         if (!repository.isConfigured) return CatalogLoadState.NotConfigured()
         // P1-7: "Gizli Cevherler" sıralama dışında kendi keşif ölçütlerini taşır.
-        val result = if (filter.id == DiscoverGems.FILTER_ID) {
-            repository.discoverGems(type.value, page = page, genreId = genreId)
-        } else {
-            repository.discover(
+        val result = when (filter.id) {
+            "trending" -> repository.trending(page = page, mediaType = type.value)
+            DiscoverGems.FILTER_ID -> repository.discoverGems(
+                type.value,
+                page = page,
+                genreId = genreId,
+                extra = filterParams(type.value, filter)
+            )
+            else -> repository.discover(
                 type.value,
                 page = page,
                 sortBy = sortFor(type, filter),
-                extra = genreParams(genreId)
+                extra = genreParams(genreId) + filterParams(type.value, filter)
             )
         }
         return when (result) {
@@ -106,18 +111,26 @@ class TmdbCatalogGateway(
         genreId: Int?
     ): CatalogLoadState {
         if (!repository.isConfigured) return CatalogLoadState.NotConfigured()
+        if (filter.id == "trending") {
+            return when (val result = repository.trending(page)) {
+                is CatalogResult.Failure -> stateFor(result)
+                is CatalogResult.Success -> pageState(result.data, result.fromCache)
+            }
+        }
         if (filter.id == DiscoverGems.FILTER_ID) {
             // HTML `mergeDiscoverResults('gems')`: iki tür birleşir ve
             // vote_average azalan sırada gösterilir.
             val movieResult = repository.discoverGems(
                 CatalogMediaType.MOVIE.value,
                 page = page,
-                genreId = genreId
+                genreId = genreId,
+                extra = filterParams(CatalogMediaType.MOVIE.value, filter)
             )
             val tvResult = repository.discoverGems(
                 CatalogMediaType.TV.value,
                 page = page,
-                genreId = genreId
+                genreId = genreId,
+                extra = filterParams(CatalogMediaType.TV.value, filter)
             )
             val moviePage = (movieResult as? CatalogResult.Success)?.data
             val tvPage = (tvResult as? CatalogResult.Success)?.data
@@ -131,9 +144,15 @@ class TmdbCatalogGateway(
             if (combined.isEmpty()) return CatalogLoadState.Empty()
             val hasMore = (moviePage?.let { it.page < it.totalPages } == true) ||
                 (tvPage?.let { it.page < it.totalPages } == true)
-            return CatalogLoadState.Content(items = combined, page = page, hasMore = hasMore)
+            return CatalogLoadState.Content(
+                items = combined,
+                page = page,
+                hasMore = hasMore,
+                fromCache = (movieResult as? CatalogResult.Success)?.fromCache == true ||
+                    (tvResult as? CatalogResult.Success)?.fromCache == true
+            )
         }
-        if (filter.id == "popular" && genreId == null) {
+        if (filter.id == "popular" && genreId == null && filter.year == null && filter.minVote == null) {
             return when (val result = repository.trending(page)) {
                 is CatalogResult.Failure -> stateFor(result)
                 is CatalogResult.Success -> pageState(result.data, result.fromCache)
@@ -144,13 +163,13 @@ class TmdbCatalogGateway(
             CatalogMediaType.MOVIE.value,
             page = page,
             sortBy = sortFor(CatalogMediaType.MOVIE, filter),
-            extra = genreParams(genreId)
+            extra = genreParams(genreId) + filterParams(CatalogMediaType.MOVIE.value, filter)
         )
         val tvResult = repository.discover(
             CatalogMediaType.TV.value,
             page = page,
             sortBy = sortFor(CatalogMediaType.TV, filter),
-            extra = genreParams(genreId)
+            extra = genreParams(genreId) + filterParams(CatalogMediaType.TV.value, filter)
         )
         val moviePage = (movieResult as? CatalogResult.Success)?.data
         val tvPage = (tvResult as? CatalogResult.Success)?.data
@@ -163,13 +182,25 @@ class TmdbCatalogGateway(
         if (combined.isEmpty()) return CatalogLoadState.Empty()
         val hasMore = (moviePage?.let { it.page < it.totalPages } == true) ||
             (tvPage?.let { it.page < it.totalPages } == true)
-        return CatalogLoadState.Content(items = combined, page = page, hasMore = hasMore)
+        return CatalogLoadState.Content(
+            items = combined,
+            page = page,
+            hasMore = hasMore,
+            fromCache = (movieResult as? CatalogResult.Success)?.fromCache == true ||
+                (tvResult as? CatalogResult.Success)?.fromCache == true
+        )
     }
 
-    override suspend fun search(query: String, type: CatalogMediaType?): SearchLoadState {
+    override suspend fun search(query: String, type: CatalogMediaType?): SearchLoadState =
+        searchAt(query, type, page = 1)
+
+    override suspend fun searchPage(query: String, type: CatalogMediaType?, page: Int): SearchLoadState =
+        searchAt(query, type, page)
+
+    private suspend fun searchAt(query: String, type: CatalogMediaType?, page: Int): SearchLoadState {
         if (!repository.isConfigured) return SearchLoadState.NotConfigured
         if (query.isBlank()) return SearchLoadState.Idle
-        return when (val result = repository.search(query)) {
+        return when (val result = repository.search(query, page)) {
             is CatalogResult.Failure -> when (val error = result.error) {
                 is CatalogError.Network,
                 CatalogError.StaleCache -> SearchLoadState.Offline
@@ -180,8 +211,28 @@ class TmdbCatalogGateway(
                 val items = result.data.items
                     .filter { type == null || it.mediaType == type.value }
                     .map { it.toMediaUi() }
-                if (result.fromCache) SearchLoadState.Offline else SearchLoadState.Content(items)
+                // Önbellekten gelen arama sonuçları gösterilir ama çevrimdışı
+                // işaretiyle; canlı sayılmaz.
+                SearchLoadState.Content(
+                    items = items,
+                    page = result.data.page,
+                    hasMore = result.data.page < result.data.totalPages,
+                    fromCache = result.fromCache
+                )
             }
+        }
+    }
+
+    override suspend fun season(tvId: Long, seasonNumber: Int): SeasonLoadState {
+        if (!repository.isConfigured) return SeasonLoadState.NotConfigured
+        return when (val result = repository.season(tvId, seasonNumber)) {
+            is CatalogResult.Failure -> when (val error = result.error) {
+                is CatalogError.Network,
+                CatalogError.StaleCache -> SeasonLoadState.Offline
+                is CatalogError.NotConfigured -> SeasonLoadState.NotConfigured
+                else -> SeasonLoadState.Error(error.userMessage)
+            }
+            is CatalogResult.Success -> SeasonLoadState.Content(result.data, result.fromCache)
         }
     }
 
@@ -392,9 +443,34 @@ class TmdbCatalogGateway(
     private fun genreParams(genreId: Int?): Map<String, String> =
         genreId?.let { mapOf("with_genres" to it.toString()) } ?: emptyMap()
 
+    /** Yıl ve puan süzgeçleri proxy izin listesindeki sorgu parametrelerine çevrilir. */
+    private fun filterParams(mediaType: String, filter: CatalogFilter): Map<String, String> {
+        val params = linkedMapOf<String, String>()
+        filter.year?.let { year ->
+            val prefix = if (mediaType == "tv") "first_air_date" else "primary_release_date"
+            params["$prefix.gte"] = String.format(java.util.Locale.US, "%d-01-01", year)
+            params["$prefix.lte"] = String.format(java.util.Locale.US, "%d-12-31", year)
+        }
+        filter.minVote?.let { min ->
+            if (min > 0) params["vote_average.gte"] = min.coerceAtMost(10.0)
+                .let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() }
+        }
+        return params
+    }
+
     private fun pageState(page: CatalogPage, fromCache: Boolean): CatalogLoadState {
         val items = page.items.map { it.toMediaUi() }
-        if (fromCache) return CatalogLoadState.Offline
+        if (fromCache) {
+            // Çevrimdışıyken önbellekteki katalog gösterilir; boşsa dürüst
+            // çevrimdışı durumu kalır.
+            if (items.isEmpty()) return CatalogLoadState.Offline
+            return CatalogLoadState.Content(
+                items = items,
+                page = page.page,
+                hasMore = page.page < page.totalPages,
+                fromCache = true
+            )
+        }
         if (items.isEmpty()) return CatalogLoadState.Empty()
         return CatalogLoadState.Content(items = items, page = page.page, hasMore = page.page < page.totalPages)
     }

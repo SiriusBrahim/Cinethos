@@ -8,11 +8,13 @@ import app.cinethos.mobile.core.network.TmdbConfig
 import app.cinethos.mobile.core.network.TmdbDetailsDto
 import app.cinethos.mobile.core.network.TmdbMapper
 import app.cinethos.mobile.core.network.TmdbPageDto
+import app.cinethos.mobile.core.network.TmdbSeasonDetailsDto
 import app.cinethos.mobile.data.local.dao.CinethosDao
 import app.cinethos.mobile.data.local.entity.CatalogCacheEntity
 import app.cinethos.mobile.domain.catalog.DiscoverGems
 import app.cinethos.mobile.domain.model.CatalogPage
 import app.cinethos.mobile.domain.model.MediaDetails
+import app.cinethos.mobile.domain.model.MediaSeasonDetails
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -77,21 +79,29 @@ class TmdbCatalogRepository(
         page: Int = 1,
         language: String = "tr-TR",
         cutoffDate: String = DiscoverGems.cutoffDate(),
-        genreId: Int? = null
+        genreId: Int? = null,
+        extra: Map<String, String> = emptyMap()
     ): CatalogResult<CatalogPage> = discover(
         mediaType = mediaType,
         page = page,
         language = language,
         sortBy = DiscoverGems.SORT_BY,
-        extra = DiscoverGems.paramsFor(mediaType, cutoffDate, page, genreId)
+        extra = DiscoverGems.paramsFor(mediaType, cutoffDate, page, genreId) + extra
     )
 
-    suspend fun trending(page: Int = 1, language: String = "tr-TR"): CatalogResult<CatalogPage> {
-        val key = "trending:$language:$page"
-        return request(key, mediaType = null, mediaId = null) {
-            val dto = api.get("trending/all/week", mapOf("page" to page.toString(), "language" to language))
+    /** Trend listesi; [mediaType] null ise TMDB `trending/all/week` döner. */
+    suspend fun trending(
+        page: Int = 1,
+        language: String = "tr-TR",
+        mediaType: String? = null
+    ): CatalogResult<CatalogPage> {
+        val type = mediaType?.takeIf { it == "movie" || it == "tv" }
+        val path = if (type == null) "trending/all/week" else "trending/$type/week"
+        val key = "trending:${type ?: "all"}:$language:$page"
+        return request(key, mediaType = type, mediaId = null) {
+            val dto = api.get(path, mapOf("page" to page.toString(), "language" to language))
             val parsed = json.decodeFromString(TmdbPageDto.serializer(), dto)
-            dto to mapper.page(parsed)
+            dto to mapper.page(parsed, type)
         }
     }
 
@@ -100,6 +110,32 @@ class TmdbCatalogRepository(
         return requestDetail(key, mediaType = mediaType, mediaId = id.toString()) {
             val dto = api.details(mediaType, id, language)
             json.encodeToString(TmdbDetailsDto.serializer(), dto) to mapper.details(dto, mediaType)
+        }
+    }
+
+    /** Dizi sezon detayı ve bölüm listesi; çevrimdışıyken önbellekten okunur. */
+    suspend fun season(
+        tvId: Long,
+        seasonNumber: Int,
+        language: String = "tr-TR"
+    ): CatalogResult<MediaSeasonDetails> {
+        val key = "season:$tvId:$seasonNumber:$language"
+        return withContext(Dispatchers.IO) {
+            if (!config.isConfigured) return@withContext CatalogResult.Failure(CatalogError.NotConfigured)
+            try {
+                val dto = api.season(tvId, seasonNumber, language)
+                val raw = json.encodeToString(TmdbSeasonDetailsDto.serializer(), dto)
+                remember(key, raw, mediaType = "tv", mediaId = tvId.toString())
+                CatalogResult.Success(mapper.season(dto, tvId))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: CatalogException) {
+                fallbackSeason(key, tvId, error.error)
+            } catch (error: IOException) {
+                fallbackSeason(key, tvId, CatalogError.Network(offline = true))
+            } catch (error: Exception) {
+                CatalogResult.Failure(CatalogError.Parse)
+            }
         }
     }
 
@@ -190,6 +226,25 @@ class TmdbCatalogRepository(
             val dto = json.decodeFromString(TmdbDetailsDto.serializer(), cached.payloadJson)
             val mediaType = cacheKey.split(':').getOrNull(1) ?: "movie"
             CatalogResult.Success(mapper.details(dto, mediaType), fromCache = true, staleReason = reason)
+        } catch (_: Exception) {
+            CatalogResult.Failure(reason)
+        }
+    }
+
+    private suspend fun fallbackSeason(
+        cacheKey: String,
+        tvId: Long,
+        reason: CatalogError
+    ): CatalogResult<MediaSeasonDetails> {
+        val recoverable = reason is CatalogError.Network ||
+            reason is CatalogError.Server ||
+            reason == CatalogError.Timeout ||
+            reason == CatalogError.StaleCache
+        if (!recoverable) return CatalogResult.Failure(reason)
+        val cached = readCached(cacheKey) ?: return CatalogResult.Failure(reason)
+        return try {
+            val dto = json.decodeFromString(TmdbSeasonDetailsDto.serializer(), cached.payloadJson)
+            CatalogResult.Success(mapper.season(dto, tvId), fromCache = true, staleReason = reason)
         } catch (_: Exception) {
             CatalogResult.Failure(reason)
         }

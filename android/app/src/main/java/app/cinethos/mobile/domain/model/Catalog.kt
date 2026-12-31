@@ -28,6 +28,39 @@ data class CrewMember(
     val job: String?
 )
 
+/** Dizi sezon özeti (TMDB detay yanıtındaki `seasons` listesi). */
+data class MediaSeason(
+    val seasonNumber: Int,
+    val name: String,
+    val episodeCount: Int?,
+    val airDate: String?,
+    val posterUrl: String?,
+    val overview: String
+)
+
+/** Tek bölüm (TMDB `tv/{id}/season/{n}` yanıtı). */
+data class SeasonEpisode(
+    val id: Long,
+    val episodeNumber: Int,
+    val name: String,
+    val overview: String,
+    val airDate: String?,
+    val stillUrl: String?,
+    val runtimeMinutes: Int?,
+    val voteAverage: Double?
+)
+
+/** Sezon detayı ve bölüm listesi. */
+data class MediaSeasonDetails(
+    val id: Long,
+    val name: String,
+    val seasonNumber: Int,
+    val overview: String,
+    val airDate: String?,
+    val posterUrl: String?,
+    val episodes: List<SeasonEpisode>
+)
+
 data class MediaDetails(
     val id: Long,
     val mediaType: String,
@@ -49,8 +82,23 @@ data class MediaDetails(
     val crew: List<CrewMember> = emptyList(),
     val similar: List<MediaSummary>,
     /** TMDB `recommendations` listesi; `similar` listesinden ayrıdır. */
-    val recommended: List<MediaSummary> = emptyList()
-)
+    val recommended: List<MediaSummary> = emptyList(),
+    /** TMDB'nin sağladığı ek künye alanları; yoksa null/boş kalır. */
+    val originalTitle: String? = null,
+    val tagline: String? = null,
+    val status: String? = null,
+    val countries: List<String> = emptyList(),
+    val languages: List<String> = emptyList(),
+    val productionCompanies: List<String> = emptyList(),
+    val createdBy: List<String> = emptyList(),
+    val firstAirDate: String? = null,
+    val lastAirDate: String? = null,
+    val seasons: List<MediaSeason> = emptyList()
+) {
+    /** Yönetmen(ler); TMDB `crew` içinde `job == "Director"` olanlar. */
+    val directors: List<CrewMember>
+        get() = crew.filter { it.job.equals("Director", ignoreCase = true) }
+}
 
 data class CatalogPage(
     val items: List<MediaSummary>,

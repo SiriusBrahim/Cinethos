@@ -2,6 +2,7 @@ package app.cinethos.mobile
 
 import android.app.Application
 import android.content.Context
+import app.cinethos.mobile.core.image.ImageCachePolicy
 import app.cinethos.mobile.core.network.TmdbApi
 import app.cinethos.mobile.core.network.TmdbConfig
 import app.cinethos.mobile.data.local.CinethosDatabase
@@ -27,8 +28,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import coil.ImageLoader
+import coil.ImageLoaderFactory
+import coil.disk.DiskCache
+import coil.memory.MemoryCache
 
-class CinethosApplication : Application() {
+class CinethosApplication : Application(), ImageLoaderFactory {
     /** Single Room instance shared by the local UI repository and the N-04/N-05 layers. */
     lateinit var database: CinethosDatabase
         private set
@@ -96,6 +101,26 @@ class CinethosApplication : Application() {
             }
         }
     }
+
+    /**
+     * Görsel önbelleği: sınırlı bellek + disk LRU'su. Aynı poster/arka plan
+     * tekrar indirilmez; bozuk görsel uygulamayı düşürmez.
+     */
+    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
+        .memoryCache {
+            MemoryCache.Builder(this)
+                .maxSizeBytes(ImageCachePolicy.memoryCacheBytes().toInt())
+                .build()
+        }
+        .diskCache {
+            DiskCache.Builder()
+                .directory(cacheDir.resolve(ImageCachePolicy.DISK_CACHE_DIR))
+                .maxSizeBytes(ImageCachePolicy.DISK_CACHE_BYTES)
+                .build()
+        }
+        .crossfade(true)
+        .respectCacheHeaders(true)
+        .build()
 
     private companion object {
         /** WebView açılmazsa göç akışı açılışta asılı kalmasın. */

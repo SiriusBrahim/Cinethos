@@ -61,6 +61,7 @@ import app.cinethos.mobile.ui.components.StatePanel
 import app.cinethos.mobile.ui.contract.BackupGateway
 import app.cinethos.mobile.ui.contract.CatalogGateway
 import app.cinethos.mobile.ui.contract.DetailsLoadState
+import app.cinethos.mobile.ui.contract.SeasonLoadState
 import app.cinethos.mobile.ui.contract.UnavailableBackupGateway
 import app.cinethos.mobile.ui.contract.toPreviewMediaUi
 import app.cinethos.mobile.ui.contract.UnconfiguredCatalogGateway
@@ -613,6 +614,37 @@ fun CinethosApp(
                                 .distinctBy { "${it.mediaType}:${it.id}" }
                                 .take(10)
                                 .map { it.toPreviewMediaUi().withLibraryState(libraryIndex) }
+                            val seasonList = detailData?.seasons.orEmpty()
+                            var selectedSeasonNumber by remember(item.key) {
+                                mutableStateOf<Int?>(null)
+                            }
+                            LaunchedEffect(seasonList) {
+                                if (selectedSeasonNumber == null) {
+                                    selectedSeasonNumber = seasonList
+                                        .firstOrNull { it.seasonNumber > 0 }?.seasonNumber
+                                        ?: seasonList.firstOrNull()?.seasonNumber
+                                }
+                            }
+                            var seasonState by remember(item.key) {
+                                mutableStateOf<SeasonLoadState>(SeasonLoadState.Idle)
+                            }
+                            var seasonRetry by remember(item.key) { mutableStateOf(0) }
+                            LaunchedEffect(item.key, selectedSeasonNumber, detailId, mediaType, catalog, seasonRetry) {
+                                val seasonNumber = selectedSeasonNumber
+                                if (mediaType != "tv" || detailId == null || seasonNumber == null || !catalog.isConfigured) {
+                                    seasonState = SeasonLoadState.Idle
+                                    return@LaunchedEffect
+                                }
+                                seasonState = SeasonLoadState.Loading
+                                seasonState = runSuspendCatching {
+                                    catalog.season(detailId, seasonNumber)
+                                }.getOrElse {
+                                    SeasonLoadState.Error(
+                                        it.message ?: "Bölümler yüklenemedi. Yeniden deneyin."
+                                    )
+                                }
+                            }
+                            val seasonContent = seasonState as? SeasonLoadState.Content
                             DetailScreen(
                                 item = displayItem.withLibraryState(libraryIndex),
                                 isSaved = entity != null,
@@ -640,6 +672,23 @@ fun CinethosApp(
                                 detailsFromCache = detailsContent?.fromCache == true,
                                 onRetryDetails = if (catalog.isConfigured) {
                                     { detailRetry += 1 }
+                                } else {
+                                    null
+                                },
+                                seasons = seasonList,
+                                selectedSeasonNumber = selectedSeasonNumber,
+                                onSelectSeason = { selectedSeasonNumber = it },
+                                seasonDetails = seasonContent?.season,
+                                seasonLoading = seasonState is SeasonLoadState.Loading,
+                                seasonError = when (val state = seasonState) {
+                                    is SeasonLoadState.Error -> state.message
+                                    SeasonLoadState.Offline ->
+                                        "Bölümler çevrimdışı alınamadı; önbellekte kayıt yok."
+                                    else -> null
+                                },
+                                seasonFromCache = seasonContent?.fromCache == true,
+                                onRetrySeason = if (catalog.isConfigured && selectedSeasonNumber != null) {
+                                    { seasonRetry += 1 }
                                 } else {
                                     null
                                 }

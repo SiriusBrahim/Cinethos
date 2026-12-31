@@ -17,7 +17,14 @@ enum class CatalogMediaType(val value: String, val label: String) {
     TV("tv", "Dizi")
 }
 
-data class CatalogFilter(val id: String, val label: String)
+data class CatalogFilter(
+    val id: String,
+    val label: String,
+    /** Yayın yılı süzgeci; null tüm yıllar. */
+    val year: Int? = null,
+    /** En düşük TMDB puanı; null sınırsız. */
+    val minVote: Double? = null
+)
 
 val DefaultCatalogFilters = listOf(
     CatalogFilter("popular", "Popüler"),
@@ -38,7 +45,13 @@ sealed interface CatalogLoadState {
 
     data object Loading : CatalogLoadState
     data object Offline : CatalogLoadState
-    data class Content(val items: List<MediaUi>, val page: Int = 1, val hasMore: Boolean = false) : CatalogLoadState
+    data class Content(
+        val items: List<MediaUi>,
+        val page: Int = 1,
+        val hasMore: Boolean = false,
+        /** Ağ yokken önbellekten gelen veri; canlı katalog sayılmaz. */
+        val fromCache: Boolean = false
+    ) : CatalogLoadState
     data class Empty(val message: String = "Bu filtreyle eşleşen yapım bulunamadı.") : CatalogLoadState
     data class Error(val message: String) : CatalogLoadState
 }
@@ -53,6 +66,17 @@ fun appendCatalogPage(existing: List<MediaUi>, next: List<MediaUi>): List<MediaU
 /** Tür filtresi: `null` tüm kayıtları döndürür; kimlik `genre_ids` içinde aranır. */
 fun filterCatalogByGenre(items: List<MediaUi>, genreId: Int?): List<MediaUi> =
     if (genreId == null) items else items.filter { genreId in it.genreIds }
+
+/** Yıl ve en düşük puan süzgeci; sunucu sonucu için yedek istemci kontrolü. */
+fun filterCatalogByYearAndVote(
+    items: List<MediaUi>,
+    year: Int?,
+    minVote: Double?
+): List<MediaUi> = items.filter { item ->
+    val yearOk = year == null || item.year?.toIntOrNull() == year
+    val voteOk = minVote == null || minVote <= 0.0 || (item.voteAverage ?: 0.0) >= minVote
+    yearOk && voteOk
+}
 
 /**
  * HTML `HIDE_LISTED_CATEGORIES` karşılığı olan Android filtre kimlikleri.
@@ -103,8 +127,26 @@ sealed interface SearchLoadState {
     data object NotConfigured : SearchLoadState
     data object Loading : SearchLoadState
     data object Offline : SearchLoadState
-    data class Content(val items: List<MediaUi>) : SearchLoadState
+    data class Content(
+        val items: List<MediaUi>,
+        val page: Int = 1,
+        val hasMore: Boolean = false,
+        val fromCache: Boolean = false
+    ) : SearchLoadState
     data class Error(val message: String) : SearchLoadState
+}
+
+/** Dizi sezon/bölüm ekranı durumu. */
+sealed interface SeasonLoadState {
+    data object Idle : SeasonLoadState
+    data object NotConfigured : SeasonLoadState
+    data object Loading : SeasonLoadState
+    data object Offline : SeasonLoadState
+    data class Content(
+        val season: app.cinethos.mobile.domain.model.MediaSeasonDetails,
+        val fromCache: Boolean = false
+    ) : SeasonLoadState
+    data class Error(val message: String) : SeasonLoadState
 }
 
 /** Detay ekranının TMDB detay zenginleştirme durumu. */
@@ -220,6 +262,14 @@ interface CatalogGateway {
     ): CatalogLoadState = if (page <= 1) discoverAll(filter, genreId) else CatalogLoadState.Empty()
 
     suspend fun search(query: String, type: CatalogMediaType?): SearchLoadState
+
+    /** Uzak aramanın sonraki sayfası; desteklemeyen kaynak boş döner. */
+    suspend fun searchPage(query: String, type: CatalogMediaType?, page: Int): SearchLoadState =
+        if (page <= 1) search(query, type) else SearchLoadState.Idle
+
+    /** Dizi sezon ve bölüm detayı; bağlı kaynak yoksa dürüst durum döner. */
+    suspend fun season(tvId: Long, seasonNumber: Int): SeasonLoadState =
+        SeasonLoadState.NotConfigured
 
     /**
      * Detay ekranı için TMDB detayları (kadro, ekip, türler, benzer ve

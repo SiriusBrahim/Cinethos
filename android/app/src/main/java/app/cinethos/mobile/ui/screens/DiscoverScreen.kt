@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import app.cinethos.mobile.ui.components.ErrorPanel
 import app.cinethos.mobile.ui.components.FilterPill
 import app.cinethos.mobile.ui.components.MediaPosterGrid
+import app.cinethos.mobile.ui.components.NoticeCard
 import app.cinethos.mobile.ui.components.PosterCard
 import app.cinethos.mobile.ui.components.StatePanel
 import app.cinethos.mobile.ui.contract.CatalogFilter
@@ -54,6 +55,7 @@ import app.cinethos.mobile.ui.contract.CatalogMediaType
 import app.cinethos.mobile.ui.contract.RecommendationItem
 import app.cinethos.mobile.ui.contract.RecommendationLoadState
 import app.cinethos.mobile.ui.contract.filterCatalogByGenre
+import app.cinethos.mobile.ui.contract.filterCatalogByYearAndVote
 import app.cinethos.mobile.ui.contract.filterListedDiscoverItems
 import app.cinethos.mobile.ui.contract.isHideListedAvailable
 import app.cinethos.mobile.ui.contract.shouldRequestMoreDiscoverPage
@@ -70,14 +72,18 @@ import app.cinethos.mobile.ui.viewmodel.DiscoverViewModel
 
 private val GEMS_FILTER = CatalogFilter(DiscoverGems.FILTER_ID, DiscoverGems.LABEL)
 
+private val TRENDING_FILTER = CatalogFilter("trending", "Trend")
+
 private fun filtersFor(type: CatalogMediaType?): List<CatalogFilter> = when (type) {
     null -> listOf(
         CatalogFilter("popular", "Popüler"),
+        TRENDING_FILTER,
         CatalogFilter("top_rated", "En yüksek puan"),
         GEMS_FILTER
     )
     CatalogMediaType.MOVIE -> listOf(
         CatalogFilter("popular", "Popüler"),
+        TRENDING_FILTER,
         CatalogFilter("top_rated", "En yüksek puan"),
         CatalogFilter("now_playing", "Vizyonda"),
         CatalogFilter("upcoming", "Yakında"),
@@ -85,11 +91,18 @@ private fun filtersFor(type: CatalogMediaType?): List<CatalogFilter> = when (typ
     )
     CatalogMediaType.TV -> listOf(
         CatalogFilter("popular", "Popüler"),
+        TRENDING_FILTER,
         CatalogFilter("top_rated", "En yüksek puan"),
         CatalogFilter("airing_today", "Bugün yayında"),
         CatalogFilter("on_the_air", "Yayında"),
         GEMS_FILTER
     )
+}
+
+private fun recentYears(): List<Int> {
+    val current = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
+        .get(java.util.Calendar.YEAR)
+    return (current downTo current - 7).toList()
 }
 
 private const val FOR_YOU = "for_you"
@@ -137,6 +150,8 @@ fun DiscoverScreen(
     var catalogLoadingMore by session.catalogLoadingMoreState
     var catalogPageToken by session.catalogPageTokenState
     var selectedGenreId by session.selectedGenreIdState
+    var selectedYear by session.selectedYearState
+    var selectedMinVote by session.selectedMinVoteState
     var hideListedItems by session.hideListedItemsState
 
     var forYouState by model.recommendationLoadStateState
@@ -169,13 +184,27 @@ fun DiscoverScreen(
         stateModel?.persist(mediaType, selectedFilterId, selectedGenreId)
     }
 
+    LaunchedEffect(stateModel, selectedYear, selectedMinVote) {
+        stateModel?.persistFilters(selectedYear, selectedMinVote)
+    }
+
     LaunchedEffect(stateModel, catalogPage, catalogHasMore, hideListedItems) {
         stateModel?.persistProgress(catalogPage, catalogHasMore, hideListedItems)
     }
 
     // P1-3 / A14: çağrı ve tekilleştirme kararı ViewModel'de. Ekran yalnız
     // hangi kapsamın istendiğini bildirir.
-    LaunchedEffect(model, session, mediaType, selectedFilterId, selectedGenreId, reloadToken, catalog) {
+    LaunchedEffect(
+        model,
+        session,
+        mediaType,
+        selectedFilterId,
+        selectedGenreId,
+        selectedYear,
+        selectedMinVote,
+        reloadToken,
+        catalog
+    ) {
         model.loadCatalog(
             session = session,
             gateway = catalog,
@@ -183,13 +212,25 @@ fun DiscoverScreen(
             mediaType = mediaType,
             filterId = selectedFilterId,
             genreId = selectedGenreId,
-            reloadToken = reloadToken
+            reloadToken = reloadToken,
+            year = selectedYear.takeIf { it > 0 },
+            minVote = selectedMinVote
         )
     }
 
     // Loads the next catalogue page when the grid nears its end. A failed or
     // empty page stops paging and keeps the rows that already loaded.
-    LaunchedEffect(model, session, mediaType, selectedFilterId, selectedGenreId, catalogPageToken, catalog) {
+    LaunchedEffect(
+        model,
+        session,
+        mediaType,
+        selectedFilterId,
+        selectedGenreId,
+        selectedYear,
+        selectedMinVote,
+        catalogPageToken,
+        catalog
+    ) {
         model.loadNextCatalogPage(
             session = session,
             gateway = catalog,
@@ -197,7 +238,9 @@ fun DiscoverScreen(
             mediaType = mediaType,
             filterId = selectedFilterId,
             genreId = selectedGenreId,
-            pageToken = catalogPageToken
+            pageToken = catalogPageToken,
+            year = selectedYear.takeIf { it > 0 },
+            minVote = selectedMinVote
         )
     }
 
@@ -385,7 +428,12 @@ fun DiscoverScreen(
                         // P2-8: tür süzgeci artık TMDB sorgusunda (`with_genres`).
                         // İstemci süzgeci yalnız eski önbellek sayfaları için
                         // yedek olarak kalır; sunucu sonucu zaten süzülmüştür.
-                        val visibleItems = filterCatalogByGenre(listedFiltered, selectedGenreId)
+                        val genreFiltered = filterCatalogByGenre(listedFiltered, selectedGenreId)
+                        val visibleItems = filterCatalogByYearAndVote(
+                            genreFiltered,
+                            selectedYear.takeIf { it > 0 },
+                            selectedMinVote
+                        )
                         // Gizleme ızgarayı 20'nin altına düşürürse sonraki sayfa
                         // istenir; HTML de listeyi aynı hedefe tamamlar.
                         LaunchedEffect(
@@ -408,6 +456,68 @@ fun DiscoverScreen(
                             }
                         }
                         Column {
+                            if (current.fromCache) {
+                                NoticeCard(
+                                    title = "Çevrimdışı: önbellekten gösteriliyor",
+                                    message = "Bağlantı yok. Daha önce yüklenen katalog gösteriliyor; bağlantı gelince yenileyebilirsin.",
+                                    actionLabel = "Yenile",
+                                    onAction = {
+                                        catalogPageToken = 0
+                                        reloadToken += 1
+                                    },
+                                    modifier = Modifier
+                                        .padding(bottom = Space.sm)
+                                        .testTag("discover_cached_notice")
+                                )
+                            }
+                            if (selectedFilterId != "trending") {
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                                    contentPadding = PaddingValues(vertical = Space.xs)
+                                ) {
+                                    item(key = "all_years") {
+                                        FilterPill(
+                                            label = "Tüm yıllar",
+                                            selected = selectedYear == 0,
+                                            onClick = { selectedYear = 0 },
+                                            modifier = Modifier.testTag("discover_year_all")
+                                        )
+                                    }
+                                    items(recentYears(), key = { "year-$it" }) { year ->
+                                        FilterPill(
+                                            label = year.toString(),
+                                            selected = selectedYear == year,
+                                            onClick = {
+                                                selectedYear = if (selectedYear == year) 0 else year
+                                            },
+                                            modifier = Modifier.testTag("discover_year_$year")
+                                        )
+                                    }
+                                }
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                                    contentPadding = PaddingValues(vertical = Space.xs)
+                                ) {
+                                    item(key = "vote_all") {
+                                        FilterPill(
+                                            label = "Tüm puanlar",
+                                            selected = selectedMinVote == null,
+                                            onClick = { selectedMinVote = null },
+                                            modifier = Modifier.testTag("discover_vote_all")
+                                        )
+                                    }
+                                    items(listOf(6.0, 7.0, 8.0, 9.0), key = { "vote-$it" }) { vote ->
+                                        FilterPill(
+                                            label = "${vote.toInt()}+",
+                                            selected = selectedMinVote == vote,
+                                            onClick = {
+                                                selectedMinVote = if (selectedMinVote == vote) null else vote
+                                            },
+                                            modifier = Modifier.testTag("discover_vote_${vote.toInt()}")
+                                        )
+                                    }
+                                }
+                            }
                             if (genreOptions.isNotEmpty()) {
                                 LazyRow(
                                     horizontalArrangement = Arrangement.spacedBy(Space.sm),

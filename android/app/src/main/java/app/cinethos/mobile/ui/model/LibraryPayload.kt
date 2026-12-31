@@ -17,8 +17,10 @@ fun MediaUi.toLibraryPayload(): String {
     payload.put("media_type", mediaType)
     payload.put("title", title)
     payload.put("name", title)
-    payload.put("release_date", if (isMovie) year?.let { "$it-01-01" } ?: "" else "")
-    payload.put("first_air_date", if (isMovie) "" else year?.let { "$it-01-01" } ?: "")
+    val exactDate = airDate?.takeIf { Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(it) }
+    val dateValue = exactDate ?: year?.let { "$it-01-01" } ?: ""
+    payload.put("release_date", if (isMovie) dateValue else "")
+    payload.put("first_air_date", if (isMovie) "" else dateValue)
     payload.put("year", year ?: "")
     payload.put("overview", overview)
     payload.put("tagline", tagline ?: "")
@@ -43,6 +45,34 @@ fun MediaUi.toLibraryPayload(): String {
             )
         }
     })
+    // TMDB detay künyesi: yalnız gerçek veri varsa eklenir; mevcut alanlar ve
+    // yedek biçimi bozulmaz.
+    originalTitle?.trim()?.takeIf { it.isNotEmpty() && it != title }?.let { value ->
+        payload.put(if (isMovie) "original_title" else "original_name", value)
+    }
+    tagline?.trim()?.takeIf { it.isNotEmpty() }?.let { payload.put("tagline", it) }
+    if (countries.isNotEmpty()) payload.put("production_countries_names", JSONArray(countries))
+    if (languages.isNotEmpty()) payload.put("spoken_languages_names", JSONArray(languages))
+    if (productionCompanies.isNotEmpty()) {
+        payload.put("production_companies_names", JSONArray(productionCompanies))
+    }
+    if (createdBy.isNotEmpty()) payload.put("created_by_names", JSONArray(createdBy))
+    lastAirDate?.takeIf { it.isNotBlank() }?.let { payload.put("last_air_date", it) }
+    if (crew.isNotEmpty()) {
+        payload.put("crew", JSONArray().also { array ->
+            crew.take(20).forEach { person ->
+                array.put(
+                    JSONObject()
+                        .put("name", person.name)
+                        .put("job", person.job ?: "")
+                )
+            }
+        })
+        crew.filter { it.job.equals("Director", ignoreCase = true) && it.name.isNotBlank() }
+            .map { it.name }.distinct().takeIf { it.isNotEmpty() }?.let { directors ->
+                payload.put("directors", JSONArray(directors))
+            }
+    }
     payload.put("source", "android")
     // HTML özel içerik sözleşmesi: `custom` bayrağı ve `poster_url` alanı.
     // Yalnızca el ile eklenen kayıtlarda yazılır; mevcut yedek biçimi değişmez.

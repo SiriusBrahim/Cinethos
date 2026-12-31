@@ -144,6 +144,23 @@ class TmdbApi(
         }
     }
 
+    /**
+     * Dizi sezon detayı ve bölüm listesi. Proxy izin listesi bu uçta yalnız
+     * `language` parametresine izin verir.
+     */
+    suspend fun season(
+        tvId: Long,
+        seasonNumber: Int,
+        language: String = "tr-TR"
+    ): TmdbSeasonDetailsDto {
+        require(tvId > 0) { "Invalid TV id: $tvId" }
+        require(seasonNumber >= 0) { "Invalid season number: $seasonNumber" }
+        return decode(
+            TmdbSeasonDetailsDto.serializer(),
+            get("tv/$tvId/season/$seasonNumber", mapOf("language" to language))
+        )
+    }
+
     private suspend fun page(path: String, query: Map<String, String>): TmdbPageDto =
         decode(TmdbPageDto.serializer(), get(path, query))
 

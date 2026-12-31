@@ -88,6 +88,12 @@ fun SearchScreen(
     // "Tekrar dene" aynı sorguyu yeniden çalıştırır; sayaç olmadan
     // LaunchedEffect anahtarları değişmediği için istek tekrarlanmıyordu.
     var retryToken by remember { mutableStateOf(0) }
+    var loadMoreToken by remember { mutableStateOf(0) }
+    var remotePage by remember { mutableStateOf(1) }
+    var remoteHasMore by remember { mutableStateOf(false) }
+    var remoteFromCache by remember { mutableStateOf(false) }
+    var loadingMore by remember { mutableStateOf(false) }
+    var loadMoreError by remember { mutableStateOf<String?>(null) }
     val focusManager = LocalFocusManager.current
 
     val selectedType = mediaType?.value
@@ -105,8 +111,14 @@ fun SearchScreen(
 
     LaunchedEffect(query, mediaType, catalog, retryToken) {
         val needle = query.trim()
+        loadMoreToken = 0
+        loadingMore = false
+        loadMoreError = null
         if (needle.isEmpty()) {
             remoteState = SearchLoadState.Idle
+            remotePage = 1
+            remoteHasMore = false
+            remoteFromCache = false
             return@LaunchedEffect
         }
         if (!catalog.isConfigured) {
@@ -115,7 +127,53 @@ fun SearchScreen(
         }
         delay(350)
         remoteState = SearchLoadState.Loading
-        remoteState = catalog.search(needle, mediaType)
+        val result = catalog.search(needle, mediaType)
+        remoteState = result
+        when (result) {
+            is SearchLoadState.Content -> {
+                remotePage = result.page
+                remoteHasMore = result.hasMore
+                remoteFromCache = result.fromCache
+            }
+            else -> {
+                remotePage = 1
+                remoteHasMore = false
+                remoteFromCache = false
+            }
+        }
+    }
+
+    // Sonraki arama sayfası: mevcut sonuçlar korunur, yeni satırlar eklenir.
+    LaunchedEffect(loadMoreToken, catalog) {
+        if (loadMoreToken == 0) return@LaunchedEffect
+        val needle = query.trim()
+        val current = remoteState as? SearchLoadState.Content ?: return@LaunchedEffect
+        if (needle.isEmpty() || loadingMore || !remoteHasMore) return@LaunchedEffect
+        loadingMore = true
+        loadMoreError = null
+        val next = catalog.searchPage(needle, mediaType, remotePage + 1)
+        when (next) {
+            is SearchLoadState.Content -> {
+                val merged = (current.items + next.items).distinctBy { it.key }
+                remoteState = SearchLoadState.Content(
+                    items = merged,
+                    page = next.page,
+                    hasMore = next.hasMore,
+                    fromCache = next.fromCache
+                )
+                remotePage = next.page
+                remoteHasMore = next.hasMore
+                remoteFromCache = next.fromCache
+            }
+            is SearchLoadState.Offline -> {
+                loadMoreError = "Bağlantı yok; sonraki sonuçlar yüklenemedi."
+            }
+            is SearchLoadState.Error -> {
+                loadMoreError = next.message
+            }
+            else -> remoteHasMore = false
+        }
+        loadingMore = false
     }
 
     Column(
@@ -275,6 +333,20 @@ fun SearchScreen(
                     }
 
                     is SearchLoadState.Content -> {
+                        if (remoteFromCache) {
+                            item {
+                                NoticeCard(
+                                    title = "Çevrimdışı: önbellekten gösteriliyor",
+                                    message = "Bağlantı yok. Daha önce yüklenen arama sonuçları gösteriliyor.",
+                                    actionLabel = "Yenile",
+                                    onAction = {
+                                        retryToken++
+                                        remoteState = SearchLoadState.Loading
+                                    },
+                                    modifier = Modifier.testTag("search_cached_notice")
+                                )
+                            }
+                        }
                         // A library hit already appears in "Kütüphanende"; the
                         // merged remote list drops it instead of showing it twice.
                         val merged = results.remote
@@ -294,6 +366,43 @@ fun SearchScreen(
                                     onClick = { onOpenRemote(item) },
                                     onActions = { onActions(item) }
                                 )
+                            }
+                        }
+                        loadMoreError?.let { message ->
+                            item {
+                                NoticeCard(
+                                    title = "Daha fazla sonuç yüklenemedi",
+                                    message = message,
+                                    actionLabel = "Tekrar dene",
+                                    onAction = {
+                                        loadMoreError = null
+                                        loadMoreToken += 1
+                                    },
+                                    modifier = Modifier.testTag("search_load_more_error")
+                                )
+                            }
+                        }
+                        if (remoteHasMore) {
+                            item {
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = Space.md),
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    if (loadingMore) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(20.dp),
+                                            strokeWidth = 2.dp,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    } else {
+                                        androidx.compose.material3.OutlinedButton(
+                                            onClick = { loadMoreToken += 1 },
+                                            modifier = Modifier.testTag("search_load_more")
+                                        ) { Text("Daha fazla sonuç yükle") }
+                                    }
+                                }
                             }
                         }
                     }

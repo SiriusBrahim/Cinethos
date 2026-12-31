@@ -27,6 +27,8 @@ class DiscoverSessionState {
     val catalogLoadingMoreState = mutableStateOf(false)
     val catalogPageTokenState = mutableIntStateOf(0)
     val selectedGenreIdState = mutableStateOf<Int?>(null)
+    val selectedYearState = mutableIntStateOf(0)
+    val selectedMinVoteState = mutableStateOf<Double?>(null)
     val hideListedItemsState = mutableStateOf(false)
 
     val forYouStateState: MutableState<RecommendationLoadState> =

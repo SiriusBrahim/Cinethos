@@ -71,6 +71,10 @@ class DiscoverViewModel(
 
     fun restoredGenreId(): Int? = savedState.get<Int>(KEY_GENRE)
 
+    fun restoredYear(): Int = savedState.get<Int>(KEY_YEAR) ?: 0
+
+    fun restoredMinVote(): Double? = savedState.get<Double>(KEY_MIN_VOTE)
+
     /** P1-3 devamı: süreç ölümünde son yüklenen sayfa ve sayfalama durumu. */
     fun restoredCatalogPage(): Int = savedState.get<Int>(KEY_PAGE) ?: 1
 
@@ -89,6 +93,11 @@ class DiscoverViewModel(
         savedState[KEY_SCOPE] = mediaType?.value ?: SCOPE_ALL
         savedState[KEY_FILTER] = filterId
         savedState[KEY_GENRE] = genreId
+    }
+
+    fun persistFilters(year: Int, minVote: Double?) {
+        savedState[KEY_YEAR] = year
+        savedState[KEY_MIN_VOTE] = minVote
     }
 
     /** Sayfa ilerlemesi ve gizleme tercihi ayrı anahtarlarda tutulur. */
@@ -121,6 +130,8 @@ class DiscoverViewModel(
             filterId = restoredFilterId(),
             genreId = restoredGenreId()
         )
+        session.selectedYearState.intValue = restoredYear()
+        session.selectedMinVoteState.value = restoredMinVote()
     }
 
     /**
@@ -155,6 +166,8 @@ class DiscoverViewModel(
         session.catalogLoadingMoreState.value = false
         session.catalogPageTokenState.intValue = 0
         session.selectedGenreIdState.value = null
+        session.selectedYearState.intValue = 0
+        session.selectedMinVoteState.value = null
         session.hideListedItemsState.value = hideListedItems
         lastCatalogRequestKey = null
         lastCatalogPageRequestKey = null
@@ -175,19 +188,22 @@ class DiscoverViewModel(
         mediaType: CatalogMediaType?,
         filterId: String,
         genreId: Int?,
-        reloadToken: Int
+        reloadToken: Int,
+        year: Int? = null,
+        minVote: Double? = null
     ) {
         if (filterId == DEFAULT_FILTER_ID) return
         val requestKey =
-            "${mediaType?.value ?: SCOPE_ALL}:$filterId:${genreId ?: "-"}:$reloadToken"
+            "${mediaType?.value ?: SCOPE_ALL}:$filterId:${genreId ?: "-"}:${year ?: "-"}:${minVote ?: "-"}:$reloadToken"
         if (lastCatalogRequestKey == requestKey) return
         if (!gateway.isConfigured) {
             setCatalogState(session, CatalogLoadState.NotConfigured())
             lastCatalogRequestKey = requestKey
             return
         }
-        val filter = filters.firstOrNull { it.id == filterId } ?: filters.firstOrNull()
+        val baseFilter = filters.firstOrNull { it.id == filterId } ?: filters.firstOrNull()
             ?: return
+        val filter = baseFilter.copy(year = year, minVote = minVote)
         setCatalogState(session, CatalogLoadState.Loading)
         catalogRequestCount++
         val loaded = try {
@@ -236,16 +252,19 @@ class DiscoverViewModel(
         mediaType: CatalogMediaType?,
         filterId: String,
         genreId: Int?,
-        pageToken: Int
+        pageToken: Int,
+        year: Int? = null,
+        minVote: Double? = null
     ) {
         if (filterId == DEFAULT_FILTER_ID || pageToken == 0) return
         if (!session.catalogHasMoreState.value || session.catalogLoadingMoreState.value) return
         val pageRequestKey =
-            "${mediaType?.value ?: SCOPE_ALL}:$filterId:${genreId ?: "-"}:$pageToken"
+            "${mediaType?.value ?: SCOPE_ALL}:$filterId:${genreId ?: "-"}:${year ?: "-"}:${minVote ?: "-"}:$pageToken"
         if (lastCatalogPageRequestKey == pageRequestKey) return
         lastCatalogPageRequestKey = pageRequestKey
-        val filter = filters.firstOrNull { it.id == filterId } ?: filters.firstOrNull()
+        val baseFilter = filters.firstOrNull { it.id == filterId } ?: filters.firstOrNull()
             ?: return
+        val filter = baseFilter.copy(year = year, minVote = minVote)
         session.catalogLoadingMoreState.value = true
         catalogRequestCount++
         val nextPage = session.catalogPageState.intValue + 1
@@ -395,6 +414,8 @@ class DiscoverViewModel(
         private const val KEY_SCOPE = "discover.scope"
         private const val KEY_FILTER = "discover.filter"
         private const val KEY_GENRE = "discover.genre"
+        private const val KEY_YEAR = "discover.year"
+        private const val KEY_MIN_VOTE = "discover.minVote"
         private const val KEY_PAGE = "discover.page"
         private const val KEY_HAS_MORE = "discover.hasMore"
         private const val KEY_HIDE_LISTED = "discover.hideListed"

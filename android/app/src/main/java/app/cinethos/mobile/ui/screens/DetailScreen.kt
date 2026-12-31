@@ -52,6 +52,8 @@ import app.cinethos.mobile.ui.components.PosterRail
 import app.cinethos.mobile.ui.components.SectionHeader
 import app.cinethos.mobile.ui.components.StatePanel
 import app.cinethos.mobile.ui.components.StatusPill
+import app.cinethos.mobile.domain.model.MediaSeason
+import app.cinethos.mobile.domain.model.MediaSeasonDetails
 import app.cinethos.mobile.ui.model.MediaUi
 import app.cinethos.mobile.ui.model.WatchStatus
 import app.cinethos.mobile.ui.theme.Space
@@ -77,7 +79,15 @@ fun DetailScreen(
     detailsLoading: Boolean = false,
     detailError: String? = null,
     detailsFromCache: Boolean = false,
-    onRetryDetails: (() -> Unit)? = null
+    onRetryDetails: (() -> Unit)? = null,
+    seasons: List<MediaSeason> = emptyList(),
+    selectedSeasonNumber: Int? = null,
+    onSelectSeason: (Int) -> Unit = {},
+    seasonDetails: MediaSeasonDetails? = null,
+    seasonLoading: Boolean = false,
+    seasonError: String? = null,
+    seasonFromCache: Boolean = false,
+    onRetrySeason: (() -> Unit)? = null
 ) {
     LazyColumn(
         modifier
@@ -131,6 +141,8 @@ fun DetailScreen(
                 NoticeCard(
                     title = "Önbellekten gösteriliyor",
                     message = "TMDB'ye şu anda ulaşılamadı; kayıtlı detaylar gösteriliyor.",
+                    actionLabel = if (onRetryDetails != null) "Yenile" else null,
+                    onAction = onRetryDetails,
                     modifier = Modifier.padding(horizontal = Space.lg)
                 )
             }
@@ -360,7 +372,8 @@ fun DetailScreen(
             }
         }
 
-        if (item.crew.isNotEmpty()) {
+        val otherCrew = item.crew.filterNot { it.job.equals("Director", ignoreCase = true) }
+        if (otherCrew.isNotEmpty()) {
             item {
                 SectionHeader(
                     title = "Ekip",
@@ -370,7 +383,7 @@ fun DetailScreen(
                     contentPadding = PaddingValues(horizontal = Space.lg),
                     horizontalArrangement = Arrangement.spacedBy(Space.md)
                 ) {
-                    items(item.crew, key = { "${it.name}:${it.job}" }) { person ->
+                    items(otherCrew, key = { "${it.name}:${it.job}" }) { person ->
                         Column(Modifier.width(120.dp)) {
                             Text(
                                 person.name,
@@ -403,11 +416,148 @@ fun DetailScreen(
                 } else {
                     MetaRow("Sezon", item.seasonCount?.let { "$it sezon" } ?: "Belirtilmemiş")
                 }
+                if (item.directorNames.isNotEmpty()) {
+                    MetaRow("Yönetmen", item.directorNames.joinToString(", "))
+                }
+                if (item.createdBy.isNotEmpty()) {
+                    MetaRow("Yaratıcı ekip", item.createdBy.joinToString(", "))
+                }
+                if (item.countries.isNotEmpty()) {
+                    MetaRow("Ülke", item.countries.joinToString(", "))
+                }
+                if (item.languages.isNotEmpty()) {
+                    MetaRow("Dil", item.languages.joinToString(", "))
+                }
+                if (item.productionCompanies.isNotEmpty()) {
+                    MetaRow("Yapım şirketleri", item.productionCompanies.joinToString(", "))
+                }
+                item.lastAirDate?.let { MetaRow("Son yayın tarihi", it) }
                 item.originalTitle?.takeIf { it != item.title }?.let {
                     MetaRow("Orijinal ad", it)
                 }
                 MetaRow("TMDB puanı", item.scoreText ?: "Belirtilmemiş")
                 item.updatedAt?.let { MetaRow("Son güncelleme", it.take(10)) }
+            }
+        }
+
+        if (!item.isMovie) {
+            val seasonList = seasons.ifEmpty { item.seasons }
+            if (seasonList.isNotEmpty()) {
+                item {
+                    SectionHeader(
+                        title = "Sezonlar",
+                        subtitle = "Bölümleri görmek için bir sezon seç",
+                        modifier = Modifier.padding(horizontal = Space.lg)
+                    )
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = Space.lg),
+                        horizontalArrangement = Arrangement.spacedBy(Space.sm)
+                    ) {
+                        items(seasonList, key = { it.seasonNumber }) { season ->
+                            FilterPill(
+                                label = season.episodeCount?.let {
+                                    "${season.name} · $it bölüm"
+                                } ?: season.name,
+                                selected = selectedSeasonNumber == season.seasonNumber,
+                                onClick = { onSelectSeason(season.seasonNumber) },
+                                modifier = Modifier.testTag("detail_season_${season.seasonNumber}")
+                            )
+                        }
+                    }
+                }
+                if (seasonLoading) {
+                    item {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = Space.lg, vertical = Space.md)
+                                .testTag("detail_season_loading"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.width(Space.sm))
+                            Text(
+                                "Bölümler yükleniyor…",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+                if (seasonError != null) {
+                    item {
+                        ErrorPanel(
+                            message = seasonError,
+                            onRetry = onRetrySeason,
+                            modifier = Modifier
+                                .padding(horizontal = Space.lg)
+                                .testTag("detail_season_error")
+                        )
+                    }
+                }
+                if (seasonFromCache) {
+                    item {
+                        NoticeCard(
+                            title = "Bölümler önbellekten gösteriliyor",
+                            message = "TMDB'ye şu anda ulaşılamadı; kayıtlı sezon bilgileri gösteriliyor.",
+                            modifier = Modifier.padding(horizontal = Space.lg)
+                        )
+                    }
+                }
+                val episodeList = seasonDetails?.episodes.orEmpty()
+                if (seasonDetails != null && episodeList.isEmpty() && !seasonLoading) {
+                    item {
+                        NoticeCard(
+                            title = "Bölüm bilgisi yok",
+                            message = "TMDB bu sezon için bölüm listesi döndürmedi.",
+                            modifier = Modifier.padding(horizontal = Space.lg)
+                        )
+                    }
+                }
+                if (episodeList.isNotEmpty()) {
+                    item {
+                        Column(
+                            Modifier
+                                .padding(horizontal = Space.lg)
+                                .testTag("detail_episodes")
+                        ) {
+                            episodeList.forEach { episode ->
+                                Column(Modifier.padding(vertical = Space.xs)) {
+                                    Text(
+                                        "${episode.episodeNumber}. ${episode.name}",
+                                        style = MaterialTheme.typography.titleSmall
+                                    )
+                                    val meta = listOfNotNull(
+                                        episode.airDate,
+                                        episode.runtimeMinutes?.let { "$it dk" },
+                                        episode.voteAverage?.let { "TMDB ${String.format(java.util.Locale.US, "%.1f", it)}" }
+                                    ).joinToString(" · ")
+                                    if (meta.isNotBlank()) {
+                                        Text(
+                                            meta,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    if (episode.overview.isNotBlank()) {
+                                        Text(
+                                            episode.overview,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 3,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 

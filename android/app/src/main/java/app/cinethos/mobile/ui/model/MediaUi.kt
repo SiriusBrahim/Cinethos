@@ -6,6 +6,7 @@ import app.cinethos.mobile.domain.library.LibrarySort
 import app.cinethos.mobile.domain.library.ItemPreferences
 import app.cinethos.mobile.domain.library.ItemTimestamps
 import app.cinethos.mobile.domain.model.MediaDetails
+import app.cinethos.mobile.domain.model.MediaSeason
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -81,8 +82,21 @@ data class MediaUi(
     /** Son etkileşim anı (A4 zaman damgalarının en yenisi); yoksa null. */
     val activityAtMs: Long? = null,
     /** Yönetmen/yazar gibi ekip üyeleri (TMDB `credits.crew`). */
-    val crew: List<CrewUi> = emptyList()
+    val crew: List<CrewUi> = emptyList(),
+    /** TMDB detay künyesi; yoksa boş kalır ve arayüzde gösterilmez. */
+    val countries: List<String> = emptyList(),
+    val languages: List<String> = emptyList(),
+    val productionCompanies: List<String> = emptyList(),
+    val createdBy: List<String> = emptyList(),
+    val lastAirDate: String? = null,
+    val seasons: List<MediaSeason> = emptyList()
 ) {
+    /** Yönetmen adları; TMDB `crew` içinden türetilir. */
+    val directorNames: List<String>
+        get() = crew.filter { it.job.equals("Director", ignoreCase = true) }
+            .map { it.name }
+            .filter { it.isNotBlank() }
+            .distinct()
     val isMovie: Boolean get() = mediaType == "movie"
     val typeLabel: String get() = if (isMovie) "Film" else "Dizi"
     val effectiveStatus: String get() = specialStatus ?: watchStatus
@@ -161,7 +175,19 @@ fun MediaUi.withDetails(details: MediaDetails): MediaUi = copy(
     crew = details.crew.map { CrewUi(it.name, it.job) }.ifEmpty { crew },
     runtimeMinutes = details.runtimeMinutes ?: runtimeMinutes,
     seasonCount = details.seasonCount ?: seasonCount,
-    numberOfEpisodes = details.numberOfEpisodes ?: numberOfEpisodes
+    numberOfEpisodes = details.numberOfEpisodes ?: numberOfEpisodes,
+    originalTitle = details.originalTitle ?: originalTitle,
+    tagline = details.tagline ?: tagline,
+    releaseStatus = details.status ?: releaseStatus,
+    airDate = details.firstAirDate
+        ?.takeIf { Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(it) }
+        ?: airDate,
+    countries = details.countries.ifEmpty { countries },
+    languages = details.languages.ifEmpty { languages },
+    productionCompanies = details.productionCompanies.ifEmpty { productionCompanies },
+    createdBy = details.createdBy.ifEmpty { createdBy },
+    lastAirDate = details.lastAirDate ?: lastAirDate,
+    seasons = details.seasons.ifEmpty { seasons }
 )
 
 fun tmdbImageUrl(path: String?, size: String): String? {
@@ -246,6 +272,12 @@ fun SavedItemEntity.toMediaUi(specialStatus: String? = null): MediaUi {
         currentSeason = payload.optInt("current_season", 0).takeIf { it > 0 }
             ?: seasonProgress.keys.maxOrNull(),
         isCustom = payload.optBoolean("custom", false),
+        countries = payload.firstArray("production_countries_names", "countries").toNames(),
+        languages = payload.firstArray("spoken_languages_names", "languages").toNames(),
+        productionCompanies = payload.firstArray("production_companies_names", "production_companies").toNames(),
+        createdBy = payload.firstArray("created_by_names", "created_by").toNames(),
+        lastAirDate = payload.firstString("last_air_date")
+            ?.takeIf { Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(it) },
         addedAtMs = ItemTimestamps.addedMs(this),
         activityAtMs = ItemTimestamps.effectiveMs(this)
     )

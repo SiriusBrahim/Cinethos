@@ -1,80 +1,96 @@
-# Android — TMDB Yapılandırması (N-05)
+# Android — TMDB Yapılandırması (N-05 / P1)
 
-Uzak katalog (arama, keşif, detay) TMDB v3 API'sini kullanır. Anahtar **depoya yazılmaz**;
-derleme zamanında Gradle property veya ortam değişkeninden okunur ve `BuildConfig` alanına girer.
+Uzak katalog (arama, keşif, detay, sezon/bölüm) TMDB v3 API'sini **sunucu tarafı
+proxy** üzerinden kullanır. İstemci TMDB API anahtarı veya token taşımaz;
+`api_key`, `Authorization` veya başka bir kimlik alanı göndermez. Kimlik yalnız
+proxy sunucusundaki `TMDB_API_KEY` ortam değişkeninde tutulur.
 
-## 1. Gerekli değerler
+Ayrıntılar: `docs/ANDROID_NATIVE_TMDB_CREDENTIAL_ADR.md` ve
+`docs/ANDROID_NATIVE_PROXY_DEPLOY.md`.
 
-| Değişken | Zorunlu | Açıklama |
-|---|---|---|
-| `TMDB_API_KEY` | Biri yeterli | TMDB v3 API key (32 karakter). Yalnızca yerel/CI ortamında tutulur. |
-| `TMDB_READ_TOKEN` | Biri yeterli | TMDB v4 Read Access Token (JWT). Verilirse `Authorization: Bearer` ile kullanılır ve tercih edilir. |
+## 1. Build yapılandırması
 
-İkisi de boşsa uygulama **açıkça "TMDB yapılandırılmadı"** durumunu gösterir; çökmez, yerel
-özellikler (yedekleme, profiller) çalışmaya devam eder.
-
-## 2. Anahtarı nereye koymalı
-
-`android/local.properties` (git tarafından yok sayılır):
-
-```properties
-sdk.dir=/yol/android-sdk
-TMDB_API_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-# veya
-TMDB_READ_TOKEN=eyJhbGciOi...
-```
-
-Alternatif olarak `~/.gradle/gradle.properties` ya da CI ortam değişkeni:
-
-```bash
-export TMDB_API_KEY=...
-./gradlew assembleDebug
-```
-
-`android/local.properties` ve `gradle.properties` içine anahtar yazıp commit etmeyin; `BuildConfig`
-alanları derlemeye gömülür, ancak kaynak depoda anahtar bulunmamalıdır.
-
-## 3. Gizlilik notu
-
-Bir Android APK'sına gömülen TMDB v3 anahtarı istemci tarafında okunabilir; TMDB v3 anahtarları
-tasarım gereği istemci anahtarıdır ve gizli sunucu sırrı sayılmaz. Yine de:
-
-- Gerçekten gizli bir kimlik gerekiyorsa uygulamayı kendi proxy servisinize bağlayın ve TMDB
-  çağrılarını sunucuda yapın; bu deposun kapsamı dışındadır.
-- `TMDB_READ_TOKEN` tercih edilir; iptal edilebilir ve v4 yetkilendirmesi kullanır.
-- Anahtar loglanmaz; hata mesajları URL veya anahtar içermez.
-
-## 4. Doğrulama
-
-1. Anahtarı `android/local.properties` içine ekleyin.
-2. `cd android && ./gradlew assembleDebug`
-3. Uygulamada **Keşfet** sekmesi: Trend/Film/Dizi listeleri ve arama çalışır.
-4. Anahtarı silip yeniden derleyin: Keşfet ekranı "TMDB yapılandırılmadı" gösterir, uygulama açılır.
-
-Bu adımlar gerçek anahtarla **bu ortamda çalıştırılmadı** (anahtar yok). Canlı TMDB doğrulaması
-"yapılmadı" olarak raporlanır; birim testleri MockWebServer ile çalışır.
-
-## 5. Canlı TMDB testi (CI)
-
-`TmdbLiveIntegrationTest` gerçek TMDB API'sine gider ve kimlik bilgisi yoksa atlanır.
-
-1. GitHub deposunda **Settings → Secrets and variables → Actions** üzerinden
-   `TMDB_API_KEY` (veya `TMDB_READ_TOKEN`) secret'ını tanımlayın.
-2. `.github/workflows/android.yml` içindeki **Live TMDB integration test** adımı bu
-   secret'ı yalnızca test JVM'ine verir (`tmdb.apiKey` sistem özelliği).
-3. APK adımı secret'sız çalışır ve ardından `BuildConfig.TMDB_API_KEY = ""` olduğu
-   doğrulanır — anahtar APK'ya, kaynak koda, loga veya commit'e girmez.
-4. Adım sonucu: `live TMDB: tests=8 failures=0 skipped=0` beklenir. Secret yoksa adım
-   `::warning::` ile atlanır ve özet satırına `SKIPPED (no secret)` yazar.
-
-Yerelde aynı testi anahtarla çalıştırmak için (anahtar komut geçmişine yazılmasın diye
-ortam değişkeni kullanın):
+Tek giriş noktası `TMDB_PROXY_BASE_URL` değeridir (Gradle özelliği, yerel
+`gradle.properties` veya CI ortam değişkeni, HTTPS zorunlu):
 
 ```bash
 cd android
-TMDB_API_KEY=... ./gradlew :app:testDebugUnitTest \
-  --tests 'app.cinethos.mobile.core.network.TmdbLiveIntegrationTest'
+./gradlew :app:assembleDebug -PTMDB_PROXY_BASE_URL=https://<proxy-kökü>
 ```
 
-Not: `assembleDebug` ile aynı kabukta `TMDB_API_KEY` tanımlıysa anahtar `BuildConfig`
-üzerinden APK'ya gömülür. CI bu yüzden APK derlemesini secret'sız ayrı bir adımda yapar.
+Bu değer `BuildConfig` alanlarına yalnız sır olmayan biçimde yansır:
+`TMDB_BASE_URL`, `TMDB_IMAGE_BASE_URL`, `TMDB_PROXY_MODE`. Kaynak koda,
+`BuildConfig`'e veya APK'ya API anahtarı/secret yazılmaz.
+
+Değer boş veya geçersizse uygulama çökmez; Keşfet, Arama ve Detay ekranları
+dürüst "TMDB yapılandırılmadı" durumunu gösterir. Yerel kütüphane, yedekleme ve
+tek profil kullanımı çalışmaya devam eder.
+
+## 2. Proxy sözleşmesi
+
+- `GET /api/tmdb?path=<tmdb yolu>&<sorgu parametreleri>`
+- `GET /api/tmdb-status` → yalnız mod bilgisi (`configured`, `source`)
+- Yanıt başlığı `X-CineTrack-Source`: yalnız `live` canlı sayılır. `demo`,
+  `stale-cache` ve `error` canlı katalog değildir.
+- İzin verilen sorgu parametreleri proxy allowlist'indedir: `language`, `page`,
+  `query`, `include_adult`, `with_genres`, `sort_by`, `vote_average.gte`,
+  `vote_count.gte/lte`, `primary_release_date.gte/lte`,
+  `first_air_date.gte/lte`, `with_people`, `with_cast`,
+  `with_watch_providers`, `watch_region`, `append_to_response` (`credits`,
+  `videos`, `keywords`, `similar`, `recommendations`).
+- Zorunlu HTTPS: düz HTTP yalnız loopback testleri için açık bayrakla kabul edilir.
+
+## 3. P1 katalog kapsamı
+
+- Film ve dizi keşfi: popüler, trend, en yüksek puan, vizyon/yakında,
+  yayında/bugün yayında, gizli cevherler; tür, yıl ve en düşük puan süzgeçleri.
+- Arama: film + dizi birleşik arama, tür süzgeci, 350 ms debounce, sayfalama
+  ("Daha fazla sonuç yükle"), boş/hata/çevrimdışı durumları.
+- Detay: orijinal ad, tür, süre/sezon/bölüm sayısı, ülke, dil, yapım şirketleri,
+  yönetmen, yaratıcı ekip, oyuncular, ekip, benzer ve önerilen yapımlar.
+- Dizi sezonları: sezon listesi ve seçilen sezonun bölüm listesi
+  (`/tv/{id}/season/{n}`).
+- Çevrimdışı: başarılı katalog yanıtları 7 gün TTL ile Room `catalog_cache`
+  tablosunda tutulur; ağ/5xx/zaman aşımı durumunda önbellekten gösterilir ve
+  "önbellekten" / "çevrimdışı" işareti ile yenileme sunulur. Kullanıcı verileri
+  (`saved_items`, profiller, puan, not, gizleme) bu tablodan ayrıdır.
+- Görseller: Coil bellek önbelleği (yığının 1/4'ü, 8–64 MB) ve disk önbelleği
+  (64 MB) ile sınırlıdır; aynı görsel tekrar indirilmez, hata uygulamayı düşürmez.
+
+TMDB'nin sağlamadığı alanlar (ör. IMDb puanı) doldurulmaz. IMDb verisi lisanslı
+veya izinli ayrı bir erişim gerektirir.
+
+## 4. Room şeması
+
+P1 için şema değişikliği yoktur; veritabanı sürümü 2 kalır. Katalog önbelleği
+`catalog_cache` tablosunu kullanır, kullanıcı verisi tablolarına dokunulmaz.
+
+## 5. Testler
+
+```bash
+cd android
+./gradlew :app:testDebugUnitTest --no-daemon -PtmdbLiveExclude=true
+./gradlew :app:lintDebug --no-daemon
+./gradlew :app:assembleDebug --no-daemon
+```
+
+Çevrimdışı testler MockWebServer + Robolectric ile proxy sözleşmesini, hata ve
+zaman aşımı sınıflandırmasını, sayfalamayı, sezon/bölüm akışını, önbellek
+geri dönüşünü ve kullanıcı verisinin korunmasını doğrular. Bu testler canlı TMDB
+kanıtı değildir.
+
+## 6. Canlı TMDB doğrulaması
+
+Canlı doğrulama yalnız HTTPS proxy adresi ve sunucuda geçerli `TMDB_API_KEY`
+varsa yapılır:
+
+```bash
+node scripts/check-tmdb-proxy.mjs https://<adres>
+cd android
+TMDB_PROXY_BASE_URL=https://<adres> ./gradlew :app:testDebugUnitTest \
+  -PtmdbLiveOnly=true -PtmdbLiveRequire=true --no-daemon
+```
+
+Adres yoksa bu adımlar atlanır veya açıkça başarısız olur; atlanan test başarı
+sayılmaz. Vercel Deployment Protection/SSO açıkken `/api/*` 302 döndürür ve canlı
+doğrulama yapılamaz.
