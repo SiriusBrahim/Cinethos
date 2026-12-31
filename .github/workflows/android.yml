@@ -83,7 +83,7 @@ jobs:
       # (TMDB_PROXY_BASE_URL); the test JVM receives it for the live check.
       - name: Validate public live TMDB proxy for APK
         env:
-          TMDB_PROXY_BASE_URL: ${{ vars.TMDB_PROXY_BASE_URL || secrets.TMDB_PROXY_BASE_URL }}
+          TMDB_PROXY_BASE_URL: ${{ vars.TMDB_PROXY_BASE_URL || secrets.TMDB_PROXY_BASE_URL || 'https://cinethos-tmdb-api.vercel.app' }}
         run: |
           set -euo pipefail
           if [ -z "$TMDB_PROXY_BASE_URL" ]; then
@@ -103,7 +103,7 @@ jobs:
       - name: Assemble native debug APK
         working-directory: android
         env:
-          TMDB_PROXY_BASE_URL: ${{ vars.TMDB_PROXY_BASE_URL || secrets.TMDB_PROXY_BASE_URL }}
+          TMDB_PROXY_BASE_URL: ${{ vars.TMDB_PROXY_BASE_URL || secrets.TMDB_PROXY_BASE_URL || 'https://cinethos-tmdb-api.vercel.app' }}
           CINETHOS_DEBUG_STORE_PASSWORD: ${{ secrets.CINETHOS_DEBUG_STORE_PASSWORD }}
           CINETHOS_DEBUG_KEY_ALIAS: ${{ secrets.CINETHOS_DEBUG_KEY_ALIAS }}
           CINETHOS_DEBUG_KEY_PASSWORD: ${{ secrets.CINETHOS_DEBUG_KEY_PASSWORD }}
@@ -263,7 +263,7 @@ jobs:
       - name: Live TMDB integration test (proxy)
         working-directory: android
         env:
-          TMDB_PROXY_BASE_URL: ${{ vars.TMDB_PROXY_BASE_URL || secrets.TMDB_PROXY_BASE_URL }}
+          TMDB_PROXY_BASE_URL: ${{ vars.TMDB_PROXY_BASE_URL || secrets.TMDB_PROXY_BASE_URL || 'https://cinethos-tmdb-api.vercel.app' }}
         run: |
           set -o pipefail
           if [ -z "$TMDB_PROXY_BASE_URL" ]; then
