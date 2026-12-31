@@ -582,3 +582,19 @@ This evidence does not close physical-device, TalkBack, full font-scale/orientat
 Source commit: `6279c3cee7fdaa1109b3e05d3ab2867400d18bb6`. JVM unit tests (27 tests, 0 failures) and emulator Compose UI tests succeeded; Native Home APK was skipped because it is manually dispatched. Pre-push local checks (`testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `lintDebug`, `git diff --check`) passed; local emulator execution was not possible without KVM. Target inventory remains 162 entries and **9.10%** progress.
 
 Remaining open: shared typography scale and title hierarchy token adoption, card radius outliers, theme-independent match/placeholder colors, legacy preview palettes, continuous animation reduced-motion in Home/Detail/Taste, hardcoded accessibility strings, physical-device, TalkBack, full font-scale/orientation, and Light/Dark/OLED visual validation.
+
+
+## 2026-12-31 — Verification addendum: design system, motion and accessibility package
+
+| Item | Change / acceptance | Evidence | Status |
+|---|---|---|---|
+| Central tokens | `CinethosTypography` (min 11sp), `CinethosShapes`, 4dp `CinethosSpacing`; headline/body/label/caption and card/dialog radii use shared tokens | `CinethosDesignSystemTest` + CI compile/lint | JVM passed |
+| Theme consistency | `onAccent` and five match colors for Light/Dark/OLED; OLED true-black background; `CinethosColors`/`DetailColors` removed; fallback/match/Settings/Profile colors palette-aware; Ops preview theme light/dark aware | `CinethosDesignSystemTest` + source scan | JVM passed |
+| Reduced motion | Home/Detail infinite and state animations, Operations transitions/export expand, AppNavHost bottom-bar visibility and Taste feedback timing honor `rememberReducedMotion()`; existing BottomBar/navigation/About behavior preserved | Source review + `DesignSystemUiTest` reduced-motion case + CI emulator | Compose UI passed |
+| Accessibility strings | `a11y_*` labels in default English and Turkish; parameter formats; fixed Turkish labels replaced across AppBars, Taste, Detail, Profile, Library, Search, About, Auxiliary, Operations, SeriesDetail, Explore, Home and BrandMark | `DesignSystemUiTest` + TR/EN parity test + `MainActivityNavigationTest` | JVM + Compose UI passed |
+| Touch/large-font safety | Taste tier chips have 48dp targets and selected semantics; filter pills expose selected state; narrow 320dp + 2× font test for AboutTopBar | `DesignSystemUiTest` | Compose UI passed |
+| Regression base | Existing 27 JVM tests preserved; new 5 JVM + 4 Compose UI tests; no assertions weakened | Local 32 JVM tests + [CI run 52878908269](https://github.com/SiriusBrahim/Cinethos/actions/runs/52878908269) | Passed |
+
+Source commit: `ce4d5c8610fab92fd7de36f0260a1acd3b353610`. Local pre-push `assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin lintDebug` succeeded: 32 JVM tests, 0 failures; lint passed; `git diff --check` clean. Local emulator execution was not possible without KVM; CI emulator job passed. Native Home APK skipped as expected. Target inventory remains 162 entries and **9.10%** progress (statuses unchanged); real tree is 130 records = 84 blobs + 46 folders, with 41 main / 7 unit-test / 5 androidTest Kotlin files.
+
+Remaining open: physical-device, TalkBack, all-screen large-font, landscape and Light/Dark/OLED visual verification; target `Typography.kt`/`Shapes.kt`/`Dimensions.kt`/`Color.kt` file split; visual review of compact radius/glyph exceptions and deliberate artwork/poster/preview swatch colors; feature preview palette defaults and remaining local compact font sizes.

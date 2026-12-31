@@ -8,7 +8,7 @@
 **Dosya girdisi:** 162  
 **Durum dağılımı:** H=117, M=39, G=2, K=0, T=4, E=0, X=0
 **Güncelleme tarihi:** 2026-12-31  
-**Son CI ile doğrulanan HEAD:** `6279c3cee7fdaa1109b3e05d3ab2867400d18bb6`  
+**Son CI ile doğrulanan HEAD:** `ce4d5c8610fab92fd7de36f0260a1acd3b353610`
 
 
 ## İlerleme özeti
@@ -488,3 +488,14 @@ Bu CI kanıtları hedeflenen drawer/Library düzenlemelerini doğrular; tüm ekr
 - Tests: 2 new JVM tests in `BottomBarThemeColorTest`, 2 new JVM tests in `NavigationTransitionTest`, 1 new Compose UI test in `TastePillTouchTargetTest`; existing tests were not weakened.
 - **Local pre-push checks:** `gradle testDebugUnitTest compileDebugAndroidTestKotlin --no-daemon` → `BUILD SUCCESSFUL`; 27 JVM tests passed (0 failures), androidTest sources compiled; `gradle lintDebug --no-daemon` → `BUILD SUCCESSFUL` (pre-existing warnings only); `git diff --check` clean. Local emulator Compose UI execution was not possible (no KVM/emulator in this environment); the CI emulator job supplies that evidence.
 - **Remaining open:** full shared typography scale adoption beyond the 11sp minimum, remaining card radius outliers (13/14/15/17/18dp vs 16dp standard), theme-independent match badge colors and placeholder gradients, legacy dark-only preview palette objects, reduced-motion coverage for Home/Detail/Taste continuous animations, hardcoded Turkish accessibility strings vs string resources, and physical-device/TalkBack/large-font/landscape/Light-Dark-OLED visual validation.
+
+
+## 2026-12-31 — Comprehensive UI improvement package CI verification
+
+- Validated source HEAD: `ce4d5c8610fab92fd7de36f0260a1acd3b353610`; [CI run 52878908269](https://github.com/SiriusBrahim/Cinethos/actions/runs/52878908269) passed JVM unit tests and Compose UI emulator tests. Native Home APK was skipped because it is manually dispatched.
+- Current branch tree check: 130 recursive tree records = 84 blobs + 46 folders. `android/app/src/main` has 41 Kotlin files, `src/test` has 7 Kotlin files and `src/androidTest` has 5 Kotlin files. The two new test files (`CinethosDesignSystemTest.kt`, `DesignSystemUiTest.kt`) are test/helper files and stay outside the target denominator.
+- Target inventory: 162 entries unchanged; statuses unchanged H=117, M=39, G=2, K=0, T=4, E=0, X=0; equal-weight progress **9.10%**. Shared tokens were added inside existing `CinethosTheme.kt`; target theme files (`Typography.kt`, `Shapes.kt`, `Dimensions.kt`, `Color.kt`) are still not physically split.
+- Changes: shared `CinethosTypography`, `CinethosShapes` and `CinethosSpacing` tokens; palette `onAccent` and match colors for Light/Dark/OLED; reduced-motion handling for Home/Detail/Operations/AppNavHost and Taste feedback; legacy `CinethosColors`/`DetailColors` removed; category, fallback, Settings and Profile colors connected to palette tokens; card radius outliers 13/14/15/17/18/22/30dp removed; accessibility labels moved to Turkish/English string resources.
+- New tests: 5 JVM tests in `CinethosDesignSystemTest` and 4 Compose UI tests in `DesignSystemUiTest`; `MainActivityNavigationTest` selectors now use `R.string.a11y_open_navigation_menu` without removing assertions.
+- Local pre-push checks: `gradle assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin lintDebug --no-daemon` succeeded; 32 JVM tests passed with 0 failures; `git diff --check` clean. Local emulator Compose UI execution was not possible (no KVM/emulator); the CI emulator job supplied that evidence.
+- Remaining open: physical-device, TalkBack, all-screen large-font, landscape and Light/Dark/OLED visual validation; target theme file split; compact radius/glyph exceptions and deliberate artwork/poster/preview swatch colors need visual review; feature preview palette defaults and remaining local compact font sizes.

@@ -174,3 +174,23 @@ Validated source HEAD: `6279c3cee7fdaa1109b3e05d3ab2867400d18bb6`. [CI run 52873
 - **P2 motion:** Home crossfade/hero, Detail continuous animations and Taste feedback animations still ignore reduced motion.
 - **P2 accessibility strings:** several content descriptions in `AppBars.kt`, `TasteComponents.kt` and aux/About components are hardcoded Turkish rather than string resources.
 - **Not yet verified:** physical-device rendering, TalkBack traversal, large-font/landscape matrix, and Light/Dark/OLED visual comparison. Local emulator unavailable (no KVM); CI supplies automated evidence only.
+
+
+## 2026-12-31 — Shared tokens, reduced motion and accessibility delta
+
+Validated source HEAD: `ce4d5c8610fab92fd7de36f0260a1acd3b353610`. [CI run 52878908269](https://github.com/SiriusBrahim/Cinethos/actions/runs/52878908269) passed JVM unit tests and Compose UI emulator tests; Native Home APK was skipped (manual workflow).
+
+### Findings addressed
+
+- **Typography:** Added central `CinethosTypography` scale (Display 32 Bold → Caption 11 Medium; min 11sp); converted screen/section/card/dialog headings and 11/12sp text to shared styles; no explicit `fontSize < 11sp` remains.
+- **Shapes and spacing:** Added `CinethosShapes` and 4dp `CinethosSpacing`; replaced card radius outliers 13/14/15/17/18dp with 16dp `Large`, small surfaces with `Medium`/`Small`, and pill chips with `Pill`; compact 4–10dp badges/glyphs remain justified visual exceptions.
+- **Theme tokens:** Added `onAccent` and five match-category colors for Light/Dark/OLED; OLED background is `Color.Black`; feature palettes bridged to central match colors. Removed legacy `CinethosColors` and `DetailColors`; previews and fallbacks use `CinethosTheme`/palette-derived colors. Settings switch/selected/avatar and Profile avatar/favorite colors use palette tokens. Fixed artwork poster gradients, scrims, rating gold and theme-preview swatches are intentionally retained for visual/media contrast and preview meaning.
+- **Reduced motion:** Home/Detail ambient and aperture infinite animations do not start under reduced motion; Crossfade/color/spring/AnimatedContent durations become 0/static; Operations section/export transitions are static or immediate; AppNavHost bottom-bar visibility has no enter/exit animation; Taste feedback stays static and longer. BottomBar, navigation and About reduced-motion behavior remains intact.
+- **Accessibility:** Hardcoded Turkish visibility labels moved to `values/strings.xml` (English) and `values-tr/strings.xml` (Turkish) with formats. Taste tier/filter chips expose selected semantics and 48dp touch target; `CinethosBrandMark` uses `app_name`. Decorative icons remain `contentDescription = null`.
+- **Dialogs:** Remaining dialog titles in Library/Detail/About were moved to `CinethosTypography.TitleMedium`; containers already used palette elevated surfaces.
+
+### Verification and remaining audit findings
+
+Local `assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin lintDebug` succeeded with 32 JVM tests and no failures; static scans found zero legacy palette refs, zero target radius outliers, zero explicit fontSize below 11sp and zero Turkish hardcoded contentDescription literals; `git diff --check` clean. Local emulator UI execution was not possible (no KVM); CI emulator job passed.
+
+**Remaining audit findings:** physical-device screenshots/TalkBack traversal, all-screen large-font and landscape overflow checks, Light/Dark/OLED visual comparison and theme file split (`Typography.kt`/`Shapes.kt`/`Dimensions.kt`/`Color.kt`) are still open. Compact radius/glyph exceptions and fixed artwork/poster/preview swatch colors need visual sign-off. Preview-only feature palette defaults and local compact font sizes remain outside the central tokens.

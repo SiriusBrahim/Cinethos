@@ -614,3 +614,41 @@ Daraltılmış alt navigasyon için görsel ipucu, 48×48dp dokunma alanı, aç�
 Gerçek ağaç kontrolü: 128 recursive kayıt (82 blob + 46 klasör); `src/main` 41 Kotlin, `src/test` 6 Kotlin, `src/androidTest` 4 Kotlin dosyası. Üç yeni test dosyası yardımcı/test dosyasıdır ve hedef paydaya eklenmez. Hedef envanter 162 kayıt; dağılım H=117, M=39, G=2, K=0, T=4, E=0, X=0; ilerleme **%9.10** (hedef dosya ayrıştırması yapılmadı).
 
 Bu paket Light/Dark/OLED token kullanımını, 11sp minimum metni, kalan 48dp hedefleri, diyalog yüzeylerini ve navigasyon/Settings reduced-motion davranışını güçlendirdi. Açık kalanlar: ortak tipografi ölçeği token'larının tüm ekranlara uygulanması ve başlık hiyerarşisi farkları; 16dp standart dışındaki kart yarıçapları; sabit uyum rozeti/placeholder renkleri ve eski önizleme paletleri; Home/Detail/Taste sürekli animasyonlarında reduced-motion; sabit Türkçe erişilebilirlik metinleri; fiziksel cihaz, TalkBack, büyük font/landscape ve Light/Dark/OLED görsel doğrulaması. Sıradaki UI paketi, önceki kalite sırasına göre tema doğrulaması ve tipografi ölçeği tutarlılığıdır.
+
+
+## 17. Son doğrulama — kapsamlı UI tasarım sistemi, reduced-motion ve erişilebilirlik (31 Aralık 2026)
+
+### 17.1 Denetim bulguları ve kök nedenler
+
+- **P0/P1 — Reduced-motion boşlukları:** Home/Detail dekoratif sonsuz animasyonları, Home şans önerisi crossfade'ı, Detail bahar/renk/`AnimatedContent` geçişleri, Operations bölüm geçişleri ve `AppNavHost` alt bar görünürlüğü `rememberReducedMotion()` değerini yok sayıyordu. Taste geri bildirimi statikti ancak otomatik kapanma süresi hareket tercihine göre farklılaşmıyordu.
+- **P0/P1 — Eski koyu paletler ve sabit renkler:** `CinethosColors` ve `DetailColors` yalnız koyu önizleme/prototip değerleri tutuyordu. `DetailScreen` uyum kategorileri sabit hex renklerden geliyordu; görsel fallback gradyanları, Settings switch/avatar renkleri ve Profile avatar/favori yüzeyi tema dışı sabitler içeriyordu. Operations önizleme teması yalnız koyu şema kuruyordu.
+- **P1 — Dağınık tipografi ve yarıçaplar:** Ortak tipografi/radius/spacing tokenı yoktu; ekran başlıkları ve 11/12sp metinler yerel `fontSize` sabitleriyle tekrarlanıyordu. Kart yüzeylerinde 13/14/15/17/18dp, chip/pill alanlarında 22/30dp standart dışı yarıçaplar vardı.
+- **P1 — Sabit Türkçe erişilebilirlik metinleri:** AppBars, Taste, Detail, Profile, Library, Search, About, Auxiliary, Operations, SeriesDetail, Explore, Home ve marka bileşeninde kullanıcıya gösterilen bazı `contentDescription` ve semantics metinleri string kaynakları yerine sabit Türkçeydi.
+
+### 17.2 Uygulanan değişiklikler
+
+- `CinethosTheme.kt`: `CinethosTypography` (Display 32 Bold → Caption 11 Medium, minimum 11sp), `CinethosShapes` (Small 8 / Medium 12 / Large 16 / XLarge 20 / Hero 24 / Pill), `CinethosSpacing` (4dp tabanlı ölçek + 48dp TouchTarget), `onAccent` ve beş uyum kategorisi rengi Light/Dark/OLED için eklendi. Feature paletleri bu merkezi değerlere bağlandı.
+- Reduced-motion: Home/Detail sonsuz arka plan ve aperture animasyonları tercih açıkken hiç başlatılmıyor; Home/Detail/Operations `AnimatedContent`/`Crossfade`/renk geçişleri 0ms/statik; `AppNavHost` alt bar görünürlüğü `EnterTransition.None`/`ExitTransition.None`; Operations export açılımı anlık; Taste geri bildirimi hareket azaltılmışken daha uzun süre statik tutuluyor. BottomBar, navigasyon ve About akışındaki mevcut reduced-motion davranışı korundu.
+- Tema/renk: `CinethosColors` ve `DetailColors` kaldırıldı; preview'lar merkezi `CinethosTheme` kullanıyor. `DetailScreen` uyum kategorileri palete bağlı; `CinethosImageFallback` varsayılanları palet türevli; Settings switch/seçili işaret/avatar ve Profile avatar/favori yüzeyi palete bağlandı; Operations tema sarmalayıcısı Light/Dark uyumlu.
+- Tipografi/yüzeyler: Ekran başlıkları, bölüm başlıkları, kart/dialog başlıkları ve 11/12sp metinler ortak tokenlara bağlandı; min 11sp korundu. Kart yarıçapları 13/14/15/17/18dp → `CinethosShapes.Large` (16dp), küçük yüzeyler `Medium`/`Small`, chip/pill alanları `Pill` olarak standartlaştırıldı. Yalnız kompakt gösterge/ikon (4–10dp), drawer uçları ve gerekçeli artwork/poster/önizleme renkleri istisna bırakıldı.
+- Erişilebilirlik: Yeni `a11y_*` string kaynakları İngilizce varsayılan ve Türkçe karşılıklarıyla eklendi; parametreli biçimler kullanıldı. Taste katman ve filtre çipleri seçili durumu semantics ile bildiriyor; Taste katman çipine 48dp hedef eklendi. `MainActivityNavigationTest` menü etiketini resource üzerinden okuyacak şekilde güncellendi; assertion'lar korundu.
+
+### 17.3 Testler ve gönderim öncesi kontroller
+
+- Yeni JVM testleri (`CinethosDesignSystemTest.kt`, 5 test): Light/Dark/OLED ayrımı ve OLED gerçek siyah zemin, uyum/status renk ayrımı; tipografi min 11sp ve sıralı hiyerarşi; radius/spacing 4dp ve 48dp hedef; reduced-motion 0ms süre yardımcısı; TR/EN `a11y_*` anahtar parity.
+- Yeni Compose UI testleri (`DesignSystemUiTest.kt`, 4 test): PageTopBar geri açıklaması + 48dp; AboutTopBar 320dp/dar ekran + 2× font ölçeği; Taste seçili katman semantics/açıklama/48dp; BottomBar reduced-motion override ile genişleme.
+- Yerel ön-gönderim: `gradle assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin lintDebug --no-daemon` → `BUILD SUCCESSFUL`; 32 JVM testi, 0 hata (`CinethosDesignSystemTest` 5, `BottomBarMetricsTest` 4, `BottomBarThemeColorTest` 2, `NavigationActionsTest` 5, `NavigationTransitionTest` 2, `RoutesTest` 12, `TasteMatchCategoryTest` 2); androidTest kaynakları derlendi; lint başarılı; `git diff --check` temiz.
+- Statik taramalar: `CinethosColors`/`DetailColors`/`badgeColor`/`toPaletteColor` 0; 13/14/15/17/18/22/30dp radius 0; açık `fontSize < 11sp` 0; sabit Türkçe `contentDescription` 0.
+- Yerel emulator Compose UI testi çalıştırılamadı: ortamda `/dev/kvm` ve emulator yok. Bu kanıtı CI emulator işi sağladı.
+
+### 17.4 Commit ve CI kanıtı
+
+- Kod commit'i: `ce4d5c8610fab92fd7de36f0260a1acd3b353610` (`Android_final`)
+- CI: [CI run 52878908269](https://github.com/SiriusBrahim/Cinethos/actions/runs/52878908269) — `Run JVM unit tests` **success**, `Run Compose UI tests on emulator` **success**, `Build native Home APK` **skipped** (manuel `workflow_dispatch`, beklenen).
+- CI süresince kod değiştirilmedi.
+
+### 17.5 Envanter, ilerleme ve kalan açık işler
+
+- Gerçek ağaç: 130 recursive kayıt (84 blob + 46 klasör); `src/main` 41 Kotlin, `src/test` 7 Kotlin, `src/androidTest` 5 Kotlin. İki yeni test dosyası hedef paydaya eklenmez.
+- Hedef envanter 162; dağılım H=117, M=39, G=2, K=0, T=4, E=0, X=0; eşit ağırlıklı ilerleme **%9.10** (hedef dosya ayrıştırması/taşınması yapılmadı).
+- Açık kalanlar: fiziksel cihaz, TalkBack, tüm ekranlarda büyük font/landscape ve Light/Dark/OLED görsel doğrulaması; `Typography.kt`/`Shapes.kt`/`Dimensions.kt`/`Color.kt` hedef dosya ayrımı; kompakt radius/glyph istisnaları ile artwork/poster/önizleme swatch renklerinin görsel incelemesi; feature preview palet varsayılanları ve kalan yerel kompakt font boyutları.

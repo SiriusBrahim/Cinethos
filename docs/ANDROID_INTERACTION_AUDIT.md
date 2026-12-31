@@ -243,3 +243,21 @@ Fixes:
 - About flow selects light/dark Material scheme from the active palette and provides surfaceVariant/outline roles.
 
 Verification: `BottomBarThemeColorTest` (2 JVM), `NavigationTransitionTest` (2 JVM) and `TastePillTouchTargetTest` (1 Compose UI) were added. Local pre-push `testDebugUnitTest` (27 tests, 0 failures), `compileDebugAndroidTestKotlin`, `lintDebug` and `git diff --check` passed; local emulator execution was not possible without KVM and is covered by CI #398. Touch-target coverage for all remaining compact controls and physical-device, TalkBack, large-font/landscape, continuous-motion reduced-motion, and theme visual validation remain open.
+
+
+## 2026-12-31 — UI tokens, reduced motion and accessibility interaction delta
+
+Validated source HEAD: `ce4d5c8610fab92fd7de36f0260a1acd3b353610`. [CI run 52878908269](https://github.com/SiriusBrahim/Cinethos/actions/runs/52878908269) passed JVM unit tests and Compose UI emulator tests; Native Home APK was skipped (manual workflow).
+
+Root causes: decorative and state animations bypassed the reduced-motion preference; legacy dark-only palette objects and fixed colors bypassed Light/Dark/OLED tokens; typography and card radii were local constants; user-facing accessibility labels were hardcoded Turkish.
+
+Fixes:
+- `CinethosTheme.kt` now exposes `CinethosTypography`, `CinethosShapes` and 4dp `CinethosSpacing`, plus palette `onAccent` and semantic match colors. Feature palettes bridge to the central values.
+- Home/Detail continuous animations stop when motion is reduced; state transitions become 0ms/static. Operations transitions/export visibility, AppNavHost bottom-bar visibility and Taste feedback timing honor reduced motion. Functional selection/navigation feedback remains visible and interactive.
+- `CinethosColors`/`DetailColors` removed; Detail match categories, image fallback, Settings controls/avatar and Profile avatar/favorite surfaces use palette tokens. Ops preview theme selects light/dark scheme from the global palette.
+- Card/surface radii use shared tokens; 13/14/15/17/18/22/30dp outliers removed. Compact badges/glyphs and artwork/poster/preview swatches are documented exceptions.
+- Accessibility labels moved to English/Turkish string resources with formats; all `MainActivityNavigationTest` selectors resolve `a11y_open_navigation_menu` from resources. Taste tier chips add 48dp bounds and selected semantics; filter pills expose selected state.
+
+Verification: 5 new JVM tests (`CinethosDesignSystemTest`) and 4 new Compose UI tests (`DesignSystemUiTest`) cover theme tiers, typography floor/order, shape/spacing scale, reduced-motion timing, TR/EN parity, resource labels, 48dp targets, narrow 320dp + 2× font rendering and reduced-motion bottom bar. Local `assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin lintDebug` passed (32 JVM tests, 0 failures; lint clean); `git diff --check` clean. Local emulator execution was not possible without KVM; CI emulator job passed. Inventory remains 162 target entries and **9.10%** progress.
+
+Remaining open: physical-device/TalkBack, all-screen large-font/landscape, Light/Dark/OLED visual checks, target theme file split, visual sign-off for compact/glyph radius and artwork/preview color exceptions, feature preview palette defaults and remaining local compact font sizes.
