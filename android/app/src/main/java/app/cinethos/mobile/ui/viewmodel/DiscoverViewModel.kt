@@ -12,6 +12,7 @@ import app.cinethos.mobile.ui.contract.appendCatalogPage
 import app.cinethos.mobile.ui.contract.RecommendationLoadState
 import app.cinethos.mobile.ui.state.DiscoverSessionState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 /**
  * P1-3 / A14 — Keşfet ekranı kapsam/filtre/tür seçimi, sayfa ilerlemesi ve
@@ -44,6 +45,12 @@ class DiscoverViewModel(
     private var lastCatalogPageRequestKey: String? = null
     private var lastForYouRequestKey: String? = null
     private var selectionRestored = false
+
+    // P1.2: geçici ağ hataları sınırlı sayıda ve artan bekleme ile yeniden
+    // denenir. Sonsuz döngü yoktur; iptal her denemede hemen dışarı çıkar.
+    internal var maxCatalogAttempts: Int = 3
+    internal var retryBackoffMs: Long = 200L
+    internal var retryDelay: suspend (Long) -> Unit = { delay(it) }
 
     /** Testler için sayaç: ağ geçidine giden gerçek katalog çağrısı sayısı. */
     internal var catalogRequestCount = 0
@@ -205,26 +212,34 @@ class DiscoverViewModel(
             ?: return
         val filter = baseFilter.copy(year = year, minVote = minVote)
         setCatalogState(session, CatalogLoadState.Loading)
-        catalogRequestCount++
-        val loaded = try {
-            if (mediaType == null) {
-                gateway.discoverAll(filter, genreId)
-            } else {
-                gateway.discover(mediaType, filter, genreId)
+        var attempt = 0
+        var resolved: CatalogLoadState? = null
+        while (resolved == null) {
+            attempt++
+            catalogRequestCount++
+            val result = try {
+                if (mediaType == null) {
+                    gateway.discoverAll(filter, genreId)
+                } else {
+                    gateway.discover(mediaType, filter, genreId)
+                }
+            } catch (cancelled: CancellationException) {
+                // İptal hata değildir; yarım kalan istek anahtarı sonraki girişi engellemez.
+                lastCatalogRequestKey = null
+                lastCatalogPageRequestKey = null
+                session.catalogLoadingMoreState.value = false
+                setCatalogState(session, CatalogLoadState.Idle)
+                throw cancelled
+            } catch (_: Exception) {
+                CatalogLoadState.Error("Katalog yüklenemedi. Lütfen yeniden deneyin.")
             }
-        } catch (cancelled: CancellationException) {
-            // İptal hata değildir; yarım kalan istek anahtarı sonraki girişi engellemez.
-            lastCatalogRequestKey = null
-            lastCatalogPageRequestKey = null
-            session.catalogLoadingMoreState.value = false
-            setCatalogState(session, CatalogLoadState.Idle)
-            throw cancelled
-        } catch (_: Exception) {
-            lastCatalogRequestKey = null
-            session.catalogLoadingMoreState.value = false
-            setCatalogState(session, CatalogLoadState.Error("Katalog yüklenemedi. Lütfen yeniden deneyin."))
-            return
+            if (result.isTransientCatalogFailure() && attempt < maxCatalogAttempts) {
+                retryDelay(retryBackoffMs * attempt)
+            } else {
+                resolved = result
+            }
         }
+        val loaded = resolved
         if (loaded is CatalogLoadState.Content) {
             session.catalogItemsState.value = loaded.items
             session.catalogPageState.intValue = loaded.page
@@ -237,7 +252,9 @@ class DiscoverViewModel(
         session.catalogLoadingMoreState.value = false
         lastCatalogPageRequestKey = null
         setCatalogState(session, loaded)
-        lastCatalogRequestKey = requestKey
+        // Başarısız istek "tamamlandı" sayılmaz: aynı anahtarla ekrana geri
+        // dönüldüğünde veya uygulama öne geldiğinde istek yeniden çalışır.
+        lastCatalogRequestKey = if (loaded.isTransientCatalogFailure()) null else requestKey
     }
 
     /**
@@ -323,20 +340,33 @@ class DiscoverViewModel(
             session.loadingMoreState.value = true
         }
         val seen = session.seenKeysState.value
-        forYouRequestCount++
-        val next = try {
-            gateway.forYou(profileId, mediaType, seen, limit)
-        } catch (cancelled: CancellationException) {
-            session.loadingMoreState.value = false
-            lastForYouRequestKey = null
-            if (accumulated.isEmpty()) setRecommendationState(session, RecommendationLoadState.Idle)
-            throw cancelled
-        } catch (_: Exception) {
-            session.loadingMoreState.value = false
-            lastForYouRequestKey = null
-            setRecommendationState(session, RecommendationLoadState.Error("Öneriler yüklenemedi. Lütfen yeniden deneyin."))
-            return
+        var attempt = 0
+        var resolved: RecommendationLoadState? = null
+        while (resolved == null) {
+            attempt++
+            forYouRequestCount++
+            var result = try {
+                gateway.forYou(profileId, mediaType, seen, limit)
+            } catch (cancelled: CancellationException) {
+                session.loadingMoreState.value = false
+                lastForYouRequestKey = null
+                if (accumulated.isEmpty()) setRecommendationState(session, RecommendationLoadState.Idle)
+                throw cancelled
+            } catch (_: Exception) {
+                RecommendationLoadState.Error("Öneriler yüklenemedi. Lütfen yeniden deneyin.")
+            }
+            if (result is RecommendationLoadState.Error) {
+                if (attempt < maxCatalogAttempts) {
+                    retryDelay(retryBackoffMs * attempt)
+                    result = RecommendationLoadState.Loading
+                } else {
+                    resolved = result
+                }
+            } else {
+                resolved = result
+            }
         }
+        val next = resolved
         when (next) {
             is RecommendationLoadState.Content -> {
                 val additions = next.items.filter { candidate ->
@@ -366,7 +396,7 @@ class DiscoverViewModel(
             else -> setRecommendationState(session, next)
         }
         session.loadingMoreState.value = false
-        lastForYouRequestKey = requestKey
+        lastForYouRequestKey = if (next is RecommendationLoadState.Error) null else requestKey
     }
 
     /** "Listeyi sıfırla": birikim ve tekilleştirme anahtarları temizlenir. */
@@ -377,6 +407,9 @@ class DiscoverViewModel(
         setRecommendationState(session, RecommendationLoadState.Idle)
         lastForYouRequestKey = null
     }
+
+    private fun CatalogLoadState.isTransientCatalogFailure(): Boolean =
+        this is CatalogLoadState.Error || this is CatalogLoadState.Offline
 
     private fun setCatalogState(session: DiscoverSessionState, next: CatalogLoadState) {
         persistCatalogLoadState(next)

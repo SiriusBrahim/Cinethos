@@ -18,6 +18,7 @@ class FakeLocalStore(
     private val itemsFlow = MutableStateFlow(initialItems)
     private val specialFlow = MutableStateFlow<Map<String, String>>(emptyMap())
     private val preferencesFlow = MutableStateFlow<Map<String, ItemPreferences>>(emptyMap())
+    private val activeFlow = MutableStateFlow<String?>(initialProfiles.firstOrNull()?.profileId)
     private var activeId: String? = initialProfiles.firstOrNull()?.profileId
 
     /** Testlerin gerçek durumu okuması için (yalnız test yardımcısı). */
@@ -28,6 +29,28 @@ class FakeLocalStore(
     override fun observeItems(profileId: String): Flow<List<SavedItemEntity>> =
         itemsFlow.map { items -> items.filter { it.profileId == profileId } }
 
+    override fun observeActiveProfileId(): Flow<String?> = activeFlow
+
+    /**
+     * UI testi yardımcısı: yedek geri yüklemesinin Room'a yazdığı sonucu
+     * taklit eder. Profiller, kayıtlar ve aktif profil birlikte değişir.
+     */
+    fun simulateRestore(
+        restoredProfile: ProfileEntity,
+        restoredItems: List<SavedItemEntity>,
+        keepExistingProfiles: Boolean = true
+    ) {
+        val base = if (keepExistingProfiles) profilesFlow.value else emptyList()
+        profilesFlow.value = (base.filterNot { it.profileId == restoredProfile.profileId }) + restoredProfile
+        itemsFlow.value = itemsFlow.value.filterNot { item ->
+            restoredItems.any {
+                it.profileId == item.profileId && it.mediaType == item.mediaType && it.mediaId == item.mediaId
+            }
+        } + restoredItems
+        activeFlow.value = restoredProfile.profileId
+        activeId = restoredProfile.profileId
+    }
+
     override suspend fun activeProfileId(): String? = activeId
 
     override suspend fun ensureDefaultProfile(): ProfileEntity {
@@ -35,12 +58,14 @@ class FakeLocalStore(
         if (existing != null) return existing
         profilesFlow.value = listOf(testProfile)
         activeId = testProfile.profileId
+        activeFlow.value = testProfile.profileId
         return testProfile
     }
 
     override suspend fun selectProfile(profileId: String) {
         require(profilesFlow.value.any { it.profileId == profileId })
         activeId = profileId
+        activeFlow.value = profileId
     }
 
     override suspend fun createProfile(name: String): ProfileEntity {

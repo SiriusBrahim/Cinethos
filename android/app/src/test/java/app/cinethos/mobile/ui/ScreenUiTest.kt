@@ -82,9 +82,16 @@ class ScreenUiTest {
             )
         }
 
+        // P1.2: hata kalıcı olmadan önce sınırlı yeniden deneme yapılır.
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("TMDB yanıt vermedi.").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("TMDB yanıt vermedi.").assertIsDisplayed()
         compose.onNodeWithContentDescription("Tekrar dene").assertIsDisplayed().performClick()
         compose.waitForIdle()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("TMDB yanıt vermedi.").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("TMDB yanıt vermedi.").assertIsDisplayed()
     }
 
@@ -99,6 +106,9 @@ class ScreenUiTest {
             )
         }
 
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("Şu an çevrimdışısın").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithTag("discover_offline").assertIsDisplayed()
         compose.onNodeWithText("Şu an çevrimdışısın").assertIsDisplayed()
         compose.onNodeWithText("Tekrar dene").assertIsDisplayed()

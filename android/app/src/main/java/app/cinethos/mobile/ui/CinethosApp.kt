@@ -122,8 +122,11 @@ fun CinethosApp(
         SharedPreferencesDiscoverPreferences(appContext)
     }
     val profiles by store.observeProfiles().collectAsState(initial = emptyList())
-    // A3: aktif profil tek kanonik kaynaktan (Room metadata) asenkron okunur.
-    var activeProfileId by remember { mutableStateOf<String?>(null) }
+    // A3/P1.2: aktif profil yalnızca Room metadata satırından akış olarak okunur.
+    // Yedek geri yükleme aktif profili değiştirdiğinde ekranlar yeniden
+    // başlatma gerekmeden yeni profile ve verilerine geçer.
+    val storedActiveProfileId by store.observeActiveProfileId().collectAsState(initial = null)
+    val activeProfileId = storedActiveProfileId?.takeIf { id -> profiles.any { it.profileId == id } }
     val activeProfile = profiles.firstOrNull { it.profileId == activeProfileId }
 
     val savedFlow = remember(activeProfileId) {
@@ -159,21 +162,19 @@ fun CinethosApp(
     val exitHandler = remember { BackPressExitHandler() }
     val hostActivity = LocalContext.current as? Activity
 
-    LaunchedEffect(profiles) {
+    LaunchedEffect(profiles, storedActiveProfileId) {
         if (profiles.isEmpty()) {
             runSuspendCatching { store.ensureDefaultProfile() }
-                .onSuccess { activeProfileId = it.profileId }
                 .onFailure { snackbar.showSnackbar(it.message ?: "Profil hazırlanamadı.") }
             return@LaunchedEffect
         }
-        if (activeProfileId == null) {
-            activeProfileId = runSuspendCatching { store.activeProfileId() }.getOrNull()
-        }
-        val current = activeProfileId
+        val current = storedActiveProfileId
         if (current == null || profiles.none { it.profileId == current }) {
-            val chosen = profiles.first()
-            runSuspendCatching { store.selectProfile(chosen.profileId) }
-            activeProfileId = chosen.profileId
+            val fallback = runSuspendCatching { store.activeProfileId() }.getOrNull()
+                ?.takeIf { id -> profiles.any { it.profileId == id } }
+                ?: profiles.first().profileId
+            runSuspendCatching { store.selectProfile(fallback) }
+                .onFailure { snackbar.showSnackbar(it.message ?: "Profil seçilemedi.") }
         }
     }
 

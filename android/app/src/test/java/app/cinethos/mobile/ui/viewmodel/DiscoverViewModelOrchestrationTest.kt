@@ -257,6 +257,101 @@ class DiscoverViewModelOrchestrationTest {
         assertTrue(session.catalogItemsState.value.isEmpty())
     }
 
+    @Test
+    fun transientCatalogFailureRetriesWithBackoffAndSuccessClearsError() = runBlocking {
+        val vm = DiscoverViewModel(SavedStateHandle())
+        vm.retryDelay = {}
+        val session = DiscoverSessionState()
+        val gateway = CountingGateway(
+            catalogResults = mutableListOf(
+                CatalogLoadState.Offline,
+                CatalogLoadState.Content(listOf(media("9")), page = 1, hasMore = false)
+            )
+        )
+
+        vm.loadCatalog(session, gateway, filters, CatalogMediaType.MOVIE, "popular", null, 0)
+
+        assertEquals("Geçici hata bir kez yeniden denenmeli.", 2, gateway.discoverCalls)
+        assertTrue(session.catalogState.value is CatalogLoadState.Content)
+        assertTrue(modelErrorCleared(vm))
+        assertEquals(listOf("movie:9"), session.catalogItemsState.value.map { it.key })
+    }
+
+    @Test
+    fun timeoutFailureIsRetriedAndClearedOnSuccess() = runBlocking {
+        val vm = DiscoverViewModel(SavedStateHandle())
+        vm.retryDelay = {}
+        val session = DiscoverSessionState()
+        val gateway = CountingGateway(
+            catalogResults = mutableListOf(
+                CatalogLoadState.Error("TMDB isteği zaman aşımına uğradı. Bağlantıyı kontrol edip yeniden deneyin."),
+                CatalogLoadState.Content(listOf(media("4")), page = 1, hasMore = false)
+            )
+        )
+
+        vm.loadCatalog(session, gateway, filters, CatalogMediaType.MOVIE, "popular", null, 0)
+
+        assertEquals(2, gateway.discoverCalls)
+        assertTrue(session.catalogState.value is CatalogLoadState.Content)
+        assertTrue(modelErrorCleared(vm))
+    }
+
+    @Test
+    fun failedCatalogRequestIsBoundedAndRetryableOnNextCall() = runBlocking {
+        val vm = DiscoverViewModel(SavedStateHandle())
+        vm.retryDelay = {}
+        val session = DiscoverSessionState()
+        val gateway = CountingGateway(catalogResult = CatalogLoadState.Offline)
+
+        vm.loadCatalog(session, gateway, filters, CatalogMediaType.MOVIE, "popular", null, 0)
+
+        assertEquals("Yeniden deneme sayısı sınırlı olmalı.", 3, gateway.discoverCalls)
+        assertTrue(session.catalogState.value is CatalogLoadState.Offline)
+
+        // Aynı istek anahtarı başarısızlıktan sonra kilitlenmemeli.
+        gateway.catalogResult = CatalogLoadState.Content(listOf(media("6")), page = 1, hasMore = false)
+        vm.loadCatalog(session, gateway, filters, CatalogMediaType.MOVIE, "popular", null, 0)
+        assertEquals(4, gateway.discoverCalls)
+        assertTrue(session.catalogState.value is CatalogLoadState.Content)
+    }
+
+    @Test
+    fun forYouErrorIsRetriedAndSuccessClearsErrorState() = runBlocking {
+        val vm = DiscoverViewModel(SavedStateHandle())
+        vm.retryDelay = {}
+        val session = DiscoverSessionState()
+        val gateway = CountingGateway()
+        gateway.forYouResults += RecommendationLoadState.Error("Aday havuzu alınamadı. Bağlantını kontrol edip yeniden dene.")
+        gateway.forYouResults += RecommendationLoadState.Content(listOf(item("1")), exhausted = true)
+
+        vm.loadForYou(session, gateway, "p1", CatalogMediaType.MOVIE, 0, 20)
+
+        assertEquals("Öneri hatası bir kez yeniden denenmeli.", 2, gateway.forYouCalls)
+        assertTrue(session.forYouStateState.value is RecommendationLoadState.Content)
+        assertFalse(vm.recommendationLoadStateState.value is RecommendationLoadState.Error)
+    }
+
+    @Test
+    fun failedForYouRequestIsRetryableWithTheSameToken() = runBlocking {
+        val vm = DiscoverViewModel(SavedStateHandle())
+        vm.retryDelay = {}
+        val session = DiscoverSessionState()
+        val gateway = CountingGateway()
+        repeat(3) { gateway.forYouResults += RecommendationLoadState.Error("geçici ağ hatası") }
+
+        vm.loadForYou(session, gateway, "p1", CatalogMediaType.MOVIE, 0, 20)
+        assertEquals(3, gateway.forYouCalls)
+        assertTrue(session.forYouStateState.value is RecommendationLoadState.Error)
+
+        gateway.forYouResults += RecommendationLoadState.Content(listOf(item("2")), exhausted = true)
+        vm.loadForYou(session, gateway, "p1", CatalogMediaType.MOVIE, 0, 20)
+        assertEquals("Aynı jetonla sonraki çağrı ağ geçidine gitmeli.", 4, gateway.forYouCalls)
+        assertTrue(session.forYouStateState.value is RecommendationLoadState.Content)
+    }
+
+    private fun modelErrorCleared(vm: DiscoverViewModel): Boolean =
+        vm.catalogLoadStateState.value !is CatalogLoadState.Error
+
     private fun item(id: String): RecommendationItem =
         RecommendationItem(media = media(id), score = 0.5, reasons = listOf("test"))
 
@@ -286,7 +381,8 @@ class DiscoverViewModelOrchestrationTest {
 
     private class CountingGateway(
         override val isConfigured: Boolean = true,
-        var catalogResult: CatalogLoadState = CatalogLoadState.Content(emptyList(), 1, false)
+        var catalogResult: CatalogLoadState = CatalogLoadState.Content(emptyList(), 1, false),
+        val catalogResults: MutableList<CatalogLoadState> = mutableListOf()
     ) : CatalogGateway {
         var discoverCalls = 0
         var pageCalls = 0
@@ -306,6 +402,7 @@ class DiscoverViewModelOrchestrationTest {
                 cancelNextDiscover = false
                 throw CancellationException("cancelled discover")
             }
+            if (catalogResults.isNotEmpty()) return catalogResults.removeAt(0)
             return catalogResult
         }
 

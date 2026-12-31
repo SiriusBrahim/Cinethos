@@ -42,6 +42,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import app.cinethos.mobile.ui.components.ErrorPanel
 import app.cinethos.mobile.ui.components.FilterPill
 import app.cinethos.mobile.ui.components.MediaPosterGrid
@@ -157,6 +159,23 @@ fun DiscoverScreen(
     var forYouState by model.recommendationLoadStateState
     var loadingMore by session.loadingMoreState
     var forYouToken by session.forYouTokenState
+
+    // P1.2: hata/çevrimdışı durumda uygulama öne geldiğinde kullanıcı bir şey
+    // yapmadan geçici istek yeniden denenir. İlk açılış çift istek üretmez.
+    var resumedOnce by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (!resumedOnce) {
+            resumedOnce = true
+        } else {
+            if (state is CatalogLoadState.Error || state is CatalogLoadState.Offline) {
+                catalogPageToken = 0
+                reloadToken += 1
+            }
+            if (forYouState is RecommendationLoadState.Error) {
+                forYouToken += 1
+            }
+        }
+    }
 
     // P1-3 / A14: kurtarılmış seçimler yeni oturuma bir kez uygulanır.
     LaunchedEffect(model, session) {

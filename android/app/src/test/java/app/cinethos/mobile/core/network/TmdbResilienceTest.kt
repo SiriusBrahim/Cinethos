@@ -323,6 +323,31 @@ class TmdbResilienceTest {
     }
 
     @Test
+    fun unconfiguredApiRejectsBeforeAnyRequest() = runBlocking {
+        val api = TmdbApi(TmdbConfig())
+        val result = runCatching { api.searchMulti("matrix") }
+        val error = result.exceptionOrNull()
+        assertTrue(error is CatalogException)
+        assertEquals(CatalogError.NotConfigured, (error as CatalogException).error)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun rateLimitCooldownEndsAndLaterRequestSucceeds() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(429).setHeader("Retry-After", "0")
+                .setBody("""{"status_message":"rate limited"}""")
+        )
+        val first = repository.discover("movie") as CatalogResult.Failure
+        assertTrue(first.error is CatalogError.RateLimited)
+
+        server.enqueue(live(pageBody))
+        val second = repository.discover("movie", page = 2)
+        assertTrue("Cooldown bitince istek tekrar çalışmalı.", second is CatalogResult.Success)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
     fun missingConfigurationIsAnExplicitStateWithoutAnyRequest() = runBlocking {
         val unconfigured = TmdbCatalogRepository(
             config = TmdbConfig(server.url("/3/").toString(), ""),

@@ -292,6 +292,10 @@ interface CinethosDao {
     @Query("SELECT value FROM document_metadata WHERE `key` = :key LIMIT 1")
     suspend fun getMetadata(key: String): String?
 
+    /** Aktif profil gibi tek satırlık metadata değişikliklerini UI'ya akıtır. */
+    @Query("SELECT value FROM document_metadata WHERE `key` = :key LIMIT 1")
+    fun observeMetadata(key: String): Flow<String?>
+
     @Query("SELECT * FROM document_metadata ORDER BY `key`")
     suspend fun getAllMetadata(): List<DocumentMetadataEntity>
 

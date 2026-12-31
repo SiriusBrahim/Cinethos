@@ -405,7 +405,12 @@ class TmdbCatalogGateway(
                 }
             )
             val enriched = enrichCandidates(collected)
-            enriched.also { poolCache[cacheKey] = it }
+            // P1.2: boş havuz geçici bir ağ hatasının sonucu olabilir. Boş
+            // sonucu süreç ömrü boyunca önbelleğe almak "Sana Özel" akışını
+            // uygulama yeniden başlatılana kadar kalıcı hatada bırakır; bu
+            // yüzden yalnız dolu havuz saklanır.
+            if (enriched.isNotEmpty()) poolCache[cacheKey] = enriched
+            enriched
         }
 
     /**

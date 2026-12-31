@@ -35,6 +35,13 @@ class CinethosLocalRepository(
     fun observeProfiles(): Flow<List<ProfileEntity>> = dao.observeProfiles()
 
     /**
+     * Aktif profilin kanonik Room metadata satırını akış olarak sunar. Yedek
+     * geri yükleme (REPLACE_ALL) aktif profili değiştirdiğinde UI bu akışla
+     * yeniden başlatma gerekmeden yeni profile geçer (P1.2).
+     */
+    fun observeActiveProfileId(): Flow<String?> = dao.observeMetadata(KEY_ACTIVE_PROFILE)
+
+    /**
      * P2-9: kütüphane görünümü, kanıtlı biçimde daha yeni bir tombstone'u olan
      * satırları gizler. Satır veritabanında kalır (veri kaybı yok); kural
      * [app.cinethos.mobile.domain.library.TombstoneVisibility] içinde tek yerde.
