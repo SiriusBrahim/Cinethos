@@ -61,7 +61,7 @@ class JsonBackupTombstoneParityTest {
     // ------------------------------------------------------- Senaryo A: round-trip
 
     @Test
-    fun legacyMultiProfileExportStaysLosslessAndImportIsRejected() = runBlocking {
+    fun multiProfileExportImportRoundTripPreservesEveryProfileAndTombstone() = runBlocking {
         seedProfile("PROFILE-A", "Ana Profil")
         seedProfile("PROFILE-B", "İkinci Profil")
         seedItem("PROFILE-A", "movie", "680", "A Filmi")
@@ -91,23 +91,32 @@ class JsonBackupTombstoneParityTest {
             ),
             tombstoneMap(profileA.getJSONObject("deleted_keys"))
         )
-        assertEquals(
-            setOf("movie:680", "tv:680"),
-            itemKeys(profileA.getJSONArray("items"))
-        )
+        assertEquals(setOf("movie:680", "tv:680"), itemKeys(profileA.getJSONArray("items")))
 
         // HTML yedeği boş `deleted_keys` yazmaz.
         val profileB = profiles.getJSONObject(1)
         assertFalse("Boş deleted_keys yazılmamalı", profileB.has("deleted_keys"))
         assertEquals(setOf("movie:680"), itemKeys(profileB.getJSONArray("items")))
 
-        // Eski çok profilli yerel veri dışa aktarılabilir; yeni sürüm bu yedeği
-        // içe aktarmaz ve hedef veritabanına hiçbir şey yazmaz.
         withFreshDatabase { target, targetRepository ->
-            val result = runCatching { targetRepository.importJson(exported, ImportMode.REPLACE_ALL) }
-            assertTrue(result.isFailure)
-            assertTrue(result.exceptionOrNull()?.message?.contains("birden fazla profil") == true)
-            assertTrue(target.cinethosDao().getAllProfiles().isEmpty())
+            val imported = targetRepository.importJson(exported, ImportMode.REPLACE_ALL)
+            assertEquals(2, imported.profileCount)
+            assertEquals(3, imported.itemCount)
+            val targetDao = target.cinethosDao()
+            assertEquals(setOf("PROFILE-A", "PROFILE-B"), targetDao.getAllProfiles().map { it.profileId }.toSet())
+            assertEquals(setOf("movie:680", "tv:680"),
+                targetDao.getSavedItemsForProfile("PROFILE-A").map { it.mediaType + ":" + it.mediaId }.toSet())
+            assertEquals(setOf("movie:680"),
+                targetDao.getSavedItemsForProfile("PROFILE-B").map { it.mediaType + ":" + it.mediaId }.toSet())
+            assertEquals(
+                mapOf(
+                    "movie:603" to "2026-11-20T10:00:00.000Z",
+                    "tv:603" to "2026-11-22T10:00:00.000Z"
+                ),
+                tombstoneMap(targetDao.getTombstones("PROFILE-A"))
+            )
+            assertTrue(targetDao.getTombstones("PROFILE-B").isEmpty())
+            assertEquals("PROFILE-A", targetDao.getMetadata("activeProfileId"))
         }
     }
 
