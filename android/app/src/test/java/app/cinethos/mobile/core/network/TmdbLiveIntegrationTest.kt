@@ -131,11 +131,74 @@ class TmdbLiveIntegrationTest {
         assertTrue(movie.data.genres.isNotEmpty())
         assertTrue(movie.data.cast.isNotEmpty())
         assertTrue(movie.data.runtimeMinutes!! > 0)
+        assertTrue("Yönetmen bilgisi gelmeli.", movie.data.directors.isNotEmpty())
+        assertFalse("Orijinal ad gelmeli.", movie.data.originalTitle.isNullOrBlank())
+        assertTrue("Yapım şirketi gelmeli.", movie.data.productionCompanies.isNotEmpty())
+        assertNotNull("Arka plan görseli gelmeli.", movie.data.backdropUrl)
+        assertTrue(movie.data.backdropUrl!!.startsWith("https://image.tmdb.org/t/p/"))
 
         val tv = success(repository.details("tv", 1399))
         assertEquals(1399L, tv.data.id)
         assertTrue(tv.data.title.isNotBlank())
         assertTrue(tv.data.seasonCount!! > 0)
+        assertTrue("Dizi yaratıcıları gelmeli.", tv.data.createdBy.isNotEmpty())
+        assertTrue("Dizi sezon listesi gelmeli.", tv.data.seasons.isNotEmpty())
+    }
+
+    @Test
+    fun tvSeasonsAndEpisodesLoadThroughProxy() = runBlocking {
+        val tv = success(repository.details("tv", 1399))
+        val firstSeason = tv.data.seasons.first { it.seasonNumber == 1 }
+        assertEquals(1, firstSeason.seasonNumber)
+
+        val season = success(repository.season(1399, 1))
+        assertFalse("Canlı sezon yanıtı önbellekten gelmemeli.", season.fromCache)
+        assertEquals(1, season.data.seasonNumber)
+        assertTrue("Sezon bölüm listesi boş olmamalı.", season.data.episodes.isNotEmpty())
+        assertEquals(1, season.data.episodes.first().episodeNumber)
+        assertTrue(season.data.episodes.all { it.name.isNotBlank() })
+        assertTrue(
+            "En az bir bölüm görseli TMDB görsel tabanından gelmeli.",
+            season.data.episodes.any { it.stillUrl?.startsWith("https://image.tmdb.org/t/p/") == true }
+        )
+    }
+
+    @Test
+    fun filtersAndImagesLoadThroughProxy() = runBlocking {
+        val movies = success(
+            repository.discover(
+                "movie",
+                sortBy = "popularity.desc",
+                extra = mapOf(
+                    "with_genres" to "878",
+                    "primary_release_date.gte" to "2010-01-01",
+                    "primary_release_date.lte" to "2010-12-31",
+                    "vote_average.gte" to "8"
+                )
+            )
+        )
+        assertFalse(movies.fromCache)
+        assertTrue("Filtreli film listesi boş olmamalı.", movies.data.items.isNotEmpty())
+        assertTrue(movies.data.items.all { it.releaseDate?.startsWith("2010-") == true })
+        assertTrue(movies.data.items.all { (it.voteAverage ?: 0.0) >= 8.0 })
+        val withPoster = movies.data.items.firstOrNull { it.posterUrl != null }
+        assertNotNull("Poster URL'si olan bir film gelmeli.", withPoster)
+        assertTrue(withPoster!!.posterUrl!!.startsWith("https://image.tmdb.org/t/p/"))
+
+        val shows = success(
+            repository.discover(
+                "tv",
+                sortBy = "popularity.desc",
+                extra = mapOf(
+                    "with_genres" to "18",
+                    "first_air_date.gte" to "2011-01-01",
+                    "first_air_date.lte" to "2011-12-31",
+                    "vote_average.gte" to "8"
+                )
+            )
+        )
+        assertTrue("Filtreli dizi listesi boş olmamalı.", shows.data.items.isNotEmpty())
+        assertTrue(shows.data.items.all { it.releaseDate?.startsWith("2011-") == true })
     }
 
     @Test
