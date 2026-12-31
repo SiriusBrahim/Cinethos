@@ -498,7 +498,6 @@ interface CinethosDao {
         cinemaKunye: List<CinemaKunyeEntity>,
         metadata: List<DocumentMetadataEntity>
     ) {
-        require(profiles.size == 1) { "Cinethos backup import accepts exactly one profile." }
         require(profiles.isNotEmpty()) { "Cinethos backup must contain at least one profile." }
         for (profile in profiles) {
             deleteSavedItemsForProfile(profile.profileId)
