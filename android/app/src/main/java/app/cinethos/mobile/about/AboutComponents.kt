@@ -27,7 +27,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.provider.Settings
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import app.cinethos.mobile.CinethosShapes
+import app.cinethos.mobile.CinethosTypography
 import app.cinethos.mobile.LocalCinethosPalette
+import app.cinethos.mobile.LocalReducedMotionOverride
+import app.cinethos.mobile.R
 
 @Immutable
 data class CinethosAboutPalette(
@@ -48,7 +53,7 @@ val LocalAboutPalette = staticCompositionLocalOf { CinethosAboutPalette() }
 @Composable
 fun rememberReducedMotion(): Boolean {
     val context = LocalContext.current
-    return remember(context) {
+    val systemReducedMotion = remember(context) {
         runCatching {
             Settings.Global.getFloat(
                 context.contentResolver,
@@ -57,6 +62,7 @@ fun rememberReducedMotion(): Boolean {
             ) == 0f
         }.getOrDefault(false)
     }
+    return LocalReducedMotionOverride.current ?: systemReducedMotion
 }
 
 @Composable
@@ -114,22 +120,23 @@ fun CinethosAboutTheme(
 @Composable
 fun AboutTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val palette = LocalAboutPalette.current
+    val backLabel = stringResource(R.string.a11y_go_back)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(
                 Modifier.size(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(CinethosShapes.Medium)
                     .background(palette.cardSurface)
-                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                    .border(1.dp, palette.borderSubtle, CinethosShapes.Medium)
                     .clickable(role = Role.Button, onClick = onBack)
-                    .semantics { contentDescription = "Geri dön" },
+                    .semantics { contentDescription = backLabel },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null,
                     tint = palette.textPrimary, modifier = Modifier.size(18.dp))
             }
-            Text(title, color = palette.textPrimary, fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.3).sp,
+            Text(title, color = palette.textPrimary, style = CinethosTypography.TitleLarge,
+                letterSpacing = (-0.3).sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         HorizontalDivider(color = palette.borderSubtle.copy(alpha = 0.7f))
@@ -142,7 +149,7 @@ fun AboutSectionHeader(title: String, icon: ImageVector, modifier: Modifier = Mo
     Row(modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Icon(icon, null, tint = palette.neonCore, modifier = Modifier.size(14.dp))
-        Text(title, color = palette.textPrimary, fontSize = 12.sp,
+        Text(title, color = palette.textPrimary, style = CinethosTypography.LabelMedium,
             fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
     }
 }
@@ -155,9 +162,9 @@ fun AboutGroupCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val palette = LocalAboutPalette.current
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
+    Column(modifier.fillMaxWidth().clip(CinethosShapes.Large)
         .background(palette.cardSurface)
-        .border(1.dp, palette.borderSubtle, RoundedCornerShape(15.dp))
+        .border(1.dp, palette.borderSubtle, CinethosShapes.Large)
         .padding(contentPadding), verticalArrangement = Arrangement.spacedBy(verticalSpacing),
         content = content)
 }
@@ -172,9 +179,9 @@ fun AboutKeyValueRow(label: String, value: String, onClick: (() -> Unit)? = null
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = palette.textSecondary, fontSize = 12.sp,
+        Text(label, color = palette.textSecondary, style = CinethosTypography.LabelMedium,
             modifier = Modifier.weight(0.82f), softWrap = true)
-        Text(value, color = palette.textPrimary, fontSize = 12.sp,
+        Text(value, color = palette.textPrimary, style = CinethosTypography.LabelMedium,
             fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, softWrap = true,
             modifier = Modifier.weight(1.18f))
     }
@@ -191,8 +198,8 @@ fun AboutActionRow(title: String, subtitle: String, badge: String?, onClick: () 
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = palette.textSecondary, fontSize = 11.sp,
+            Text(title, color = palette.textPrimary, style = CinethosTypography.LabelLarge)
+            Text(subtitle, color = palette.textSecondary, style = CinethosTypography.Caption,
                 lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (badge != null) StatusPill(badge, palette.warningOrange)
@@ -203,11 +210,11 @@ fun AboutActionRow(title: String, subtitle: String, badge: String?, onClick: () 
 
 @Composable
 fun StatusPill(text: String, color: Color) {
-    Box(Modifier.clip(RoundedCornerShape(40.dp))
+    Box(Modifier.clip(CinethosShapes.Pill)
         .background(color.copy(alpha = 0.14f))
-        .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(40.dp))
+        .border(1.dp, color.copy(alpha = 0.45f), CinethosShapes.Pill)
         .padding(horizontal = 8.dp, vertical = 3.dp)) {
-        Text(text, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+        Text(text, color = color, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

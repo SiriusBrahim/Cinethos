@@ -1,5 +1,7 @@
 package app.cinethos.mobile.about
 
+import app.cinethos.mobile.CinethosShapes
+import app.cinethos.mobile.CinethosTypography
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -67,24 +69,24 @@ fun CinethosAboutScreen(
         item(key = "sec_brand_hero") {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(CinethosShapes.Large)
                     .background(Brush.verticalGradient(listOf(palette.accent.copy(alpha = 0.16f), palette.cardSurface)))
-                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(18.dp))
+                    .border(1.dp, palette.borderSubtle, CinethosShapes.Large)
                     .padding(top = 26.dp, bottom = 26.dp, start = 18.dp, end = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 CinethosBrandMark(size = 76.dp)
-                Text(metadata.appName, color = palette.textPrimary, fontSize = 24.sp,
+                Text(metadata.appName, color = palette.textPrimary, style = CinethosTypography.TitleLarge,
                     fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp,
                     textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
                 Text(metadata.tagline, color = palette.textSecondary, fontSize = 13.sp,
                     lineHeight = 18.sp, textAlign = TextAlign.Center)
-                Box(Modifier.padding(top = 14.dp).clip(RoundedCornerShape(40.dp))
+                Box(Modifier.padding(top = 14.dp).clip(CinethosShapes.Pill)
                     .background(palette.surface)
-                    .border(1.dp, palette.accent.copy(alpha = 0.45f), RoundedCornerShape(40.dp))
+                    .border(1.dp, palette.accent.copy(alpha = 0.45f), CinethosShapes.Pill)
                     .padding(horizontal = 12.dp, vertical = 4.dp)) {
                     Text("Sürüm ${metadata.versionName} · ${metadata.stageBadge}",
-                        color = palette.neonCore, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        color = palette.neonCore, style = CinethosTypography.Caption, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -129,7 +131,7 @@ fun CinethosAboutScreen(
                     Text("Katalog kaynağı", color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     StatusPill("Örnek veri", palette.warningOrange)
                 }
-                Text(metadata.catalogStatus, color = palette.textSecondary, fontSize = 12.sp, lineHeight = 17.sp)
+                Text(metadata.catalogStatus, color = palette.textSecondary, style = CinethosTypography.LabelMedium, lineHeight = 17.sp)
             }
         }
 
@@ -194,9 +196,9 @@ fun CinethosAboutScreen(
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("© ${metadata.copyrightYear} ${metadata.appName}", color = palette.textSecondary,
-                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                    style = CinethosTypography.LabelMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 Text("Tüm hakları saklıdır.", color = palette.textSecondary.copy(alpha = 0.8f),
-                    fontSize = 11.sp, textAlign = TextAlign.Center)
+                    style = CinethosTypography.Caption, textAlign = TextAlign.Center)
             }
         }
     }

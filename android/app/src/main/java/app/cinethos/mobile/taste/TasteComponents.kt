@@ -1,6 +1,9 @@
 package app.cinethos.mobile.taste
 
 import app.cinethos.mobile.CinethosAsyncImage
+import app.cinethos.mobile.CinethosShapes
+import app.cinethos.mobile.CinethosTypography
+import app.cinethos.mobile.R
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -62,7 +65,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -97,6 +102,7 @@ internal fun TasteSignatureCard(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalTastePalette.current
+    val editProfileLabel = stringResource(R.string.a11y_edit_profile)
     val clampedScore = signatureScore.coerceIn(0, 100)
     val progressFraction = clampedScore / 100f
     val visibleTraits = traits.filter { it.isNotBlank() }.take(3)
@@ -104,7 +110,7 @@ internal fun TasteSignatureCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(15.dp))
+            .clip(CinethosShapes.Large)
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
@@ -114,7 +120,7 @@ internal fun TasteSignatureCard(
                     )
                 )
             )
-            .border(1.dp, palette.accent.copy(alpha = 0.34f), RoundedCornerShape(15.dp))
+            .border(1.dp, palette.accent.copy(alpha = 0.34f), CinethosShapes.Large)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -136,7 +142,7 @@ internal fun TasteSignatureCard(
                 Text(
                     text = "ZEVK İMZAN",
                     color = palette.accent,
-                    fontSize = 11.sp,
+                    style = CinethosTypography.Caption,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.7.sp
                 )
@@ -149,27 +155,26 @@ internal fun TasteSignatureCard(
                 Text(
                     text = "%$clampedScore",
                     color = palette.neonCore,
-                    fontSize = 23.sp,
+                    style = CinethosTypography.TitleLarge,
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
                     text = "Profil Uyumu",
                     color = palette.textSecondary,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium
+                    style = CinethosTypography.Caption
                 )
                 Box(
                     modifier = Modifier
                         .width(68.dp)
                         .height(3.dp)
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(CinethosShapes.Pill)
                         .background(palette.borderSubtle)
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(progressFraction)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(999.dp))
+                            .clip(CinethosShapes.Pill)
                             .background(palette.accent)
                     )
                 }
@@ -179,8 +184,8 @@ internal fun TasteSignatureCard(
         Text(
             text = personaTitle,
             color = palette.textPrimary,
-            fontSize = 15.sp,
-            lineHeight = 19.sp,
+            style = CinethosTypography.BodyLarge,
+            lineHeight = 20.sp,
             fontWeight = FontWeight.Bold,
             minLines = 1,
             maxLines = 2,
@@ -195,16 +200,15 @@ internal fun TasteSignatureCard(
                 visibleTraits.forEach { trait ->
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(CinethosShapes.Small)
                             .background(palette.surface.copy(alpha = 0.85f))
-                            .border(1.dp, palette.accent.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
+                            .border(1.dp, palette.accent.copy(alpha = 0.25f), CinethosShapes.Small)
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = trait,
                             color = palette.textPrimary.copy(alpha = 0.9f),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
+                            style = CinethosTypography.Caption,
                             maxLines = 1
                         )
                     }
@@ -217,10 +221,10 @@ internal fun TasteSignatureCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
+                .clip(CinethosShapes.Small)
                 .heightIn(min = 48.dp)
                 .semantics {
-                    contentDescription = "Profili düzenle"
+                    contentDescription = editProfileLabel
                 }
                 .clickable(onClick = onOpenProfile)
                 .padding(vertical = 2.dp),
@@ -234,7 +238,7 @@ internal fun TasteSignatureCard(
                 Text(
                     text = "PROFİLİ DÜZENLE",
                     color = palette.accent,
-                    fontSize = 11.sp,
+                    style = CinethosTypography.Caption,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp
                 )
@@ -265,9 +269,10 @@ internal fun FormatFilterPill(
     Box(
         modifier = modifier
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .clip(RoundedCornerShape(999.dp))
+            .clip(CinethosShapes.Pill)
             .background(bgColor)
-            .border(1.dp, borderColor, RoundedCornerShape(999.dp))
+            .border(1.dp, borderColor, CinethosShapes.Pill)
+            .semantics { this.selected = selected }
             .clickable(onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center
@@ -275,7 +280,7 @@ internal fun FormatFilterPill(
         Text(
             text = label,
             color = textColor,
-            fontSize = 11.sp,
+            style = CinethosTypography.Caption,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1
         )
@@ -294,13 +299,14 @@ internal fun FilterPill(
     Box(
         modifier = modifier
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .clip(RoundedCornerShape(999.dp))
+            .clip(CinethosShapes.Pill)
             .background(if (selected) activeColor.copy(alpha = 0.20f) else palette.cardSurface.copy(alpha = 0.75f))
             .border(
                 1.dp,
                 if (selected) activeColor else palette.borderSubtle.copy(alpha = 0.75f),
-                RoundedCornerShape(999.dp)
+                CinethosShapes.Pill
             )
+            .semantics { this.selected = selected }
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
@@ -308,7 +314,7 @@ internal fun FilterPill(
         Text(
             text = label,
             color = if (selected) activeColor else palette.textSecondary,
-            fontSize = 11.sp,
+            style = CinethosTypography.Caption,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1
         )
@@ -333,7 +339,7 @@ internal fun TasteCountAndSortRow(
         Text(
             text = "$count YAPIM",
             color = palette.textSecondary,
-            fontSize = 11.sp,
+            style = CinethosTypography.Caption,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.5.sp
         )
@@ -342,9 +348,9 @@ internal fun TasteCountAndSortRow(
             Row(
                 modifier = Modifier
                     .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(CinethosShapes.Small)
                     .background(palette.cardSurface)
-                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                    .border(1.dp, palette.borderSubtle, CinethosShapes.Small)
                     .clickable { expanded = true }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -359,7 +365,7 @@ internal fun TasteCountAndSortRow(
                 Text(
                     text = sortBy.label,
                     color = palette.textPrimary,
-                    fontSize = 11.sp,
+                    style = CinethosTypography.Caption,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1
                 )
@@ -376,7 +382,7 @@ internal fun TasteCountAndSortRow(
                             Text(
                                 text = option.label,
                                 color = if (option == sortBy) palette.accent else palette.textPrimary,
-                                fontSize = 12.sp,
+                                style = CinethosTypography.LabelMedium,
                                 fontWeight = if (option == sortBy) FontWeight.Bold else FontWeight.Normal
                             )
                         },
@@ -418,20 +424,28 @@ internal fun RecommendationCard(
         }
         parts.joinToString(" · ")
     }
+    val posterDescription = stringResource(R.string.a11y_poster, item.title)
+    val matchDescription = stringResource(R.string.a11y_match_percent_details, clampedMatch)
+    val watchlistAddDescription = stringResource(R.string.a11y_watchlist_add, item.title)
+    val watchlistRemoveDescription = stringResource(R.string.a11y_watchlist_remove, item.title)
+    val recommendationSummary = stringResource(R.string.a11y_recommendation_summary, item.title, metaLine, clampedMatch)
+    val savedSuffix = stringResource(R.string.a11y_recommendation_saved_suffix)
+    val reasonSuffix = if (item.reason != null) stringResource(R.string.a11y_recommendation_reason_suffix, item.reason) else ""
+    val recommendationDescription = buildString {
+        append(recommendationSummary)
+        if (isSaved) append(savedSuffix)
+        if (reasonSuffix.isNotEmpty()) append(reasonSuffix)
+    }
 
     Box(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(CinethosShapes.Medium)
                 .background(palette.cardSurface)
-                .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                .border(1.dp, palette.borderSubtle, CinethosShapes.Medium)
                 .semantics {
-                    contentDescription = buildString {
-                        append("${item.title}, $metaLine, uyum %$clampedMatch")
-                        if (isSaved) append(", izleme listesinde")
-                        item.reason?.let { append(", $it") }
-                    }
+                    contentDescription = recommendationDescription
                 }
                 .combinedClickable(
                     onClick = onClick,
@@ -452,7 +466,7 @@ internal fun RecommendationCard(
                     modifier = Modifier
                         .size(56.dp)
                         .align(Alignment.Center)
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(CinethosShapes.Pill)
                         .background(
                             Brush.radialGradient(
                                 colors = listOf(
@@ -477,7 +491,7 @@ internal fun RecommendationCard(
                     Text(
                         text = initialLetter,
                         color = Color.White.copy(alpha = 0.42f),
-                        fontSize = 22.sp,
+                        style = CinethosTypography.TitleLarge,
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
@@ -485,7 +499,7 @@ internal fun RecommendationCard(
                 if (!item.posterUrl.isNullOrBlank()) {
                     CinethosAsyncImage(
                         model = item.posterUrl,
-                        contentDescription = "${item.title} posteri",
+                        contentDescription = posterDescription,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -518,7 +532,7 @@ internal fun RecommendationCard(
                             modifier = Modifier
                                 .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                                 .semantics {
-                                    contentDescription = "Uyum yüzdesi %$clampedMatch, detayını gör"
+                                    contentDescription = matchDescription
                                 }
                                 .clickable(onClick = onMatchBadgeClick),
                             contentAlignment = Alignment.Center
@@ -533,7 +547,7 @@ internal fun RecommendationCard(
                                 Text(
                                     text = "%$clampedMatch",
                                     color = matchColor,
-                                    fontSize = 11.sp,
+                                    style = CinethosTypography.Caption,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -543,7 +557,7 @@ internal fun RecommendationCard(
                     Text(
                         text = metaLine,
                         color = palette.textSecondary,
-                        fontSize = 11.sp,
+                        style = CinethosTypography.Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -571,7 +585,7 @@ internal fun RecommendationCard(
                             Text(
                                 text = item.reason,
                                 color = palette.accent,
-                                fontSize = 11.sp,
+                                style = CinethosTypography.Caption,
                                 lineHeight = 15.sp,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 2,
@@ -590,11 +604,7 @@ internal fun RecommendationCard(
                         modifier = Modifier
                             .size(48.dp)
                             .semantics {
-                                contentDescription = if (isSaved) {
-                                    "${item.title} izleme listesinde, çıkarmak için dokun"
-                                } else {
-                                    "${item.title} yapımını izleme listesine ekle"
-                                }
+                                contentDescription = if (isSaved) watchlistRemoveDescription else watchlistAddDescription
                             }
                             .clickable(onClick = onToggleWatchlist),
                         contentAlignment = Alignment.Center
@@ -602,9 +612,9 @@ internal fun RecommendationCard(
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(CinethosShapes.Small)
                                 .background(bookmarkBg)
-                                .border(1.dp, bookmarkBorder, RoundedCornerShape(8.dp)),
+                                .border(1.dp, bookmarkBorder, CinethosShapes.Small),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -629,7 +639,7 @@ internal fun RecommendationCard(
                     Text(
                         text = if (isSaved) "İzleme Listesinden Çıkar" else "İzleme Listesine Ekle",
                         color = if (isSaved) palette.accent else palette.textPrimary,
-                        fontSize = 12.sp
+                        style = CinethosTypography.LabelMedium
                     )
                 },
                 leadingIcon = {
@@ -705,7 +715,7 @@ internal fun MatchBreakdownDialog(
                         Text(
                             text = factor,
                             color = palette.textPrimary.copy(alpha = 0.92f),
-                            fontSize = 12.sp,
+                            style = CinethosTypography.LabelMedium,
                             lineHeight = 17.sp
                         )
                     }

@@ -3,6 +3,8 @@ package app.cinethos.mobile
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.tween
@@ -55,6 +57,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -70,11 +73,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.cinethos.mobile.about.rememberReducedMotion
 import kotlin.math.roundToInt
 
 // ============================================================================
@@ -228,21 +233,33 @@ data class OpsCenterUiState(
 
 @Composable
 fun CinethosOpsCenterTheme(
-    palette: OpsCenterPalette = OpsCenterPalette(),
+    palette: OpsCenterPalette? = null,
     content: @Composable () -> Unit
 ) {
-    CompositionLocalProvider(LocalOpsCenterPalette provides palette) {
-        MaterialTheme(
-            colorScheme = darkColorScheme(
-                primary = palette.accent,
-                background = palette.background,
-                surface = palette.backgroundElevated,
-                onPrimary = palette.background,
-                onBackground = palette.textPrimary,
-                onSurface = palette.textPrimary
-            )
-        ) {
-            Surface(modifier = Modifier.fillMaxSize(), color = palette.background) {
+    val global = LocalCinethosPalette.current
+    val resolved = palette ?: global.toOpsCenterPalette()
+    val colorScheme = if (global.isDark) {
+        darkColorScheme(
+            primary = resolved.accent,
+            background = resolved.background,
+            surface = resolved.backgroundElevated,
+            onPrimary = global.onAccent,
+            onBackground = resolved.textPrimary,
+            onSurface = resolved.textPrimary
+        )
+    } else {
+        lightColorScheme(
+            primary = resolved.accent,
+            background = resolved.background,
+            surface = resolved.backgroundElevated,
+            onPrimary = global.onAccent,
+            onBackground = resolved.textPrimary,
+            onSurface = resolved.textPrimary
+        )
+    }
+    CompositionLocalProvider(LocalOpsCenterPalette provides resolved) {
+        MaterialTheme(colorScheme = colorScheme) {
+            Surface(modifier = Modifier.fillMaxSize(), color = resolved.background) {
                 content()
             }
         }
@@ -259,6 +276,7 @@ fun CinethosOperationsCenter(
     onExitToApp: () -> Unit = {}
 ) {
     val isInspection = LocalInspectionMode.current
+    val reducedMotion = rememberReducedMotion()
     var activeSection by remember { mutableStateOf(initialSection) }
     var state by remember { mutableStateOf(OpsCenterUiState()) }
     var infoMessage by remember { mutableStateOf<String?>(null) }
@@ -271,7 +289,10 @@ fun CinethosOperationsCenter(
 
     AnimatedContent(
         targetState = activeSection,
-        transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(160)) },
+        transitionSpec = {
+            fadeIn(tween(reducedMotionDurationMillis(reducedMotion, 200))) togetherWith
+                fadeOut(tween(reducedMotionDurationMillis(reducedMotion, 160)))
+        },
         label = "OpsCenterNav"
     ) { section ->
         when (section) {
@@ -364,7 +385,7 @@ fun CinethosOperationsCenter(
             containerColor = dialogPalette.backgroundElevated,
             titleContentColor = dialogPalette.textPrimary,
             textContentColor = dialogPalette.textSecondary,
-            title = { Text("İşlem Merkezi", fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
+            title = { Text("İşlem Merkezi", style = CinethosTypography.TitleMedium) },
             text = { Text(msg) },
             confirmButton = {
                 TextButton(onClick = { infoMessage = null }) {
@@ -440,20 +461,20 @@ private fun OperationsHubHomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(CinethosShapes.Large)
                     .background(
                         Brush.verticalGradient(
                             listOf(palette.accent.copy(alpha = 0.16f), palette.cardSurface, palette.cardSurface)
                         )
                     )
-                    .border(1.dp, palette.accent.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                    .border(1.dp, palette.accent.copy(alpha = 0.35f), CinethosShapes.Large)
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     text = "SİSTEM ÖZETİ",
                     color = palette.neonCore,
-                    fontSize = 11.sp,
+                    style = CinethosTypography.Caption,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.7.sp
                 )
@@ -487,12 +508,12 @@ private fun OperationsHubHomeScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .heightIn(min = 68.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(CinethosShapes.Large)
                     .background(palette.cardSurface)
                     .border(
                         1.dp,
                         if (highlight) palette.warningOrange.copy(alpha = 0.5f) else palette.borderSubtle,
-                        RoundedCornerShape(14.dp)
+                        CinethosShapes.Large
                     )
                     .clickable { onOpenSection(item.section) }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -502,7 +523,7 @@ private fun OperationsHubHomeScreen(
                 Box(
                     modifier = Modifier
                         .size(38.dp)
-                        .clip(RoundedCornerShape(11.dp))
+                        .clip(CinethosShapes.Small)
                         .background(
                             if (highlight) palette.warningOrange.copy(alpha = 0.14f)
                             else palette.accent.copy(alpha = 0.14f)
@@ -529,7 +550,7 @@ private fun OperationsHubHomeScreen(
                     Text(
                         text = item.section.subtitle,
                         color = palette.textSecondary,
-                        fontSize = 11.sp,
+                        style = CinethosTypography.Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -538,7 +559,7 @@ private fun OperationsHubHomeScreen(
                 Text(
                     text = item.badge,
                     color = if (highlight) palette.warningOrange else palette.accent,
-                    fontSize = 11.sp,
+                    style = CinethosTypography.Caption,
                     fontWeight = FontWeight.Bold
                 )
                 Icon(
@@ -588,9 +609,9 @@ private fun TaskQueueScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(CinethosShapes.Large)
                         .background(palette.cardSurface)
-                        .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+                        .border(1.dp, color.copy(alpha = 0.4f), CinethosShapes.Large)
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -599,11 +620,11 @@ private fun TaskQueueScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(task.category.uppercase(), color = color, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                        Text(task.state.label, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(task.category.uppercase(), color = color, style = CinethosTypography.Caption, fontWeight = FontWeight.ExtraBold)
+                        Text(task.state.label, color = color, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold)
                     }
                     Text(task.title, color = palette.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text(task.detail, color = palette.textSecondary, fontSize = 12.sp)
+                    Text(task.detail, color = palette.textSecondary, style = CinethosTypography.LabelMedium)
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         if (task.state == TaskState.FAILED) {
                             OpsActionChip("Yeniden Dene", Icons.Rounded.Refresh, palette.accent) { onRetry(task.id) }
@@ -645,17 +666,17 @@ private fun ContentProcessingScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(CinethosShapes.Large)
                     .background(palette.cardSurface)
-                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(14.dp))
+                    .border(1.dp, palette.borderSubtle, CinethosShapes.Large)
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(job.title, color = palette.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text("%$pct", color = tone, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("%$pct", color = tone, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.Bold)
                 }
-                Text(job.subtitle, color = palette.textSecondary, fontSize = 11.sp)
+                Text(job.subtitle, color = palette.textSecondary, style = CinethosTypography.Caption)
                 Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(palette.surface)) {
                     Box(Modifier.fillMaxWidth(safe).fillMaxHeight().clip(CircleShape).background(tone))
                 }
@@ -672,7 +693,7 @@ private fun ContentProcessingScreen(
             Button(
                 onClick = onReprocessAll,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = CinethosShapes.Medium,
                 colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.background)
             ) {
                 Text("Eski analizleri yeniden işle", fontWeight = FontWeight.Bold)
@@ -715,12 +736,12 @@ private fun SynchronizationScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(CinethosShapes.Large)
                     .background(palette.cardSurface)
                     .border(
                         1.dp,
                         if (state.pendingConflicts > 0) palette.warningOrange.copy(alpha = 0.55f) else palette.successGreen.copy(alpha = 0.45f),
-                        RoundedCornerShape(14.dp)
+                        CinethosShapes.Large
                     )
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -738,7 +759,7 @@ private fun SynchronizationScreen(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Text("Son eşitleme: ${state.lastSyncLabel}", color = palette.textSecondary, fontSize = 11.sp)
+                    Text("Son eşitleme: ${state.lastSyncLabel}", color = palette.textSecondary, style = CinethosTypography.Caption)
                 }
                 if (state.pendingConflicts > 0) {
                     OpsActionChip("Birleştir", Icons.Rounded.Sync, palette.warningOrange, onResolveConflicts)
@@ -766,26 +787,27 @@ private fun DataTransferBackupScreen(
     onAction: (String) -> Unit
 ) {
     val palette = LocalCinethosPalette.current.toOpsCenterPalette()
+    val reducedMotion = rememberReducedMotion()
     var exportExpanded by remember { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize().background(palette.background),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { OpsTopBar("Veri Aktarımı ve Yedekleme", "Yerel arşiv, tercihler, aktarım ve doğrulama", onBack, Modifier.padding(horizontal = 16.dp)) }
         item {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(15.dp))
-                .background(palette.cardSurface).border(1.dp, palette.borderSubtle, RoundedCornerShape(15.dp)).padding(14.dp),
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(CinethosShapes.Large)
+                .background(palette.cardSurface).border(1.dp, palette.borderSubtle, CinethosShapes.Large).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("YEREL ARŞİV DURUMU", color = palette.accent, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("YEREL ARŞİV DURUMU", color = palette.accent, style = CinethosTypography.Caption, fontWeight = FontWeight.ExtraBold)
                     Text(if (state.archiveVerified) "Doğrulandı" else "Doğrulama bekliyor",
-                        color = if (state.archiveVerified) palette.successGreen else palette.warningOrange, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        color = if (state.archiveVerified) palette.successGreen else palette.warningOrange, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OpsMiniStat("Son Yedek", state.lastBackupLabel, Modifier.weight(1.25f))
                     OpsMiniStat("Boyut", state.archiveSizeLabel, Modifier.weight(.85f))
                     OpsMiniStat("Kayıt", "${state.localRecordCount}", Modifier.weight(.85f))
                 }
-                Button(onClick = onCreateBackup, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
+                Button(onClick = onCreateBackup, modifier = Modifier.fillMaxWidth(), shape = CinethosShapes.Medium,
                     colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.background)) {
                     Text("Yeni yedek oluştur", fontWeight = FontWeight.Bold)
                 }
@@ -793,8 +815,8 @@ private fun DataTransferBackupScreen(
         }
         item { OpsSectionHeader("OTOMATİK YEDEKLEME TERCİHLERİ", Modifier.padding(horizontal = 16.dp)) }
         item {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(15.dp))
-                .background(palette.cardSurface).border(1.dp, palette.borderSubtle, RoundedCornerShape(15.dp)).padding(14.dp),
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(CinethosShapes.Large)
+                .background(palette.cardSurface).border(1.dp, palette.borderSubtle, CinethosShapes.Large).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OpsSwitchRow("Otomatik yedekleme", "Yedekleme servisi bağlandığında devreye girer.", state.autoBackup, onToggleAutoBackup)
                 HorizontalDivider(color = palette.borderSubtle.copy(alpha = .7f))
@@ -804,11 +826,11 @@ private fun DataTransferBackupScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Günlük", "Haftalık", "Aylık").forEach { freq ->
                             val selected = state.backupFrequency == freq
-                            Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(40.dp))
+                            Box(Modifier.heightIn(min = 48.dp).clip(CinethosShapes.Pill)
                                 .background(if (selected) palette.accent.copy(alpha = .16f) else palette.surface)
-                                .border(1.dp, if (selected) palette.accent.copy(alpha = .65f) else palette.borderSubtle, RoundedCornerShape(40.dp))
+                                .border(1.dp, if (selected) palette.accent.copy(alpha = .65f) else palette.borderSubtle, CinethosShapes.Pill)
                                 .clickable { onSelectFrequency(freq) }.padding(horizontal = 13.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
-                                Text(freq, color = if (selected) palette.neonCore else palette.textSecondary, fontSize = 12.sp,
+                                Text(freq, color = if (selected) palette.neonCore else palette.textSecondary, style = CinethosTypography.LabelMedium,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                             }
                         }
@@ -818,29 +840,33 @@ private fun DataTransferBackupScreen(
         }
         item { OpsSectionHeader("AKTARIM, GERİ YÜKLEME VE DOĞRULAMA", Modifier.padding(horizontal = 16.dp)) }
         item {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp))
-                .background(palette.cardSurface).border(1.dp, if (exportExpanded) palette.accent.copy(alpha = .55f) else palette.borderSubtle, RoundedCornerShape(14.dp))) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(CinethosShapes.Large)
+                .background(palette.cardSurface).border(1.dp, if (exportExpanded) palette.accent.copy(alpha = .55f) else palette.borderSubtle, CinethosShapes.Large)) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable { exportExpanded = !exportExpanded }
                     .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("Verileri Dışa Aktar", color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Dosya türünü seçerek aktarımı başlat", color = palette.textSecondary, fontSize = 11.sp)
+                        Text("Dosya türünü seçerek aktarımı başlat", color = palette.textSecondary, style = CinethosTypography.Caption)
                     }
                     Icon(if (exportExpanded) Icons.Rounded.KeyboardArrowDown else Icons.AutoMirrored.Rounded.KeyboardArrowRight, null,
                         tint = palette.accent, modifier = Modifier.size(20.dp))
                 }
-                AnimatedVisibility(exportExpanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                AnimatedVisibility(
+                    visible = exportExpanded,
+                    enter = if (reducedMotion) EnterTransition.None else expandVertically() + fadeIn(),
+                    exit = if (reducedMotion) ExitTransition.None else shrinkVertically() + fadeOut()
+                ) {
                     Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         HorizontalDivider(color = palette.borderSubtle.copy(alpha = .7f))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ExportFileFormat.entries.forEach { format ->
-                                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(palette.surface)
-                                    .border(1.dp, palette.accent.copy(alpha = .35f), RoundedCornerShape(12.dp))
+                                Column(Modifier.weight(1f).clip(CinethosShapes.Medium).background(palette.surface)
+                                    .border(1.dp, palette.accent.copy(alpha = .35f), CinethosShapes.Medium)
                                     .clickable { exportExpanded = false; onExportFormat(format) }.padding(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(format.label, color = palette.neonCore, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                    Text("${format.extension} · Aktarımı başlat", color = palette.textSecondary, fontSize = 11.sp)
+                                    Text("${format.extension} · Aktarımı başlat", color = palette.textSecondary, style = CinethosTypography.Caption)
                                 }
                             }
                         }
@@ -853,20 +879,20 @@ private fun DataTransferBackupScreen(
         }
         item { OpsSectionHeader("YEDEKLEME VE AKTARIM GEÇMİŞİ", Modifier.padding(horizontal = 16.dp)) }
         items(state.backupHistory, key = { it.id }) { record ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(12.dp)).background(palette.cardSurface)
-                .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 11.dp),
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(CinethosShapes.Medium).background(palette.cardSurface)
+                .border(1.dp, palette.borderSubtle, CinethosShapes.Medium).padding(horizontal = 14.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(if (record.isSuccess) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline, null,
                     tint = if (record.isSuccess) palette.successGreen else palette.errorRed, modifier = Modifier.size(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(record.title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    Text(record.timestamp, color = palette.textSecondary, fontSize = 11.sp)
+                    Text(record.timestamp, color = palette.textSecondary, style = CinethosTypography.Caption)
                 }
             }
         }
         item {
             Text("Örnek arayüz: Gerçek dosya oluşturma, bulut yedekleme veya geri yükleme yapılmaz; onay/önizleme akışı sonraki aşamada bağlanacaktır.",
-                color = palette.textSecondary, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                color = palette.textSecondary, style = CinethosTypography.Caption, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
     }
 }
@@ -877,7 +903,7 @@ private fun OpsSwitchRow(title: String, subtitle: String, checked: Boolean, onCh
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = palette.textSecondary, fontSize = 11.sp)
+            Text(subtitle, color = palette.textSecondary, style = CinethosTypography.Caption)
         }
         Switch(checked, onCheckedChange, colors = SwitchDefaults.colors(checkedThumbColor = palette.background,
             checkedTrackColor = palette.accent, uncheckedThumbColor = palette.textSecondary, uncheckedTrackColor = palette.surface))
@@ -921,18 +947,18 @@ private fun SystemCacheScreen(
                 Button(
                     onClick = onClearCache,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = CinethosShapes.Medium,
                     colors = ButtonDefaults.buttonColors(containerColor = palette.surface, contentColor = palette.textPrimary)
                 ) {
-                    Text("Önbelleği Temizle", fontSize = 12.sp)
+                    Text("Önbelleği Temizle", style = CinethosTypography.LabelMedium)
                 }
                 Button(
                     onClick = onRefreshCatalog,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = CinethosShapes.Medium,
                     colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.background)
                 ) {
-                    Text("Kataloğu Yenile", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Kataloğu Yenile", style = CinethosTypography.LabelMedium, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -942,9 +968,9 @@ private fun SystemCacheScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(CinethosShapes.Medium)
                     .background(palette.cardSurface)
-                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                    .border(1.dp, palette.borderSubtle, CinethosShapes.Medium)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -953,7 +979,7 @@ private fun SystemCacheScreen(
                 Text(
                     text = mod.statusText,
                     color = if (mod.isHealthy) palette.successGreen else palette.warningOrange,
-                    fontSize = 11.sp,
+                    style = CinethosTypography.Caption,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -964,9 +990,9 @@ private fun SystemCacheScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(CinethosShapes.Medium)
                     .background(palette.cardSurface)
-                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                    .border(1.dp, palette.borderSubtle, CinethosShapes.Medium)
                     .padding(horizontal = 14.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -979,7 +1005,7 @@ private fun SystemCacheScreen(
                 )
                 Column(Modifier.weight(1f)) {
                     Text(record.title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    Text(record.timestamp, color = palette.textSecondary, fontSize = 11.sp)
+                    Text(record.timestamp, color = palette.textSecondary, style = CinethosTypography.Caption)
                 }
             }
         }
@@ -1002,17 +1028,17 @@ private fun OpsTopBar(title: String, subtitle: String, onBack: () -> Unit, modif
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(CinethosShapes.Medium)
                     .background(palette.cardSurface)
-                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                    .border(1.dp, palette.borderSubtle, CinethosShapes.Medium)
                     .clickable(onClick = onBack),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Geri", tint = palette.textPrimary, modifier = Modifier.size(18.dp))
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.a11y_back), tint = palette.textPrimary, modifier = Modifier.size(18.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, color = palette.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, color = palette.textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, color = palette.textPrimary, style = CinethosTypography.TitleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, color = palette.textSecondary, style = CinethosTypography.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         HorizontalDivider(color = palette.borderSubtle.copy(alpha = 0.7f))
@@ -1021,7 +1047,7 @@ private fun OpsTopBar(title: String, subtitle: String, onBack: () -> Unit, modif
 
 @Composable
 private fun OpsSectionHeader(title: String, modifier: Modifier = Modifier) {
-    Text(title, color = LocalCinethosPalette.current.toOpsCenterPalette().textPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp, modifier = modifier)
+    Text(title, color = LocalCinethosPalette.current.toOpsCenterPalette().textPrimary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp, modifier = modifier)
 }
 
 @Composable
@@ -1029,14 +1055,14 @@ private fun OpsMiniStat(label: String, value: String, modifier: Modifier = Modif
     val palette = LocalCinethosPalette.current.toOpsCenterPalette()
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(CinethosShapes.Medium)
             .background(palette.surface.copy(alpha = 0.7f))
-            .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+            .border(1.dp, palette.borderSubtle, CinethosShapes.Medium)
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(value, color = palette.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-        Text(label, color = palette.textSecondary, fontSize = 11.sp)
+        Text(label, color = palette.textSecondary, style = CinethosTypography.Caption)
     }
 }
 
@@ -1045,16 +1071,16 @@ private fun OpsActionChip(label: String, icon: ImageVector, tint: Color, onClick
     Row(
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(40.dp))
+            .clip(CinethosShapes.Pill)
             .background(tint.copy(alpha = 0.14f))
-            .border(1.dp, tint.copy(alpha = 0.42f), RoundedCornerShape(40.dp))
+            .border(1.dp, tint.copy(alpha = 0.42f), CinethosShapes.Pill)
             .clickable(onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(13.dp))
-        Text(label, color = tint, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = tint, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -1065,9 +1091,9 @@ private fun OpsListActionRow(title: String, modifier: Modifier = Modifier, onCli
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(CinethosShapes.Large)
             .background(palette.cardSurface)
-            .border(1.dp, palette.borderSubtle, RoundedCornerShape(14.dp))
+            .border(1.dp, palette.borderSubtle, CinethosShapes.Large)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1084,9 +1110,9 @@ private fun OpsEmptyCard(message: String, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(CinethosShapes.Large)
             .background(palette.cardSurface)
-            .border(1.dp, palette.borderSubtle, RoundedCornerShape(14.dp))
+            .border(1.dp, palette.borderSubtle, CinethosShapes.Large)
             .padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)

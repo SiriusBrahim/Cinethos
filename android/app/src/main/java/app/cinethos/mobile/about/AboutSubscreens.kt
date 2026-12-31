@@ -1,5 +1,7 @@
 package app.cinethos.mobile.about
 
+import app.cinethos.mobile.CinethosShapes
+import app.cinethos.mobile.CinethosTypography
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -37,9 +39,9 @@ fun OpenSourceLicensesScreen(entries: List<LicenseEntry>, onBack: () -> Unit) {
             item { AboutTopBar(selected!!.name, { selected = null }) }
             item {
                 AboutGroupCard(contentPadding = 14.dp, verticalSpacing = 8.dp) {
-                    Text("Sürüm: ${selected!!.version}", color = palette.textSecondary, fontSize = 12.sp)
+                    Text("Sürüm: ${selected!!.version}", color = palette.textSecondary, style = CinethosTypography.LabelMedium)
                     StatusPill(selected!!.licenseName, palette.accent)
-                    Text(selected!!.licenseText, color = palette.textPrimary, fontSize = 11.sp, lineHeight = 17.sp)
+                    Text(selected!!.licenseText, color = palette.textPrimary, style = CinethosTypography.Caption, lineHeight = 17.sp)
                 }
             }
         }
@@ -52,11 +54,11 @@ fun OpenSourceLicensesScreen(entries: List<LicenseEntry>, onBack: () -> Unit) {
                 OutlinedTextField(value = query, onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     placeholder = { Text("Bağımlılık veya lisans ara") }, singleLine = true,
-                    shape = RoundedCornerShape(14.dp))
+                    shape = CinethosShapes.Large)
             }
             item {
                 Text("Gradle yapılandırmasındaki örnek bağımlılıklar. Tam lisans paketleri yayın öncesinde doğrulanmalıdır.",
-                    color = palette.textSecondary, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp))
+                    color = palette.textSecondary, style = CinethosTypography.Caption, modifier = Modifier.padding(horizontal = 18.dp))
             }
             items(filtered, key = { it.name }) { entry ->
                 AboutGroupCard(Modifier.padding(horizontal = 16.dp)) {
@@ -109,7 +111,7 @@ private fun AboutDocumentScreen(title: String, subtitle: String, onBack: () -> U
         item {
             AboutGroupCard(Modifier.padding(horizontal = 16.dp), contentPadding = 16.dp, verticalSpacing = 12.dp) {
                 StatusPill("Taslak belge", palette.warningOrange)
-                Text(subtitle, color = palette.textSecondary, fontSize = 11.sp)
+                Text(subtitle, color = palette.textSecondary, style = CinethosTypography.Caption)
                 paragraphs.forEach { Text(it, color = palette.textPrimary, fontSize = 13.sp, lineHeight = 20.sp) }
             }
         }
@@ -137,7 +139,7 @@ fun FeedbackScreen(
                     FeedbackCategory.entries.forEach { option ->
                         val isSelected = category == option
                         Row(
-                            Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                            Modifier.weight(1f).heightIn(min = 48.dp).clip(CinethosShapes.Medium)
                                 .background(if (isSelected) palette.accent.copy(alpha = 0.15f) else palette.surface)
                                 .clickable(role = Role.RadioButton) { category = option }
                                 .semantics { selected = isSelected }
@@ -146,7 +148,7 @@ fun FeedbackScreen(
                             horizontalArrangement = Arrangement.Center
                         ) {
                             Text(option.label, color = if (isSelected) palette.neonCore else palette.textSecondary,
-                                fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium)
+                                style = CinethosTypography.LabelMedium, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium)
                         }
                     }
                 }
@@ -154,7 +156,7 @@ fun FeedbackScreen(
                 OutlinedTextField(value = message, onValueChange = { if (it.length <= 1000) message = it },
                     modifier = Modifier.fillMaxWidth(), minLines = 5, maxLines = 8,
                     placeholder = { Text("Önerini veya karşılaştığın hatayı yaz…") })
-                Text("${message.length}/1000", color = palette.textSecondary, fontSize = 11.sp,
+                Text("${message.length}/1000", color = palette.textSecondary, style = CinethosTypography.Caption,
                     modifier = Modifier.align(Alignment.End))
                 Button(
                     onClick = {
@@ -170,7 +172,7 @@ fun FeedbackScreen(
                         fontWeight = FontWeight.Bold)
                 }
                 Text("Bu prototipte geri bildirim gerçek bir adrese gönderilmez.",
-                    color = palette.textSecondary, fontSize = 11.sp)
+                    color = palette.textSecondary, style = CinethosTypography.Caption)
             }
         }
     }

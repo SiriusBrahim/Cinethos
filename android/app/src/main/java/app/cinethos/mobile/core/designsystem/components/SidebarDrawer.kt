@@ -1,5 +1,7 @@
 package app.cinethos.mobile.core.designsystem.components
 
+import app.cinethos.mobile.CinethosShapes
+import app.cinethos.mobile.CinethosTypography
 import app.cinethos.mobile.R
 import app.cinethos.mobile.LocalCinethosPalette
 import app.cinethos.mobile.AuxiliaryPage
@@ -82,7 +84,7 @@ internal fun CinethosSidebarContent(
                 "Cinethos",
                 modifier = Modifier.testTag("sidebar-brand-title"),
                 color = LocalCinethosPalette.current.textPrimary,
-                fontSize = 24.sp,
+                style = CinethosTypography.TitleLarge,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.5).sp
             )
@@ -158,7 +160,7 @@ private fun DrawerProfileCard(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = CinethosShapes.Large
     Row(
         Modifier.fillMaxWidth().clip(shape)
             .background(
@@ -201,7 +203,7 @@ private fun DrawerProfileCard(
             Text(
                 levelSummary,
                 color = LocalCinethosPalette.current.textSecondary,
-                fontSize = 11.sp,
+                style = CinethosTypography.Caption,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

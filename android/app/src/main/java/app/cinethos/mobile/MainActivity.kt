@@ -161,32 +161,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
-// Cinethos Design System v0.1 — semantic color tokens.
-internal object CinethosColors {
-    val Background = Color(0xFF0A0C12)
-    val BackgroundElevated = Color(0xFF121722)
-    val CardSurface = Color(0xFF141824)
-    val CardBorder = Color(0xFF232B3E)
-    val Surface = Color(0xFF1C2332)
-    val SurfaceRaised = Color(0xFF1C2332)
-    val Accent = Color(0xFFB8A0FF)
-    val AccentMuted = Color(0xFF9D7BFF)
-    val TextPrimary = Color(0xFFF4F3F8)
-    val TextSecondary = Color(0xFF9298A8)
-    val TextTertiary = Color(0xFF9298A8)
-    val Divider = Color(0xFF232B3E)
-    val AvatarBg = Color(0xFFE2E4E9)
-    val AvatarSilhouette = Color(0xFF272C35)
-    val IrisBladeLight = Color(0xFF374151)
-    val IrisBladeDark = Color(0xFF1F2937)
-    val IrisCore = Color(0xFF0F172A)
-    val IrisRing = Color(0xFF9CA3AF)
-    val CStripTop = Color(0xFFE0D4FF)
-    val CStripMid = Color(0xFF9D7BFF)
-    val CStripBot = Color(0xFF5E35B1)
-    val CInnerLine = Color(0xFF4C1D95)
-}
-
 class MainActivity : ComponentActivity() {
     private fun hideNavigationBar() {
         WindowCompat.getInsetsController(window, window.decorView).apply {

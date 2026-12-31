@@ -1,5 +1,6 @@
 package app.cinethos.mobile.about
 
+import app.cinethos.mobile.CinethosTypography
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -57,7 +58,7 @@ fun ReleaseNotesScreen(entries: List<ReleaseNoteEntry>, onBack: () -> Unit) {
         item { AboutTopBar("Sürüm notları", onBack, Modifier.padding(horizontal = 16.dp)) }
         item {
             Text("Bu liste tasarım prototipi için hazırlanmış örnek kayıtlardır.",
-                color = palette.textSecondary, fontSize = 11.sp,
+                color = palette.textSecondary, style = CinethosTypography.Caption,
                 modifier = Modifier.padding(horizontal = 18.dp))
         }
         items(entries, key = { it.version }) { entry ->
@@ -69,16 +70,16 @@ fun ReleaseNotesScreen(entries: List<ReleaseNoteEntry>, onBack: () -> Unit) {
                     StatusPill(if (entry.isCurrent) "Mevcut prototip" else "Örnek kayıt",
                         if (entry.isCurrent) palette.accent else palette.textSecondary)
                 }
-                Text(entry.dateLabel, color = palette.textSecondary, fontSize = 11.sp)
+                Text(entry.dateLabel, color = palette.textSecondary, style = CinethosTypography.Caption)
                 if (entry.addedFeatures.isNotEmpty()) {
                     HorizontalDivider(color = palette.borderSubtle.copy(alpha = 0.7f))
-                    Text("Eklenen özellikler", color = palette.neonCore, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    entry.addedFeatures.forEach { Text("• $it", color = palette.textPrimary.copy(alpha = 0.9f), fontSize = 12.sp, lineHeight = 18.sp) }
+                    Text("Eklenen özellikler", color = palette.neonCore, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.Bold)
+                    entry.addedFeatures.forEach { Text("• $it", color = palette.textPrimary.copy(alpha = 0.9f), style = CinethosTypography.LabelMedium, lineHeight = 18.sp) }
                 }
                 if (entry.bugFixes.isNotEmpty()) {
                     HorizontalDivider(color = palette.borderSubtle.copy(alpha = 0.7f))
-                    Text("Düzenlemeler", color = palette.neonCore, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    entry.bugFixes.forEach { Text("• $it", color = palette.textSecondary, fontSize = 12.sp, lineHeight = 18.sp) }
+                    Text("Düzenlemeler", color = palette.neonCore, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.Bold)
+                    entry.bugFixes.forEach { Text("• $it", color = palette.textSecondary, style = CinethosTypography.LabelMedium, lineHeight = 18.sp) }
                 }
             }
         }

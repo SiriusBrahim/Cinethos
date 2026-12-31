@@ -50,6 +50,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import app.cinethos.mobile.about.rememberReducedMotion
 import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.layout.ContentScale
@@ -141,8 +143,8 @@ private fun HomeSparkleIcon(modifier: Modifier = Modifier, tint: Color? = null, 
 @Composable
 private fun HomeSectionTitle(title:String, action:String?=null, onAction:()->Unit={}) {
     Row(Modifier.fillMaxWidth().padding(start=16.dp,end=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
-        Text(title,color=LocalCinethosPalette.current.textPrimary,fontSize=18.sp,fontWeight=FontWeight.Bold)
-        if(action!=null) Text(action,color=LocalCinethosPalette.current.textSecondary,fontSize=12.sp,modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).testTag("home-section-action").clip(RoundedCornerShape(8.dp)).clickable(onClick=onAction).padding(horizontal=12.dp,vertical=10.dp))
+        Text(title,color=LocalCinethosPalette.current.textPrimary,style=CinethosTypography.TitleMedium)
+        if(action!=null) Text(action,color=LocalCinethosPalette.current.textSecondary,style=CinethosTypography.LabelMedium,modifier=Modifier.sizeIn(minWidth=CinethosSpacing.TouchTarget,minHeight=CinethosSpacing.TouchTarget).testTag("home-section-action").clip(CinethosShapes.Small).clickable(onClick=onAction).padding(horizontal=12.dp,vertical=10.dp))
     }
 }
 
@@ -150,6 +152,8 @@ private fun HomeSectionTitle(title:String, action:String?=null, onAction:()->Uni
 @Composable
 private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave:()->Unit) {
     val palette = LocalCinethosPalette.current
+    val addWatchlistLabel = stringResource(R.string.a11y_watchlist_add_short)
+    val removeWatchlistLabel = stringResource(R.string.a11y_watchlist_remove_short)
     Box(
         Modifier.fillMaxWidth().heightIn(min = 296.dp, max = 420.dp).clickable(onClick=onDetails)
             .background(Brush.verticalGradient(listOf(item.top,item.bottom,palette.background)))
@@ -194,11 +198,11 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
             )
         }
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal=16.dp,vertical=14.dp)) {
-            Text("ÖNE ÇIKAN YAPIM",color=LocalCinethosPalette.current.accent,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.1.sp)
+            Text("ÖNE ÇIKAN YAPIM",color=LocalCinethosPalette.current.accent,style=CinethosTypography.Caption,fontWeight=FontWeight.Bold,letterSpacing=1.1.sp)
             Spacer(Modifier.height(4.dp))
-            Text(item.title,color=LocalCinethosPalette.current.textPrimary,fontSize=28.sp,fontWeight=FontWeight.Bold,letterSpacing=(-.5).sp,maxLines=2,overflow=TextOverflow.Ellipsis)
+            Text(item.title,color=LocalCinethosPalette.current.textPrimary,style=CinethosTypography.Display,letterSpacing=(-.5).sp,maxLines=2,overflow=TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
-            Text("${item.meta} • ${item.rating} ★",color=LocalCinethosPalette.current.textSecondary,fontSize=13.sp)
+            Text("${item.meta} • ${item.rating} ★",color=LocalCinethosPalette.current.textSecondary,style=CinethosTypography.LabelMedium)
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically) {
                 Row(
@@ -206,7 +210,7 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
                         .clickable(onClick=onDetails).padding(horizontal=18.dp,vertical=10.dp),
                     verticalAlignment=Alignment.CenterVertically
                 ) {
-                    Text("Detayları Gör",color=palette.background,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+                    Text("Detayları Gör",color=palette.background,style=CinethosTypography.LabelLarge)
                     Spacer(Modifier.width(6.dp))
                     Icon(Icons.AutoMirrored.Outlined.ArrowForward,null,tint=palette.background,modifier=Modifier.size(16.dp))
                 }
@@ -214,7 +218,7 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
                     Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(LocalCinethosPalette.current.cardSurface)
                         .border(1.dp,LocalCinethosPalette.current.divider,RoundedCornerShape(10.dp)).clickable(onClick=onSave),
                     contentAlignment=Alignment.Center
-                ) { Icon(if (isSaved) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,if (isSaved) "İzlenecekler listesinden çıkar" else "İzlenecekler listesine ekle",tint=if (isSaved) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.textPrimary) }
+                ) { Icon(if (isSaved) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,if (isSaved) removeWatchlistLabel else addWatchlistLabel,tint=if (isSaved) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.textPrimary) }
             }
         }
     }
@@ -222,16 +226,16 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
 
 @Composable
 private fun HomeContinueCard(item:HomeContinue,onClick:()->Unit) {
-    Column(Modifier.width(164.dp).clip(RoundedCornerShape(12.dp)).background(LocalCinethosPalette.current.cardSurface).border(1.dp,LocalCinethosPalette.current.divider,RoundedCornerShape(12.dp)).clickable(onClick=onClick).padding(8.dp)) {
+    Column(Modifier.width(164.dp).clip(CinethosShapes.Medium).background(LocalCinethosPalette.current.cardSurface).border(1.dp,LocalCinethosPalette.current.divider,CinethosShapes.Medium).clickable(onClick=onClick).padding(8.dp)) {
         Box(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(6.dp)).background(Brush.verticalGradient(listOf(item.top,item.bottom)))) {
-            if(item.fresh) Text("YENİ",Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(5.dp)).background(LocalCinethosPalette.current.accent).padding(horizontal=5.dp,vertical=2.dp),color=LocalCinethosPalette.current.background,fontSize=11.sp,fontWeight=FontWeight.ExtraBold)
+            if(item.fresh) Text("YENİ",Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(5.dp)).background(LocalCinethosPalette.current.accent).padding(horizontal=5.dp,vertical=2.dp),color=LocalCinethosPalette.current.background,style = CinethosTypography.Caption,fontWeight=FontWeight.ExtraBold)
             Row(Modifier.align(Alignment.BottomStart).padding(8.dp),verticalAlignment=Alignment.CenterVertically) {
                 Icon(Icons.Rounded.PlayArrow,null,tint=Color.White,modifier=Modifier.size(14.dp)); Spacer(Modifier.width(4.dp))
-                Text(item.badge,color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                Text(item.badge,color=Color.White,style = CinethosTypography.Caption,fontWeight=FontWeight.Bold)
             }
         }
-        Spacer(Modifier.height(8.dp)); Text(item.title,color=LocalCinethosPalette.current.textPrimary,fontSize=12.sp,fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis)
-        Spacer(Modifier.height(2.dp)); Text(item.progress,color=if(item.fresh) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.textSecondary,fontSize=11.sp,maxLines=1)
+        Spacer(Modifier.height(8.dp)); Text(item.title,color=LocalCinethosPalette.current.textPrimary,style = CinethosTypography.LabelMedium,fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis)
+        Spacer(Modifier.height(2.dp)); Text(item.progress,color=if(item.fresh) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.textSecondary,style = CinethosTypography.Caption,maxLines=1)
     }
 }
 
@@ -298,16 +302,17 @@ private fun HomeRankCard(
 
 @Composable
 private fun HomeGenreChip(genre:String,selected:Boolean,onClick:()->Unit) {
-    val bg by animateColorAsState(if(selected) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.surfaceRaised,label="genreBg")
-    Box(Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).testTag("home-genre-chip-$genre").clip(RoundedCornerShape(20.dp)).background(bg).border(1.dp,if(selected) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.divider,RoundedCornerShape(20.dp)).clickable(onClick=onClick).padding(horizontal=15.dp,vertical=8.dp)) {
-        Text(genre,color=if(selected) LocalCinethosPalette.current.background else LocalCinethosPalette.current.textPrimary,fontSize=12.sp,fontWeight=if(selected) FontWeight.SemiBold else FontWeight.Medium)
+    val reducedMotion = rememberReducedMotion()
+    val bg by animateColorAsState(if(selected) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.surfaceRaised, animationSpec = tween(reducedMotionDurationMillis(reducedMotion, 200)), label="genreBg")
+    Box(Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).testTag("home-genre-chip-$genre").clip(CinethosShapes.XLarge).background(bg).border(1.dp,if(selected) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.divider,CinethosShapes.XLarge).clickable(onClick=onClick).padding(horizontal=15.dp,vertical=8.dp)) {
+        Text(genre,color=if(selected) LocalCinethosPalette.current.background else LocalCinethosPalette.current.textPrimary,style = CinethosTypography.LabelMedium,fontWeight=if(selected) FontWeight.SemiBold else FontWeight.Medium)
     }
 }
 
 @Composable
 private fun HomeUniverseCard(item:HomeUniverse, onClick: () -> Unit) {
-    Box(Modifier.width(228.dp).height(92.dp).clip(RoundedCornerShape(12.dp)).background(Brush.horizontalGradient(listOf(item.top,item.bottom))).border(1.dp,LocalCinethosPalette.current.divider,RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(12.dp)) {
-        Column(Modifier.align(Alignment.BottomStart)) { Text(item.title,color=Color.White,fontSize=15.sp,fontWeight=FontWeight.Bold); Text(item.subtitle,color=Color.White.copy(.78f),fontSize=11.sp) }
+    Box(Modifier.width(228.dp).height(92.dp).clip(CinethosShapes.Medium).background(Brush.horizontalGradient(listOf(item.top,item.bottom))).border(1.dp,LocalCinethosPalette.current.divider,CinethosShapes.Medium).clickable(onClick = onClick).padding(12.dp)) {
+        Column(Modifier.align(Alignment.BottomStart)) { Text(item.title,color=Color.White,fontSize=15.sp,fontWeight=FontWeight.Bold); Text(item.subtitle,color=Color.White.copy(.78f),style = CinethosTypography.Caption) }
     }
 }
 
@@ -341,25 +346,32 @@ private fun HomeAmbientWaveDotBackdrop(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val transition = rememberInfiniteTransition(label = "homeAmbientWaveDot")
-    val wavePhase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2.0 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 6500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "homeWavePhase"
-    )
-    val glowShift by transition.animateFloat(
-        initialValue = 0.28f,
-        targetValue = 0.72f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 4800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "homeGlowShift"
-    )
+    val reducedMotion = rememberReducedMotion()
+    val palette = LocalCinethosPalette.current
+    val (wavePhase, glowShift) = if (reducedMotion) {
+        0f to 0.5f
+    } else {
+        val transition = rememberInfiniteTransition(label = "homeAmbientWaveDot")
+        val animatedWavePhase by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2.0 * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 6500, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "homeWavePhase"
+        )
+        val animatedGlowShift by transition.animateFloat(
+            initialValue = 0.28f,
+            targetValue = 0.72f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 4800, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "homeGlowShift"
+        )
+        animatedWavePhase to animatedGlowShift
+    }
 
     Canvas(modifier = modifier) {
         val w = size.width
@@ -368,7 +380,7 @@ private fun HomeAmbientWaveDotBackdrop(
             brush = Brush.radialGradient(
                 colors = listOf(
                     accentColor.copy(alpha = 0.20f),
-                    Color(0xFF1C2332).copy(alpha = 0.14f),
+                    palette.surface.copy(alpha = 0.14f),
                     Color.Transparent
                 ),
                 center = Offset(w * glowShift, h * 0.32f),
@@ -492,6 +504,7 @@ private fun HomeLuckyDraw(
         }.ifEmpty { luckyRecommendations }
     }
     var conversationIndex by remember(userTopGenre) { mutableIntStateOf(0) }
+    val reducedMotion = rememberReducedMotion()
     val current = recommendations[conversationIndex % recommendations.size]
 
     val renderedText = remember(current) { current.render() }
@@ -510,9 +523,9 @@ private fun HomeLuckyDraw(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(CinethosShapes.XLarge)
             .background(Brush.verticalGradient(listOf(LocalCinethosPalette.current.surfaceRaised, LocalCinethosPalette.current.cardSurface)))
-            .border(1.dp, LocalCinethosPalette.current.divider, RoundedCornerShape(20.dp))
+            .border(1.dp, LocalCinethosPalette.current.divider, CinethosShapes.XLarge)
             .padding(16.dp)
     ) {
         Row(
@@ -528,8 +541,8 @@ private fun HomeLuckyDraw(
                 contentAlignment = Alignment.Center
             ) { HomeSparkleIcon(size = 19.dp) }
             Column {
-                Text("Bugün Ne İzlesem?", color = LocalCinethosPalette.current.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("EDİTÖR SEÇİMİ  ·  ÖRNEK", color = LocalCinethosPalette.current.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+                Text("Bugün Ne İzlesem?", color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.TitleMedium)
+                Text("EDİTÖR SEÇİMİ  ·  ÖRNEK", color = LocalCinethosPalette.current.accent, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
             }
         }
 
@@ -544,9 +557,9 @@ private fun HomeLuckyDraw(
                 Modifier
                     .width(104.dp)
                     .height(148.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(CinethosShapes.Medium)
                     .background(Brush.verticalGradient(listOf(posterTop, posterBottom)))
-                    .border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(12.dp))
+                    .border(1.dp, Color.White.copy(alpha = .12f), CinethosShapes.Medium)
                     .clickable { onLuckyResultClick(current.title) }
             ) {
                 Canvas(Modifier.fillMaxSize()) {
@@ -571,7 +584,7 @@ private fun HomeLuckyDraw(
                     "CINETHOS",
                     Modifier.align(Alignment.TopStart).padding(8.dp),
                     color = Color.White.copy(alpha = .76f),
-                    fontSize = 11.sp,
+                    style = CinethosTypography.Caption,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.1.sp
                 )
@@ -579,7 +592,7 @@ private fun HomeLuckyDraw(
                     Text(
                         current.genre.uppercase(),
                         color = Color.White.copy(alpha = .78f),
-                        fontSize = 11.sp,
+                        style = CinethosTypography.Caption,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = .5.sp,
                         maxLines = 1
@@ -588,7 +601,7 @@ private fun HomeLuckyDraw(
                     Text(
                         current.title,
                         color = Color.White,
-                        fontSize = 12.sp,
+                        style = CinethosTypography.LabelMedium,
                         lineHeight = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 3,
@@ -598,7 +611,7 @@ private fun HomeLuckyDraw(
             }
 
             Column(Modifier.weight(1f)) {
-                Text("BUGÜNÜN SEÇİMİ", color = LocalCinethosPalette.current.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .9.sp)
+                Text("BUGÜNÜN SEÇİMİ", color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold, letterSpacing = .9.sp)
                 Spacer(Modifier.height(5.dp))
                 Text(
                     current.title,
@@ -610,17 +623,17 @@ private fun HomeLuckyDraw(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(5.dp))
-                Text(current.genre, color = LocalCinethosPalette.current.accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text(current.genre, color = LocalCinethosPalette.current.accent, style = CinethosTypography.Caption, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(9.dp))
                 Crossfade(
                     targetState = renderedText,
-                    animationSpec = tween(350),
+                    animationSpec = tween(reducedMotionDurationMillis(reducedMotion, 350)),
                     label = "luckyReasonFade"
                 ) { text ->
                     Text(
                         text = text,
                         color = LocalCinethosPalette.current.textSecondary,
-                        fontSize = 11.sp,
+                        style = CinethosTypography.Caption,
                         lineHeight = 16.sp,
                         maxLines = 5,
                         overflow = TextOverflow.Ellipsis
@@ -637,7 +650,7 @@ private fun HomeLuckyDraw(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Text("Detayları Gör", color = LocalCinethosPalette.current.background, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Detayları Gör", color = LocalCinethosPalette.current.background, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold)
                     Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = LocalCinethosPalette.current.background, modifier = Modifier.size(13.dp))
                 }
             }
@@ -649,7 +662,7 @@ private fun HomeLuckyDraw(
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Başka bir öneri", color = LocalCinethosPalette.current.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+            Text("Başka bir öneri", color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.Caption, fontWeight = FontWeight.Medium)
             Spacer(Modifier.width(8.dp))
             Box(
                 Modifier
@@ -663,7 +676,7 @@ private fun HomeLuckyDraw(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     HomeSparkleIcon(tint = LocalCinethosPalette.current.accent, size = 14.dp)
-                    Text("Yeniden öner", color = LocalCinethosPalette.current.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Yeniden öner", color = LocalCinethosPalette.current.accent, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -693,6 +706,7 @@ fun CinethosHomeScreen(
     var genre by remember { mutableStateOf("Tümü") }
     // Tür eşleşmesi başlık metninden değil, her yapımın açık tür etiketlerinden yapılır.
     // Böylece çoklu türler (ör. Biyografi ve Dram) doğru kategorilerde görünür.
+    val seeAllContinueLabel = stringResource(R.string.a11y_continue_watching_see_all)
     val filtered = remember(movies, genre) {
         if (genre == "Tümü") movies else movies.filter { movie ->
             movie.genreTags.any { it.equals(genre, ignoreCase = true) }
@@ -719,8 +733,8 @@ fun CinethosHomeScreen(
                     items(homeFeatured) { featured ->
                         Box(
                             Modifier.fillParentMaxWidth()
-                                .clip(RoundedCornerShape(20.dp))
-                                .border(1.dp,LocalCinethosPalette.current.divider,RoundedCornerShape(20.dp))
+                                .clip(CinethosShapes.XLarge)
+                                .border(1.dp,LocalCinethosPalette.current.divider,CinethosShapes.XLarge)
                         ) {
                             HomeHero(featured,isSaved=sharedWatchStates[featured.title] == DetailWatchState.WATCHLIST,onDetails={onMediaClick(featured.title)},onSave={CinethosSharedMediaStateBridge.onWatchStateChanged(featured.title,if (sharedWatchStates[featured.title] == DetailWatchState.WATCHLIST) DetailWatchState.NONE else DetailWatchState.WATCHLIST)})
                         }
@@ -747,7 +761,7 @@ fun CinethosHomeScreen(
                             .clickable(onClick=onSeeAllContinueWatchingClick),
                         contentAlignment=Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.ChevronRight,contentDescription="Devamını gör",tint=LocalCinethosPalette.current.textPrimary)
+                        Icon(Icons.Rounded.ChevronRight,contentDescription=seeAllContinueLabel,tint=LocalCinethosPalette.current.textPrimary)
                     }
                 }
             }
@@ -761,19 +775,19 @@ fun CinethosHomeScreen(
                     Column {
                         Box(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(CinethosShapes.Large)
                                 .background(LocalCinethosPalette.current.cardSurface)
-                                .border(1.dp, LocalCinethosPalette.current.divider, RoundedCornerShape(14.dp))
+                                .border(1.dp, LocalCinethosPalette.current.divider, CinethosShapes.Large)
                                 .padding(18.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("$genre türünde öneri bulunamadı", color = LocalCinethosPalette.current.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                                 Spacer(Modifier.height(6.dp))
-                                Text("Seçtiğin türde şu an uygun bir yapım yok. Aşağıdaki farklı türlerden önerilere göz atabilirsin.", color = LocalCinethosPalette.current.textSecondary, fontSize = 12.sp)
+                                Text("Seçtiğin türde şu an uygun bir yapım yok. Aşağıdaki farklı türlerden önerilere göz atabilirsin.", color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.LabelMedium)
                                 Spacer(Modifier.height(12.dp))
-                                Text("Tüm türleri göster", color = LocalCinethosPalette.current.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(RoundedCornerShape(8.dp)).clickable { genre = "Tümü" }.padding(horizontal = 10.dp, vertical = 7.dp).testTag("home-clear-genre-filter"))
+                                Text("Tüm türleri göster", color = LocalCinethosPalette.current.accent, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CinethosShapes.Small).clickable { genre = "Tümü" }.padding(horizontal = 10.dp, vertical = 7.dp).testTag("home-clear-genre-filter"))
                             }
                         }
                         if (alternativeMovies.isNotEmpty()) {

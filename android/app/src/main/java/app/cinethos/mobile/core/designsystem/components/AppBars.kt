@@ -1,7 +1,10 @@
 package app.cinethos.mobile.core.designsystem.components
 
 import app.cinethos.mobile.CinethosPalette
+import app.cinethos.mobile.CinethosSpacing
+import app.cinethos.mobile.CinethosTypography
 import app.cinethos.mobile.LocalCinethosPalette
+import androidx.compose.ui.res.stringResource
 import app.cinethos.mobile.R
 import app.cinethos.mobile.about.rememberReducedMotion
 
@@ -202,7 +205,7 @@ private fun CinethosWordmark(compact: Boolean = false) {
         Text(
             text = "Cinethos",
             color = LocalCinethosPalette.current.textPrimary,
-            fontSize = if (compact) 21.sp else 20.sp,
+            style = CinethosTypography.TitleLarge,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.8).sp
         )
@@ -212,16 +215,18 @@ private fun CinethosWordmark(compact: Boolean = false) {
 
 @Composable
 internal fun PageTopBar(title: String, onBackClick: () -> Unit) {
+    val backLabel = stringResource(R.string.a11y_back)
     Row(Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBackClick, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Filled.ArrowBack, contentDescription = "Geri", tint = LocalCinethosPalette.current.textPrimary, modifier = Modifier.size(22.dp))
+        IconButton(onClick = onBackClick, modifier = Modifier.size(CinethosSpacing.TouchTarget)) {
+            Icon(Icons.Filled.ArrowBack, contentDescription = backLabel, tint = LocalCinethosPalette.current.textPrimary, modifier = Modifier.size(22.dp))
         }
-        Text(title, color = LocalCinethosPalette.current.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.35).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
+        Text(title, color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.TitleLarge, letterSpacing = (-0.35).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
     }
 }
 
 @Composable
 internal fun TopBar(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
+    val searchLabel = stringResource(R.string.a11y_search)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -241,15 +246,14 @@ internal fun TopBar(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
             Text(
                 text = "Cinethos",
                 color = LocalCinethosPalette.current.textPrimary,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = CinethosTypography.TitleLarge,
                 letterSpacing = (-0.55).sp
             )
         }
         IconButton(onClick = onSearchClick, modifier = Modifier.align(Alignment.CenterEnd)) {
             Icon(
                 imageVector = Icons.Outlined.Search,
-                contentDescription = "Ara",
+                contentDescription = searchLabel,
                 tint = LocalCinethosPalette.current.textPrimary,
                 modifier = Modifier.size(23.dp)
             )
@@ -262,8 +266,9 @@ internal fun TopBar(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
 @Composable
 private fun MinimalDrawerButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val palette = LocalCinethosPalette.current
-    Box(modifier.size(48.dp).clip(CircleShape).background(palette.cardSurface.copy(alpha=0.55f))
-        .clickable(onClick=onClick).semantics { contentDescription="Navigasyon menüsünü aç" }, contentAlignment=Alignment.Center) {
+    val openMenuLabel = stringResource(R.string.a11y_open_navigation_menu)
+    Box(modifier.size(CinethosSpacing.TouchTarget).clip(CircleShape).background(palette.cardSurface.copy(alpha=0.55f))
+        .clickable(onClick=onClick).semantics { contentDescription = openMenuLabel }, contentAlignment=Alignment.Center) {
         Canvas(Modifier.size(22.dp)) {
             val w=size.width; val h=size.height; val stroke=1.6.dp.toPx()
             listOf(0.30f,0.70f).forEach { y ->

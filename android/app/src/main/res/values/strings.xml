@@ -20,4 +20,29 @@
     <string name="sidebar_operations">Operations Center</string>
     <string name="sidebar_settings">Settings</string>
     <string name="sidebar_about">About</string>
+
+    <!-- Accessibility labels -->
+    <string name="a11y_back">Back</string>
+    <string name="a11y_go_back">Go back</string>
+    <string name="a11y_search">Search</string>
+    <string name="a11y_open_navigation_menu">Open navigation menu</string>
+    <string name="a11y_edit_profile">Edit profile</string>
+    <string name="a11y_open_profile_settings">Open profile settings</string>
+    <string name="a11y_poster">%1$s poster</string>
+    <string name="a11y_backdrop">%1$s backdrop</string>
+    <string name="a11y_match_percent_details">Match %1$d%%, view details</string>
+    <string name="a11y_watchlist_add">Add %1$s to watchlist</string>
+    <string name="a11y_watchlist_remove">%1$s is in watchlist, tap to remove</string>
+    <string name="a11y_watchlist_add_short">Add to watchlist</string>
+    <string name="a11y_watchlist_remove_short">Remove from watchlist</string>
+    <string name="a11y_tier_summary">%1$s, %2$s</string>
+    <string name="a11y_change_status">Change status</string>
+    <string name="a11y_continue_watching_see_all">See all continue watching</string>
+    <string name="a11y_open">Open</string>
+    <string name="a11y_selected">Selected</string>
+    <string name="a11y_filters">Filters</string>
+    <string name="a11y_recommendation_summary">%1$s, %2$s, match score %3$d</string>
+    <string name="a11y_recommendation_saved_suffix">, in watchlist</string>
+    <string name="a11y_recommendation_reason_suffix">, %1$s</string>
+    <string name="a11y_library_item_description">%1$s, %2$s, list: %3$s</string>
 </resources>

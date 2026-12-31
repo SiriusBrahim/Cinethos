@@ -1,5 +1,6 @@
 package app.cinethos.mobile.about
 
+import app.cinethos.mobile.CinethosTypography
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -93,7 +94,7 @@ fun CinethosAboutFlow(
             containerColor = palette.backgroundElevated,
             titleContentColor = palette.textPrimary,
             textContentColor = palette.textSecondary,
-            title = { Text(title, color = palette.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
+            title = { Text(title, color = palette.textPrimary, style = CinethosTypography.TitleMedium) },
             text = { Text(body, color = palette.textSecondary) },
             confirmButton = { TextButton(onClick = { dialogState = null }) { Text("Tamam", color = palette.accent, fontWeight = FontWeight.SemiBold) } }
         )

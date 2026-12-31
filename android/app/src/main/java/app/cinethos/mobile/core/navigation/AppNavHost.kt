@@ -1,6 +1,7 @@
 package app.cinethos.mobile.core.navigation
 
 import app.cinethos.mobile.*
+import app.cinethos.mobile.about.rememberReducedMotion
 import app.cinethos.mobile.explore.CinethosExploreRoute
 import app.cinethos.mobile.explore.ExploreCuratedShelf
 import app.cinethos.mobile.explore.ExploreShelfListScreen
@@ -16,6 +17,8 @@ import app.cinethos.mobile.core.designsystem.components.SidebarDestination
 import android.os.Bundle
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -179,6 +182,7 @@ internal fun AppNavHost(
     onAccentPaletteChange: (CinethosAccentPalette) -> Unit
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val reducedMotion = rememberReducedMotion()
     val drawerWidth = calculateDrawerWidth(screenWidthDp)
     val selectedDestinationState = rememberSaveable { mutableStateOf(PrimaryDestination.HOME) }
     val navController = rememberNavController()
@@ -503,18 +507,27 @@ internal fun AppNavHost(
                     hasSelectedAuxiliaryPage = isAuxiliaryPageOpen || isUniverseDetailOpen,
                     isSearchOpen = isSearchOpen
                 )
-                AnimatedVisibility(visible = isPrimaryNavigation) {
+                val bottomBarContent: @Composable () -> Unit = {
                     BottomBar(
-                    selectedIndex = selectedDestination.index,
-                    onDestinationSelected = {
-                        navigateToPrimary(PrimaryDestination.fromIndex(it))
-                    },
-                    isVisible = isBottomBarVisible, onCompactClick = { isBottomBarVisible = true },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp)
+                        selectedIndex = selectedDestination.index,
+                        onDestinationSelected = {
+                            navigateToPrimary(PrimaryDestination.fromIndex(it))
+                        },
+                        isVisible = isBottomBarVisible, onCompactClick = { isBottomBarVisible = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp)
                     )
+                }
+                if (reducedMotion) {
+                    AnimatedVisibility(
+                        visible = isPrimaryNavigation,
+                        enter = EnterTransition.None,
+                        exit = ExitTransition.None
+                    ) { bottomBarContent() }
+                } else {
+                    AnimatedVisibility(visible = isPrimaryNavigation) { bottomBarContent() }
                 }
             }
         }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -15,7 +16,7 @@ internal fun CinethosBrandMark(
 ) {
     Image(
         painter = painterResource(id = R.drawable.cinethos_mark),
-        contentDescription = "Cinethos",
+        contentDescription = stringResource(R.string.app_name),
         modifier = modifier.then(Modifier)
             .size(size)
     )

@@ -1,7 +1,12 @@
 package app.cinethos.mobile.taste
 
+import app.cinethos.mobile.CinethosShapes
 import app.cinethos.mobile.CinethosStatusKind
 import app.cinethos.mobile.CinethosStatusPanel
+import app.cinethos.mobile.CinethosSpacing
+import app.cinethos.mobile.CinethosTypography
+import app.cinethos.mobile.R
+import app.cinethos.mobile.about.rememberReducedMotion
 import app.cinethos.mobile.CinethosSharedMediaStateBridge
 import app.cinethos.mobile.DetailWatchState
 
@@ -24,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -64,7 +70,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -150,12 +158,14 @@ fun CinethosTasteScreen(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalTastePalette.current
+    val reducedMotion = rememberReducedMotion()
     val activeTierColor = state.selectedTier.accentColor(palette)
     var inspectedItem by remember { mutableStateOf<TasteSampleTitle?>(null) }
 
-    LaunchedEffect(state.lastAddedFeedback) {
+    LaunchedEffect(state.lastAddedFeedback, reducedMotion) {
         if (state.lastAddedFeedback != null) {
-            delay(1800L)
+            // Feedback is static; keep it visible longer when motion is reduced.
+            delay(if (reducedMotion) 3200L else 1800L)
             actions.onClearFeedback()
         }
     }
@@ -218,14 +228,13 @@ fun CinethosTasteScreen(
                     Text(
                         text = "Zevkim",
                         color = palette.textPrimary,
-                        fontSize = 23.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        style = CinethosTypography.Headline,
                         letterSpacing = (-0.3).sp
                     )
                     Text(
                         text = "Sinema zevkine göre keşfet.",
                         color = palette.textSecondary,
-                        fontSize = 12.sp
+                        style = CinethosTypography.LabelMedium
                     )
                 }
             }
@@ -247,6 +256,7 @@ fun CinethosTasteScreen(
                 ) {
                     items(TasteMatchTier.entries, key = { it.name }) { tier ->
                         val selected = tier == state.selectedTier
+                        val tierDescription = stringResource(R.string.a11y_tier_summary, tier.title, tier.rangeLabel)
                         val tierColor = tier.accentColor(palette)
                         val chipBg = if (selected) tierColor.copy(alpha = 0.18f) else palette.cardSurface.copy(alpha = 0.55f)
                         val chipBorder = if (selected) tierColor.copy(alpha = 0.75f) else palette.borderSubtle.copy(alpha = 0.45f)
@@ -255,11 +265,13 @@ fun CinethosTasteScreen(
 
                         Column(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(11.dp))
+                                .sizeIn(minWidth = CinethosSpacing.TouchTarget, minHeight = CinethosSpacing.TouchTarget)
+                                .clip(CinethosShapes.Small)
                                 .background(chipBg)
-                                .border(1.dp, chipBorder, RoundedCornerShape(11.dp))
+                                .border(1.dp, chipBorder, CinethosShapes.Small)
                                 .semantics {
-                                    contentDescription = "${tier.title}, ${tier.rangeLabel}"
+                                    contentDescription = tierDescription
+                                    this.selected = selected
                                 }
                                 .clickable { actions.onSelectTier(tier) }
                                 .padding(horizontal = 13.dp, vertical = 8.dp),
@@ -269,15 +281,14 @@ fun CinethosTasteScreen(
                             Text(
                                 text = tier.shortTitle,
                                 color = titleColor,
-                                fontSize = 11.sp,
+                                style = CinethosTypography.Caption,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1
                             )
                             Text(
                                 text = tier.rangeLabel,
                                 color = rangeColor,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
+                                style = CinethosTypography.Caption,
                                 maxLines = 1
                             )
                         }
@@ -295,14 +306,14 @@ fun CinethosTasteScreen(
                     Text(
                         text = state.selectedTier.title,
                         color = activeTierColor,
-                        fontSize = 11.sp,
+                        style = CinethosTypography.Caption,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.6.sp
                     )
                     Text(
                         text = state.selectedTier.description,
                         color = palette.textSecondary,
-                        fontSize = 11.sp,
+                        style = CinethosTypography.Caption,
                         lineHeight = 15.sp
                     )
                 }
@@ -365,9 +376,9 @@ fun CinethosTasteScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(CinethosShapes.Large)
                             .background(palette.cardSurface)
-                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(14.dp))
+                            .border(1.dp, palette.borderSubtle, CinethosShapes.Large)
                             .padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -388,7 +399,7 @@ fun CinethosTasteScreen(
                         Text(
                             text = "Farklı bir uyum seviyesini deneyebilir veya tür filtrelerini değiştirebilirsin.",
                             color = palette.textSecondary,
-                            fontSize = 11.sp,
+                            style = CinethosTypography.Caption,
                             textAlign = TextAlign.Center,
                             lineHeight = 16.sp
                         )
@@ -436,7 +447,7 @@ fun CinethosTasteScreen(
                                 Text(
                                     text = "Daha Fazla Göster",
                                     color = palette.textSecondary,
-                                    fontSize = 12.sp,
+                                    style = CinethosTypography.LabelMedium,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
@@ -453,9 +464,9 @@ fun CinethosTasteScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 16.dp, start = 16.dp, end = 16.dp)
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(CinethosShapes.Pill)
                     .background(palette.backgroundElevated)
-                    .border(1.dp, palette.accent.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
+                    .border(1.dp, palette.accent.copy(alpha = 0.65f), CinethosShapes.Pill)
                     .padding(horizontal = 14.dp, vertical = 8.dp)
             ) {
                 Row(
@@ -471,7 +482,7 @@ fun CinethosTasteScreen(
                     Text(
                         text = state.lastAddedFeedback,
                         color = palette.textPrimary,
-                        fontSize = 11.sp,
+                        style = CinethosTypography.Caption,
                         fontWeight = FontWeight.SemiBold
                     )
                 }

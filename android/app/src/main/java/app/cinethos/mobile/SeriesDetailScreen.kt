@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -126,15 +127,15 @@ internal fun CinethosSeriesDetailScreen(
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
-                        Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(p.cardSurface)
-                            .border(1.dp, p.divider, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
+                        Modifier.size(48.dp).clip(CinethosShapes.Medium).background(p.cardSurface)
+                            .border(1.dp, p.divider, CinethosShapes.Medium).clickable(onClick = onBack),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Geri", tint = p.textPrimary, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.a11y_back), tint = p.textPrimary, modifier = Modifier.size(18.dp))
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(state.title, color = p.textPrimary, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Önerilen izleme sırası · ${visibleWatchedCount}/${ordered.size} tamamlandı", color = p.textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(state.title, color = p.textPrimary, style = CinethosTypography.TitleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Önerilen izleme sırası · ${visibleWatchedCount}/${ordered.size} tamamlandı", color = p.textSecondary, style = CinethosTypography.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 HorizontalDivider(color = p.divider.copy(alpha = .7f))
@@ -142,9 +143,9 @@ internal fun CinethosSeriesDetailScreen(
         }
         item(key = "detail_hero") {
             Box(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(172.dp).clip(RoundedCornerShape(16.dp))
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(172.dp).clip(CinethosShapes.Large)
                     .background(Brush.verticalGradient(listOf(state.bannerTop.copy(alpha = .75f), state.bannerBottom)))
-                    .border(1.dp, p.divider, RoundedCornerShape(16.dp))
+                    .border(1.dp, p.divider, CinethosShapes.Large)
             ) {
                 Text(state.title.take(1).uppercase(), color = Color.White.copy(alpha = .14f), fontSize = 72.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 28.dp))
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .5f to p.background.copy(alpha = .25f), 1f to p.background.copy(alpha = .9f))))
@@ -156,13 +157,13 @@ internal fun CinethosSeriesDetailScreen(
                 SeriesOrderMode.entries.forEach { mode ->
                     val selected = mode == orderMode
                     Box(
-                        Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(40.dp))
+                        Modifier.weight(1f).heightIn(min = 48.dp).clip(CinethosShapes.Pill)
                             .background(if (selected) p.accent.copy(alpha = .16f) else p.surface)
-                            .border(1.dp, if (selected) p.accent.copy(alpha = .65f) else p.divider, RoundedCornerShape(40.dp))
+                            .border(1.dp, if (selected) p.accent.copy(alpha = .65f) else p.divider, CinethosShapes.Pill)
                             .clickable { orderMode = mode }.padding(horizontal = 12.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(mode.label, color = if (selected) p.accent else p.textSecondary, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                        Text(mode.label, color = if (selected) p.accent else p.textSecondary, style = CinethosTypography.LabelMedium, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
                     }
                 }
             }
@@ -175,20 +176,20 @@ internal fun CinethosSeriesDetailScreen(
                 listOf("Tümü", "Film", "Dizi").forEach { format ->
                     val selected = formatFilter == format
                     Box(
-                        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(40.dp))
+                        Modifier.heightIn(min = 48.dp).clip(CinethosShapes.Pill)
                             .background(if (selected) p.accent.copy(alpha = .16f) else p.surface)
-                            .border(1.dp, if (selected) p.accent.copy(alpha = .65f) else p.divider, RoundedCornerShape(40.dp))
+                            .border(1.dp, if (selected) p.accent.copy(alpha = .65f) else p.divider, CinethosShapes.Pill)
                             .clickable { formatFilter = format }
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(format, color = if (selected) p.accent else p.textSecondary, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                        Text(format, color = if (selected) p.accent else p.textSecondary, style = CinethosTypography.LabelMedium, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                     }
                 }
             }
         }
         item(key = "detail_list_title") {
-            Text("İZLEME SIRASI · ${ordered.size} YAPIM", color = p.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .5.sp, modifier = Modifier.padding(horizontal = 16.dp))
+            Text("İZLEME SIRASI · ${ordered.size} YAPIM", color = p.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.ExtraBold, letterSpacing = .5.sp, modifier = Modifier.padding(horizontal = 16.dp))
         }
         itemsIndexed(ordered, key = { _, entry -> entry.id }) { index, entry ->
             SeriesDetailEntryCard(index + 1, entry, state.bannerTop, state.bannerBottom, { onEntryClick(entry.title) }, Modifier.padding(horizontal = 16.dp))
@@ -211,23 +212,23 @@ private fun SeriesDetailEntryCard(
         SeriesEntryFormat.MOVIE -> Icons.Rounded.MovieCreation
         SeriesEntryFormat.TV -> Icons.Rounded.AutoAwesome
     }
-    Box(modifier.fillMaxWidth().height(94.dp).clip(RoundedCornerShape(15.dp)).background(p.cardSurface).border(1.dp, p.divider, RoundedCornerShape(15.dp)).clickable(onClick = onClick)) {
+    Box(modifier.fillMaxWidth().height(94.dp).clip(CinethosShapes.Large).background(p.cardSurface).border(1.dp, p.divider, CinethosShapes.Large).clickable(onClick = onClick)) {
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to p.cardSurface, .45f to bottom.copy(alpha = .88f), 1f to top.copy(alpha = .72f))))
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to p.cardSurface.copy(alpha = .98f), .44f to p.cardSurface.copy(alpha = .84f), .74f to bottom.copy(alpha = .34f), .92f to top.copy(alpha = .14f), 1f to p.cardSurface.copy(alpha = .56f))))
         Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
             Box(Modifier.size(30.dp).clip(CircleShape).background(p.surface).border(1.dp, p.divider, CircleShape), contentAlignment = Alignment.Center) {
-                Text(step.toString(), color = p.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                Text(step.toString(), color = p.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.ExtraBold)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(entry.title, color = p.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Icon(formatIcon, null, tint = p.textSecondary, modifier = Modifier.size(12.dp))
-                        Text("${entry.format.label} · ${entry.year}", color = p.textSecondary, fontSize = 11.sp)
+                        Text("${entry.format.label} · ${entry.year}", color = p.textSecondary, style = CinethosTypography.Caption)
                     }
-                    Row(Modifier.clip(RoundedCornerShape(999.dp)).background(p.surface).padding(horizontal = 7.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(Modifier.clip(CinethosShapes.Pill).background(p.surface).padding(horizontal = 7.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         Icon(statusIcon, entry.status.label, tint = p.textSecondary, modifier = Modifier.size(11.dp))
-                        Text(entry.status.label, color = p.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        Text(entry.status.label, color = p.textSecondary, style = CinethosTypography.Caption, fontWeight = FontWeight.Medium)
                     }
                 }
             }

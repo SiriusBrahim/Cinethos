@@ -7,7 +7,13 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -66,8 +72,56 @@ data class CinethosPalette(
     val divider: Color,
     val success: Color,
     val warning: Color,
-    val error: Color
+    val error: Color,
+    val onAccent: Color,
+    val matchSignature: Color,
+    val matchStrong: Color,
+    val matchBalanced: Color,
+    val matchCautious: Color,
+    val matchExperiment: Color
 )
+
+/** Central typography scale. Minimum readable text is 11sp. */
+object CinethosTypography {
+    val Display = TextStyle(fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold)
+    val Headline = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
+    val TitleLarge = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)
+    val TitleMedium = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
+    val BodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal)
+    val BodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal)
+    val LabelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+    val LabelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
+    val Caption = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
+    val MinimumReadableSp = 11.sp
+}
+
+/** Central radius tokens for cards, dialogs, sheets and compact controls. */
+object CinethosShapes {
+    val Small = RoundedCornerShape(8.dp)
+    val Medium = RoundedCornerShape(12.dp)
+    val Large = RoundedCornerShape(16.dp)
+    val XLarge = RoundedCornerShape(20.dp)
+    val Hero = RoundedCornerShape(24.dp)
+    val Pill = RoundedCornerShape(999.dp)
+}
+
+/** 4dp-based spacing and interaction size tokens. */
+object CinethosSpacing {
+    val Xs = 4.dp
+    val Sm = 8.dp
+    val Md = 12.dp
+    val Lg = 16.dp
+    val Xl = 20.dp
+    val Xxl = 24.dp
+    val Xxxl = 32.dp
+    val TouchTarget = 48.dp
+}
+
+/** Test/runtime override for the system animator scale. */
+val LocalReducedMotionOverride = staticCompositionLocalOf<Boolean?> { null }
+
+internal fun reducedMotionDurationMillis(reducedMotion: Boolean, normalDurationMillis: Int): Int =
+    if (reducedMotion) 0 else normalDurationMillis
 
 private val AppearanceModeKey = stringPreferencesKey("appearance_mode")
 private val AccentPaletteKey = stringPreferencesKey("accent_palette")
@@ -130,7 +184,13 @@ fun resolveCinethosPalette(
             divider = if (isOled) Color(0xFF1F2533) else Color(0xFF232B3E),
             success = Color(0xFF4ADE80),
             warning = Color(0xFFF59E0B),
-            error = Color(0xFFF87171)
+            error = Color(0xFFF87171),
+            onAccent = if (isOled) Color.Black else Color(0xFF0A0C12),
+            matchSignature = Color(0xFF22C55E),
+            matchStrong = Color(0xFF14B8A6),
+            matchBalanced = Color(0xFFEAB308),
+            matchCautious = Color(0xFFF97316),
+            matchExperiment = Color(0xFFEF4444)
         )
     } else {
         CinethosPalette(
@@ -158,7 +218,13 @@ fun resolveCinethosPalette(
             divider = Color(0xFFD8DCE6),
             success = Color(0xFF15803D),
             warning = Color(0xFFB45309),
-            error = Color(0xFFB91C1C)
+            error = Color(0xFFB91C1C),
+            onAccent = Color.White,
+            matchSignature = Color(0xFF15803D),
+            matchStrong = Color(0xFF0F766E),
+            matchBalanced = Color(0xFFA16207),
+            matchCautious = Color(0xFFC2410C),
+            matchExperiment = Color(0xFFB91C1C)
         )
     }
 }
@@ -179,7 +245,7 @@ fun CinethosTheme(
             background = palette.background,
             surface = palette.surface,
             error = palette.error,
-            onPrimary = palette.background,
+            onPrimary = palette.onAccent,
             onBackground = palette.textPrimary,
             onSurface = palette.textPrimary,
             onSurfaceVariant = palette.textSecondary,
@@ -192,7 +258,7 @@ fun CinethosTheme(
             background = palette.background,
             surface = palette.surface,
             error = palette.error,
-            onPrimary = Color.White,
+            onPrimary = palette.onAccent,
             onBackground = palette.textPrimary,
             onSurface = palette.textPrimary,
             onSurfaceVariant = palette.textSecondary,
@@ -214,10 +280,10 @@ fun CinethosTheme(
         groupFormatTitle = palette.accent,
         groupMoodTitle = palette.accentMuted,
         groupGenreTitle = palette.accent,
-        matchStrong = palette.success,
-        matchBalanced = palette.warning,
-        matchCautious = palette.accentMuted,
-        matchExperiment = palette.error
+        matchStrong = palette.matchStrong,
+        matchBalanced = palette.matchBalanced,
+        matchCautious = palette.matchCautious,
+        matchExperiment = palette.matchExperiment
     )
     val tastePalette = CinethosTastePalette(
         background = palette.background,
@@ -232,10 +298,10 @@ fun CinethosTheme(
         groupFormatTitle = palette.accent,
         groupMoodTitle = palette.accentMuted,
         groupGenreTitle = palette.accent,
-        matchStrong = palette.success,
-        matchBalanced = palette.warning,
-        matchCautious = palette.accentMuted,
-        matchExperiment = palette.error
+        matchStrong = palette.matchStrong,
+        matchBalanced = palette.matchBalanced,
+        matchCautious = palette.matchCautious,
+        matchExperiment = palette.matchExperiment
     )
     val aboutPalette = CinethosAboutPalette(
         background = palette.background,
@@ -269,6 +335,8 @@ fun CinethosTheme(
         cardSurface = palette.cardSurface,
         surface = palette.surface,
         accent = palette.accent,
+        accentMuted = palette.accentMuted,
+        onAccent = palette.onAccent,
         neonCore = palette.accent,
         textPrimary = palette.textPrimary,
         textSecondary = palette.textSecondary,

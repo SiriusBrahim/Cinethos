@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,9 +17,9 @@ import androidx.compose.ui.unit.dp
 @Preview(showBackground = true, backgroundColor = 0xFF0A0C12, widthDp = 360, heightDp = 820)
 @Composable
 private fun CinethosStatusStatesPreview() {
-    MaterialTheme {
+    CinethosTheme(palette = resolveCinethosPalette(CinethosThemeSettings(), systemIsDark = true)) {
         Column(
-            modifier = Modifier.background(CinethosColors.Background).padding(16.dp),
+            modifier = Modifier.background(LocalCinethosPalette.current.background).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CinethosStatusPanel(

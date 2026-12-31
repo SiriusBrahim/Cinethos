@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -66,6 +67,8 @@ data class CinethosProfilePalette(
     val cardSurface: Color = Color(0xFF141824),
     val surface: Color = Color(0xFF1C2332),
     val accent: Color = Color(0xFFB8A0FF),
+    val accentMuted: Color = Color(0xFF9D7BFF),
+    val onAccent: Color = Color(0xFF0A0C12),
     val neonCore: Color = Color(0xFFC4B0FF),
     val textPrimary: Color = Color(0xFFF4F3F8),
     val textSecondary: Color = Color(0xFF9298A8),
@@ -257,12 +260,11 @@ fun CinethosProfileScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    "Profil", color = palette.textPrimary, fontSize = 26.sp,
-                    fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.3).sp
+                    "Profil", color = palette.textPrimary, style = CinethosTypography.Headline, letterSpacing = (-0.3).sp
                 )
                 Text(
                     "Zevk profilin ve izleme istatistiklerin.",
-                    color = palette.textSecondary, fontSize = 12.sp
+                    color = palette.textSecondary, style = CinethosTypography.LabelMedium
                 )
             }
         }
@@ -304,7 +306,7 @@ fun CinethosProfileScreen(
         if (state.genreStats.isNotEmpty()) {
             item(key = "profile_genres_header") {
                 Text(
-                    "TÜRE GÖRE DAĞILIM", color = palette.textPrimary, fontSize = 12.sp,
+                    "TÜRE GÖRE DAĞILIM", color = palette.textPrimary, style = CinethosTypography.LabelMedium,
                     fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
@@ -340,36 +342,36 @@ private fun ProfileIdentityCard(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalProfilePalette.current
+    val openSettingsLabel = stringResource(R.string.a11y_open_profile_settings)
     Column(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
+        modifier = modifier.fillMaxWidth().clip(CinethosShapes.Large)
             .background(Brush.linearGradient(listOf(palette.accent.copy(alpha = 0.16f), palette.cardSurface, palette.cardSurface)))
-            .border(1.dp, palette.borderSubtle, RoundedCornerShape(17.dp)).padding(16.dp),
+            .border(1.dp, palette.borderSubtle, CinethosShapes.Large).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
             Box(
                 Modifier.size(66.dp).clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(palette.accent, Color(0xFF5E4A91))))
+                    .background(Brush.linearGradient(listOf(palette.accent, palette.accentMuted)))
                     .border(2.dp, palette.neonCore.copy(alpha = 0.7f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = state.displayName.trim().firstOrNull()?.uppercase() ?: "C",
-                    color = Color.White,
-                    fontSize = 27.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    color = palette.onAccent,
+                    style = CinethosTypography.Headline
                 )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(state.displayName, color = palette.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(state.username, color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                Text(state.joinedLabel, color = palette.textSecondary, fontSize = 11.sp)
+                Text(state.username, color = palette.accent, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.Medium)
+                Text(state.joinedLabel, color = palette.textSecondary, style = CinethosTypography.Caption)
             }
             androidx.compose.material3.IconButton(onClick = onOpenSettings) {
-                Icon(Icons.Rounded.Settings, contentDescription = "Profil ayarlarını aç", tint = palette.textSecondary)
+                Icon(Icons.Rounded.Settings, contentDescription = openSettingsLabel, tint = palette.textSecondary)
             }
         }
-        Text(state.bio, color = palette.textSecondary, fontSize = 12.sp, lineHeight = 17.sp)
+        Text(state.bio, color = palette.textSecondary, style = CinethosTypography.LabelMedium, lineHeight = 17.sp)
         HorizontalDivider(color = palette.borderSubtle)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             ProfileIdentityMetric(state.completedCount.coerceAtLeast(0).toString(), "Tamamlanan")
@@ -384,7 +386,7 @@ private fun ProfileIdentityMetric(value: String, label: String) {
     val palette = LocalProfilePalette.current
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(value, color = palette.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-        Text(label, color = palette.textSecondary, fontSize = 11.sp)
+        Text(label, color = palette.textSecondary, style = CinethosTypography.Caption)
     }
 }
 
@@ -392,8 +394,8 @@ private fun ProfileIdentityMetric(value: String, label: String) {
 private fun ProfileSectionHeading(title: String, subtitle: String? = null) {
     val palette = LocalProfilePalette.current
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(title, color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.55.sp)
-        if (subtitle != null) Text(subtitle, color = palette.textSecondary, fontSize = 11.sp)
+        Text(title, color = palette.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.55.sp)
+        if (subtitle != null) Text(subtitle, color = palette.textSecondary, style = CinethosTypography.Caption)
     }
 }
 
@@ -408,22 +410,22 @@ private fun ProfileFavoritesSection(
         ProfileSectionHeading("FAVORİ YAPIMLAR", "Sık sık dönüp izlemek isteyeceğin seçkiler")
         favorites.forEach { media ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(palette.cardSurface)
-                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                Modifier.fillMaxWidth().clip(CinethosShapes.Medium).background(palette.cardSurface)
+                    .border(1.dp, palette.borderSubtle, CinethosShapes.Medium)
                     .clickable { onMediaClick(media.title) }.padding(11.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                Box(Modifier.size(width = 48.dp, height = 62.dp).clip(RoundedCornerShape(8.dp))
-                    .background(Brush.linearGradient(listOf(palette.accent.copy(alpha = 0.65f), Color(0xFF20283A)))),
+                Box(Modifier.size(width = 48.dp, height = 62.dp).clip(CinethosShapes.Small)
+                    .background(Brush.linearGradient(listOf(palette.accent.copy(alpha = 0.65f), palette.surface))),
                     contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.Favorite, contentDescription = null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(19.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(media.title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text(media.subtitle, color = palette.textSecondary, fontSize = 11.sp)
+                    Text(media.subtitle, color = palette.textSecondary, style = CinethosTypography.Caption)
                 }
-                Text("%${media.matchPercent.coerceIn(0, 100)}", color = palette.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("%${media.matchPercent.coerceIn(0, 100)}", color = palette.accent, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -436,19 +438,19 @@ private fun ProfileReviewsSection(reviews: List<ProfileReview>, modifier: Modifi
         ProfileSectionHeading("SON DEĞERLENDİRMELER", "Paylaştığın son sinema notları")
         reviews.forEach { review ->
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(palette.cardSurface)
-                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp)).padding(13.dp),
+                Modifier.fillMaxWidth().clip(CinethosShapes.Medium).background(palette.cardSurface)
+                    .border(1.dp, palette.borderSubtle, CinethosShapes.Medium).padding(13.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(review.title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         Icon(Icons.Rounded.Star, contentDescription = null, tint = palette.accent, modifier = Modifier.size(13.dp))
-                        Text("${review.rating.coerceIn(0, 10)}/10", color = palette.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("${review.rating.coerceIn(0, 10)}/10", color = palette.accent, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold)
                     }
                 }
-                Text(review.excerpt, color = palette.textSecondary, fontSize = 11.sp, lineHeight = 16.sp)
-                Text(review.dateLabel, color = palette.textSecondary.copy(alpha = 0.75f), fontSize = 11.sp)
+                Text(review.excerpt, color = palette.textSecondary, style = CinethosTypography.Caption, lineHeight = 16.sp)
+                Text(review.dateLabel, color = palette.textSecondary.copy(alpha = 0.75f), style = CinethosTypography.Caption)
             }
         }
     }
@@ -461,17 +463,17 @@ private fun ProfileActivitySection(activities: List<ProfileActivity>, modifier: 
         ProfileSectionHeading("AKTİVİTE & ÖNE ÇIKANLAR", "Profilindeki son gelişmeler")
         activities.forEach { activity ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(palette.backgroundElevated)
-                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp)).padding(13.dp),
+                Modifier.fillMaxWidth().clip(CinethosShapes.Medium).background(palette.backgroundElevated)
+                    .border(1.dp, palette.borderSubtle, CinethosShapes.Medium).padding(13.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top
             ) {
                 Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(palette.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = palette.accent, modifier = Modifier.size(17.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(activity.title, color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Text(activity.description, color = palette.textSecondary, fontSize = 11.sp, lineHeight = 16.sp)
-                    Text(activity.dateLabel, color = palette.accent, fontSize = 11.sp)
+                    Text(activity.title, color = palette.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.SemiBold)
+                    Text(activity.description, color = palette.textSecondary, style = CinethosTypography.Caption, lineHeight = 16.sp)
+                    Text(activity.dateLabel, color = palette.accent, style = CinethosTypography.Caption)
                 }
             }
         }
@@ -490,13 +492,13 @@ private fun TasteProfileCard(
     val score = signatureScore.coerceIn(0, 100)
     Column(
         modifier = modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(15.dp))
+            .clip(CinethosShapes.Large)
             .background(
                 Brush.verticalGradient(
                     listOf(palette.accent.copy(alpha = 0.14f), palette.cardSurface, palette.cardSurface)
                 )
             )
-            .border(1.dp, palette.accent.copy(alpha = 0.34f), RoundedCornerShape(15.dp))
+            .border(1.dp, palette.accent.copy(alpha = 0.34f), CinethosShapes.Large)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -511,13 +513,13 @@ private fun TasteProfileCard(
             ) {
                 Icon(Icons.Rounded.AutoAwesome, null, tint = palette.accent, modifier = Modifier.size(15.dp))
                 Text(
-                    "ZEVKİM", color = palette.accent, fontSize = 11.sp,
+                    "ZEVKİM", color = palette.accent, style = CinethosTypography.Caption,
                     fontWeight = FontWeight.ExtraBold, letterSpacing = 0.7.sp
                 )
             }
             Text(
                 "%$score Profil Uyumu", color = palette.neonCore,
-                fontSize = 12.sp, fontWeight = FontWeight.ExtraBold
+                style = CinethosTypography.LabelMedium, fontWeight = FontWeight.ExtraBold
             )
         }
         Text(
@@ -526,7 +528,7 @@ private fun TasteProfileCard(
         )
         Text(
             personaSummary, color = palette.textSecondary,
-            fontSize = 11.sp, lineHeight = 15.sp
+            style = CinethosTypography.Caption, lineHeight = 15.sp
         )
         if (traits.isNotEmpty()) {
             HorizontalDivider(color = palette.borderSubtle.copy(alpha = 0.65f))
@@ -540,22 +542,22 @@ private fun TasteProfileCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                trait.label, color = palette.textPrimary, fontSize = 11.sp,
+                                trait.label, color = palette.textPrimary, style = CinethosTypography.Caption,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
                                 "%${trait.scorePercent.coerceIn(0, 100)}", color = palette.accent,
-                                fontSize = 11.sp, fontWeight = FontWeight.Bold
+                                style = CinethosTypography.Caption, fontWeight = FontWeight.Bold
                             )
                         }
                         Box(
                             Modifier.fillMaxWidth().height(5.dp)
-                                .clip(RoundedCornerShape(999.dp))
+                                .clip(CinethosShapes.Pill)
                                 .background(palette.borderSubtle)
                         ) {
                             Box(
                                 Modifier.fillMaxWidth(fraction).fillMaxHeight()
-                                    .clip(RoundedCornerShape(999.dp)).background(palette.accent)
+                                    .clip(CinethosShapes.Pill).background(palette.accent)
                             )
                         }
                     }
@@ -577,15 +579,15 @@ private fun StatsSummaryCard(
 ) {
     val palette = LocalProfilePalette.current
     Column(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+        modifier = modifier.fillMaxWidth().clip(CinethosShapes.Large)
             .background(palette.cardSurface)
-            .border(1.dp, palette.borderSubtle, RoundedCornerShape(14.dp))
+            .border(1.dp, palette.borderSubtle, CinethosShapes.Large)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
             "İZLEME İSTATİSTİKLERİ", color = palette.textSecondary,
-            fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp
+            style = CinethosTypography.Caption, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             StatMetricBlock(
@@ -619,7 +621,7 @@ private fun StatMetricBlock(value: String, label: String, icon: ImageVector, mod
             )
         }
         Text(
-            label, color = palette.textSecondary, fontSize = 11.sp,
+            label, color = palette.textSecondary, style = CinethosTypography.Caption,
             lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
         )
     }
@@ -634,7 +636,7 @@ private fun MiniStatCell(label: String, value: String, icon: ImageVector?) {
             if (icon != null) {
                 Icon(icon, null, tint = palette.textSecondary, modifier = Modifier.size(11.dp))
             }
-            Text(label, color = palette.textSecondary, fontSize = 11.sp, maxLines = 1)
+            Text(label, color = palette.textSecondary, style = CinethosTypography.Caption, maxLines = 1)
         }
     }
 }
@@ -644,9 +646,9 @@ private fun GenreBarRow(stat: GenreStatItem, fraction: Float, modifier: Modifier
     val palette = LocalProfilePalette.current
     val safeFraction = fraction.coerceIn(0f, 1f)
     Column(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+        modifier = modifier.fillMaxWidth().clip(CinethosShapes.Medium)
             .background(palette.cardSurface)
-            .border(1.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+            .border(1.dp, palette.borderSubtle, CinethosShapes.Medium)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -655,17 +657,17 @@ private fun GenreBarRow(stat: GenreStatItem, fraction: Float, modifier: Modifier
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(stat.genre, color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text("${stat.count.coerceAtLeast(0)} yapım", color = palette.textSecondary, fontSize = 11.sp)
+            Text(stat.genre, color = palette.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.SemiBold)
+            Text("${stat.count.coerceAtLeast(0)} yapım", color = palette.textSecondary, style = CinethosTypography.Caption)
         }
         Box(
             Modifier.fillMaxWidth().height(6.dp)
-                .clip(RoundedCornerShape(999.dp)).background(palette.borderSubtle)
+                .clip(CinethosShapes.Pill).background(palette.borderSubtle)
         ) {
             if (safeFraction > 0f) {
                 Box(
                     Modifier.fillMaxWidth(safeFraction).fillMaxHeight()
-                        .clip(RoundedCornerShape(999.dp)).background(palette.accent)
+                        .clip(CinethosShapes.Pill).background(palette.accent)
                 )
             }
         }
@@ -681,15 +683,15 @@ private fun MonthlyWatchCard(
 ) {
     val palette = LocalProfilePalette.current
     Column(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+        modifier = modifier.fillMaxWidth().clip(CinethosShapes.Large)
             .background(palette.cardSurface)
-            .border(1.dp, palette.borderSubtle, RoundedCornerShape(14.dp))
+            .border(1.dp, palette.borderSubtle, CinethosShapes.Large)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
             "$year AYLIK İZLEME SÜRESİ", color = palette.textSecondary,
-            fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp
+            style = CinethosTypography.Caption, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp
         )
         stats.forEach { month ->
             val hours = sanitizeHours(month.hours)
@@ -703,17 +705,17 @@ private fun MonthlyWatchCard(
                 Text(
                     month.monthLabel,
                     color = if (peak) palette.textPrimary else palette.textSecondary,
-                    fontSize = 11.sp,
+                    style = CinethosTypography.Caption,
                     fontWeight = if (peak) FontWeight.Bold else FontWeight.SemiBold
                 )
                 Box(
                     Modifier.weight(1f).height(6.dp)
-                        .clip(RoundedCornerShape(999.dp)).background(palette.borderSubtle)
+                        .clip(CinethosShapes.Pill).background(palette.borderSubtle)
                 ) {
                     if (fraction > 0f) {
                         Box(
                             Modifier.fillMaxWidth(fraction).fillMaxHeight()
-                                .clip(RoundedCornerShape(999.dp))
+                                .clip(CinethosShapes.Pill)
                                 .background(if (peak) palette.neonCore else palette.accent)
                         )
                     }
@@ -721,7 +723,7 @@ private fun MonthlyWatchCard(
                 Text(
                     formatHoursTr(hours),
                     color = if (peak) palette.neonCore else palette.textPrimary,
-                    fontSize = 11.sp,
+                    style = CinethosTypography.Caption,
                     fontWeight = if (peak) FontWeight.Bold else FontWeight.SemiBold
                 )
             }

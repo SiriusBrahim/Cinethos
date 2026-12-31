@@ -20,4 +20,29 @@
     <string name="sidebar_operations">İşlem Merkezi</string>
     <string name="sidebar_settings">Ayarlar</string>
     <string name="sidebar_about">Hakkında</string>
+
+    <!-- Accessibility labels -->
+    <string name="a11y_back">Geri</string>
+    <string name="a11y_go_back">Geri dön</string>
+    <string name="a11y_search">Ara</string>
+    <string name="a11y_open_navigation_menu">Navigasyon menüsünü aç</string>
+    <string name="a11y_edit_profile">Profili düzenle</string>
+    <string name="a11y_open_profile_settings">Profil ayarlarını aç</string>
+    <string name="a11y_poster">%1$s posteri</string>
+    <string name="a11y_backdrop">%1$s arka planı</string>
+    <string name="a11y_match_percent_details">Uyum yüzdesi %1$d%%, detayını gör</string>
+    <string name="a11y_watchlist_add">%1$s yapımını izleme listesine ekle</string>
+    <string name="a11y_watchlist_remove">%1$s izleme listesinde, çıkarmak için dokun</string>
+    <string name="a11y_watchlist_add_short">İzlenecekler listesine ekle</string>
+    <string name="a11y_watchlist_remove_short">İzlenecekler listesinden çıkar</string>
+    <string name="a11y_tier_summary">%1$s, %2$s</string>
+    <string name="a11y_change_status">Durum Değiştir</string>
+    <string name="a11y_continue_watching_see_all">Devamını gör</string>
+    <string name="a11y_open">Aç</string>
+    <string name="a11y_selected">Seçili</string>
+    <string name="a11y_filters">Filtreler</string>
+    <string name="a11y_recommendation_summary">%1$s, %2$s, uyum puanı %3$d</string>
+    <string name="a11y_recommendation_saved_suffix">, izleme listesinde</string>
+    <string name="a11y_recommendation_reason_suffix">, %1$s</string>
+    <string name="a11y_library_item_description">%1$s, %2$s, liste: %3$s</string>
 </resources>

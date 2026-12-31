@@ -51,15 +51,15 @@ internal fun CinethosStatusPanel(
     }
     val accent = when (kind) { CinethosStatusKind.ERROR -> palette.error; CinethosStatusKind.EMPTY -> palette.accentMuted; CinethosStatusKind.LOADING -> palette.accent }
     Column(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+        modifier = modifier.fillMaxWidth().clip(CinethosShapes.Large)
             .background(palette.cardSurface)
-            .border(1.dp, palette.divider, RoundedCornerShape(18.dp))
-            .padding(horizontal = 22.dp, vertical = 26.dp),
+            .border(1.dp, palette.divider, CinethosShapes.Large)
+            .padding(horizontal = CinethosSpacing.Xl, vertical = CinethosSpacing.Xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Box(
-            modifier = Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(accent.copy(alpha = 0.12f)),
+            modifier = Modifier.size(54.dp).clip(CinethosShapes.Large).background(accent.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center
         ) {
             if (kind == CinethosStatusKind.LOADING) {
@@ -68,8 +68,8 @@ internal fun CinethosStatusPanel(
                 Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(27.dp))
             }
         }
-        Text(title, color = palette.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        Text(message, color = palette.textSecondary, fontSize = 12.sp, lineHeight = 18.sp, textAlign = TextAlign.Center)
+        Text(title, color = palette.textPrimary, style = CinethosTypography.BodyLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text(message, color = palette.textSecondary, style = CinethosTypography.LabelMedium, lineHeight = 18.sp, textAlign = TextAlign.Center)
         if (!actionLabel.isNullOrBlank() && onAction != null) {
             TextButton(onClick = onAction) { Text(actionLabel, color = accent, fontWeight = FontWeight.SemiBold) }
         }
@@ -83,8 +83,8 @@ internal fun CinethosAsyncImage(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
     fallbackTitle: String = contentDescription.orEmpty(),
-    fallbackTop: Color = Color(0xFF51436E),
-    fallbackBottom: Color = Color(0xFF151B29)
+    fallbackTop: Color? = null,
+    fallbackBottom: Color? = null
 ) {
     if (model == null || (model is String && model.isBlank())) {
         CinethosImageFallback(fallbackTitle, modifier, fallbackTop, fallbackBottom)
@@ -108,24 +108,28 @@ internal fun CinethosAsyncImage(
 internal fun CinethosImageFallback(
     title: String,
     modifier: Modifier = Modifier,
-    top: Color = Color(0xFF51436E),
-    bottom: Color = Color(0xFF151B29)
+    top: Color? = null,
+    bottom: Color? = null
 ) {
+    val palette = LocalCinethosPalette.current
+    val resolvedTop = top ?: palette.surface
+    val resolvedBottom = bottom ?: palette.backgroundElevated
+    val hasArtworkColors = top != null || bottom != null
+    val initialsColor = if (hasArtworkColors) Color.White.copy(alpha = 0.82f) else palette.textPrimary.copy(alpha = 0.82f)
     val initials = title.split(" ")
         .filter { it.isNotBlank() }
         .take(2)
         .joinToString("") { it.first().uppercase() }
 
     Box(
-        modifier = modifier.background(Brush.linearGradient(listOf(top, bottom))),
+        modifier = modifier.background(Brush.linearGradient(listOf(resolvedTop, resolvedBottom))),
         contentAlignment = Alignment.Center
     ) {
         if (initials.isNotBlank()) {
             Text(
                 text = initials,
-                color = Color.White.copy(alpha = 0.82f),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.ExtraBold
+                color = initialsColor,
+                style = CinethosTypography.Headline
             )
         }
     }

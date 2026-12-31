@@ -10,6 +10,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -90,6 +91,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import app.cinethos.mobile.about.rememberReducedMotion
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -102,18 +105,6 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
-
-internal object DetailColors {
-    val Background = Color(0xFF0A0C12)
-    val BackgroundElevated = Color(0xFF121722)
-    val CardSurface = Color(0xFF141824)
-    val Surface = Color(0xFF1C2332)
-    val Accent = Color(0xFFB8A0FF)
-    val AccentSoft = Color(0xFF9D7BFF)
-    val TextPrimary = Color(0xFFF4F3F8)
-    val TextSecondary = Color(0xFF9298A8)
-    val BorderSubtle = Color(0xFF232B3E)
-}
 
 object DetailScreenDimensions {
     val HeroHeight = 368.dp
@@ -151,14 +142,13 @@ enum class DetailWatchState {
  * Ana vurgu rengi mor tutulur; yardımcı renkler göz yormayan düşük doygunluklu tonlardadır.
  */
 enum class TasteMatchCategory(
-    val label: String,
-    val badgeColor: Color
+    val label: String
 ) {
-    SIGNATURE_MATCH("Tam Zevk İmzası", Color(0xFF22C55E)),
-    STRONG_MATCH("Güçlü Uyum", Color(0xFF14B8A6)),
-    BALANCED_OVERLAP("Dengeli Kesişim", Color(0xFFEAB308)),
-    CAUTIOUS_EXPLORATION("Temkinli Keşif", Color(0xFFF97316)),
-    OUT_OF_TASTE_EXPERIMENT("Zevk Dışı Deney", Color(0xFFEF4444));
+    SIGNATURE_MATCH("Tam Zevk İmzası"),
+    STRONG_MATCH("Güçlü Uyum"),
+    BALANCED_OVERLAP("Dengeli Kesişim"),
+    CAUTIOUS_EXPLORATION("Temkinli Keşif"),
+    OUT_OF_TASTE_EXPERIMENT("Zevk Dışı Deney");
 
     companion object {
         fun fromPercent(percent: Int): TasteMatchCategory {
@@ -174,7 +164,13 @@ enum class TasteMatchCategory(
     }
 }
 
-private fun TasteMatchCategory.toPaletteColor(): Color = badgeColor
+internal fun TasteMatchCategory.paletteColor(palette: CinethosPalette): Color = when (this) {
+    TasteMatchCategory.SIGNATURE_MATCH -> palette.matchSignature
+    TasteMatchCategory.STRONG_MATCH -> palette.matchStrong
+    TasteMatchCategory.BALANCED_OVERLAP -> palette.matchBalanced
+    TasteMatchCategory.CAUTIOUS_EXPLORATION -> palette.matchCautious
+    TasteMatchCategory.OUT_OF_TASTE_EXPERIMENT -> palette.matchExperiment
+}
 
 data class StandardPosterCardUiModel(
     val title: String,
@@ -194,8 +190,8 @@ data class CastMemberUiModel(
     val name: String,
     val role: String,
     val photoUrl: String? = null,
-    val accentTop: Color = DetailColors.Surface,
-    val accentBottom: Color = DetailColors.CardSurface,
+    val accentTop: Color,
+    val accentBottom: Color,
     val isFavorite: Boolean = false
 )
 
@@ -826,25 +822,32 @@ private fun DetailAmbientWaveDotBackdrop(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val transition = rememberInfiniteTransition(label = "detailAmbientWaveDot")
-    val wavePhase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2.0 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 6500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "detailWavePhase"
-    )
-    val glowShift by transition.animateFloat(
-        initialValue = 0.28f,
-        targetValue = 0.72f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 4800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "detailGlowShift"
-    )
+    val reducedMotion = rememberReducedMotion()
+    val palette = LocalCinethosPalette.current
+    val (wavePhase, glowShift) = if (reducedMotion) {
+        0f to 0.5f
+    } else {
+        val transition = rememberInfiniteTransition(label = "detailAmbientWaveDot")
+        val animatedWavePhase by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2.0 * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 6500, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "detailWavePhase"
+        )
+        val animatedGlowShift by transition.animateFloat(
+            initialValue = 0.28f,
+            targetValue = 0.72f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 4800, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "detailGlowShift"
+        )
+        animatedWavePhase to animatedGlowShift
+    }
 
     Canvas(modifier = modifier) {
         val w = size.width
@@ -853,7 +856,7 @@ private fun DetailAmbientWaveDotBackdrop(
             brush = Brush.radialGradient(
                 colors = listOf(
                     accentColor.copy(alpha = 0.20f),
-                    Color(0xFF1C2332).copy(alpha = 0.14f),
+                    palette.surface.copy(alpha = 0.14f),
                     Color.Transparent
                 ),
                 center = Offset(w * glowShift, h * 0.32f),
@@ -906,10 +909,11 @@ private fun ApertureLensIcon(
     matchPercent: Int,
     modifier: Modifier = Modifier
 ) {
+    val reducedMotion = rememberReducedMotion()
     val targetOpenRatio = (matchPercent.coerceIn(0, 100) / 100f)
     val openRatio by animateFloatAsState(
         targetValue = targetOpenRatio,
-        animationSpec = spring(
+        animationSpec = if (reducedMotion) snap() else spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessLow
         ),
@@ -917,28 +921,33 @@ private fun ApertureLensIcon(
     )
     val animatedTint by animateColorAsState(
         targetValue = tint,
-        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = reducedMotionDurationMillis(reducedMotion, 320), easing = FastOutSlowInEasing),
         label = "apertureTint"
     )
-    val apertureTransition = rememberInfiniteTransition(label = "apertureAmbientMotion")
-    val bladeRotation by apertureTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 12000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "apertureBladeRotation"
-    )
-    val breathing by apertureTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "apertureBreathing"
-    )
+    val (bladeRotation, breathing) = if (reducedMotion) {
+        0f to 0f
+    } else {
+        val apertureTransition = rememberInfiniteTransition(label = "apertureAmbientMotion")
+        val animatedBladeRotation by apertureTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 12000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "apertureBladeRotation"
+        )
+        val animatedBreathing by apertureTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "apertureBreathing"
+        )
+        animatedBladeRotation to animatedBreathing
+    }
 
     Canvas(modifier = modifier) {
         val center = Offset(size.width / 2f, size.height / 2f)
@@ -1005,9 +1014,10 @@ private fun CinethosInsightCard(
     modifier: Modifier = Modifier
 ) {
     val cinethosPalette = LocalCinethosPalette.current
+    val reducedMotion = rememberReducedMotion()
     val animatedColor by animateColorAsState(
-        targetValue = category.toPaletteColor(),
-        animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing),
+        targetValue = category.paletteColor(cinethosPalette),
+        animationSpec = tween(durationMillis = reducedMotionDurationMillis(reducedMotion, 340), easing = FastOutSlowInEasing),
         label = "insightCategoryColor"
     )
 
@@ -1015,7 +1025,7 @@ private fun CinethosInsightCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(CinethosShapes.Large)
     ) {
         DetailAmbientWaveDotBackdrop(
             accentColor = animatedColor,
@@ -1032,7 +1042,7 @@ private fun CinethosInsightCard(
                         )
                     )
                 )
-                .border(1.dp, animatedColor.copy(alpha = 0.36f), RoundedCornerShape(16.dp))
+                .border(1.dp, animatedColor.copy(alpha = 0.36f), CinethosShapes.Large)
                 .padding(16.dp)
         ) {
         Row(
@@ -1052,7 +1062,7 @@ private fun CinethosInsightCard(
                 Text(
                     text = "CİNETHOS YORUMU",
                     color = animatedColor,
-                    fontSize = 11.sp,
+                    style = CinethosTypography.Caption,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.9.sp
                 )
@@ -1061,7 +1071,7 @@ private fun CinethosInsightCard(
             Text(
                 text = category.label.uppercase(),
                 color = animatedColor,
-                fontSize = 11.sp,
+                style = CinethosTypography.Caption,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.5.sp,
                 maxLines = 1,
@@ -1074,12 +1084,16 @@ private fun CinethosInsightCard(
         AnimatedContent(
             targetState = insight,
             transitionSpec = {
-                (fadeIn(tween(260, easing = FastOutSlowInEasing)) +
-                    slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it / 5 })
-                    .togetherWith(
-                        fadeOut(tween(180, easing = FastOutSlowInEasing)) +
-                            slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { -it / 6 }
-                    )
+                if (reducedMotion) {
+                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                } else {
+                    (fadeIn(tween(260, easing = FastOutSlowInEasing)) +
+                        slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it / 5 })
+                        .togetherWith(
+                            fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                                slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { -it / 6 }
+                        )
+                }
             },
             label = "cinethosInsightContent"
         ) { currentInsight ->
@@ -1101,14 +1115,14 @@ private fun CinethosInsightCard(
                                 Text(
                                     text = "✓",
                                     color = animatedColor,
-                                    fontSize = 12.sp,
+                                    style = CinethosTypography.LabelMedium,
                                     fontWeight = FontWeight.ExtraBold,
                                     lineHeight = 18.sp
                                 )
                                 Text(
                                     text = reason,
                                     color = cinethosPalette.textPrimary.copy(alpha = 0.86f),
-                                    fontSize = 12.sp,
+                                    style = CinethosTypography.LabelMedium,
                                     lineHeight = 18.sp
                                 )
                             }
@@ -1192,7 +1206,7 @@ private fun RatingMetricPill(
         Text(
             text = label,
             color = cinethosPalette.textSecondary,
-            fontSize = 11.sp,
+            style = CinethosTypography.Caption,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.35.sp,
             maxLines = 1,
@@ -1203,7 +1217,7 @@ private fun RatingMetricPill(
         Text(
             text = value,
             color = if (muted) cinethosPalette.textSecondary else (valueColor ?: cinethosPalette.textPrimary),
-            fontSize = 12.sp,
+            style = CinethosTypography.LabelMedium,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             softWrap = false,
@@ -1246,9 +1260,9 @@ var statusMenuExpanded by remember { mutableStateOf(false) }
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(CinethosShapes.Medium)
                     .background(primaryBg)
-                    .border(1.dp, primaryBorder, RoundedCornerShape(12.dp))
+                    .border(1.dp, primaryBorder, CinethosShapes.Medium)
                     .clickable { statusMenuExpanded = true }
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1276,7 +1290,7 @@ var statusMenuExpanded by remember { mutableStateOf(false) }
                 expanded = statusMenuExpanded,
                 onDismissRequest = { statusMenuExpanded = false },
                 offset = DpOffset(x = 0.dp, y = 4.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = CinethosShapes.Medium,
                 containerColor = cinethosPalette.surface,
                 border = BorderStroke(1.dp, cinethosPalette.divider)
             ) {
@@ -1291,12 +1305,12 @@ var statusMenuExpanded by remember { mutableStateOf(false) }
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(CinethosShapes.Medium)
                 .background(if (isFavorite) cinethosPalette.accent.copy(alpha = 0.16f) else cinethosPalette.cardSurface)
                 .border(
                     1.dp,
                     if (isFavorite) cinethosPalette.accent else cinethosPalette.divider,
-                    RoundedCornerShape(12.dp)
+                    CinethosShapes.Medium
                 )
                 .clickable(onClick = onFavoriteClick),
             contentAlignment = Alignment.Center
@@ -1354,7 +1368,7 @@ var menuExpanded by remember { mutableStateOf(false) }
                 fallbackBottom = item.posterBottom
             )
             item.tasteMatchPercent?.let { matchPercent ->
-                val matchColor = TasteMatchCategory.fromPercent(matchPercent).toPaletteColor()
+                val matchColor = TasteMatchCategory.fromPercent(matchPercent).paletteColor(cinethosPalette)
                 Text(
                     text = "%$matchPercent",
                     color = matchColor,
@@ -1398,7 +1412,7 @@ var menuExpanded by remember { mutableStateOf(false) }
 
             item.contextLabel?.let { label ->
                 Box(Modifier.align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.68f)).padding(horizontal = 6.dp, vertical = 3.dp)) {
-                    Text(label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(label, color = Color.White, style = CinethosTypography.Caption, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
             Box(
@@ -1419,7 +1433,7 @@ var menuExpanded by remember { mutableStateOf(false) }
                 ) {
                     Icon(
                         imageVector = statusIcon,
-                        contentDescription = "Durum Değiştir",
+                        contentDescription = stringResource(R.string.a11y_change_status),
                         tint = if (item.status == DetailWatchState.NONE) Color.White else cinethosPalette.accent,
                         modifier = Modifier.size(18.dp)
                     )
@@ -1429,7 +1443,7 @@ var menuExpanded by remember { mutableStateOf(false) }
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                     offset = DpOffset(x = (-36).dp, y = (-8).dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = CinethosShapes.Medium,
                     containerColor = cinethosPalette.surface,
                     border = BorderStroke(1.dp, cinethosPalette.divider),
                     shadowElevation = 8.dp
@@ -1458,7 +1472,7 @@ var menuExpanded by remember { mutableStateOf(false) }
         Text(
             text = item.relationReason ?: item.meta,
             color = if (item.relationReason != null) cinethosPalette.accent else cinethosPalette.textSecondary,
-            fontSize = 11.sp,
+            style = CinethosTypography.Caption,
             fontWeight = if (item.relationReason != null) FontWeight.Medium else FontWeight.Normal,
             maxLines = 1,
             softWrap = false,
@@ -1504,7 +1518,7 @@ val initials = member.name
             Text(
                 text = initials,
                 color = cinethosPalette.textPrimary.copy(alpha = 0.88f),
-                fontSize = 22.sp,
+                style = CinethosTypography.TitleLarge,
                 fontWeight = FontWeight.Bold
             )
 
@@ -1541,7 +1555,7 @@ val initials = member.name
             Text(
                 text = member.name,
                 color = cinethosPalette.textPrimary,
-                fontSize = 11.sp,
+                style = CinethosTypography.Caption,
                 lineHeight = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
@@ -1553,7 +1567,7 @@ val initials = member.name
             Text(
                 text = member.role,
                 color = cinethosPalette.textSecondary,
-                fontSize = 11.sp,
+                style = CinethosTypography.Caption,
                 lineHeight = 13.sp,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -1573,7 +1587,7 @@ private fun SectionEyebrowTitle(
 Text(
         text = title.uppercase(),
         color = cinethosPalette.textSecondary,
-        fontSize = 11.sp,
+        style = CinethosTypography.Caption,
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.sp,
         modifier = modifier
@@ -1597,12 +1611,12 @@ Row(
         Text(
             text = label,
             color = cinethosPalette.textSecondary,
-            fontSize = 12.sp
+            style = CinethosTypography.LabelMedium
         )
         Text(
             text = value,
             color = cinethosPalette.textPrimary,
-            fontSize = 12.sp,
+            style = CinethosTypography.LabelMedium,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -1700,7 +1714,7 @@ fun CinethosDetailScreen(
                 if (!detail.backdropUrl.isNullOrBlank()) {
                     CinethosAsyncImage(
                         model = detail.backdropUrl,
-                        contentDescription = "${detail.title} arka planı",
+                        contentDescription = stringResource(R.string.a11y_backdrop, detail.title),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -1728,15 +1742,15 @@ fun CinethosDetailScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(CinethosShapes.Small)
                             .background(cinethosPalette.background.copy(alpha = 0.72f))
-                            .border(1.dp, cinethosPalette.divider, RoundedCornerShape(8.dp))
+                            .border(1.dp, cinethosPalette.divider, CinethosShapes.Small)
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
                         Text(
                             text = detail.formatLabel.uppercase(),
                             color = cinethosPalette.accent,
-                            fontSize = 12.sp,
+                            style = CinethosTypography.LabelMedium,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp
                         )
@@ -1752,7 +1766,7 @@ fun CinethosDetailScreen(
                     Text(
                         text = detail.title,
                         color = cinethosPalette.textPrimary,
-                        fontSize = 30.sp,
+                        style = CinethosTypography.Display,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.6).sp,
                         maxLines = 2,
@@ -1787,7 +1801,7 @@ fun CinethosDetailScreen(
                         RatingMetricPill(
                             label = "UYUM",
                             value = "%${detail.tasteMatchPercent}",
-                            valueColor = category.toPaletteColor(),
+                            valueColor = category.paletteColor(cinethosPalette),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { showMatchInfo = true }
@@ -1795,7 +1809,7 @@ fun CinethosDetailScreen(
                         DropdownMenu(
                             expanded = showMatchInfo,
                             onDismissRequest = { showMatchInfo = false },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = CinethosShapes.Medium,
                             containerColor = cinethosPalette.surface,
                             border = BorderStroke(1.dp, cinethosPalette.divider),
                             shadowElevation = 10.dp
@@ -1809,7 +1823,7 @@ fun CinethosDetailScreen(
                                             "Bu oran; tür, tema, yönetmen ve oyuncu tercihlerinin yapımla örtüşmesine göre hesaplanan tahmini uyumu gösterir."
                                         },
                                         color = cinethosPalette.textSecondary,
-                                        fontSize = 12.sp,
+                                        style = CinethosTypography.LabelMedium,
                                         lineHeight = 17.sp
                                     )
                                 },
@@ -1852,21 +1866,21 @@ fun CinethosDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(11.dp))
-                        .background(cinethosPalette.cardSurface).border(1.dp, cinethosPalette.divider, RoundedCornerShape(11.dp))
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).clip(CinethosShapes.Small)
+                        .background(cinethosPalette.cardSurface).border(1.dp, cinethosPalette.divider, CinethosShapes.Small)
                         .clickable { showRatingSheet = true },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (state.userRating == null) "☆  Puanla" else "★  Puanın: " + state.userRating.toString(), color = cinethosPalette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (state.userRating == null) "☆  Puanla" else "★  Puanın: " + state.userRating.toString(), color = cinethosPalette.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.SemiBold)
                 }
                 Box(modifier = Modifier.weight(1f)) {
                     Box(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(11.dp))
-                            .background(cinethosPalette.cardSurface).border(1.dp, cinethosPalette.divider, RoundedCornerShape(11.dp))
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CinethosShapes.Small)
+                            .background(cinethosPalette.cardSurface).border(1.dp, cinethosPalette.divider, CinethosShapes.Small)
                             .clickable { showListMenu = true },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(selectedListName?.let { "✓  " + it } ?: "＋  Listeye Ekle", color = cinethosPalette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(selectedListName?.let { "✓  " + it } ?: "＋  Listeye Ekle", color = cinethosPalette.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.SemiBold)
                     }
                     DropdownMenu(expanded = showListMenu, onDismissRequest = { showListMenu = false }, containerColor = cinethosPalette.surface) {
                         listOf("Favorilerim", "Hafta Sonu", "Bilim Kurgu Seçkisi").forEach { listName ->
@@ -1886,15 +1900,15 @@ fun CinethosDetailScreen(
                 items(detail.genres, key = { it }) { genre ->
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(CinethosShapes.XLarge)
                             .background(cinethosPalette.surface)
-                            .border(1.dp, cinethosPalette.divider, RoundedCornerShape(20.dp))
+                            .border(1.dp, cinethosPalette.divider, CinethosShapes.XLarge)
                             .padding(horizontal = 13.dp, vertical = 6.dp)
                     ) {
                         Text(
                             text = genre,
                             color = cinethosPalette.textPrimary,
-                            fontSize = 11.sp,
+                            style = CinethosTypography.Caption,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -1990,7 +2004,7 @@ fun CinethosDetailScreen(
                                 Text(
                                     text = theme,
                                     color = cinethosPalette.textPrimary.copy(alpha = 0.9f),
-                                    fontSize = 11.sp,
+                                    style = CinethosTypography.Caption,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
@@ -2035,9 +2049,9 @@ fun CinethosDetailScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(CinethosShapes.Large)
                     .background(cinethosPalette.cardSurface)
-                    .border(1.dp, cinethosPalette.divider, RoundedCornerShape(14.dp))
+                    .border(1.dp, cinethosPalette.divider, CinethosShapes.Large)
                     .padding(horizontal = 14.dp, vertical = 12.dp)
             ) {
                 SectionEyebrowTitle(title = "Teknik Bilgiler")
@@ -2062,7 +2076,7 @@ fun CinethosDetailScreen(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Geri dön",
+                    contentDescription = stringResource(R.string.a11y_go_back),
                     tint = cinethosPalette.textPrimary,
                     modifier = Modifier.size(20.dp)
                 )
@@ -2075,12 +2089,12 @@ fun CinethosDetailScreen(
             containerColor = cinethosPalette.backgroundElevated,
             titleContentColor = cinethosPalette.textPrimary,
             textContentColor = cinethosPalette.textSecondary,
-            title = { Text("Yapımı puanla", fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
+            title = { Text("Yapımı puanla", style = CinethosTypography.TitleMedium) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(draftRating.toInt().toString() + " / 10", color = cinethosPalette.accent, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                     Slider(value = draftRating, onValueChange = { draftRating = it }, valueRange = 1f..10f, steps = 8)
-                    Text("Puanın kişisel değerlendirmendir.", color = cinethosPalette.textSecondary, fontSize = 11.sp)
+                    Text("Puanın kişisel değerlendirmendir.", color = cinethosPalette.textSecondary, style = CinethosTypography.Caption)
                 }
             },
             confirmButton = {
@@ -2097,16 +2111,7 @@ fun CinethosDetailScreen(
 @Preview(showBackground = true, widthDp = 412, heightDp = 915)
 @Composable
 fun CinethosDetailScreenPreview() {
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = DetailColors.Accent,
-            background = DetailColors.Background,
-            surface = DetailColors.BackgroundElevated,
-            onPrimary = DetailColors.Background,
-            onBackground = DetailColors.TextPrimary,
-            onSurface = DetailColors.TextPrimary
-        )
-    ) {
+    CinethosTheme(palette = resolveCinethosPalette(CinethosThemeSettings(), systemIsDark = true)) {
         CinethosDetailScreen()
     }
 }

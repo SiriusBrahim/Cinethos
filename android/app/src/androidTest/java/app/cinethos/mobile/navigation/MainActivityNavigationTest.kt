@@ -40,8 +40,9 @@ class MainActivityNavigationTest {
 
     @Test
     fun settingsSidebarDestinationUsesBackStackAndReturnsToPrimaryScreen() {
+        val openMenuLabel = composeRule.activity.getString(R.string.a11y_open_navigation_menu)
         composeRule
-            .onNodeWithContentDescription("Navigasyon menüsünü aç")
+            .onNodeWithContentDescription(openMenuLabel)
             .performClick()
 
         val settingsRow = composeRule.onNodeWithText(composeRule.activity.getString(R.string.sidebar_settings))
@@ -55,7 +56,7 @@ class MainActivityNavigationTest {
         }
 
         composeRule
-            .onNodeWithContentDescription("Navigasyon menüsünü aç")
+            .onNodeWithContentDescription(openMenuLabel)
             .assertExists()
     }
 
@@ -78,8 +79,9 @@ class MainActivityNavigationTest {
 
     @Test
     fun seriesUniverseDetailReturnsToItsAuxiliaryParent() {
+        val openMenuLabel = composeRule.activity.getString(R.string.a11y_open_navigation_menu)
         composeRule
-            .onNodeWithContentDescription("Navigasyon menüsünü aç")
+            .onNodeWithContentDescription(openMenuLabel)
             .performClick()
 
         composeRule
@@ -99,8 +101,9 @@ class MainActivityNavigationTest {
 
     @Test
     fun sidebarKeepsBrandAndProfileVisibleWhileMenuItemsScroll() {
+        val openMenuLabel = composeRule.activity.getString(R.string.a11y_open_navigation_menu)
         composeRule
-            .onNodeWithContentDescription("Navigasyon menüsünü aç")
+            .onNodeWithContentDescription(openMenuLabel)
             .performClick()
 
         composeRule
