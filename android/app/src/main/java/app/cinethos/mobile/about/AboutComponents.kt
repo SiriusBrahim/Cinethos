@@ -77,17 +77,35 @@ fun CinethosAboutTheme(
         textSecondary = global.textSecondary,
         borderSubtle = global.divider
     )
+    val colorScheme = if (global.isDark) {
+        darkColorScheme(
+            primary = resolved.accent,
+            secondary = resolved.accent,
+            background = resolved.background,
+            surface = resolved.backgroundElevated,
+            surfaceVariant = resolved.surface,
+            onPrimary = resolved.background,
+            onBackground = resolved.textPrimary,
+            onSurface = resolved.textPrimary,
+            onSurfaceVariant = resolved.textSecondary,
+            outline = resolved.borderSubtle
+        )
+    } else {
+        lightColorScheme(
+            primary = resolved.accent,
+            secondary = resolved.accent,
+            background = resolved.background,
+            surface = resolved.backgroundElevated,
+            surfaceVariant = resolved.surface,
+            onPrimary = Color.White,
+            onBackground = resolved.textPrimary,
+            onSurface = resolved.textPrimary,
+            onSurfaceVariant = resolved.textSecondary,
+            outline = resolved.borderSubtle
+        )
+    }
     CompositionLocalProvider(LocalAboutPalette provides resolved) {
-        MaterialTheme(
-            colorScheme = darkColorScheme(
-                primary = resolved.accent,
-                background = resolved.background,
-                surface = resolved.backgroundElevated,
-                onPrimary = resolved.background,
-                onBackground = resolved.textPrimary,
-                onSurface = resolved.textPrimary
-            )
-        ) {
+        MaterialTheme(colorScheme = colorScheme) {
             Surface(Modifier.fillMaxSize(), color = resolved.background) { content() }
         }
     }
@@ -189,7 +207,7 @@ fun StatusPill(text: String, color: Color) {
         .background(color.copy(alpha = 0.14f))
         .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(40.dp))
         .padding(horizontal = 8.dp, vertical = 3.dp)) {
-        Text(text, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+        Text(text, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

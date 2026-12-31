@@ -2,6 +2,7 @@ package app.cinethos.mobile.core.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.cinethos.mobile.about.rememberReducedMotion
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
@@ -16,6 +17,19 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+
+internal data class NavigationTransitionDurations(
+    val slideMillis: Int,
+    val fadeInMillis: Int,
+    val fadeOutMillis: Int
+)
+
+internal fun navigationTransitionDurations(reducedMotion: Boolean): NavigationTransitionDurations =
+    if (reducedMotion) {
+        NavigationTransitionDurations(slideMillis = 0, fadeInMillis = 0, fadeOutMillis = 0)
+    } else {
+        NavigationTransitionDurations(slideMillis = 300, fadeInMillis = 220, fadeOutMillis = 180)
+    }
 
 /**
  * Navigation Compose host for primary and transient destinations.
@@ -35,6 +49,8 @@ internal fun PrimaryNavigationHost(
     auxiliaryContent: @Composable (AuxiliaryPage) -> Unit,
     universeDetailContent: @Composable (String) -> Unit
 ) {
+    val reducedMotion = rememberReducedMotion()
+    val transitionDurations = navigationTransitionDurations(reducedMotion)
     NavHost(
         navController = navController,
         startDestination = PrimaryDestination.HOME.route,
@@ -82,27 +98,27 @@ internal fun PrimaryNavigationHost(
 ,
             enterTransition = {
                 slideInHorizontally(
-                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    animationSpec = tween(transitionDurations.slideMillis, easing = FastOutSlowInEasing),
                     initialOffsetX = { width -> width }
-                ) + fadeIn(tween(220))
+                ) + fadeIn(tween(transitionDurations.fadeInMillis))
             },
             exitTransition = {
                 slideOutHorizontally(
-                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    animationSpec = tween(transitionDurations.slideMillis, easing = FastOutSlowInEasing),
                     targetOffsetX = { width -> -width }
-                ) + fadeOut(tween(180))
+                ) + fadeOut(tween(transitionDurations.fadeOutMillis))
             },
             popEnterTransition = {
                 slideInHorizontally(
-                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    animationSpec = tween(transitionDurations.slideMillis, easing = FastOutSlowInEasing),
                     initialOffsetX = { width -> -width }
-                ) + fadeIn(tween(220))
+                ) + fadeIn(tween(transitionDurations.fadeInMillis))
             },
             popExitTransition = {
                 slideOutHorizontally(
-                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    animationSpec = tween(transitionDurations.slideMillis, easing = FastOutSlowInEasing),
                     targetOffsetX = { width -> width }
-                ) + fadeOut(tween(180))
+                ) + fadeOut(tween(transitionDurations.fadeOutMillis))
             }
         ) { entry ->
             val page = AuxiliaryNavigationRoutes.fromRouteValue(
@@ -118,27 +134,27 @@ internal fun PrimaryNavigationHost(
 ,
             enterTransition = {
                 slideInHorizontally(
-                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    animationSpec = tween(transitionDurations.slideMillis, easing = FastOutSlowInEasing),
                     initialOffsetX = { width -> width }
-                ) + fadeIn(tween(220))
+                ) + fadeIn(tween(transitionDurations.fadeInMillis))
             },
             exitTransition = {
                 slideOutHorizontally(
-                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    animationSpec = tween(transitionDurations.slideMillis, easing = FastOutSlowInEasing),
                     targetOffsetX = { width -> -width }
-                ) + fadeOut(tween(180))
+                ) + fadeOut(tween(transitionDurations.fadeOutMillis))
             },
             popEnterTransition = {
                 slideInHorizontally(
-                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    animationSpec = tween(transitionDurations.slideMillis, easing = FastOutSlowInEasing),
                     initialOffsetX = { width -> -width }
-                ) + fadeIn(tween(220))
+                ) + fadeIn(tween(transitionDurations.fadeInMillis))
             },
             popExitTransition = {
                 slideOutHorizontally(
-                    animationSpec = tween(300, easing = FastOutSlowInEasing),
+                    animationSpec = tween(transitionDurations.slideMillis, easing = FastOutSlowInEasing),
                     targetOffsetX = { width -> width }
-                ) + fadeOut(tween(180))
+                ) + fadeOut(tween(transitionDurations.fadeOutMillis))
             }
         ) { entry ->
             universeDetailContent(

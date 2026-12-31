@@ -86,7 +86,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
     DropdownMenu(expanded=="m",{expanded=null},containerColor=p.surface){FilterChoice("Tümü",state.selectedMoodIds.isEmpty()){filters.selectAllMoods()};moods.forEach{v->FilterChoice(v.label,v.id in state.selectedMoodIds){filters.toggleMood(v.id)}};FilterChoice("Uygula",false){expanded=null}}}
    item{FilterPill("TÜR",if(state.selectedGenres.isEmpty())"Tümü" else "${state.selectedGenres.size} seçili",p.groupGenreTitle,state.selectedGenres.isNotEmpty()){expanded=if(expanded=="g")null else "g"}
     DropdownMenu(expanded=="g",{expanded=null},containerColor=p.surface){FilterChoice("Tümü",state.selectedGenres.isEmpty()){filters.selectAllGenres()};genres.forEach{v->FilterChoice(v,v in state.selectedGenres){filters.toggleGenre(v)}};FilterChoice("Uygula",false){expanded=null}}}
-   if(state.activeFilterCount>0)item{Text("Temizle (${state.activeFilterCount})",Modifier.clip(RoundedCornerShape(10.dp)).clickable{filters.clearAll()}.background(p.cardSurface).padding(10.dp),color=p.accent,fontSize=12.sp)}
+   if(state.activeFilterCount>0)item{Box(Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clip(RoundedCornerShape(10.dp)).clickable{filters.clearAll()}.background(p.cardSurface),contentAlignment=Alignment.Center){Text("Temizle (${state.activeFilterCount})",Modifier.padding(horizontal=12.dp),color=p.accent,fontSize=12.sp)}}
   }
   HorizontalDivider(color=p.borderSubtle)
   when{
@@ -107,7 +107,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 }
 @Composable private fun FilterPill(title:String,value:String,color:Color,active:Boolean,onClick:()->Unit){
  val p=LocalExplorePalette.current
- Row(Modifier.clip(RoundedCornerShape(12.dp)).background(if(active)p.accent.copy(.16f) else p.cardSurface).border(1.dp,if(active)p.accent else p.borderSubtle,RoundedCornerShape(12.dp)).clickable(onClick=onClick).padding(horizontal=10.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
+ Row(Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clip(RoundedCornerShape(12.dp)).background(if(active)p.accent.copy(.16f) else p.cardSurface).border(1.dp,if(active)p.accent else p.borderSubtle,RoundedCornerShape(12.dp)).clickable(onClick=onClick).padding(horizontal=10.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
   Text(title,color=color,fontSize=11.sp,fontWeight=FontWeight.ExtraBold,maxLines=1);Text(value,color=p.textPrimary,fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis);Icon(Icons.Rounded.KeyboardArrowDown,null,tint=p.textSecondary,modifier=Modifier.size(16.dp))
  }
 }
@@ -119,7 +119,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
  val p=LocalExplorePalette.current
  Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
   Text(title,color=p.textPrimary,fontSize=18.sp,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
-  Text("Tümünü Gör  ›",Modifier.clickable(onClick=onClick).padding(6.dp),color=p.accent,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+  Box(Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clickable(onClick=onClick),contentAlignment=Alignment.Center){Text("Tümünü Gör  ›",Modifier.padding(horizontal=6.dp),color=p.accent,fontSize=12.sp,fontWeight=FontWeight.SemiBold)}
  }
 }
 @Composable private fun ExplorePoster(item: ExploreMediaItem, status: ExploreWatchState, onClick: () -> Unit, onStatus: (ExploreWatchState) -> Unit) {
@@ -184,6 +184,7 @@ fun ExploreShelfListScreen(
                     Modifier.clip(RoundedCornerShape(14.dp))
                         .background(Brush.horizontalGradient(listOf(palette.accent.copy(alpha = 0.24f), palette.neonCore.copy(alpha = 0.12f))))
                         .border(1.dp, palette.accent.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                        .heightIn(min = 48.dp)
                         .clickable(onClick = onMore)
                         .padding(horizontal = 24.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,

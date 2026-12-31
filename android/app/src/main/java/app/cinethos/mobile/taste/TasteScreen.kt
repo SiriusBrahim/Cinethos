@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -275,7 +276,7 @@ fun CinethosTasteScreen(
                             Text(
                                 text = tier.rangeLabel,
                                 color = rangeColor,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1
                             )
@@ -294,7 +295,7 @@ fun CinethosTasteScreen(
                     Text(
                         text = state.selectedTier.title,
                         color = activeTierColor,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.6.sp
                     )
@@ -424,11 +425,13 @@ fun CinethosTasteScreen(
                         } else {
                             Box(
                                 modifier = Modifier
+                                    .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(palette.cardSurface.copy(alpha = 0.75f))
                                     .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
                                     .clickable(onClick = actions.onLoadMore)
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = "Daha Fazla Göster",

@@ -273,8 +273,8 @@ fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = Libra
             containerColor = palette.backgroundElevated,
             titleContentColor = palette.textPrimary,
             textContentColor = palette.textSecondary,
-            title = { Text("Kütüphaneden kaldırılsın mı?", fontSize = 16.sp, fontWeight = FontWeight.Bold) },
-            text = { Text("Yapım izleme listelerinden çıkarılacak.", fontSize = 13.sp, lineHeight = 18.sp) },
+            title = { Text("Kütüphaneden kaldırılsın mı?", fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
+            text = { Text("Yapım izleme listelerinden çıkarılacak.", fontSize = 14.sp, lineHeight = 20.sp) },
             confirmButton = {
                 TextButton(onClick = { val id = target.id; pendingRemoveItem = null; actions.onRemoveItem(id) }) {
                     Text("Kaldır", color = palette.accent, fontWeight = FontWeight.Bold)
@@ -313,7 +313,7 @@ fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = Libra
                     ) {
                         Text(filter.label, color = if (selected) palette.neonCore else palette.textSecondary, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
                         Box(Modifier.clip(RoundedCornerShape(6.dp)).background(if (selected) palette.accent.copy(alpha = 0.24f) else palette.surface.copy(alpha = 0.70f)).padding(horizontal = 6.dp, vertical = 1.5.dp)) {
-                            Text(count.toString(), color = if (selected) palette.neonCore else palette.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(count.toString(), color = if (selected) palette.neonCore else palette.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -362,7 +362,7 @@ private fun WatchlistInfoCard(modifier: Modifier = Modifier) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.clip(RoundedCornerShape(6.dp)).background(color.copy(alpha = 0.12f)).padding(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(icon, null, tint = color, modifier = Modifier.size(11.dp))
-                    Text(status.label, color = color, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(status.label, color = color, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
                 Text(status.description, color = p.textSecondary, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             }
@@ -386,7 +386,7 @@ private fun LibrarySummaryCard(totalCount: Int, watchedCount: Int, averageMatch:
             }
             if (averageMatch != null) Column(horizontalAlignment = Alignment.End) {
                 Text("%$averageMatch", color = p.accent, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-                Text("Ortalama Uyum", color = p.textSecondary, fontSize = 10.sp)
+                Text("Ortalama Uyum", color = p.textSecondary, fontSize = 11.sp)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -495,7 +495,7 @@ private fun FilterDropdown(
     options: List<String>, p: CinethosLibraryPalette, onSelect: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(title, color = p.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 2.dp))
+        Text(title, color = p.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 2.dp))
         Box {
             Row(
                 Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("library-filter-$title").clip(RoundedCornerShape(8.dp))
@@ -581,7 +581,7 @@ private fun LibraryItemCard(
                         Text(item.title, color = p.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         item.matchPercent?.let {
                             Box(Modifier.clip(RoundedCornerShape(7.dp)).background(p.surface.copy(alpha = 0.75f)).border(1.dp, p.borderSubtle, RoundedCornerShape(7.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                                Text("%${it.coerceIn(0, 100)}", color = p.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                Text("%${it.coerceIn(0, 100)}", color = p.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -600,7 +600,7 @@ private fun LibraryItemCard(
                     }
                     if (!item.note.isNullOrBlank()) Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.AutoAwesome, null, tint = p.textSecondary.copy(alpha = 0.75f), modifier = Modifier.size(12.dp))
-                        Text(item.note, color = p.textSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(item.note, color = p.textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

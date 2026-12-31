@@ -18,8 +18,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -134,7 +136,7 @@ internal fun TasteSignatureCard(
                 Text(
                     text = "ZEVK İMZAN",
                     color = palette.accent,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.7.sp
                 )
@@ -153,7 +155,7 @@ internal fun TasteSignatureCard(
                 Text(
                     text = "Profil Uyumu",
                     color = palette.textSecondary,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Medium
                 )
                 Box(
@@ -201,7 +203,7 @@ internal fun TasteSignatureCard(
                         Text(
                             text = trait,
                             color = palette.textPrimary.copy(alpha = 0.9f),
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1
                         )
@@ -216,6 +218,7 @@ internal fun TasteSignatureCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
+                .heightIn(min = 48.dp)
                 .semantics {
                     contentDescription = "Profili düzenle"
                 }
@@ -261,11 +264,13 @@ internal fun FormatFilterPill(
 
     Box(
         modifier = modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(999.dp))
             .background(bgColor)
             .border(1.dp, borderColor, RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 11.dp, vertical = 5.dp)
+            .padding(horizontal = 11.dp, vertical = 5.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
@@ -288,6 +293,7 @@ internal fun FilterPill(
     val palette = LocalTastePalette.current
     Box(
         modifier = modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(999.dp))
             .background(if (selected) activeColor.copy(alpha = 0.20f) else palette.cardSurface.copy(alpha = 0.75f))
             .border(
@@ -296,7 +302,8 @@ internal fun FilterPill(
                 RoundedCornerShape(999.dp)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
@@ -334,6 +341,7 @@ internal fun TasteCountAndSortRow(
         Box {
             Row(
                 modifier = Modifier
+                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(palette.cardSurface)
                     .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
@@ -508,28 +516,34 @@ internal fun RecommendationCard(
 
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(matchColor.copy(alpha = 0.14f))
-                                .border(1.dp, matchColor.copy(alpha = 0.45f), RoundedCornerShape(7.dp))
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                                 .semantics {
                                     contentDescription = "Uyum yüzdesi %$clampedMatch, detayını gör"
                                 }
-                                .clickable(onClick = onMatchBadgeClick)
-                                .padding(horizontal = 6.dp, vertical = 2.5.dp)
+                                .clickable(onClick = onMatchBadgeClick),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "%$clampedMatch",
-                                color = matchColor,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(matchColor.copy(alpha = 0.14f))
+                                    .border(1.dp, matchColor.copy(alpha = 0.45f), RoundedCornerShape(7.dp))
+                                    .padding(horizontal = 6.dp, vertical = 2.5.dp)
+                            ) {
+                                Text(
+                                    text = "%$clampedMatch",
+                                    color = matchColor,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
 
                     Text(
                         text = metaLine,
                         color = palette.textSecondary,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -557,8 +571,8 @@ internal fun RecommendationCard(
                             Text(
                                 text = item.reason,
                                 color = palette.accent,
-                                fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
@@ -574,10 +588,7 @@ internal fun RecommendationCard(
 
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(bookmarkBg)
-                            .border(1.dp, bookmarkBorder, RoundedCornerShape(8.dp))
+                            .size(48.dp)
                             .semantics {
                                 contentDescription = if (isSaved) {
                                     "${item.title} izleme listesinde, çıkarmak için dokun"
@@ -588,12 +599,21 @@ internal fun RecommendationCard(
                             .clickable(onClick = onToggleWatchlist),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = bookmarkIcon,
-                            contentDescription = null,
-                            tint = if (isSaved) palette.neonCore else palette.accent,
-                            modifier = Modifier.size(15.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(bookmarkBg)
+                                .border(1.dp, bookmarkBorder, RoundedCornerShape(8.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = bookmarkIcon,
+                                contentDescription = null,
+                                tint = if (isSaved) palette.neonCore else palette.accent,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -662,8 +682,8 @@ internal fun MatchBreakdownDialog(
                 Text(
                     text = item.title,
                     color = palette.textPrimary,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         },

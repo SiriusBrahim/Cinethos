@@ -358,13 +358,17 @@ fun CinethosOperationsCenter(
     }
 
     infoMessage?.let { msg ->
+        val dialogPalette = LocalCinethosPalette.current
         AlertDialog(
             onDismissRequest = { infoMessage = null },
-            title = { Text("İşlem Merkezi") },
+            containerColor = dialogPalette.backgroundElevated,
+            titleContentColor = dialogPalette.textPrimary,
+            textContentColor = dialogPalette.textSecondary,
+            title = { Text("İşlem Merkezi", fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
             text = { Text(msg) },
             confirmButton = {
                 TextButton(onClick = { infoMessage = null }) {
-                    Text("Tamam")
+                    Text("Tamam", color = dialogPalette.accent, fontWeight = FontWeight.SemiBold)
                 }
             }
         )
@@ -449,7 +453,7 @@ private fun OperationsHubHomeScreen(
                 Text(
                     text = "SİSTEM ÖZETİ",
                     color = palette.neonCore,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.7.sp
                 )
@@ -534,7 +538,7 @@ private fun OperationsHubHomeScreen(
                 Text(
                     text = item.badge,
                     color = if (highlight) palette.warningOrange else palette.accent,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Icon(
@@ -595,7 +599,7 @@ private fun TaskQueueScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(task.category.uppercase(), color = color, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(task.category.uppercase(), color = color, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                         Text(task.state.label, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     Text(task.title, color = palette.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -772,9 +776,9 @@ private fun DataTransferBackupScreen(
                 .background(palette.cardSurface).border(1.dp, palette.borderSubtle, RoundedCornerShape(15.dp)).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("YEREL ARŞİV DURUMU", color = palette.accent, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("YEREL ARŞİV DURUMU", color = palette.accent, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                     Text(if (state.archiveVerified) "Doğrulandı" else "Doğrulama bekliyor",
-                        color = if (state.archiveVerified) palette.successGreen else palette.warningOrange, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        color = if (state.archiveVerified) palette.successGreen else palette.warningOrange, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OpsMiniStat("Son Yedek", state.lastBackupLabel, Modifier.weight(1.25f))
@@ -800,7 +804,7 @@ private fun DataTransferBackupScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Günlük", "Haftalık", "Aylık").forEach { freq ->
                             val selected = state.backupFrequency == freq
-                            Box(Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(40.dp))
+                            Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(40.dp))
                                 .background(if (selected) palette.accent.copy(alpha = .16f) else palette.surface)
                                 .border(1.dp, if (selected) palette.accent.copy(alpha = .65f) else palette.borderSubtle, RoundedCornerShape(40.dp))
                                 .clickable { onSelectFrequency(freq) }.padding(horizontal = 13.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
@@ -836,7 +840,7 @@ private fun DataTransferBackupScreen(
                                     .clickable { exportExpanded = false; onExportFormat(format) }.padding(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(format.label, color = palette.neonCore, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                    Text("${format.extension} · Aktarımı başlat", color = palette.textSecondary, fontSize = 10.sp)
+                                    Text("${format.extension} · Aktarımı başlat", color = palette.textSecondary, fontSize = 11.sp)
                                 }
                             }
                         }
@@ -862,7 +866,7 @@ private fun DataTransferBackupScreen(
         }
         item {
             Text("Örnek arayüz: Gerçek dosya oluşturma, bulut yedekleme veya geri yükleme yapılmaz; onay/önizleme akışı sonraki aşamada bağlanacaktır.",
-                color = palette.textSecondary, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                color = palette.textSecondary, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
     }
 }
@@ -1032,7 +1036,7 @@ private fun OpsMiniStat(label: String, value: String, modifier: Modifier = Modif
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(value, color = palette.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-        Text(label, color = palette.textSecondary, fontSize = 10.sp)
+        Text(label, color = palette.textSecondary, fontSize = 11.sp)
     }
 }
 
@@ -1040,7 +1044,7 @@ private fun OpsMiniStat(label: String, value: String, modifier: Modifier = Modif
 private fun OpsActionChip(label: String, icon: ImageVector, tint: Color, onClick: () -> Unit) {
     Row(
         modifier = Modifier
-            .heightIn(min = 34.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(40.dp))
             .background(tint.copy(alpha = 0.14f))
             .border(1.dp, tint.copy(alpha = 0.42f), RoundedCornerShape(40.dp))

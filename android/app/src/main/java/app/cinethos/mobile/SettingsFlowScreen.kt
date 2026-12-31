@@ -15,6 +15,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
 import androidx.activity.compose.BackHandler
+import app.cinethos.mobile.about.rememberReducedMotion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -163,6 +164,7 @@ internal fun CinethosSettingsFlow(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val palette = settingsPalette(LocalCinethosPalette.current)
+    val reducedMotion = rememberReducedMotion()
 
     if (!LocalInspectionMode.current) BackHandler(route != SettingsSubRoute.MAIN) { route = SettingsSubRoute.MAIN }
 
@@ -172,7 +174,7 @@ internal fun CinethosSettingsFlow(
             else lightColorScheme(primary = palette.accent, background = palette.background, surface = palette.elevated, onPrimary = Color.White, onBackground = palette.primary, onSurface = palette.primary)
         ) {
             Surface(modifier.fillMaxSize(), color = palette.background) {
-                AnimatedContent(route, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) }, label = "SettingsNavigation") { page ->
+                AnimatedContent(route, transitionSpec = { fadeIn(tween(if (reducedMotion) 0 else 180)) togetherWith fadeOut(tween(if (reducedMotion) 0 else 140)) }, label = "SettingsNavigation") { page ->
                     when (page) {
                         SettingsSubRoute.MAIN -> SettingsMain(
                             themeSettings, onAppearanceModeChange, onAccentPaletteChange,
@@ -239,11 +241,11 @@ internal fun CinethosSettingsFlow(
                         containerColor = palette.backgroundElevated,
                         titleContentColor = palette.textPrimary,
                         textContentColor = palette.textSecondary,
-                        title = { Text("Bilgi") },
+                        title = { Text("Bilgi", fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
                         text = { Text(message) },
                         confirmButton = {
                             TextButton(onClick = { notice = null }) {
-                                Text("Tamam", color = palette.accent)
+                                Text("Tamam", color = palette.accent, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     )
@@ -317,7 +319,7 @@ private fun SettingsMain(
             SettingsAction("Gizlilik politikası","Taslak ekran (doğrulanmış metin değil)","Taslak") { onNavigate(SettingsSubRoute.PRIVACY) }; SettingsDivider()
             SettingsAction("İzin ve bildirim tercihleri","Sistem izinleri ve uygulama içi tercihler",null) { onNavigate(SettingsSubRoute.PERMISSIONS) }
         } }
-        item { Text("Tercihler bu cihazda kalıcı saklanır. Bazı seçenekler ilgili özellik altyapısı tamamlandığında etkin davranış kazanacaktır. Uygulama bilgileri Hakkında'da, yedekleme/önbellek İşlem Merkezi'ndedir.",color=p.secondary,fontSize=10.sp,modifier=Modifier.padding(horizontal=16.dp,vertical=4.dp)) }
+        item { Text("Tercihler bu cihazda kalıcı saklanır. Bazı seçenekler ilgili özellik altyapısı tamamlandığında etkin davranış kazanacaktır. Uygulama bilgileri Hakkında'da, yedekleme/önbellek İşlem Merkezi'ndedir.",color=p.secondary,fontSize = 11.sp,modifier=Modifier.padding(horizontal=16.dp,vertical=4.dp)) }
     }
     val options = when(picker) { SettingsPicker.LANGUAGE -> listOf("Türkçe","English"); SettingsPicker.POSTER -> listOf("Standart","Yüksek"); SettingsPicker.DIVERSITY -> listOf("Benzer","Dengeli","Keşif"); else -> emptyList() }
     if (picker != SettingsPicker.NONE) SettingsPickerDialog(
@@ -338,7 +340,7 @@ private fun SettingsMain(
             OutlinedTextField(n,{n=it},label={Text("Görünen ad (örnek)")},singleLine=true,modifier=Modifier.fillMaxWidth())
             OutlinedTextField(h,{h=it},label={Text("Tanıtıcı (örnek)")},singleLine=true,modifier=Modifier.fillMaxWidth())
             OutlinedTextField(b,{b=it},label={Text("Not")},minLines=2,maxLines=3,modifier=Modifier.fillMaxWidth())
-            Text("Bu bilgiler yalnızca uygulama içindeki temsilî profil önizlemesini değiştirir; hesap oluşturmaz veya kalıcı olarak kaydetmez.", color=p.secondary, fontSize=10.sp, lineHeight=15.sp)
+            Text("Bu bilgiler yalnızca uygulama içindeki temsilî profil önizlemesini değiştirir; hesap oluşturmaz veya kalıcı olarak kaydetmez.", color=p.secondary, fontSize=11.sp, lineHeight=16.sp)
             Button(
                 onClick = {
                     val cleanHandle = h.trim().replace(" ", "").let { if (it.startsWith("@")) it else "@$it" }
@@ -389,21 +391,21 @@ private fun SettingsMain(
             }
             if(selected) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(18.dp).clip(CircleShape).background(p.accent),contentAlignment=Alignment.Center){Icon(Icons.Rounded.Check,"Seçili",tint=if(p.isDark)Color(0xFF0A0C12) else Color.White,modifier=Modifier.size(12.dp))}
         }
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){SettingsTitle(mode.label);if(selected)Text("Seçili",color=p.neon,fontSize=10.sp,fontWeight=FontWeight.Bold)}
-        Text(mode.subtitle,color=p.secondary,fontSize=10.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){SettingsTitle(mode.label);if(selected)Text("Seçili",color=p.neon,fontSize = 11.sp,fontWeight=FontWeight.Bold)}
+        Text(mode.subtitle,color=p.secondary,fontSize = 11.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
 @Composable private fun SettingsAccentCard(palette:CinethosAccentPalette,selected:Boolean,onClick:()->Unit,modifier:Modifier=Modifier) {
     val p=LocalCinethosSettingsPalette.current
     val swatch=when(palette){CinethosAccentPalette.MIDNIGHT_VIOLET->Color(0xFFB8A0FF);CinethosAccentPalette.AURORA_TEAL->Color(0xFF5EEAD4);CinethosAccentPalette.FESTIVAL_GOLD->Color(0xFFFBBF24);CinethosAccentPalette.EMBER_ROSE->Color(0xFFFDA4AF)}
-    Row(modifier.clip(RoundedCornerShape(11.dp)).background(if(selected)p.accent.copy(alpha=.10f) else p.surface.copy(alpha=.45f)).border(if(selected)1.5.dp else 1.dp,if(selected)p.accent else p.border,RoundedCornerShape(11.dp)).clickable(onClick=onClick).padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+    Row(modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clip(RoundedCornerShape(11.dp)).background(if(selected)p.accent.copy(alpha=.10f) else p.surface.copy(alpha=.45f)).border(if(selected)1.5.dp else 1.dp,if(selected)p.accent else p.border,RoundedCornerShape(11.dp)).clickable(onClick=onClick).padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
         Box(Modifier.size(15.dp).clip(CircleShape).background(swatch))
-        Text(palette.label,color=p.primary,fontSize=10.sp,fontWeight=if(selected)FontWeight.Bold else FontWeight.Medium,maxLines=1,overflow=TextOverflow.Ellipsis)
+        Text(palette.label,color=p.primary,fontSize = 11.sp,fontWeight=if(selected)FontWeight.Bold else FontWeight.Medium,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
 @Composable private fun SettingsPickerDialog(title:String,options:List<String>,selected:String,onSelect:(String)->Unit,onDismiss:()->Unit) {
     val p=LocalCinethosSettingsPalette.current
-    AlertDialog(onDismissRequest=onDismiss,containerColor=p.card,title={Text(title,color=p.primary,fontWeight=FontWeight.Bold)},text={Column(verticalArrangement=Arrangement.spacedBy(4.dp)){options.forEach{option->val chosen=option==selected;Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if(chosen)p.accent.copy(alpha=.14f) else Color.Transparent).clickable{onSelect(option)}.padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text(option,color=if(chosen)p.neon else p.primary,fontWeight=if(chosen)FontWeight.Bold else FontWeight.Medium);if(chosen)Icon(Icons.Rounded.Check,null,tint=p.accent)}}}},confirmButton={TextButton(onClick=onDismiss){Text("Kapat")}})
+    AlertDialog(onDismissRequest=onDismiss,containerColor=p.elevated,titleContentColor=p.primary,textContentColor=p.secondary,title={Text(title,color=p.primary,fontSize=18.sp,fontWeight=FontWeight.SemiBold)},text={Column(verticalArrangement=Arrangement.spacedBy(4.dp)){options.forEach{option->val chosen=option==selected;Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clip(RoundedCornerShape(10.dp)).background(if(chosen)p.accent.copy(alpha=.14f) else Color.Transparent).clickable{onSelect(option)}.padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text(option,color=if(chosen)p.neon else p.primary,fontWeight=if(chosen)FontWeight.Bold else FontWeight.Medium);if(chosen)Icon(Icons.Rounded.Check,null,tint=p.accent)}}}},confirmButton={TextButton(onClick=onDismiss){Text("Kapat",color=p.accent,fontWeight=FontWeight.SemiBold)}})
 }
 @Composable private fun SettingsTopBar(title:String,subtitle:String,back:()->Unit,modifier:Modifier=Modifier) {
     val p=LocalCinethosSettingsPalette.current
@@ -428,4 +430,4 @@ private fun SettingsMain(
 @Composable private fun SettingsDivider(){HorizontalDivider(color=LocalCinethosSettingsPalette.current.border.copy(alpha=.7f))}
 @Composable private fun SettingsTitle(text:String){Text(text,color=LocalCinethosSettingsPalette.current.primary,fontSize=13.sp,fontWeight=FontWeight.SemiBold)}
 @Composable private fun SettingsBody(text:String){Text(text,color=LocalCinethosSettingsPalette.current.secondary,fontSize=11.sp,lineHeight=17.sp)}
-@Composable private fun SettingsBadge(text:String="Prototip / bağlı değil"){val p=LocalCinethosSettingsPalette.current;Box(Modifier.clip(RoundedCornerShape(40.dp)).background(p.warning.copy(alpha=.14f)).border(1.dp,p.warning.copy(alpha=.45f),RoundedCornerShape(40.dp)).padding(horizontal=9.dp,vertical=3.dp)){Text(text,color=p.warning,fontSize=10.sp,fontWeight=FontWeight.Bold)}}
+@Composable private fun SettingsBadge(text:String="Prototip / bağlı değil"){val p=LocalCinethosSettingsPalette.current;Box(Modifier.clip(RoundedCornerShape(40.dp)).background(p.warning.copy(alpha=.14f)).border(1.dp,p.warning.copy(alpha=.45f),RoundedCornerShape(40.dp)).padding(horizontal=9.dp,vertical=3.dp)){Text(text,color=p.warning,fontSize = 11.sp,fontWeight=FontWeight.Bold)}}

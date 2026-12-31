@@ -224,14 +224,14 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
 private fun HomeContinueCard(item:HomeContinue,onClick:()->Unit) {
     Column(Modifier.width(164.dp).clip(RoundedCornerShape(12.dp)).background(LocalCinethosPalette.current.cardSurface).border(1.dp,LocalCinethosPalette.current.divider,RoundedCornerShape(12.dp)).clickable(onClick=onClick).padding(8.dp)) {
         Box(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(6.dp)).background(Brush.verticalGradient(listOf(item.top,item.bottom)))) {
-            if(item.fresh) Text("YENİ",Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(5.dp)).background(LocalCinethosPalette.current.accent).padding(horizontal=5.dp,vertical=2.dp),color=LocalCinethosPalette.current.background,fontSize=10.sp,fontWeight=FontWeight.ExtraBold)
+            if(item.fresh) Text("YENİ",Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(5.dp)).background(LocalCinethosPalette.current.accent).padding(horizontal=5.dp,vertical=2.dp),color=LocalCinethosPalette.current.background,fontSize=11.sp,fontWeight=FontWeight.ExtraBold)
             Row(Modifier.align(Alignment.BottomStart).padding(8.dp),verticalAlignment=Alignment.CenterVertically) {
                 Icon(Icons.Rounded.PlayArrow,null,tint=Color.White,modifier=Modifier.size(14.dp)); Spacer(Modifier.width(4.dp))
                 Text(item.badge,color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
             }
         }
         Spacer(Modifier.height(8.dp)); Text(item.title,color=LocalCinethosPalette.current.textPrimary,fontSize=12.sp,fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis)
-        Spacer(Modifier.height(2.dp)); Text(item.progress,color=if(item.fresh) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.textSecondary,fontSize=10.sp,maxLines=1)
+        Spacer(Modifier.height(2.dp)); Text(item.progress,color=if(item.fresh) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.textSecondary,fontSize=11.sp,maxLines=1)
     }
 }
 
@@ -529,7 +529,7 @@ private fun HomeLuckyDraw(
             ) { HomeSparkleIcon(size = 19.dp) }
             Column {
                 Text("Bugün Ne İzlesem?", color = LocalCinethosPalette.current.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("EDİTÖR SEÇİMİ  ·  ÖRNEK", color = LocalCinethosPalette.current.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+                Text("EDİTÖR SEÇİMİ  ·  ÖRNEK", color = LocalCinethosPalette.current.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
             }
         }
 
@@ -579,7 +579,7 @@ private fun HomeLuckyDraw(
                     Text(
                         current.genre.uppercase(),
                         color = Color.White.copy(alpha = .78f),
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = .5.sp,
                         maxLines = 1
@@ -629,6 +629,7 @@ private fun HomeLuckyDraw(
                 Spacer(Modifier.height(11.dp))
                 Row(
                     Modifier
+                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(9.dp))
                         .background(LocalCinethosPalette.current.accent)
                         .clickable { onLuckyResultClick(current.title) }
@@ -652,6 +653,7 @@ private fun HomeLuckyDraw(
             Spacer(Modifier.width(8.dp))
             Box(
                 Modifier
+                    .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(LocalCinethosPalette.current.accent.copy(alpha = .14f))
                     .border(1.dp, LocalCinethosPalette.current.accent.copy(alpha = .35f), RoundedCornerShape(10.dp))

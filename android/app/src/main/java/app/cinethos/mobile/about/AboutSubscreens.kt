@@ -137,7 +137,7 @@ fun FeedbackScreen(
                     FeedbackCategory.entries.forEach { option ->
                         val isSelected = category == option
                         Row(
-                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                            Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
                                 .background(if (isSelected) palette.accent.copy(alpha = 0.15f) else palette.surface)
                                 .clickable(role = Role.RadioButton) { category = option }
                                 .semantics { selected = isSelected }
@@ -154,7 +154,7 @@ fun FeedbackScreen(
                 OutlinedTextField(value = message, onValueChange = { if (it.length <= 1000) message = it },
                     modifier = Modifier.fillMaxWidth(), minLines = 5, maxLines = 8,
                     placeholder = { Text("Önerini veya karşılaştığın hatayı yaz…") })
-                Text("${message.length}/1000", color = palette.textSecondary, fontSize = 10.sp,
+                Text("${message.length}/1000", color = palette.textSecondary, fontSize = 11.sp,
                     modifier = Modifier.align(Alignment.End))
                 Button(
                     onClick = {
@@ -170,7 +170,7 @@ fun FeedbackScreen(
                         fontWeight = FontWeight.Bold)
                 }
                 Text("Bu prototipte geri bildirim gerçek bir adrese gönderilmez.",
-                    color = palette.textSecondary, fontSize = 10.sp)
+                    color = palette.textSecondary, fontSize = 11.sp)
             }
         }
     }

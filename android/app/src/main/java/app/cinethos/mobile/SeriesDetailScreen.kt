@@ -227,7 +227,7 @@ private fun SeriesDetailEntryCard(
                     }
                     Row(Modifier.clip(RoundedCornerShape(999.dp)).background(p.surface).padding(horizontal = 7.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         Icon(statusIcon, entry.status.label, tint = p.textSecondary, modifier = Modifier.size(11.dp))
-                        Text(entry.status.label, color = p.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                        Text(entry.status.label, color = p.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }

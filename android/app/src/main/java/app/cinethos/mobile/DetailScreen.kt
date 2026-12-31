@@ -1061,7 +1061,7 @@ private fun CinethosInsightCard(
             Text(
                 text = category.label.uppercase(),
                 color = animatedColor,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.5.sp,
                 maxLines = 1,
@@ -1185,8 +1185,9 @@ private fun RatingMetricPill(
 ) {
     val cinethosPalette = LocalCinethosPalette.current
     Column(
-        modifier = modifier.padding(vertical = 5.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = modifier.heightIn(min = 48.dp).padding(vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
         Text(
             text = label,
@@ -1378,7 +1379,7 @@ var menuExpanded by remember { mutableStateOf(false) }
                 Text(
                     text = "${item.tmdbRating} ★",
                     color = Color(0xFFFCD34D),
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     softWrap = false,
@@ -1403,15 +1404,17 @@ var menuExpanded by remember { mutableStateOf(false) }
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(6.dp)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable { menuExpanded = true },
+                contentAlignment = Alignment.Center
             ) {
                 Box(
                     modifier = Modifier
                         .size(PosterCardSpecs.ActionButtonSize)
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.68f))
-                        .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
-                        .clickable { menuExpanded = true },
+                        .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -2052,7 +2055,7 @@ fun CinethosDetailScreen(
                     .align(Alignment.TopStart)
                     .statusBarsPadding()
                     .padding(start = 16.dp, top = 8.dp)
-                    .size(44.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(cinethosPalette.surface.copy(alpha = 0.92f))
                     .border(1.dp, cinethosPalette.divider, CircleShape)
@@ -2072,7 +2075,7 @@ fun CinethosDetailScreen(
             containerColor = cinethosPalette.backgroundElevated,
             titleContentColor = cinethosPalette.textPrimary,
             textContentColor = cinethosPalette.textSecondary,
-            title = { Text("Yapımı puanla") },
+            title = { Text("Yapımı puanla", fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(draftRating.toInt().toString() + " / 10", color = cinethosPalette.accent, fontSize = 28.sp, fontWeight = FontWeight.Bold)

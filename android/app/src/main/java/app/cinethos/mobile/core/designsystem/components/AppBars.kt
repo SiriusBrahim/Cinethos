@@ -1,5 +1,6 @@
 package app.cinethos.mobile.core.designsystem.components
 
+import app.cinethos.mobile.CinethosPalette
 import app.cinethos.mobile.LocalCinethosPalette
 import app.cinethos.mobile.R
 import app.cinethos.mobile.about.rememberReducedMotion
@@ -187,6 +188,10 @@ internal fun calculateCompactBottomBarWidth(fullWidth: Dp): Dp {
 internal fun bottomBarTransitionDurationMillis(reducedMotion: Boolean): Int =
     if (reducedMotion) 0 else BOTTOM_BAR_TRANSITION_MILLIS
 
+/** Expanded tab tints follow the active theme tokens instead of fixed hex colors. */
+internal fun bottomBarIconTint(isSelected: Boolean, palette: CinethosPalette): Color =
+    if (isSelected) palette.accent else palette.textSecondary
+
 @Composable
 private fun CinethosWordmark(compact: Boolean = false) {
     Row(
@@ -287,6 +292,7 @@ internal fun BottomBar(
     val collapsedStateLabel = stringResource(R.string.nav_state_collapsed)
     val expandedStateLabel = stringResource(R.string.nav_state_expanded)
     val reducedMotion = rememberReducedMotion()
+    val palette = LocalCinethosPalette.current
     val outerShape = CircleShape
     val barHeight = 56.dp
     val edgeInset = 6.dp
@@ -354,9 +360,9 @@ internal fun BottomBar(
                     width = 1.dp,
                     brush = Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.14f),
-                            LocalCinethosPalette.current.divider.copy(alpha = 0.35f),
-                            Color.Black.copy(alpha = 0.25f)
+                            if (palette.isDark) Color.White.copy(alpha = 0.14f) else palette.divider.copy(alpha = 0.55f),
+                            palette.divider.copy(alpha = 0.35f),
+                            if (palette.isDark) Color.Black.copy(alpha = 0.25f) else palette.divider.copy(alpha = 0.30f)
                         )
                     ),
                     shape = outerShape
@@ -445,8 +451,8 @@ internal fun BottomBar(
                                 width = 1.dp,
                                 brush = Brush.verticalGradient(
                                     listOf(
-                                        Color.White.copy(alpha = 0.20f),
-                                        LocalCinethosPalette.current.accent.copy(alpha = 0.08f)
+                                        if (palette.isDark) Color.White.copy(alpha = 0.20f) else palette.accent.copy(alpha = 0.18f),
+                                        palette.accent.copy(alpha = 0.08f)
                                     )
                                 ),
                                 shape = CircleShape
@@ -493,11 +499,7 @@ internal fun BottomBar(
                             }
 
                             val iconTint by animateColorAsState(
-                                targetValue = if (isSelected) {
-                                    Color(0xFFEDE7FF)
-                                } else {
-                                    Color(0xFF7D8597)
-                                },
+                                targetValue = bottomBarIconTint(isSelected, palette),
                                 animationSpec = tween(
                                     durationMillis = if (reducedMotion) 0 else 160,
                                     easing = FastOutSlowInEasing

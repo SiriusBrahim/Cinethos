@@ -12,6 +12,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.tooling.preview.Preview
 
@@ -89,10 +90,12 @@ fun CinethosAboutFlow(
         AlertDialog(
             onDismissRequest = { dialogState = null },
             properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
-            containerColor = palette.cardSurface,
-            title = { Text(title, color = palette.textPrimary, fontWeight = FontWeight.Bold) },
+            containerColor = palette.backgroundElevated,
+            titleContentColor = palette.textPrimary,
+            textContentColor = palette.textSecondary,
+            title = { Text(title, color = palette.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
             text = { Text(body, color = palette.textSecondary) },
-            confirmButton = { TextButton(onClick = { dialogState = null }) { Text("Tamam", color = palette.accent) } }
+            confirmButton = { TextButton(onClick = { dialogState = null }) { Text("Tamam", color = palette.accent, fontWeight = FontWeight.SemiBold) } }
         )
     }
 }

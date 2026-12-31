@@ -363,7 +363,7 @@ private fun ProfileIdentityCard(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(state.displayName, color = palette.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(state.username, color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                Text(state.joinedLabel, color = palette.textSecondary, fontSize = 10.sp)
+                Text(state.joinedLabel, color = palette.textSecondary, fontSize = 11.sp)
             }
             androidx.compose.material3.IconButton(onClick = onOpenSettings) {
                 Icon(Icons.Rounded.Settings, contentDescription = "Profil ayarlarını aç", tint = palette.textSecondary)
@@ -384,7 +384,7 @@ private fun ProfileIdentityMetric(value: String, label: String) {
     val palette = LocalProfilePalette.current
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(value, color = palette.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-        Text(label, color = palette.textSecondary, fontSize = 10.sp)
+        Text(label, color = palette.textSecondary, fontSize = 11.sp)
     }
 }
 
@@ -393,7 +393,7 @@ private fun ProfileSectionHeading(title: String, subtitle: String? = null) {
     val palette = LocalProfilePalette.current
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(title, color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.55.sp)
-        if (subtitle != null) Text(subtitle, color = palette.textSecondary, fontSize = 10.sp)
+        if (subtitle != null) Text(subtitle, color = palette.textSecondary, fontSize = 11.sp)
     }
 }
 
@@ -421,7 +421,7 @@ private fun ProfileFavoritesSection(
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(media.title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text(media.subtitle, color = palette.textSecondary, fontSize = 10.sp)
+                    Text(media.subtitle, color = palette.textSecondary, fontSize = 11.sp)
                 }
                 Text("%${media.matchPercent.coerceIn(0, 100)}", color = palette.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
@@ -470,7 +470,7 @@ private fun ProfileActivitySection(activities: List<ProfileActivity>, modifier: 
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(activity.title, color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Text(activity.description, color = palette.textSecondary, fontSize = 10.sp, lineHeight = 15.sp)
+                    Text(activity.description, color = palette.textSecondary, fontSize = 11.sp, lineHeight = 16.sp)
                     Text(activity.dateLabel, color = palette.accent, fontSize = 11.sp)
                 }
             }
@@ -511,7 +511,7 @@ private fun TasteProfileCard(
             ) {
                 Icon(Icons.Rounded.AutoAwesome, null, tint = palette.accent, modifier = Modifier.size(15.dp))
                 Text(
-                    "ZEVKİM", color = palette.accent, fontSize = 10.sp,
+                    "ZEVKİM", color = palette.accent, fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold, letterSpacing = 0.7.sp
                 )
             }
@@ -585,7 +585,7 @@ private fun StatsSummaryCard(
     ) {
         Text(
             "İZLEME İSTATİSTİKLERİ", color = palette.textSecondary,
-            fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp
+            fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             StatMetricBlock(
@@ -634,7 +634,7 @@ private fun MiniStatCell(label: String, value: String, icon: ImageVector?) {
             if (icon != null) {
                 Icon(icon, null, tint = palette.textSecondary, modifier = Modifier.size(11.dp))
             }
-            Text(label, color = palette.textSecondary, fontSize = 10.sp, maxLines = 1)
+            Text(label, color = palette.textSecondary, fontSize = 11.sp, maxLines = 1)
         }
     }
 }
@@ -689,7 +689,7 @@ private fun MonthlyWatchCard(
     ) {
         Text(
             "$year AYLIK İZLEME SÜRESİ", color = palette.textSecondary,
-            fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp
+            fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp
         )
         stats.forEach { month ->
             val hours = sanitizeHours(month.hours)

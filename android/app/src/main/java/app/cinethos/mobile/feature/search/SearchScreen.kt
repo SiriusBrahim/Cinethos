@@ -295,6 +295,6 @@ internal fun SearchResultDetailScreen(
             }
         }
         Text("Bu ekran tasarım aşamasında örnek verilerle çalışır; kişi bilgileri ve liste kataloğu daha sonra bağlanacak.",
-            color = LocalCinethosPalette.current.textSecondary, fontSize = 10.sp, modifier = Modifier.padding(top = 14.dp, bottom = 20.dp))
+            color = LocalCinethosPalette.current.textSecondary, fontSize = 11.sp, modifier = Modifier.padding(top = 14.dp, bottom = 20.dp))
     }
 }
