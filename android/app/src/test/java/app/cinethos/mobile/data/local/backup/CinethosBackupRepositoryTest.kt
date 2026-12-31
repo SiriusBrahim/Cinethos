@@ -167,24 +167,42 @@ class CinethosBackupRepositoryTest {
                 """{"version":4,"profiles":[{"id":"PROFILE-A"},{"id":"profile-a"}]}"""
             )
         }.isFailure)
-        assertTrue(runCatching {
-            CinethosBackupCodec.decode("""{"version":4,"profiles":[{"id":"PROFILE-A"},{"id":"PROFILE-B"}]}""")
-        }.exceptionOrNull()?.message?.contains("tek profilli") == true)
+        val multiProfile = CinethosBackupCodec.decode("""{"version":4,"profiles":[{"id":"PROFILE-A"},{"id":"PROFILE-B"}]}""")
+        assertEquals(2, multiProfile.profiles.size)
         assertTrue(runCatching {
             CinethosBackupCodec.decode("{not-json")
         }.isFailure)
     }
 
     @Test
-    fun multiProfileImportIsRejectedBeforeDatabaseMutation() = runBlocking {
-        database.cinethosDao().insertProfile(
-            ProfileEntity("PROFILE-KEEP", "Keep", "", "{}", false, 3)
-        )
-        val multiProfile = """{"version":4,"profiles":[{"id":"PROFILE-A"},{"id":"PROFILE-B"}]}"""
-        assertTrue(runCatching {
-            repository.importJson(multiProfile, ImportMode.REPLACE_ALL)
-        }.isFailure)
-        assertEquals(listOf("PROFILE-KEEP"), database.cinethosDao().getAllProfiles().map { it.profileId })
+    fun multiProfileImportRestoresEveryProfileAndKeepsUnrelatedLocalProfiles() = runBlocking {
+        val dao = database.cinethosDao()
+        dao.insertProfile(ProfileEntity("PROFILE-KEEP", "Keep", "", "{}", false, 3))
+
+        val document = JSONObject(v4Fixture())
+        document.getJSONArray("profiles").put(JSONObject()
+            .put("id", "PROFILE-B")
+            .put("name", "Second")
+            .put("createdAt", "2025-01-01T00:00:00Z")
+            .put("preferences", JSONObject())
+            .put("items", JSONArray().put(JSONObject()
+                .put("id", 99).put("media_type", "movie")
+                .put("title", "Second profile film").put("status", "watchlist")))
+            .put("favoriteActors", JSONArray())
+            .put("deleted_keys", JSONObject())
+            .put("isDemo", false))
+
+        val result = repository.importJson(document.toString(), ImportMode.REPLACE_ALL)
+        assertEquals(2, result.profileCount)
+        assertEquals(3, result.itemCount)
+        assertEquals(setOf("PROFILE-KEEP", "PROFILE-A", "PROFILE-B"),
+            dao.getAllProfiles().map { it.profileId }.toSet())
+        assertEquals(2, dao.countSavedItems("PROFILE-A"))
+        assertEquals(1, dao.countSavedItems("PROFILE-B"))
+
+        val exported = JSONObject(repository.exportJson("2026-12-31T00:00:00Z"))
+        assertEquals(3, exported.getJSONArray("profiles").length())
+        assertEquals("PROFILE-A", exported.getString("activeProfileId"))
     }
 
     @Test
