@@ -419,7 +419,15 @@ interface CinethosDao {
         metadata: List<DocumentMetadataEntity>
     ) {
         require(profiles.isNotEmpty()) { "Legacy migration must contain at least one profile." }
-        mergeBackupContents(profiles, items, actors, tombstones, cinemaKunye, metadata)
+        mergeBackupContents(
+            profiles = profiles,
+            items = items,
+            actors = actors,
+            tombstones = tombstones,
+            cinemaKunye = cinemaKunye,
+            metadata = metadata,
+            mergeActiveProfileIntoCurrent = false
+        )
     }
 
     suspend fun mergeBackupContents(
@@ -428,7 +436,8 @@ interface CinethosDao {
         actors: List<FavoriteActorEntity>,
         tombstones: List<TombstoneEntity>,
         cinemaKunye: List<CinemaKunyeEntity>,
-        metadata: List<DocumentMetadataEntity>
+        metadata: List<DocumentMetadataEntity>,
+        mergeActiveProfileIntoCurrent: Boolean = true
     ) {
             // MERGE: yedeğin aktif profilindeki içerik, cihazda o anda aktif
             // olan profile eklenir. Yedekteki diğer profiller kendi kimlikleriyle
@@ -437,7 +446,11 @@ interface CinethosDao {
             val incomingActiveId = metadata.firstOrNull { it.key == "activeProfileId" }?.value
             val currentActiveId = getMetadata("activeProfileId")
             val mergeTargetId = currentActiveId
-                ?.takeIf { it != incomingActiveId && getProfile(it) != null }
+                ?.takeIf {
+                    mergeActiveProfileIntoCurrent &&
+                        it != incomingActiveId &&
+                        getProfile(it) != null
+                }
             val normalizedProfiles = if (mergeTargetId == null) profiles else profiles.mapNotNull { profile ->
                 if (profile.profileId == incomingActiveId) getProfile(mergeTargetId) else profile
             }
