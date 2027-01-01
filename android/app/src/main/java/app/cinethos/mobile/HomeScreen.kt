@@ -222,7 +222,7 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
                 )
             )
         }
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal=16.dp,vertical=14.dp)) {
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal,vertical=14.dp)) {
             Text("ÖNE ÇIKAN YAPIM",color=LocalCinethosPalette.current.accent,style=CinethosTypography.Caption,fontWeight=FontWeight.Bold,letterSpacing=1.1.sp)
             Spacer(Modifier.height(4.dp))
             Text(item.title,color=LocalCinethosPalette.current.textPrimary,style=CinethosTypography.Display,letterSpacing=(-.5).sp)
@@ -232,7 +232,7 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically) {
                 Row(
                     Modifier.weight(1f).sizeIn(minWidth=48.dp,minHeight=48.dp).testTag("home-hero-details-action-${item.title}").clip(CinethosShapes.Button).background(LocalCinethosPalette.current.accent)
-                        .clickable(role = Role.Button, onClick=onDetails).padding(horizontal=18.dp,vertical=10.dp),
+                        .clickable(role = Role.Button, onClick=onDetails).padding(horizontal = CinethosSpacing.ScreenHorizontal, vertical = 10.dp),
                     verticalAlignment=Alignment.CenterVertically
                 ) {
                     Text("Detayları Gör",color=palette.background,style=CinethosTypography.Button)
@@ -295,7 +295,7 @@ private fun HomeRankCard(
     onClick: () -> Unit,
     onStatus: (DetailWatchState) -> Unit
 ) {
-    Box(Modifier.width(174.dp).height(204.dp)) {
+    Box(Modifier.width(174.dp).heightIn(min = 204.dp)) {
         Text(
             "$rank",
             Modifier.align(Alignment.BottomStart),
@@ -303,6 +303,7 @@ private fun HomeRankCard(
             color = LocalCinethosPalette.current.accent.copy(.18f),
             letterSpacing = (-2).sp,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             softWrap = false
         )
         CinethosPosterCard(
@@ -555,11 +556,11 @@ private fun HomeLuckyDraw(
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = CinethosSpacing.ScreenHorizontal)
             .clip(CinethosShapes.XLarge)
             .background(Brush.verticalGradient(listOf(LocalCinethosPalette.current.surfaceRaised, LocalCinethosPalette.current.cardSurface)))
             .border(1.dp, LocalCinethosPalette.current.divider, CinethosShapes.XLarge)
-            .padding(16.dp)
+            .padding(CinethosSpacing.CardPadding)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -628,7 +629,8 @@ private fun HomeLuckyDraw(
                         style = CinethosTypography.Caption,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = .5.sp,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Spacer(Modifier.height(3.dp))
                     Text(
@@ -747,10 +749,10 @@ fun CinethosHomeScreen(
             .take(6)
     }
     when {
-        isLoading -> CinethosStatusPanel(CinethosStatusKind.LOADING, "Ana sayfa hazırlanıyor", "Sana özel seçkiler ve sinema rafları yükleniyor.", modifier.fillMaxSize().padding(20.dp))
-        errorMessage != null -> CinethosStatusPanel(CinethosStatusKind.ERROR, "Ana sayfa yüklenemedi", errorMessage, modifier.fillMaxSize().padding(20.dp), "Yeniden Dene", onRetry)
+        isLoading -> CinethosStatusPanel(CinethosStatusKind.LOADING, "Ana sayfa hazırlanıyor", "Sana özel seçkiler ve sinema rafları yükleniyor.", modifier.fillMaxSize().padding(CinethosSpacing.Xl))
+        errorMessage != null -> CinethosStatusPanel(CinethosStatusKind.ERROR, "Ana sayfa yüklenemedi", errorMessage, modifier.fillMaxSize().padding(CinethosSpacing.Xl), "Yeniden Dene", onRetry)
         homeFeatured.isEmpty() && homeContinue.isEmpty() && movies.isEmpty() && homeTrending.isEmpty() && homeUniverses.isEmpty() && homeRecent.isEmpty() ->
-            CinethosStatusPanel(CinethosStatusKind.EMPTY, "Henüz keşfedilecek içerik yok", "Yeni yapımlar eklendiğinde ana sayfan burada dolmaya başlayacak.", modifier.fillMaxSize().padding(20.dp))
+            CinethosStatusPanel(CinethosStatusKind.EMPTY, "Henüz keşfedilecek içerik yok", "Yeni yapımlar eklendiğinde ana sayfan burada dolmaya başlayacak.", modifier.fillMaxSize().padding(CinethosSpacing.Xl))
         else -> CinethosResponsiveRoot(
             modifier = modifier.background(LocalCinethosPalette.current.background).testTag("screen-home"),
             maxContentWidth = CinethosLayout.MaxContentWidth
@@ -758,7 +760,7 @@ fun CinethosHomeScreen(
         LazyColumn(modifier = Modifier.fillMaxSize().testTag("home-content-list"), contentPadding=PaddingValues(bottom=28.dp)) {
             item {
                 LazyRow(
-                    contentPadding=PaddingValues(horizontal=16.dp),
+                    contentPadding=PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal),
                     horizontalArrangement=Arrangement.spacedBy(12.dp)
                 ) {
                     items(homeFeatured) { featured ->
@@ -797,15 +799,15 @@ fun CinethosHomeScreen(
                 }
             }
             item {
-                Spacer(Modifier.height(22.dp)); HomeSectionTitle("Türlere Göre Keşfet"); Spacer(Modifier.height(10.dp))
-                LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) { items(homeGenres){HomeGenreChip(it,genre==it){genre=it}} }
+                Spacer(Modifier.height(CinethosSpacing.SectionGap)); HomeSectionTitle("Türlere Göre Keşfet"); Spacer(Modifier.height(10.dp))
+                LazyRow(contentPadding=PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal),horizontalArrangement=Arrangement.spacedBy(8.dp)) { items(homeGenres){HomeGenreChip(it,genre==it){genre=it}} }
             }
             item {
-                Spacer(Modifier.height(22.dp)); HomeSectionTitle(if(genre=="Tümü") "Sana Özel" else "Sana Özel • $genre","Tümünü Gör",onSeeAllRecommendedClick); Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(CinethosSpacing.SectionGap)); HomeSectionTitle(if(genre=="Tümü") "Sana Özel" else "Sana Özel • $genre","Tümünü Gör",onSeeAllRecommendedClick); Spacer(Modifier.height(10.dp))
                 if (filtered.isEmpty()) {
                     Column {
                         Box(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp)
+                            Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal, vertical = 18.dp)
                                 .clip(CinethosShapes.Large)
                                 .background(LocalCinethosPalette.current.cardSurface)
                                 .border(1.dp, LocalCinethosPalette.current.divider, CinethosShapes.Large)
@@ -830,7 +832,7 @@ fun CinethosHomeScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             LazyRow(
-                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                contentPadding = PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 items(alternativeMovies, key = { it.title }) { movie ->
@@ -845,7 +847,7 @@ fun CinethosHomeScreen(
                         }
                     }
                 } else {
-                    LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    LazyRow(contentPadding=PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                         items(filtered, key = { it.title }) { movie ->
                             HomeMovieCard(movie,onClick={onMediaClick(movie.title)}){status->
                                 CinethosSharedMediaStateBridge.onWatchStateChanged(movie.title,status)
@@ -856,7 +858,7 @@ fun CinethosHomeScreen(
             }
             item {
                 Spacer(Modifier.height(24.dp)); HomeSectionTitle("Top 10 Trendler"); Spacer(Modifier.height(10.dp))
-                LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(14.dp)) { itemsIndexed(homeTrending){index,movie->
+                LazyRow(contentPadding=PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal),horizontalArrangement=Arrangement.spacedBy(14.dp)) { itemsIndexed(homeTrending){index,movie->
                         val status = sharedWatchStates[movie.title] ?: DetailWatchState.NONE
                         HomeRankCard(movie,index+1,status,{onMediaClick(movie.title)}){newStatus->
                             CinethosSharedMediaStateBridge.onWatchStateChanged(movie.title,newStatus)
@@ -865,11 +867,11 @@ fun CinethosHomeScreen(
             }
             item {
                 Spacer(Modifier.height(24.dp)); HomeSectionTitle("Sinema Evrenleri","Tümünü Gör",onSeeAllUniversesClick); Spacer(Modifier.height(10.dp))
-                LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) { items(homeUniverses){HomeUniverseCard(it,onSeeAllUniversesClick)} }
+                LazyRow(contentPadding=PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal),horizontalArrangement=Arrangement.spacedBy(10.dp)) { items(homeUniverses){HomeUniverseCard(it,onSeeAllUniversesClick)} }
             }
             item {
                 Spacer(Modifier.height(24.dp)); HomeSectionTitle("Yeni Eklenenler","Tümünü Gör",onSeeAllRecentlyAddedClick); Spacer(Modifier.height(10.dp))
-                LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) { items(homeRecent){item->
+                LazyRow(contentPadding=PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal),horizontalArrangement=Arrangement.spacedBy(10.dp)) { items(homeRecent){item->
                         val status = sharedWatchStates[item.title] ?: DetailWatchState.NONE
                         HomeRecentCard(item,status,{onMediaClick(item.title)}){newStatus->
                             CinethosSharedMediaStateBridge.onWatchStateChanged(item.title,newStatus)

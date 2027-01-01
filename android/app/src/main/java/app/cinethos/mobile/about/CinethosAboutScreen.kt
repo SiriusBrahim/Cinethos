@@ -72,11 +72,11 @@ fun CinethosAboutScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "about_top_bar") {
-            AboutTopBar("Hakkında", onBack, Modifier.padding(horizontal = 16.dp))
+            AboutTopBar("Hakkında", onBack, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
         item(key = "sec_brand_hero") {
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal)
                     .clip(CinethosShapes.LargeCard)
                     .background(Brush.verticalGradient(listOf(palette.accent.copy(alpha = 0.16f), palette.cardSurface)))
                     .border(1.dp, palette.borderSubtle, CinethosShapes.LargeCard)
@@ -100,10 +100,10 @@ fun CinethosAboutScreen(
         }
 
         item(key = "sec_app_info_header") {
-            AboutSectionHeader("UYGULAMA BİLGİLERİ", Icons.Rounded.Info, Modifier.padding(horizontal = 16.dp))
+            AboutSectionHeader("UYGULAMA BİLGİLERİ", Icons.Rounded.Info, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
         item(key = "sec_app_info_card") {
-            AboutGroupCard(Modifier.padding(horizontal = 16.dp)) {
+            AboutGroupCard(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) {
                 AboutKeyValueRow("Uygulama adı", metadata.appName)
                 HorizontalDivider(color = palette.borderSubtle.copy(alpha = 0.7f))
                 AboutKeyValueRow("Sürüm", metadata.versionName)
@@ -120,10 +120,10 @@ fun CinethosAboutScreen(
         }
 
         item(key = "sec_team_header") {
-            AboutSectionHeader("GELİŞTİRİCİ VE TASARIM EKİBİ", Icons.Rounded.Groups, Modifier.padding(horizontal = 16.dp))
+            AboutSectionHeader("GELİŞTİRİCİ VE TASARIM EKİBİ", Icons.Rounded.Groups, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
         item(key = "sec_team_card") {
-            AboutGroupCard(Modifier.padding(horizontal = 16.dp)) {
+            AboutGroupCard(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) {
                 AboutKeyValueRow("Geliştirici", metadata.developerSummary)
                 HorizontalDivider(color = palette.borderSubtle.copy(alpha = 0.7f))
                 AboutKeyValueRow("Tasarım ve ürün", metadata.designTeamSummary)
@@ -131,10 +131,10 @@ fun CinethosAboutScreen(
         }
 
         item(key = "sec_catalog_header") {
-            AboutSectionHeader("VERİ KAYNAKLARI VE KATALOG", Icons.Rounded.MovieFilter, Modifier.padding(horizontal = 16.dp))
+            AboutSectionHeader("VERİ KAYNAKLARI VE KATALOG", Icons.Rounded.MovieFilter, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
         item(key = "sec_catalog_card") {
-            AboutGroupCard(Modifier.padding(horizontal = 16.dp), contentPadding = CinethosSpacing.CardPadding, verticalSpacing = 6.dp) {
+            AboutGroupCard(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal), contentPadding = CinethosSpacing.CardPadding, verticalSpacing = 6.dp) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Katalog kaynağı", color = palette.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     StatusPill("Örnek veri", palette.warningOrange)
@@ -144,20 +144,20 @@ fun CinethosAboutScreen(
         }
 
         item(key = "sec_licenses_header") {
-            AboutSectionHeader("AÇIK KAYNAK LİSANSLARI", Icons.Rounded.Description, Modifier.padding(horizontal = 16.dp))
+            AboutSectionHeader("AÇIK KAYNAK LİSANSLARI", Icons.Rounded.Description, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
         item(key = "sec_licenses_card") {
-            AboutGroupCard(Modifier.padding(horizontal = 16.dp)) {
+            AboutGroupCard(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) {
                 AboutActionRow("Açık kaynak lisansları",
                     "$licenseCount bağımlılık · arama ve lisans bilgisi", null) { onNavigate(AboutRoute.LICENSES) }
             }
         }
 
         item(key = "sec_updates_header") {
-            AboutSectionHeader("GÜNCELLEMELER VE SÜRÜM NOTLARI", Icons.Rounded.SystemUpdate, Modifier.padding(horizontal = 16.dp))
+            AboutSectionHeader("GÜNCELLEMELER VE SÜRÜM NOTLARI", Icons.Rounded.SystemUpdate, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
         item(key = "sec_updates_card") {
-            AboutGroupCard(Modifier.padding(horizontal = 16.dp)) {
+            AboutGroupCard(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) {
                 AboutActionRow("Güncellemeleri denetle", "Güncelleme denetimi bu prototipte etkin değil",
                     "Taslak", onCheckUpdates)
                 HorizontalDivider(color = palette.borderSubtle.copy(alpha = 0.7f))
@@ -166,10 +166,10 @@ fun CinethosAboutScreen(
         }
 
         item(key = "sec_legal_header") {
-            AboutSectionHeader("YASAL BELGELER VE DESTEK", Icons.Rounded.Policy, Modifier.padding(horizontal = 16.dp))
+            AboutSectionHeader("YASAL BELGELER VE DESTEK", Icons.Rounded.Policy, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
         item(key = "sec_legal_card") {
-            AboutGroupCard(Modifier.padding(horizontal = 16.dp)) {
+            AboutGroupCard(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) {
                 AboutActionRow("Kullanım koşulları", "Taslak belge", null) { onNavigate(AboutRoute.TERMS) }
                 HorizontalDivider(color = palette.borderSubtle.copy(alpha = 0.7f))
                 AboutActionRow("Gizlilik politikası", "Veri mimarisi kesinleşince güncellenecek", "Taslak") { onNavigate(AboutRoute.PRIVACY_DRAFT) }
@@ -179,10 +179,10 @@ fun CinethosAboutScreen(
         }
 
         item(key = "sec_links_header") {
-            AboutSectionHeader("PROJE BAĞLANTILARI", Icons.Rounded.Link, Modifier.padding(horizontal = 16.dp))
+            AboutSectionHeader("PROJE BAĞLANTILARI", Icons.Rounded.Link, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
         item(key = "sec_links_card") {
-            AboutGroupCard(Modifier.padding(horizontal = 16.dp)) {
+            AboutGroupCard(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) {
                 val websiteReady = !projectLinks.websiteUrl.isNullOrBlank()
                 AboutActionRow("Resmî web sitesi", projectLinks.websiteUrl ?: "Henüz yayınlanmadı",
                     if (websiteReady) null else "Yakında") {
@@ -201,7 +201,7 @@ fun CinethosAboutScreen(
         }
 
         item(key = "sec_copyright") {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            Column(Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("© ${metadata.copyrightYear} ${metadata.appName}", color = palette.textSecondary,
                     style = CinethosTypography.LabelMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)

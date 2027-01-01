@@ -252,20 +252,20 @@ fun CinethosProfileScreen(
     ) {
         when {
             state.isLoading -> item(key = "profile_loading") {
-                CinethosStatusPanel(CinethosStatusKind.LOADING, "Profilin hazırlanıyor", "Zevk profilin ve izleme istatistiklerin yükleniyor.", Modifier.padding(horizontal = 16.dp))
+                CinethosStatusPanel(CinethosStatusKind.LOADING, "Profilin hazırlanıyor", "Zevk profilin ve izleme istatistiklerin yükleniyor.", Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
             }
             state.errorMessage != null -> item(key = "profile_error") {
-                CinethosStatusPanel(CinethosStatusKind.ERROR, "Profil açılamadı", state.errorMessage, Modifier.padding(horizontal = 16.dp), "Yeniden Dene", onRetry)
+                CinethosStatusPanel(CinethosStatusKind.ERROR, "Profil açılamadı", state.errorMessage, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal), "Yeniden Dene", onRetry)
             }
             state.tasteTraits.isEmpty() && state.genreStats.isEmpty() && state.monthlyStats.isEmpty() &&
                 state.favoriteMedia.isEmpty() && state.recentReviews.isEmpty() && state.activityHighlights.isEmpty() &&
                 state.completedCount == 0 && state.totalWatchHours <= 0f -> item(key = "profile_empty") {
-                CinethosStatusPanel(CinethosStatusKind.EMPTY, "Profilin henüz oluşmadı", "İzlediğin yapımları ve puanlarını ekledikçe sinema zevkin burada görünmeye başlayacak.", Modifier.padding(horizontal = 16.dp))
+                CinethosStatusPanel(CinethosStatusKind.EMPTY, "Profilin henüz oluşmadı", "İzlediğin yapımları ve puanlarını ekledikçe sinema zevkin burada görünmeye başlayacak.", Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
             }
             else -> {
         item(key = "profile_header") {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
@@ -278,38 +278,38 @@ fun CinethosProfileScreen(
             }
         }
         item(key = "profile_identity_card") {
-            ProfileIdentityCard(state, onOpenSettings, Modifier.padding(horizontal = 16.dp))
+            ProfileIdentityCard(state, onOpenSettings, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
         if (state.favoriteMedia.isNotEmpty()) {
             item(key = "profile_favorites") {
                 ProfileFavoritesSection(
                     state.favoriteMedia,
                     onMediaClick,
-                    Modifier.padding(horizontal = 16.dp)
+                    Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)
                 )
             }
         }
         if (state.recentReviews.isNotEmpty()) {
             item(key = "profile_reviews") {
-                ProfileReviewsSection(state.recentReviews, Modifier.padding(horizontal = 16.dp))
+                ProfileReviewsSection(state.recentReviews, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
             }
         }
         if (state.activityHighlights.isNotEmpty()) {
             item(key = "profile_activity") {
-                ProfileActivitySection(state.activityHighlights, Modifier.padding(horizontal = 16.dp))
+                ProfileActivitySection(state.activityHighlights, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
             }
         }
         item(key = "profile_taste_card") {
             TasteProfileCard(
                 state.personaTitle, state.personaSummary, state.signatureScore,
-                state.tasteTraits, Modifier.padding(horizontal = 16.dp)
+                state.tasteTraits, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)
             )
         }
         item(key = "profile_stats_summary_card") {
             StatsSummaryCard(
                 state.totalWatchHours, state.completedCount, state.movieCount,
                 state.tvCount, state.plannedCount, state.watchingCount,
-                Modifier.padding(horizontal = 16.dp)
+                Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)
             )
         }
         if (state.genreStats.isNotEmpty()) {
@@ -317,11 +317,11 @@ fun CinethosProfileScreen(
                 Text(
                     "TÜRE GÖRE DAĞILIM", color = palette.textPrimary, style = CinethosTypography.LabelMedium,
                     fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)
                 )
             }
             items(state.genreStats.chunked(if (layout.isAtLeastMedium) 2 else 1), key = { row -> row.joinToString("|") { it.genre } }) { row ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { stat ->
                         val safeCount = stat.count.coerceAtLeast(0)
                         val fraction = if (maxGenreCount > 0 && safeCount > 0)
@@ -340,7 +340,7 @@ fun CinethosProfileScreen(
             item(key = "profile_monthly_card") {
                 MonthlyWatchCard(
                     activeYear, visibleMonthlyStats, maxMonthlyHours,
-                    Modifier.padding(horizontal = 16.dp)
+                    Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)
                 )
             }
         }
@@ -361,7 +361,7 @@ private fun ProfileIdentityCard(
     Column(
         modifier = modifier.fillMaxWidth().clip(CinethosShapes.Large)
             .background(Brush.linearGradient(listOf(palette.accent.copy(alpha = 0.16f), palette.cardSurface, palette.cardSurface)))
-            .border(1.dp, palette.borderSubtle, CinethosShapes.Large).padding(16.dp),
+            .border(1.dp, palette.borderSubtle, CinethosShapes.Large).padding(CinethosSpacing.CardPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {

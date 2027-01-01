@@ -465,7 +465,7 @@ private fun OperationsHubHomeScreen(
                 title = "İşlem Merkezi",
                 subtitle = "Görev kuyruğu, senkronizasyon ve sistem yönetimi",
                 onBack = onBack,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)
             )
         }
 
@@ -473,7 +473,7 @@ private fun OperationsHubHomeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = CinethosSpacing.ScreenHorizontal)
                     .clip(CinethosShapes.Large)
                     .background(
                         Brush.verticalGradient(
@@ -510,7 +510,7 @@ private fun OperationsHubHomeScreen(
         }
 
         item {
-            OpsSectionHeader("ANA BÖLÜMLER", Modifier.padding(horizontal = 16.dp))
+            OpsSectionHeader("ANA BÖLÜMLER", Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
 
         items(sections, key = { it.section.name }) { item ->
@@ -519,7 +519,7 @@ private fun OperationsHubHomeScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = CinethosSpacing.ScreenHorizontal)
                     .heightIn(min = 68.dp)
                     .clip(CinethosShapes.Large)
                     .background(palette.cardSurface)
@@ -600,11 +600,11 @@ private fun TaskQueueScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            OpsTopBar("Görev Kuyruğu", "Kütüphane, puan ve profil işlemleri", onBack, Modifier.padding(horizontal = 16.dp))
+            OpsTopBar("Görev Kuyruğu", "Kütüphane, puan ve profil işlemleri", onBack, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
         if (tasks.isEmpty()) {
             item {
-                OpsEmptyCard("Kuyrukta bekleyen görev yok.", Modifier.padding(horizontal = 16.dp))
+                OpsEmptyCard("Kuyrukta bekleyen görev yok.", Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
             }
         } else {
             items(tasks, key = { it.id }) { task ->
@@ -617,7 +617,7 @@ private fun TaskQueueScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = CinethosSpacing.ScreenHorizontal)
                         .clip(CinethosShapes.Large)
                         .background(palette.cardSurface)
                         .border(1.dp, color.copy(alpha = 0.4f), CinethosShapes.Large)
@@ -665,7 +665,7 @@ private fun ContentProcessingScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            OpsTopBar("İçerik İşleme", "İndeksleme ve semantik analiz ilerlemesi", onBack, Modifier.padding(horizontal = 16.dp))
+            OpsTopBar("İçerik İşleme", "İndeksleme ve semantik analiz ilerlemesi", onBack, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
         items(jobs, key = { it.id }) { job ->
             val safe = job.progress.coerceIn(0f, 1f)
@@ -674,7 +674,7 @@ private fun ContentProcessingScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = CinethosSpacing.ScreenHorizontal)
                     .clip(CinethosShapes.Large)
                     .background(palette.cardSurface)
                     .border(1.dp, palette.borderSubtle, CinethosShapes.Large)
@@ -701,7 +701,7 @@ private fun ContentProcessingScreen(
         item {
             Button(
                 onClick = onReprocessAll,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal),
                 shape = CinethosShapes.Medium,
                 colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.background)
             ) {
@@ -729,11 +729,11 @@ private fun SynchronizationScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            OpsTopBar("Senkronizasyon", "Yerel / uzak veri karşılaştırması", onBack, Modifier.padding(horizontal = 16.dp))
+            OpsTopBar("Senkronizasyon", "Yerel / uzak veri karşılaştırması", onBack, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
         item {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OpsMiniStat("Yerel Kayıt", state.localRecordCount.toString(), Modifier.weight(1f))
@@ -744,7 +744,7 @@ private fun SynchronizationScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = CinethosSpacing.ScreenHorizontal)
                     .clip(CinethosShapes.Large)
                     .background(palette.cardSurface)
                     .border(
@@ -775,9 +775,9 @@ private fun SynchronizationScreen(
                 }
             }
         }
-        item { OpsSectionHeader("VERİ İŞLEMLERİ", Modifier.padding(horizontal = 16.dp)) }
+        item { OpsSectionHeader("VERİ İŞLEMLERİ", Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
         items(listOf("İndir (Uzak -> Yerel)", "Yükle (Yerel -> Uzak)", "Akıllı Birleştirme", "Bütünlük Doğrulama")) { action ->
-            OpsListActionRow(action, Modifier.padding(horizontal = 16.dp)) {
+            OpsListActionRow(action, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) {
                 onAction("$action işlemi başlatıldı.")
             }
         }
@@ -798,13 +798,14 @@ private fun DataTransferBackupScreen(
     val palette = LocalCinethosPalette.current.toOpsCenterPalette()
     val reducedMotion = rememberReducedMotion()
     var exportExpanded by remember { mutableStateOf(false) }
-    val exportStateDescription = stringResource(if (exportExpanded) R.string.a11y_collapse_section else R.string.a11y_expand_section, "Verileri Dışa Aktar")
+    val exportTitle = stringResource(R.string.operations_export_data)
+    val exportStateDescription = stringResource(if (exportExpanded) R.string.a11y_collapse_section else R.string.a11y_expand_section, exportTitle)
     LazyColumn(Modifier.fillMaxSize().background(palette.background),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { OpsTopBar("Veri Aktarımı ve Yedekleme", "Yerel arşiv, tercihler, aktarım ve doğrulama", onBack, Modifier.padding(horizontal = 16.dp)) }
+        item { OpsTopBar("Veri Aktarımı ve Yedekleme", "Yerel arşiv, tercihler, aktarım ve doğrulama", onBack, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
         item {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(CinethosShapes.Large)
+            Column(Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal).clip(CinethosShapes.Large)
                 .background(palette.cardSurface).border(1.dp, palette.borderSubtle, CinethosShapes.Large).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -823,9 +824,9 @@ private fun DataTransferBackupScreen(
                 }
             }
         }
-        item { OpsSectionHeader("OTOMATİK YEDEKLEME TERCİHLERİ", Modifier.padding(horizontal = 16.dp)) }
+        item { OpsSectionHeader("OTOMATİK YEDEKLEME TERCİHLERİ", Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
         item {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(CinethosShapes.Large)
+            Column(Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal).clip(CinethosShapes.Large)
                 .background(palette.cardSurface).border(1.dp, palette.borderSubtle, CinethosShapes.Large).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OpsSwitchRow("Otomatik yedekleme", "Yedekleme servisi bağlandığında devreye girer.", state.autoBackup, onToggleAutoBackup)
@@ -849,9 +850,9 @@ private fun DataTransferBackupScreen(
                 }
             }
         }
-        item { OpsSectionHeader("AKTARIM, GERİ YÜKLEME VE DOĞRULAMA", Modifier.padding(horizontal = 16.dp)) }
+        item { OpsSectionHeader("AKTARIM, GERİ YÜKLEME VE DOĞRULAMA", Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
         item {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(CinethosShapes.Large)
+            Column(Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal).clip(CinethosShapes.Large)
                 .background(palette.cardSurface).border(1.dp, if (exportExpanded) palette.accent.copy(alpha = .55f) else palette.borderSubtle, CinethosShapes.Large)) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 54.dp)
                     .semantics { stateDescription = exportStateDescription }
@@ -859,8 +860,8 @@ private fun DataTransferBackupScreen(
                     .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Verileri Dışa Aktar", color = palette.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.SemiBold)
-                        Text("Dosya türünü seçerek aktarımı başlat", color = palette.textSecondary, style = CinethosTypography.Caption)
+                        Text(exportTitle, color = palette.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.operations_export_subtitle), color = palette.textSecondary, style = CinethosTypography.Caption)
                     }
                     Icon(if (exportExpanded) Icons.Rounded.KeyboardArrowDown else Icons.AutoMirrored.Rounded.KeyboardArrowRight, null,
                         tint = palette.accent, modifier = Modifier.size(20.dp))
@@ -888,11 +889,11 @@ private fun DataTransferBackupScreen(
             }
         }
         items(listOf("Dosyadan içe aktar", "Letterboxd verisi içe aktar", "Yedekten geri yükle", "Arşiv doğrulama çalıştır")) { action ->
-            OpsListActionRow(action, Modifier.padding(horizontal = 16.dp)) { onAction(action) }
+            OpsListActionRow(action, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) { onAction(action) }
         }
-        item { OpsSectionHeader("YEDEKLEME VE AKTARIM GEÇMİŞİ", Modifier.padding(horizontal = 16.dp)) }
+        item { OpsSectionHeader("YEDEKLEME VE AKTARIM GEÇMİŞİ", Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
         items(state.backupHistory, key = { it.id }) { record ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(CinethosShapes.Medium).background(palette.cardSurface)
+            Row(Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal).clip(CinethosShapes.Medium).background(palette.cardSurface)
                 .border(1.dp, palette.borderSubtle, CinethosShapes.Medium).padding(horizontal = 14.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(if (record.isSuccess) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline, null,
@@ -905,7 +906,7 @@ private fun DataTransferBackupScreen(
         }
         item {
             Text("Örnek arayüz: Gerçek dosya oluşturma, bulut yedekleme veya geri yükleme yapılmaz; onay/önizleme akışı sonraki aşamada bağlanacaktır.",
-                color = palette.textSecondary, style = CinethosTypography.Caption, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                color = palette.textSecondary, style = CinethosTypography.Caption, modifier = Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal, vertical = 4.dp))
         }
     }
 }
@@ -941,11 +942,11 @@ private fun SystemCacheScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            OpsTopBar("Sistem ve Önbellek", "Önbellek, geçmiş ve modül sağlığı", onBack, Modifier.padding(horizontal = 16.dp))
+            OpsTopBar("Sistem ve Önbellek", "Önbellek, geçmiş ve modül sağlığı", onBack, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
         item {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OpsMiniStat("Önbellek Boyutu", state.cacheSizeLabel, Modifier.weight(1f))
@@ -954,7 +955,7 @@ private fun SystemCacheScreen(
         }
         item {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(
@@ -975,12 +976,12 @@ private fun SystemCacheScreen(
                 }
             }
         }
-        item { OpsSectionHeader("MODÜL SAĞLIĞI", Modifier.padding(horizontal = 16.dp)) }
+        item { OpsSectionHeader("MODÜL SAĞLIĞI", Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
         items(state.moduleHealth, key = { it.name }) { mod ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = CinethosSpacing.ScreenHorizontal)
                     .clip(CinethosShapes.Medium)
                     .background(palette.cardSurface)
                     .border(1.dp, palette.borderSubtle, CinethosShapes.Medium)
@@ -997,12 +998,12 @@ private fun SystemCacheScreen(
                 )
             }
         }
-        item { OpsSectionHeader("İŞLEM GEÇMİŞİ", Modifier.padding(horizontal = 16.dp)) }
+        item { OpsSectionHeader("İŞLEM GEÇMİŞİ", Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
         items(state.history, key = { it.id }) { record ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = CinethosSpacing.ScreenHorizontal)
                     .clip(CinethosShapes.Medium)
                     .background(palette.cardSurface)
                     .border(1.dp, palette.borderSubtle, CinethosShapes.Medium)

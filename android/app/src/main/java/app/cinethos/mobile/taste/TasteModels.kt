@@ -1,5 +1,6 @@
 package app.cinethos.mobile.taste
 
+import app.cinethos.mobile.R
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -109,15 +110,14 @@ val LocalTastePalette = staticCompositionLocalOf { CinethosTastePalette() }
 
 enum class TasteMatchTier(
     val shortTitle: String,
-    val title: String,
     val rangeLabel: String,
     val description: String
 ) {
-    SIGNATURE("İMZA", "Tam Zevk İmzası", "%90+", "%90 ve üzeri uyum gösteren yapımlar."),
-    STRONG("GÜÇLÜ", "Güçlü Uyum", "%75–89", "%75 - %89 arası güçlü uyum gösteren yapımlar."),
-    BALANCED("DENGELİ", "Dengeli Kesişim", "%55–74", "%55 - %74 arası dengeli kesişim sunan yapımlar."),
-    CAUTIOUS("TEMKİNLİ", "Temkinli Keşif", "%35–54", "%35 - %54 arası farklı bir açı sunan seçimler."),
-    EXPERIMENT("DENEY", "Zevk Dışı Deney", "< %35", "%35 altı konfor alanı dışı deneysel seçkiler.");
+    SIGNATURE("İMZA", "%90+", "%90 ve üzeri uyum gösteren yapımlar."),
+    STRONG("GÜÇLÜ", "%75–89", "%75 - %89 arası güçlü uyum gösteren yapımlar."),
+    BALANCED("DENGELİ", "%55–74", "%55 - %74 arası dengeli kesişim sunan yapımlar."),
+    CAUTIOUS("TEMKİNLİ", "%35–54", "%35 - %54 arası farklı bir açı sunan seçimler."),
+    EXPERIMENT("DENEY", "< %35", "%35 altı konfor alanı dışı deneysel seçkiler.");
 
     fun matches(percent: Int): Boolean {
         val clamped = percent.coerceIn(0, 100)
@@ -149,6 +149,14 @@ enum class TasteSortOrder(val label: String) {
     YEAR_DESC("En Yeni"),
     YEAR_ASC("En Eski"),
     TITLE_ASC("A–Z")
+}
+
+internal fun TasteMatchTier.titleRes(): Int = when (this) {
+    TasteMatchTier.SIGNATURE -> R.string.taste_tier_signature_title
+    TasteMatchTier.STRONG -> R.string.taste_tier_strong_title
+    TasteMatchTier.BALANCED -> R.string.taste_tier_balanced_title
+    TasteMatchTier.CAUTIOUS -> R.string.taste_tier_cautious_title
+    TasteMatchTier.EXPERIMENT -> R.string.taste_tier_experiment_title
 }
 
 fun TasteMatchTier.accentColor(palette: CinethosTastePalette): Color = when (this) {

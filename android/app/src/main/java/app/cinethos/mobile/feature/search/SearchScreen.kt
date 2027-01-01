@@ -1,5 +1,6 @@
 package app.cinethos.mobile.feature.search
 
+import app.cinethos.mobile.CinethosSpacing
 import app.cinethos.mobile.CinethosShapes
 import app.cinethos.mobile.CinethosTypography
 import app.cinethos.mobile.CinethosStatusKind
@@ -57,6 +58,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import app.cinethos.mobile.core.designsystem.CinethosLayout
 import app.cinethos.mobile.core.designsystem.CinethosResponsiveRoot
 import androidx.compose.ui.unit.dp
@@ -107,7 +109,9 @@ internal fun SearchScreen(
     }
 
     val clearSearchLabel = stringResource(R.string.a11y_clear_search)
-    val sortLabel = stringResource(R.string.a11y_sort_order, if (sortByRating) "En uyumlu ↓" else "Alfabetik ↑")
+    val sortMatchLabel = stringResource(R.string.search_sort_match_desc)
+    val sortAlphaLabel = stringResource(R.string.search_sort_alpha_asc)
+    val sortLabel = stringResource(R.string.a11y_sort_order, if (sortByRating) sortMatchLabel else sortAlphaLabel)
     CinethosResponsiveRoot(
         modifier = modifier.background(LocalCinethosPalette.current.background).imePadding().testTag("screen-search"),
         maxContentWidth = CinethosLayout.MaxContentWidth
@@ -115,7 +119,7 @@ internal fun SearchScreen(
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 140.dp),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -189,7 +193,7 @@ internal fun SearchScreen(
                             }
                         }
                     }
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.height(CinethosSpacing.SectionGap))
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -200,8 +204,10 @@ internal fun SearchScreen(
                         Text("${results.size} örnek sonuç", color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.Caption)
                     }
                     Text(
-                        if (sortByRating) "En uyumlu ↓" else "Alfabetik ↑",
+                        text = if (sortByRating) sortMatchLabel else sortAlphaLabel,
                         color = LocalCinethosPalette.current.accent, style = CinethosTypography.LabelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                             .semantics { contentDescription = sortLabel }
@@ -301,7 +307,7 @@ internal fun SearchResultDetailScreen(
     ) { _ ->
     Column(
         modifier = Modifier.fillMaxSize()
-            .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp)
+            .verticalScroll(rememberScrollState()).padding(horizontal = CinethosSpacing.ScreenHorizontal, vertical = 14.dp)
     ) {
         Text(description, color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.LabelMedium)
         Spacer(Modifier.height(18.dp))

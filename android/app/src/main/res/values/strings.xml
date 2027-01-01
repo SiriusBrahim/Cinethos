@@ -55,4 +55,33 @@
     <string name="a11y_expand_section">%1$s, tap to expand</string>
     <string name="a11y_collapse_section">%1$s, tap to collapse</string>
     <string name="a11y_nav_compact_state">%1$s, %2$s</string>
+
+    <!-- Localized state, filter and action labels -->
+    <string name="watch_state_none">Set watch status</string>
+    <string name="watch_state_watchlist">Watchlist</string>
+    <string name="watch_state_watching">Watching</string>
+    <string name="watch_state_watched">Watched</string>
+    <string name="watch_state_clear">Clear status</string>
+    <string name="status_planned">Watchlist</string>
+    <string name="status_watching">Watching</string>
+    <string name="status_watched">Watched</string>
+    <string name="status_all">All</string>
+    <string name="status_planned_description">Titles you saved to watch.</string>
+    <string name="status_watching_description">Titles you started or paused.</string>
+    <string name="status_watched_description">Titles you completed.</string>
+    <string name="search_sort_match_desc">Best match ↓</string>
+    <string name="search_sort_alpha_asc">A–Z ↑</string>
+    <string name="library_filter_format">Format</string>
+    <string name="library_filter_genre">Genre</string>
+    <string name="library_filter_sort">Sort</string>
+    <string name="library_list_prefix">List: %1$s</string>
+    <string name="operations_export_data">Export Data</string>
+    <string name="operations_export_subtitle">Choose a file type to start export</string>
+    <string name="taste_sort">Sort</string>
+    <string name="taste_tier_signature_title">Signature Taste</string>
+    <string name="taste_tier_strong_title">Strong Match</string>
+    <string name="taste_tier_balanced_title">Balanced Overlap</string>
+    <string name="taste_tier_cautious_title">Cautious Discovery</string>
+    <string name="taste_tier_experiment_title">Off-Taste Experiment</string>
+    <string name="taste_match_analysis">Match analysis</string>
 </resources>

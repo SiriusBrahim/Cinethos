@@ -76,14 +76,12 @@ data class CinethosLibraryPalette(
 
 val LocalLibraryPalette = staticCompositionLocalOf { CinethosLibraryPalette() }
 
-enum class LibraryWatchStatus(val label: String, val description: String) {
-    PLANNED("İzlenecek", "İzlemek üzere kaydettiğin yapımlar."),
-    WATCHING("İzleniyor", "Devam ettiğin veya yarım bıraktığın yapımlar."),
-    WATCHED("İzlendi", "Tamamladığın yapımlar.")
+enum class LibraryWatchStatus {
+    PLANNED, WATCHING, WATCHED
 }
 
-enum class LibraryStatusFilter(val label: String) {
-    ALL("Tümü"), PLANNED("İzlenecek"), WATCHING("İzleniyor"), WATCHED("İzlendi");
+enum class LibraryStatusFilter {
+    ALL, PLANNED, WATCHING, WATCHED;
 
     fun matches(status: LibraryWatchStatus) = when (this) {
         ALL -> true
@@ -92,6 +90,34 @@ enum class LibraryStatusFilter(val label: String) {
         WATCHED -> status == LibraryWatchStatus.WATCHED
     }
 }
+
+internal fun LibraryWatchStatus.labelRes(): Int = when (this) {
+    LibraryWatchStatus.PLANNED -> R.string.status_planned
+    LibraryWatchStatus.WATCHING -> R.string.status_watching
+    LibraryWatchStatus.WATCHED -> R.string.status_watched
+}
+
+internal fun LibraryWatchStatus.descriptionRes(): Int = when (this) {
+    LibraryWatchStatus.PLANNED -> R.string.status_planned_description
+    LibraryWatchStatus.WATCHING -> R.string.status_watching_description
+    LibraryWatchStatus.WATCHED -> R.string.status_watched_description
+}
+
+internal fun LibraryStatusFilter.labelRes(): Int = when (this) {
+    LibraryStatusFilter.ALL -> R.string.status_all
+    LibraryStatusFilter.PLANNED -> R.string.status_planned
+    LibraryStatusFilter.WATCHING -> R.string.status_watching
+    LibraryStatusFilter.WATCHED -> R.string.status_watched
+}
+
+@Composable
+internal fun LibraryWatchStatus.localizedLabel(): String = stringResource(labelRes())
+
+@Composable
+internal fun LibraryWatchStatus.localizedDescription(): String = stringResource(descriptionRes())
+
+@Composable
+internal fun LibraryStatusFilter.localizedLabel(): String = stringResource(labelRes())
 
 enum class LibraryMediaFormat(val label: String, val badgeLabel: String) {
     ALL("Tümü", ""), MOVIE("Filmler", "Film"), TV("Diziler", "Dizi")
@@ -300,17 +326,17 @@ fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = Libra
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item(key = "lib_header") {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Kütüphanem", color = palette.textPrimary, style = CinethosTypography.Headline, letterSpacing = (-0.3).sp)
                 Text("İzlenecek, izleniyor ve izlendi listelerini yönet.", color = palette.textSecondary, style = CinethosTypography.LabelMedium)
             }
         }
         item(key = "lib_summary_card") {
-            LibrarySummaryCard(state.items.size, watchedCount, averageMatch, actions.onOpenTasteExplore, Modifier.padding(horizontal = 16.dp))
+            LibrarySummaryCard(state.items.size, watchedCount, averageMatch, actions.onOpenTasteExplore, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
-        item(key = "lib_watchlist_guide") { WatchlistInfoCard(Modifier.padding(horizontal = 16.dp)) }
+        item(key = "lib_watchlist_guide") { WatchlistInfoCard(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
         item(key = "lib_status_tabs") {
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(contentPadding = PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(LibraryStatusFilter.entries, key = { it.name }) { filter ->
                     val selected = filter == state.selectedStatus
                     val count = statusCounts[filter] ?: 0
@@ -322,7 +348,7 @@ fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = Libra
                             .clickable(role = Role.Button) { actions.onSelectStatus(filter) }.padding(horizontal = 11.dp, vertical = 7.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(filter.label, color = if (selected) palette.neonCore else palette.textSecondary, style = CinethosTypography.Caption, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                        Text(filter.localizedLabel(), color = if (selected) palette.neonCore else palette.textSecondary, style = CinethosTypography.Caption, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Box(Modifier.clip(CinethosShapes.Small).background(if (selected) palette.accent.copy(alpha = 0.24f) else palette.surface.copy(alpha = 0.70f)).padding(horizontal = 6.dp, vertical = 1.5.dp)) {
                             Text(count.toString(), color = if (selected) palette.neonCore else palette.textSecondary, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold)
                         }
@@ -333,25 +359,25 @@ fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = Libra
         item(key = "lib_count_filter_sort") {
             LibraryCountFilterAndSortRow(
                 visibleItems.size, state.selectedFormat, state.selectedGenre, availableGenres, state.sortBy,
-                actions.onSelectFormat, actions.onSelectGenre, actions.onSelectSort, Modifier.padding(horizontal = 16.dp)
+                actions.onSelectFormat, actions.onSelectGenre, actions.onSelectSort, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)
             )
         }
         when {
             state.isLoading -> item(key = "lib_loading_state") {
-                CinethosStatusPanel(CinethosStatusKind.LOADING, "Kütüphanen hazırlanıyor", "Listelerin ve izleme durumların yükleniyor.", Modifier.padding(horizontal = 16.dp))
+                CinethosStatusPanel(CinethosStatusKind.LOADING, "Kütüphanen hazırlanıyor", "Listelerin ve izleme durumların yükleniyor.", Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
             }
             state.errorMessage != null -> item(key = "lib_error_state") {
-                CinethosStatusPanel(CinethosStatusKind.ERROR, "Kütüphane açılamadı", state.errorMessage, Modifier.padding(horizontal = 16.dp), "Yeniden Dene", actions.onRetry)
+                CinethosStatusPanel(CinethosStatusKind.ERROR, "Kütüphane açılamadı", state.errorMessage, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal), "Yeniden Dene", actions.onRetry)
             }
             visibleItems.isEmpty() -> item(key = "lib_empty_state") {
                 val title = if (state.items.isEmpty()) "Kütüphanede henüz yapım yok." else if (hasAnyFilterActive) "Seçili filtrelerle eşleşen yapım yok." else "Bu listede henüz yapım yok."
                 val subtitle = if (state.items.isEmpty() || !hasAnyFilterActive) "Zevkim ekranından yeni yapımlar ekleyebilirsin." else "Filtreleri değiştirebilir veya Zevkim ekranından yeni yapımlar ekleyebilirsin."
-                CinethosStatusPanel(CinethosStatusKind.EMPTY, title, subtitle, Modifier.padding(horizontal = 16.dp), if (hasAnyFilterActive) "Filtreleri Temizle" else null, if (hasAnyFilterActive) ({ actions.onSelectStatus(LibraryStatusFilter.ALL); actions.onSelectFormat(LibraryMediaFormat.ALL); actions.onSelectGenre(null) }) else null)
+                CinethosStatusPanel(CinethosStatusKind.EMPTY, title, subtitle, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal), if (hasAnyFilterActive) "Filtreleri Temizle" else null, if (hasAnyFilterActive) ({ actions.onSelectStatus(LibraryStatusFilter.ALL); actions.onSelectFormat(LibraryMediaFormat.ALL); actions.onSelectGenre(null) }) else null)
             }
             else -> if (layout.isAtLeastMedium) {
                 items(visibleItems.chunked(2), key = { row -> row.joinToString("|") { it.id } }) { row ->
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("library-wide-row"),
+                        Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal).testTag("library-wide-row"),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.Top
                     ) {
@@ -369,7 +395,7 @@ fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = Libra
                 }
             } else {
                 items(visibleItems, key = { it.id }) { item ->
-                    LibraryItemCard(item, onClick = { actions.onMediaClick(item.title) }, onChangeStatus = { actions.onChangeItemStatus(item.id, it) }, onRequestRemove = { pendingRemoveItem = item }, modifier = Modifier.padding(horizontal = 16.dp))
+                    LibraryItemCard(item, onClick = { actions.onMediaClick(item.title) }, onChangeStatus = { actions.onChangeItemStatus(item.id, it) }, onRequestRemove = { pendingRemoveItem = item }, modifier = Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
                 }
             }
         }
@@ -391,13 +417,13 @@ private fun WatchlistInfoCard(modifier: Modifier = Modifier) {
     ) {
         Text("İzleme Listeleri", color = p.textPrimary, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold)
         LibraryWatchStatus.entries.forEach { status ->
-            val (color, icon, _) = statusMeta(status, p)
+            val (color, icon) = statusMeta(status, p)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.clip(CinethosShapes.Small).background(color.copy(alpha = 0.12f)).padding(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(icon, null, tint = color, modifier = Modifier.size(11.dp))
-                    Text(status.label, color = color, style = CinethosTypography.Caption, fontWeight = FontWeight.SemiBold)
+                    Text(status.localizedLabel(), color = color, style = CinethosTypography.Caption, fontWeight = FontWeight.SemiBold)
                 }
-                Text(status.description, color = p.textSecondary, style = CinethosTypography.Caption, lineHeight = 14.sp, modifier = Modifier.weight(1f))
+                Text(status.localizedDescription(), color = p.textSecondary, style = CinethosTypography.Caption, lineHeight = 14.sp, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -458,17 +484,20 @@ internal fun LibraryCountFilterAndSortRow(
     var sortExpanded by remember { mutableStateOf(false) }
     val hasFormat = selectedFormat != LibraryMediaFormat.ALL
     val hasGenre = selectedGenre != null
+    val formatFilterTitle = stringResource(R.string.library_filter_format)
+    val genreFilterTitle = stringResource(R.string.library_filter_genre)
+    val sortFilterTitle = stringResource(R.string.library_filter_sort)
 
     val filterControls: @Composable RowScope.() -> Unit = {
-        FilterDropdown("Format", selectedFormat.label, hasFormat, formatExpanded, { formatExpanded = it }, LibraryMediaFormat.entries.map { it.label }, p) { label ->
+        FilterDropdown("format", formatFilterTitle, selectedFormat.label, hasFormat, formatExpanded, { formatExpanded = it }, LibraryMediaFormat.entries.map { it.label }, p) { label ->
             onSelectFormat(LibraryMediaFormat.entries.first { it.label == label })
         }
         if (availableGenres.isNotEmpty()) {
-            FilterDropdown("Tür", selectedGenre ?: "Tümü", hasGenre, genreExpanded, { genreExpanded = it }, listOf("Tümü") + availableGenres, p) { label ->
+            FilterDropdown("genre", genreFilterTitle, selectedGenre ?: "Tümü", hasGenre, genreExpanded, { genreExpanded = it }, listOf("Tümü") + availableGenres, p) { label ->
                 onSelectGenre(if (label == "Tümü") null else label)
             }
         }
-        FilterDropdown("Sırala", sortBy.label, sortBy != LibrarySortOrder.RECENT, sortExpanded, { sortExpanded = it }, LibrarySortOrder.entries.map { it.label }, p) { label ->
+        FilterDropdown("sort", sortFilterTitle, sortBy.label, sortBy != LibrarySortOrder.RECENT, sortExpanded, { sortExpanded = it }, LibrarySortOrder.entries.map { it.label }, p) { label ->
             onSelectSort(LibrarySortOrder.entries.first { it.label == label })
         }
     }
@@ -524,7 +553,7 @@ internal fun LibraryCountFilterAndSortRow(
 
 @Composable
 private fun FilterDropdown(
-    title: String, value: String, active: Boolean, expanded: Boolean, setExpanded: (Boolean) -> Unit,
+    tagKey: String, title: String, value: String, active: Boolean, expanded: Boolean, setExpanded: (Boolean) -> Unit,
     options: List<String>, p: CinethosLibraryPalette, onSelect: (String) -> Unit
 ) {
     val filterStateDescription = stringResource(if (expanded) R.string.a11y_collapse_section else R.string.a11y_expand_section, title)
@@ -532,7 +561,7 @@ private fun FilterDropdown(
         Text(title, color = p.textSecondary, style = CinethosTypography.Caption, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 2.dp))
         Box {
             Row(
-                Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("library-filter-$title").clip(CinethosShapes.Small)
+                Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("library-filter-$tagKey").clip(CinethosShapes.Small)
                     .background(if (active) p.accent.copy(alpha = 0.16f) else p.cardSurface)
                     .border(1.dp, if (active) p.accent.copy(alpha = 0.75f) else p.borderSubtle, CinethosShapes.Small)
                     .semantics { stateDescription = filterStateDescription }
@@ -554,10 +583,10 @@ private fun FilterDropdown(
     }
 }
 
-private fun statusMeta(status: LibraryWatchStatus, p: CinethosLibraryPalette): Triple<Color, ImageVector, String> = when (status) {
-    LibraryWatchStatus.PLANNED -> Triple(p.statusPlanned, Icons.Rounded.Schedule, "İzlenecek")
-    LibraryWatchStatus.WATCHING -> Triple(p.statusWatching, Icons.Rounded.PlayCircle, "İzleniyor")
-    LibraryWatchStatus.WATCHED -> Triple(p.statusWatched, Icons.Rounded.CheckCircleOutline, "İzlendi")
+private fun statusMeta(status: LibraryWatchStatus, p: CinethosLibraryPalette): Pair<Color, ImageVector> = when (status) {
+    LibraryWatchStatus.PLANNED -> p.statusPlanned to Icons.Rounded.Schedule
+    LibraryWatchStatus.WATCHING -> p.statusWatching to Icons.Rounded.PlayCircle
+    LibraryWatchStatus.WATCHED -> p.statusWatched to Icons.Rounded.CheckCircleOutline
 }
 
 @Composable
@@ -582,7 +611,8 @@ private fun LibraryItemCard(
 ) {
     val p = LocalLibraryPalette.current
     val initialLetter = item.title.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
-    val (statusColor, statusIcon, statusText) = statusMeta(item.status, p)
+    val (statusColor, statusIcon) = statusMeta(item.status, p)
+    val statusText = item.status.localizedLabel()
     var menuOpen by remember { mutableStateOf(false) }
     val metaLine = remember(item.year, item.format, item.primaryGenre) {
         buildList {
@@ -647,8 +677,9 @@ private fun LibraryItemCard(
         }
         DropdownMenu(menuOpen, { menuOpen = false }, containerColor = p.backgroundElevated) {
             LibraryWatchStatus.entries.forEach { target ->
+                val targetLabel = target.localizedLabel()
                 DropdownMenuItem(
-                    text = { Text("Liste: ${target.label}", color = if (target == item.status) p.accent else p.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = if (target == item.status) FontWeight.Bold else FontWeight.Normal) },
+                    text = { Text(stringResource(R.string.library_list_prefix, targetLabel), color = if (target == item.status) p.accent else p.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = if (target == item.status) FontWeight.Bold else FontWeight.Normal) },
                     onClick = { menuOpen = false; onChangeStatus(target) }
                 )
             }

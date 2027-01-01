@@ -1,5 +1,6 @@
 package app.cinethos.mobile.about
 
+import app.cinethos.mobile.CinethosSpacing
 import app.cinethos.mobile.CinethosShapes
 import app.cinethos.mobile.CinethosTypography
 import androidx.compose.foundation.background
@@ -16,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -34,7 +36,7 @@ fun OpenSourceLicensesScreen(entries: List<LicenseEntry>, onBack: () -> Unit) {
             .sortedBy { it.name.lowercase() }
     }
     if (selected != null) {
-        LazyColumn(Modifier.fillMaxSize().background(palette.background),
+        LazyColumn(Modifier.fillMaxSize().background(palette.background).testTag("screen-licenses"),
             contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { AboutTopBar(selected!!.name, { selected = null }) }
             item {
@@ -46,28 +48,28 @@ fun OpenSourceLicensesScreen(entries: List<LicenseEntry>, onBack: () -> Unit) {
             }
         }
     } else {
-        LazyColumn(Modifier.fillMaxSize().background(palette.background),
+        LazyColumn(Modifier.fillMaxSize().background(palette.background).testTag("screen-licenses"),
             contentPadding = PaddingValues(top = 18.dp, bottom = 30.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { AboutTopBar("Açık kaynak lisansları", onBack, Modifier.padding(horizontal = 16.dp)) }
+            item { AboutTopBar("Açık kaynak lisansları", onBack, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
             item {
                 OutlinedTextField(value = query, onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal),
                     placeholder = { Text("Bağımlılık veya lisans ara") }, singleLine = true,
                     shape = CinethosShapes.Large)
             }
             item {
                 Text("Gradle yapılandırmasındaki örnek bağımlılıklar. Tam lisans paketleri yayın öncesinde doğrulanmalıdır.",
-                    color = palette.textSecondary, style = CinethosTypography.Caption, modifier = Modifier.padding(horizontal = 18.dp))
+                    color = palette.textSecondary, style = CinethosTypography.Caption, modifier = Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
             }
             items(filtered, key = { it.name }) { entry ->
-                AboutGroupCard(Modifier.padding(horizontal = 16.dp)) {
+                AboutGroupCard(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) {
                     AboutActionRow(entry.name, "Sürüm ${entry.version} · ${entry.licenseName}", null) { selected = entry }
                 }
             }
             if (filtered.isEmpty()) item {
                 Text("Eşleşen lisans bulunamadı.", color = palette.textSecondary,
-                    modifier = Modifier.padding(20.dp))
+                    modifier = Modifier.padding(CinethosSpacing.Xl))
             }
         }
     }
@@ -104,12 +106,12 @@ fun PrivacyDraftDocScreen(onBack: () -> Unit) {
 @Composable
 private fun AboutDocumentScreen(title: String, subtitle: String, onBack: () -> Unit, paragraphs: List<String>) {
     val palette = LocalAboutPalette.current
-    LazyColumn(Modifier.fillMaxSize().background(palette.background),
+    LazyColumn(Modifier.fillMaxSize().background(palette.background).testTag("screen-about-document"),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { AboutTopBar(title, onBack, Modifier.padding(horizontal = 16.dp)) }
+        item { AboutTopBar(title, onBack, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
         item {
-            AboutGroupCard(Modifier.padding(horizontal = 16.dp), contentPadding = 16.dp, verticalSpacing = 12.dp) {
+            AboutGroupCard(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal), contentPadding = 16.dp, verticalSpacing = 12.dp) {
                 StatusPill("Taslak belge", palette.warningOrange)
                 Text(subtitle, color = palette.textSecondary, style = CinethosTypography.Caption)
                 paragraphs.forEach { Text(it, color = palette.textPrimary, style = CinethosTypography.BodyMedium, lineHeight = 20.sp) }
@@ -128,12 +130,12 @@ fun FeedbackScreen(
     val palette = LocalAboutPalette.current
     var category by remember { mutableStateOf(FeedbackCategory.SUGGESTION) }
     var message by remember { mutableStateOf("") }
-    LazyColumn(Modifier.fillMaxSize().background(palette.background),
+    LazyColumn(Modifier.fillMaxSize().background(palette.background).testTag("screen-feedback"),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { AboutTopBar("Geri bildirim", onBack, Modifier.padding(horizontal = 16.dp)) }
+        item { AboutTopBar("Geri bildirim", onBack, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
         item {
-            AboutGroupCard(Modifier.padding(horizontal = 16.dp), contentPadding = 14.dp, verticalSpacing = 12.dp) {
+            AboutGroupCard(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal), contentPadding = 14.dp, verticalSpacing = 12.dp) {
                 Text("Bildirim türü", color = palette.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FeedbackCategory.entries.forEach { option ->

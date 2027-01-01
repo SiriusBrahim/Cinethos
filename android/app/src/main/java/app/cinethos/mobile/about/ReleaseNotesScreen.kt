@@ -1,5 +1,6 @@
 package app.cinethos.mobile.about
 
+import app.cinethos.mobile.CinethosSpacing
 import app.cinethos.mobile.CinethosTypography
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -11,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,18 +53,18 @@ fun defaultReleaseNotes(currentVersion: String): List<ReleaseNoteEntry> = listOf
 fun ReleaseNotesScreen(entries: List<ReleaseNoteEntry>, onBack: () -> Unit) {
     val palette = LocalAboutPalette.current
     LazyColumn(
-        Modifier.fillMaxSize().background(palette.background),
+        Modifier.fillMaxSize().background(palette.background).testTag("screen-release-notes"),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { AboutTopBar("Sürüm notları", onBack, Modifier.padding(horizontal = 16.dp)) }
+        item { AboutTopBar("Sürüm notları", onBack, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
         item {
             Text("Bu liste tasarım prototipi için hazırlanmış örnek kayıtlardır.",
                 color = palette.textSecondary, style = CinethosTypography.Caption,
-                modifier = Modifier.padding(horizontal = 18.dp))
+                modifier = Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
         items(entries, key = { it.version }) { entry ->
-            AboutGroupCard(Modifier.padding(horizontal = 16.dp), contentPadding = 16.dp, verticalSpacing = 10.dp) {
+            AboutGroupCard(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal), contentPadding = 16.dp, verticalSpacing = 10.dp) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("Sürüm ${entry.version}", color = palette.textPrimary,

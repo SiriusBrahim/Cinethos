@@ -214,20 +214,20 @@ fun CinethosTasteScreen(
         ) {
             when {
                 state.isLoading -> item(key = "taste_loading") {
-                    CinethosStatusPanel(CinethosStatusKind.LOADING, "Zevkin analiz ediliyor", "Sana uygun yapımlar ve eşleşme seviyeleri hazırlanıyor.", Modifier.padding(horizontal = 16.dp))
+                    CinethosStatusPanel(CinethosStatusKind.LOADING, "Zevkin analiz ediliyor", "Sana uygun yapımlar ve eşleşme seviyeleri hazırlanıyor.", Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
                 }
                 state.errorMessage != null -> item(key = "taste_error") {
-                    CinethosStatusPanel(CinethosStatusKind.ERROR, "Öneriler yüklenemedi", state.errorMessage, Modifier.padding(horizontal = 16.dp), "Yeniden Dene", actions.onRetry)
+                    CinethosStatusPanel(CinethosStatusKind.ERROR, "Öneriler yüklenemedi", state.errorMessage, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal), "Yeniden Dene", actions.onRetry)
                 }
                 state.sampleTitles.isEmpty() -> item(key = "taste_empty") {
-                    CinethosStatusPanel(CinethosStatusKind.EMPTY, "Henüz kişisel önerin yok", "İzleme listene yapımlar ekledikçe Cinethos zevkine uygun öneriler oluşturmaya başlayacak.", Modifier.padding(horizontal = 16.dp))
+                    CinethosStatusPanel(CinethosStatusKind.EMPTY, "Henüz kişisel önerin yok", "İzleme listene yapımlar ekledikçe Cinethos zevkine uygun öneriler oluşturmaya başlayacak.", Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
                 }
                 else -> {
             item(key = "taste_page_header") {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = CinethosSpacing.ScreenHorizontal),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
@@ -250,18 +250,19 @@ fun CinethosTasteScreen(
                     signatureScore = state.signatureScore,
                     traits = state.signatureTraits,
                     onOpenProfile = actions.onOpenProfile,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)
                 )
             }
 
             item(key = "taste_tier_strip") {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    contentPadding = PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(TasteMatchTier.entries, key = { it.name }) { tier ->
                         val selected = tier == state.selectedTier
-                        val tierDescription = stringResource(R.string.a11y_tier_summary, tier.title, tier.rangeLabel)
+                        val tierTitle = stringResource(tier.titleRes())
+                        val tierDescription = stringResource(R.string.a11y_tier_summary, tierTitle, tier.rangeLabel)
                         val tierColor = tier.accentColor(palette)
                         val chipBg = if (selected) tierColor.copy(alpha = 0.18f) else palette.cardSurface.copy(alpha = 0.55f)
                         val chipBorder = if (selected) tierColor.copy(alpha = 0.75f) else palette.borderSubtle.copy(alpha = 0.45f)
@@ -288,13 +289,15 @@ fun CinethosTasteScreen(
                                 color = titleColor,
                                 style = CinethosTypography.Caption,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = tier.rangeLabel,
                                 color = rangeColor,
                                 style = CinethosTypography.Caption,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -305,11 +308,11 @@ fun CinethosTasteScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = CinethosSpacing.ScreenHorizontal),
                     verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
                     Text(
-                        text = state.selectedTier.title,
+                        text = stringResource(state.selectedTier.titleRes()),
                         color = activeTierColor,
                         style = CinethosTypography.Caption,
                         fontWeight = FontWeight.Bold,
@@ -326,7 +329,7 @@ fun CinethosTasteScreen(
 
             item(key = "taste_format_filters") {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    contentPadding = PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(TasteMediaFormat.entries, key = { it.name }) { format ->
@@ -343,7 +346,7 @@ fun CinethosTasteScreen(
             if (availableGenres.isNotEmpty()) {
                 item(key = "taste_genre_filters") {
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        contentPadding = PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         item(key = "genre_all") {
@@ -371,7 +374,7 @@ fun CinethosTasteScreen(
                     count = visibleTitles.size,
                     sortBy = state.sortBy,
                     onSelectSort = actions.onSelectSort,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)
                 )
             }
 
@@ -380,11 +383,11 @@ fun CinethosTasteScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
+                            .padding(horizontal = CinethosSpacing.ScreenHorizontal)
                             .clip(CinethosShapes.Large)
                             .background(palette.cardSurface)
                             .border(1.dp, palette.borderSubtle, CinethosShapes.Large)
-                            .padding(20.dp),
+                            .padding(CinethosSpacing.Xl),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -416,7 +419,7 @@ fun CinethosTasteScreen(
                     key = { row -> row.joinToString("|") { it.id } }
                 ) { row ->
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("taste-recommendation-row"),
+                        Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal).testTag("taste-recommendation-row"),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.Top
                     ) {
@@ -443,7 +446,7 @@ fun CinethosTasteScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                            .padding(horizontal = CinethosSpacing.ScreenHorizontal, vertical = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         if (state.isLoadingMore) {
@@ -460,7 +463,7 @@ fun CinethosTasteScreen(
                                     .background(palette.cardSurface.copy(alpha = 0.75f))
                                     .border(1.dp, palette.borderSubtle, CinethosShapes.Button)
                                     .clickable(role = Role.Button, onClick = actions.onLoadMore)
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    .padding(horizontal = CinethosSpacing.ScreenHorizontal, vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(

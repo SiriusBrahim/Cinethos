@@ -1,5 +1,6 @@
 package app.cinethos.mobile.core.designsystem.components
 
+import app.cinethos.mobile.CinethosSpacing
 import app.cinethos.mobile.CinethosShapes
 import app.cinethos.mobile.CinethosTypography
 import app.cinethos.mobile.R
@@ -71,7 +72,7 @@ internal fun CinethosSidebarContent(
 ) {
     Column(
         modifier.fillMaxHeight().fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .padding(horizontal = CinethosSpacing.ScreenHorizontal, vertical = 16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -176,7 +177,7 @@ private fun DrawerProfileCard(
              .semantics { role = Role.Tab; selected = isSelected }
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .padding(horizontal = CinethosSpacing.ScreenHorizontal, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ProfileSilhouetteAvatar()

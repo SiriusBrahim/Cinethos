@@ -2,6 +2,7 @@ package app.cinethos.mobile.explore
 
 import app.cinethos.mobile.R
 import androidx.compose.ui.res.stringResource
+import app.cinethos.mobile.CinethosSpacing
 import app.cinethos.mobile.CinethosShapes
 import app.cinethos.mobile.CinethosTypography
 import app.cinethos.mobile.CinethosAsyncImage
@@ -87,7 +88,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
  CinethosResponsiveRoot(modifier = modifier.background(p.background).testTag("screen-explore"), maxContentWidth = CinethosLayout.MaxContentWidth) { _ ->
  Column(Modifier.fillMaxSize()){
   var expanded by remember{mutableStateOf<String?>(null)}
-  LazyRow(Modifier.fillMaxWidth().padding(vertical=10.dp),contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
+  LazyRow(Modifier.fillMaxWidth().padding(vertical=10.dp),contentPadding=PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
    item{Icon(Icons.Rounded.FilterList,stringResource(R.string.a11y_filters),tint=p.accent,modifier=Modifier.padding(8.dp))}
    item{FilterPill("FORMAT",if(state.selectedFormats.isEmpty())"Tümü" else state.selectedFormats.joinToString{it.label},p.groupFormatTitle,state.selectedFormats.isNotEmpty()){expanded=if(expanded=="f")null else "f"}
     DropdownMenu(expanded=="f",{expanded=null},containerColor=p.surface){FilterChoice("Tümü",state.selectedFormats.isEmpty()){filters.selectAllFormats()};ExploreFormatFilter.entries.forEach{v->FilterChoice(v.label,v in state.selectedFormats){filters.toggleFormat(v)}};FilterChoice("Uygula",false){expanded=null}}}
@@ -99,16 +100,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
   }
   HorizontalDivider(color=p.borderSubtle)
   when{
-   state.isLoading->CinethosStatusPanel(CinethosStatusKind.LOADING,"Keşif akışı hazırlanıyor","Sana uygun raflar ve yapımlar yükleniyor.",Modifier.fillMaxWidth().padding(20.dp))
-   state.errorMessage!=null->CinethosStatusPanel(CinethosStatusKind.ERROR,"Keşif akışı yüklenemedi",state.errorMessage,Modifier.fillMaxWidth().padding(20.dp),"Yeniden Dene",actions.onRetry)
-   state.filteredPersonalItems.isEmpty()&&state.filteredShelves.isEmpty()->CinethosStatusPanel(CinethosStatusKind.EMPTY,"Burada henüz bir şey yok","Farklı bir format, ruh hâli veya tür seçebilir ya da filtreleri sıfırlayabilirsin.",Modifier.fillMaxWidth().padding(20.dp),"Filtreleri Temizle",filters.clearAll)
+   state.isLoading->CinethosStatusPanel(CinethosStatusKind.LOADING,"Keşif akışı hazırlanıyor","Sana uygun raflar ve yapımlar yükleniyor.",Modifier.fillMaxWidth().padding(CinethosSpacing.Xl))
+   state.errorMessage!=null->CinethosStatusPanel(CinethosStatusKind.ERROR,"Keşif akışı yüklenemedi",state.errorMessage,Modifier.fillMaxWidth().padding(CinethosSpacing.Xl),"Yeniden Dene",actions.onRetry)
+   state.filteredPersonalItems.isEmpty()&&state.filteredShelves.isEmpty()->CinethosStatusPanel(CinethosStatusKind.EMPTY,"Burada henüz bir şey yok","Farklı bir format, ruh hâli veya tür seçebilir ya da filtreleri sıfırlayabilirsin.",Modifier.fillMaxWidth().padding(CinethosSpacing.Xl),"Filtreleri Temizle",filters.clearAll)
    else->LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(top=12.dp,bottom=28.dp)){
     item{ExploreSectionHeader("Sana Özel Keşif"){state.allShelves.firstOrNull{it.id=="personal_recommendations"}?.let(actions.onMoreClick)};Spacer(Modifier.height(10.dp))
-     if(state.filteredPersonalItems.isEmpty())Text("Kişisel önerilerde bu filtreye uyan içerik yok, aşağıdaki raflara göz atabilirsin.",Modifier.padding(horizontal=16.dp),color=p.textSecondary,style = CinethosTypography.LabelMedium)
-     else LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){items(state.filteredPersonalItems,key={"personal_${it.id}"}){v->ExplorePoster(v,state.watchStatuses[v.id]?:ExploreWatchState.NONE,{actions.onMediaClick(v.title)},{actions.onStatusChange(v.id,it)})}}
+     if(state.filteredPersonalItems.isEmpty())Text("Kişisel önerilerde bu filtreye uyan içerik yok, aşağıdaki raflara göz atabilirsin.",Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal),color=p.textSecondary,style = CinethosTypography.LabelMedium)
+     else LazyRow(contentPadding=PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal),horizontalArrangement=Arrangement.spacedBy(10.dp)){items(state.filteredPersonalItems,key={"personal_${it.id}"}){v->ExplorePoster(v,state.watchStatuses[v.id]?:ExploreWatchState.NONE,{actions.onMediaClick(v.title)},{actions.onStatusChange(v.id,it)})}}
     }
     items(state.filteredShelves,key = { it.id }){shelf->Spacer(Modifier.height(24.dp));ExploreSectionHeader(shelf.title){state.allShelves.firstOrNull{it.id==shelf.id}?.let(actions.onMoreClick)};Spacer(Modifier.height(10.dp))
-     LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){items(shelf.items,key = { "${shelf.id}_${it.id}" }){v->ExplorePoster(v,state.watchStatuses[v.id]?:ExploreWatchState.NONE,{actions.onMediaClick(v.title)},{actions.onStatusChange(v.id,it)})}}
+     LazyRow(contentPadding=PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal),horizontalArrangement=Arrangement.spacedBy(10.dp)){items(shelf.items,key = { "${shelf.id}_${it.id}" }){v->ExplorePoster(v,state.watchStatuses[v.id]?:ExploreWatchState.NONE,{actions.onMediaClick(v.title)},{actions.onStatusChange(v.id,it)})}}
     }
    }
   }
@@ -127,7 +128,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 }
 @Composable private fun ExploreSectionHeader(title:String,onClick:()->Unit){
  val p=LocalExplorePalette.current
- Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+ Row(Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
   Text(title,color=p.textPrimary,style=CinethosTypography.SectionTitle,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
   Box(Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clickable(role = Role.Button,onClick=onClick),contentAlignment=Alignment.Center){Text("Tümünü Gör  ›",Modifier.padding(horizontal=6.dp),color=p.accent,style = CinethosTypography.LabelMedium,fontWeight=FontWeight.SemiBold)}
  }
@@ -153,7 +154,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable private fun ExploreStatus(message:String,title:String,error:Boolean,onAction:()->Unit){
  val p=LocalExplorePalette.current
- Column(Modifier.fillMaxWidth().padding(16.dp).clip(CinethosShapes.Large).background(p.cardSurface).border(1.dp,p.borderSubtle,CinethosShapes.Large).padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)){
+ Column(Modifier.fillMaxWidth().padding(CinethosSpacing.CardPadding).clip(CinethosShapes.Large).background(p.cardSurface).border(1.dp,p.borderSubtle,CinethosShapes.Large).padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)){
   Icon(if(error)Icons.Rounded.ErrorOutline else Icons.Rounded.SearchOff,null,tint=if(error)p.matchExperiment else p.accent,modifier=Modifier.size(36.dp))
   Text(title,color=p.textPrimary,style=CinethosTypography.CardTitle,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center);Text(message,color=p.textSecondary,style = CinethosTypography.LabelMedium,textAlign=TextAlign.Center)
   Text(if(error)"Yeniden Dene" else "Tümünü Gör (Filtreleri Temizle)",Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clip(CinethosShapes.Button).background(p.accent.copy(.18f)).clickable(role = Role.Button,onClick=onAction).padding(12.dp),color=p.accent,style = CinethosTypography.LabelMedium,fontWeight=FontWeight.SemiBold)

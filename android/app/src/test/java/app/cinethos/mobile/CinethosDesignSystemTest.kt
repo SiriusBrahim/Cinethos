@@ -4,6 +4,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import app.cinethos.mobile.taste.TasteMatchTier
+import app.cinethos.mobile.taste.titleRes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -208,6 +210,42 @@ class CinethosDesignSystemTest {
     }
 
     @Test
+    fun primaryScreensUseCentralSpacingTokens() {
+        val screenFiles = listOf(
+            "HomeScreen.kt", "HomeCollectionScreens.kt", "LibraryScreen.kt", "ProfileScreen.kt",
+            "DetailScreen.kt", "SeriesDetailScreen.kt", "SettingsFlowScreen.kt",
+            "OperationsCenterScreen.kt", "AuxiliaryScreens.kt",
+            "explore/CinethosExploreScreen.kt", "feature/search/SearchScreen.kt",
+            "taste/TasteScreen.kt", "about/CinethosAboutScreen.kt",
+            "about/ReleaseNotesScreen.kt", "about/AboutSubscreens.kt"
+        )
+        val forbidden = listOf(
+            Regex("""horizontal\s*=\s*1[68]\.dp"""),
+            Regex("""padding\(16\.dp\)"""),
+            Regex("""Arrangement\.spacedBy\(24\.dp\)"""),
+            Regex("""padding\(20\.dp\)""")
+        )
+        val combined = StringBuilder()
+        screenFiles.forEach { relative ->
+            val file = File("src/main/java/app/cinethos/mobile/$relative")
+            assertTrue("Screen source $relative must exist", file.isFile)
+            val text = file.readText()
+            forbidden.forEach { pattern ->
+                assertFalse(
+                    "$relative must use spacing tokens instead of ${pattern.pattern}",
+                    pattern.containsMatchIn(text)
+                )
+            }
+            combined.append(text)
+        }
+        val all = combined.toString()
+        assertTrue("Screens must use CinethosSpacing.ScreenHorizontal", all.contains("CinethosSpacing.ScreenHorizontal"))
+        assertTrue("Screens must use CinethosSpacing.CardPadding", all.contains("CinethosSpacing.CardPadding"))
+        assertTrue("Screens must use CinethosSpacing.SectionGap", all.contains("CinethosSpacing.SectionGap"))
+        assertTrue("Screens must use CinethosSpacing.TouchTarget", all.contains("CinethosSpacing.TouchTarget"))
+    }
+
+    @Test
     fun reducedMotionZeroesTransitionDurations() {
         assertEquals(0, reducedMotionDurationMillis(reducedMotion = true, normalDurationMillis = 320))
         assertEquals(320, reducedMotionDurationMillis(reducedMotion = false, normalDurationMillis = 320))
@@ -219,23 +257,94 @@ class CinethosDesignSystemTest {
         val turkish = File("src/main/res/values-tr/strings.xml")
         assertTrue("English strings.xml must exist", english.isFile)
         assertTrue("Turkish strings.xml must exist", turkish.isFile)
-        val keyPattern = Regex("""<string\s+name="(a11y_[^"]+)"""")
         val englishText = english.readText()
         val turkishText = turkish.readText()
+        val keyPattern = Regex("""<string\s+name="([^"]+)"""")
         val englishKeys = keyPattern.findAll(englishText).map { it.groupValues[1] }.toSet()
         val turkishKeys = keyPattern.findAll(turkishText).map { it.groupValues[1] }.toSet()
         assertTrue(englishKeys.isNotEmpty())
         assertEquals(englishKeys, turkishKeys)
 
-        val entryPattern = Regex("""<string\s+name="(a11y_[^"]+)"[^>]*>(.*?)</string>""")
+        val entryPattern = Regex("""<string\s+name="([^"]+)"[^>]*>(.*?)</string>""")
         val placeholders = Regex("""%(\d+)\$[sd]""")
-        val englishFormats = entryPattern.findAll(englishText).associate { match ->
-            match.groupValues[1] to placeholders.findAll(match.groupValues[2]).map { it.value }.toSet()
+        val englishEntries = entryPattern.findAll(englishText).associate { match ->
+            match.groupValues[1] to match.groupValues[2]
         }
-        val turkishFormats = entryPattern.findAll(turkishText).associate { match ->
-            match.groupValues[1] to placeholders.findAll(match.groupValues[2]).map { it.value }.toSet()
+        val turkishEntries = entryPattern.findAll(turkishText).associate { match ->
+            match.groupValues[1] to match.groupValues[2]
+        }
+        assertEquals(englishEntries.keys, englishKeys)
+        assertEquals(turkishEntries.keys, turkishKeys)
+        val englishFormats = englishEntries.mapValues { (_, value) ->
+            placeholders.findAll(value).map { it.value }.toSet()
+        }
+        val turkishFormats = turkishEntries.mapValues { (_, value) ->
+            placeholders.findAll(value).map { it.value }.toSet()
         }
         assertEquals(englishFormats, turkishFormats)
-        assertEquals(englishFormats.keys, englishKeys)
+
+        val dynamicKeys = listOf(
+            "a11y_watch_state", "a11y_expand_section", "a11y_collapse_section", "a11y_sort_order",
+            "watch_state_none", "watch_state_watchlist", "watch_state_watching", "watch_state_watched",
+            "watch_state_clear", "status_planned", "status_watching", "status_watched", "status_all",
+            "status_planned_description", "status_watching_description", "status_watched_description",
+            "search_sort_match_desc", "search_sort_alpha_asc",
+            "library_filter_format", "library_filter_genre", "library_filter_sort", "library_list_prefix",
+            "operations_export_data", "operations_export_subtitle", "taste_sort",
+            "taste_tier_signature_title", "taste_tier_strong_title", "taste_tier_balanced_title",
+            "taste_tier_cautious_title", "taste_tier_experiment_title", "taste_match_analysis"
+        )
+        val sharedLoanWords = setOf("library_filter_format")
+        dynamicKeys.forEach { key ->
+            assertTrue("English strings must define $key", englishEntries.containsKey(key))
+            assertTrue("Turkish strings must define $key", turkishEntries.containsKey(key))
+            if (key !in sharedLoanWords) {
+                assertNotEquals("Turkish value must be localized for $key", englishEntries[key], turkishEntries[key])
+            }
+        }
+    }
+
+    @Test
+    fun dynamicAccessibilityLabelsMapToDistinctLocalizedResources() {
+        val detailWatchStates = DetailWatchState.entries.map { it.labelRes() }
+        assertEquals(
+            setOf(
+                R.string.watch_state_none, R.string.watch_state_watchlist,
+                R.string.watch_state_watching, R.string.watch_state_watched
+            ),
+            detailWatchStates.toSet()
+        )
+        assertEquals(detailWatchStates.size, detailWatchStates.toSet().size)
+        assertNotEquals(DetailWatchState.NONE.labelRes(), DetailWatchState.WATCHLIST.labelRes())
+        assertNotEquals(DetailWatchState.WATCHLIST.labelRes(), DetailWatchState.WATCHING.labelRes())
+        assertNotEquals(DetailWatchState.WATCHING.labelRes(), DetailWatchState.WATCHED.labelRes())
+
+        val libraryStatusLabels = LibraryWatchStatus.entries.map { it.labelRes() }
+        val libraryStatusDescriptions = LibraryWatchStatus.entries.map { it.descriptionRes() }
+        assertEquals(
+            setOf(R.string.status_planned, R.string.status_watching, R.string.status_watched),
+            libraryStatusLabels.toSet()
+        )
+        assertEquals(3, libraryStatusDescriptions.toSet().size)
+        assertEquals(
+            setOf(R.string.status_all, R.string.status_planned, R.string.status_watching, R.string.status_watched),
+            LibraryStatusFilter.entries.map { it.labelRes() }.toSet()
+        )
+        assertEquals(
+            setOf(R.string.status_watched, R.string.status_watching, R.string.status_planned),
+            SeriesEntryStatus.entries.map { it.labelRes() }.toSet()
+        )
+
+        val tierTitles = TasteMatchTier.entries.map { it.titleRes() }
+        assertEquals(5, tierTitles.size)
+        assertEquals(5, tierTitles.toSet().size)
+        assertEquals(
+            setOf(
+                R.string.taste_tier_signature_title, R.string.taste_tier_strong_title,
+                R.string.taste_tier_balanced_title, R.string.taste_tier_cautious_title,
+                R.string.taste_tier_experiment_title
+            ),
+            tierTitles.toSet()
+        )
     }
 }

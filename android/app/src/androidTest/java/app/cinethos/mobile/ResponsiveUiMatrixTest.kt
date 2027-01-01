@@ -111,6 +111,7 @@ class ResponsiveUiMatrixTest {
                 }
                 composeRule.waitForIdle()
                 composeRule.onNodeWithTag("screen-collection").assertIsDisplayed()
+                composeRule.assertLayoutAcceptance("screen-collection")
             }
         }
 
@@ -122,6 +123,7 @@ class ResponsiveUiMatrixTest {
             }
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("screen-collection").assertIsDisplayed()
+            composeRule.assertLayoutAcceptance("screen-collection")
         }
     }
 
@@ -153,6 +155,7 @@ class ResponsiveUiMatrixTest {
                 }
                 composeRule.waitForIdle()
                 composeRule.onNodeWithTag("screen-collection").assertIsDisplayed()
+                composeRule.assertLayoutAcceptance("screen-collection")
             }
         }
     }
@@ -178,6 +181,7 @@ class ResponsiveUiMatrixTest {
                 }
                 composeRule.waitForIdle()
                 composeRule.onNodeWithTag("screen-library").assertIsDisplayed()
+                composeRule.assertLayoutAcceptance("screen-library")
             }
         }
 
@@ -188,6 +192,7 @@ class ResponsiveUiMatrixTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("screen-library").assertIsDisplayed()
+        composeRule.assertLayoutAcceptance("screen-library")
         composeRule.onNodeWithTag("library-wide-row").assertIsDisplayed()
 
         composeRule.runOnIdle {
@@ -198,6 +203,7 @@ class ResponsiveUiMatrixTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("screen-library").assertIsDisplayed()
+        composeRule.assertLayoutAcceptance("screen-library")
     }
 
     @Test
@@ -231,6 +237,7 @@ class ResponsiveUiMatrixTest {
             }
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("screen-home").assertIsDisplayed()
+            composeRule.assertLayoutAcceptance("screen-home")
         }
 
         for ((w, h, s) in configurations) {
@@ -242,6 +249,7 @@ class ResponsiveUiMatrixTest {
             }
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("screen-detail").assertIsDisplayed()
+            composeRule.assertLayoutAcceptance("screen-detail")
         }
     }
 
@@ -357,6 +365,7 @@ class ResponsiveUiMatrixTest {
             }
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("screen-about").assertIsDisplayed()
+            composeRule.assertLayoutAcceptance("screen-about")
         }
     }
 }

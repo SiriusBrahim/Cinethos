@@ -24,6 +24,7 @@ import app.cinethos.mobile.taste.CinethosTasteScreen
 import app.cinethos.mobile.taste.TasteMatchTier
 import app.cinethos.mobile.taste.TasteSampleTitle
 import app.cinethos.mobile.taste.TasteUiState
+import app.cinethos.mobile.taste.titleRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -92,7 +93,7 @@ class DesignSystemUiTest {
         val tier = TasteMatchTier.SIGNATURE
         val expectedDescription = string(
             R.string.a11y_tier_summary,
-            tier.title,
+            string(tier.titleRes()),
             tier.rangeLabel
         )
         composeRule.setContent {

@@ -284,15 +284,15 @@ private fun SettingsMain(
     val p = LocalCinethosSettingsPalette.current
     var picker by remember { mutableStateOf(SettingsPicker.NONE) }
     LazyColumn(Modifier.fillMaxSize().background(p.background), contentPadding = PaddingValues(top=18.dp,bottom=32.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item { SettingsTopBar("Ayarlar","Cinethos hesap ve deneyim tercihleri",back,Modifier.padding(horizontal=16.dp)) }
-        item { SettingsSection("HESAP VE GÜVENLİK",Icons.Rounded.Person,Modifier.padding(horizontal=16.dp)) }
-        item { SettingsGroup(Modifier.padding(horizontal=16.dp)) {
+        item { SettingsTopBar("Ayarlar","Cinethos hesap ve deneyim tercihleri",back,Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
+        item { SettingsSection("HESAP VE GÜVENLİK",Icons.Rounded.Person,Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
+        item { SettingsGroup(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) {
             SettingsAction("Profil bilgileri","Temsilî profil verisi (prototip)",null) { onNavigate(SettingsSubRoute.PROFILE) }; SettingsDivider()
             SettingsAction("Hesap bağlantısı","Görsel önizleme — gerçek bağlantı yok","Önizleme") { onNavigate(SettingsSubRoute.CONNECTIONS) }; SettingsDivider()
             SettingsAction("Güvenlik ve oturum","Prototip kilit önizlemesi ve oturum listesi",null) { onNavigate(SettingsSubRoute.SECURITY) }
         } }
-        item { SettingsSection("GÖRÜNÜM VE DENEYİM",Icons.Rounded.Settings,Modifier.padding(horizontal=16.dp)) }
-        item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,10.dp) {
+        item { SettingsSection("GÖRÜNÜM VE DENEYİM",Icons.Rounded.Settings,Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
+        item { SettingsGroup(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal),14.dp,10.dp) {
             Text("Görünüm modu",color=p.primary,style=CinethosTypography.CardTitle,fontWeight=FontWeight.Bold)
             Text("Seçim tüm uygulama kabuğuna uygulanır ve cihazda kalıcı saklanır.",color=p.secondary,style = CinethosTypography.Caption)
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -314,27 +314,27 @@ private fun SettingsMain(
                 SettingsAccentCard(CinethosAccentPalette.EMBER_ROSE,themeSettings.accentPalette==CinethosAccentPalette.EMBER_ROSE,{onAccentPaletteChange(CinethosAccentPalette.EMBER_ROSE)},Modifier.weight(1f))
             }
         } }
-        item { SettingsGroup(Modifier.padding(horizontal=16.dp)) { SettingsAction("Uygulama dili","Tercih kaydedilir; tam yerelleştirme henüz bağlı değil",language) { picker=SettingsPicker.LANGUAGE } } }
-        item { SettingsGroup(Modifier.padding(horizontal=16.dp)) { SettingsAction("Poster kalitesi","Tercih kaydedilir; görsel yükleyiciye henüz bağlı değil",poster) { picker=SettingsPicker.POSTER } } }
-        item { SettingsSection("BİLDİRİMLER",Icons.Rounded.Notifications,Modifier.padding(horizontal=16.dp)) }
-        item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,12.dp) {
+        item { SettingsGroup(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) { SettingsAction("Uygulama dili","Tercih kaydedilir; tam yerelleştirme henüz bağlı değil",language) { picker=SettingsPicker.LANGUAGE } } }
+        item { SettingsGroup(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) { SettingsAction("Poster kalitesi","Tercih kaydedilir; görsel yükleyiciye henüz bağlı değil",poster) { picker=SettingsPicker.POSTER } } }
+        item { SettingsSection("BİLDİRİMLER",Icons.Rounded.Notifications,Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
+        item { SettingsGroup(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal),14.dp,12.dp) {
             SettingsSwitch("İzleme hatırlatıcıları",if(reminders)"Tercih açık" else "Tercih kapalı",reminders,onReminders); SettingsBody("Tercih kalıcı kaydedilir; zamanlanmış hatırlatıcı altyapısı henüz bağlı değil."); SettingsDivider()
             SettingsSwitch("Yeni öneri bildirimleri",if(alerts)"Tercih açık" else "Tercih kapalı",alerts,onAlerts); SettingsBody("Tercih kalıcı kaydedilir; öneri bildirimi gönderimi henüz bağlı değil."); SettingsDivider()
             SettingsSwitch("Haftalık zevk özeti",if(digest)"Tercih açık" else "Tercih kapalı",digest,onDigest); SettingsBody("Tercih kalıcı kaydedilir; haftalık özet zamanlayıcısı henüz bağlı değil.")
         } }
-        item { SettingsSection("OYNATMA VE KEŞİF",Icons.Rounded.PlayArrow,Modifier.padding(horizontal=16.dp)) }
-        item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,12.dp) {
+        item { SettingsSection("OYNATMA VE KEŞİF",Icons.Rounded.PlayArrow,Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
+        item { SettingsGroup(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal),14.dp,12.dp) {
             SettingsSwitch("Fragman otomatik oynatma","Tercih kaydedilir; fragman oynatıcısına henüz bağlı değil",trailers,onTrailers); SettingsDivider()
             SettingsSwitch("Önizleme sesi","Tercih kaydedilir; önizleme oynatıcısına henüz bağlı değil",audio,onAudio)
         } }
-        item { SettingsGroup(Modifier.padding(horizontal=16.dp)) { SettingsAction("Öneri çeşitliliği","Tercih kaydedilir; öneri motoruna henüz bağlı değil",diversity) { picker=SettingsPicker.DIVERSITY } } }
-        item { SettingsSection("GİZLİLİK VE VERİ TERCİHLERİ",Icons.Rounded.Lock,Modifier.padding(horizontal=16.dp)) }
-        item { SettingsGroup(Modifier.padding(horizontal=16.dp)) {
+        item { SettingsGroup(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) { SettingsAction("Öneri çeşitliliği","Tercih kaydedilir; öneri motoruna henüz bağlı değil",diversity) { picker=SettingsPicker.DIVERSITY } } }
+        item { SettingsSection("GİZLİLİK VE VERİ TERCİHLERİ",Icons.Rounded.Lock,Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
+        item { SettingsGroup(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) {
             SettingsAction("Kişisel verilerin kullanımı","Kişiselleştirme ve semantik zevk analizi",null) { onNavigate(SettingsSubRoute.DATA) }; SettingsDivider()
             SettingsAction("Gizlilik politikası","Taslak ekran (doğrulanmış metin değil)","Taslak") { onNavigate(SettingsSubRoute.PRIVACY) }; SettingsDivider()
             SettingsAction("İzin ve bildirim tercihleri","Sistem izinleri ve uygulama içi tercihler",null) { onNavigate(SettingsSubRoute.PERMISSIONS) }
         } }
-        item { Text("Tercihler bu cihazda kalıcı saklanır. Bazı seçenekler ilgili özellik altyapısı tamamlandığında etkin davranış kazanacaktır. Uygulama bilgileri Hakkında'da, yedekleme/önbellek İşlem Merkezi'ndedir.",color=p.secondary,style = CinethosTypography.Caption,modifier=Modifier.padding(horizontal=16.dp,vertical=4.dp)) }
+        item { Text("Tercihler bu cihazda kalıcı saklanır. Bazı seçenekler ilgili özellik altyapısı tamamlandığında etkin davranış kazanacaktır. Uygulama bilgileri Hakkında'da, yedekleme/önbellek İşlem Merkezi'ndedir.",color=p.secondary,style = CinethosTypography.Caption,modifier=Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal,vertical=4.dp)) }
     }
     val options = when(picker) { SettingsPicker.LANGUAGE -> listOf("Türkçe","English"); SettingsPicker.POSTER -> listOf("Standart","Yüksek"); SettingsPicker.DIVERSITY -> listOf("Benzer","Dengeli","Keşif"); else -> emptyList() }
     if (picker != SettingsPicker.NONE) SettingsPickerDialog(
@@ -349,9 +349,9 @@ private fun SettingsMain(
     val p=LocalCinethosSettingsPalette.current
     var n by remember(name){mutableStateOf(name)}; var h by remember(handle){mutableStateOf(handle)}; var b by remember(bio){mutableStateOf(bio)}
     LazyColumn(Modifier.fillMaxSize().background(p.background),contentPadding=PaddingValues(top=18.dp,bottom=32.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item { SettingsTopBar("Profil bilgileri","Temsilî profil durumu",back,Modifier.padding(horizontal=16.dp)) }
-        item { SettingsGroup(Modifier.padding(horizontal=16.dp),16.dp,8.dp) { SettingsBadge("Temsilî prototip veri"); Box(Modifier.size(64.dp).clip(CircleShape).background(Brush.linearGradient(listOf(p.accent, p.accentMuted))),contentAlignment=Alignment.Center){Text(n.trim().take(1).uppercase().ifEmpty{"Ö"},color=p.onAccent,style=CinethosTypography.Headline)}; Text(n.ifBlank{"Örnek İzleyici"},color=p.primary,fontWeight=FontWeight.Bold); Text(h,color=p.secondary,style = CinethosTypography.LabelMedium) } }
-        item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,12.dp) {
+        item { SettingsTopBar("Profil bilgileri","Temsilî profil durumu",back,Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
+        item { SettingsGroup(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal),16.dp,8.dp) { SettingsBadge("Temsilî prototip veri"); Box(Modifier.size(64.dp).clip(CircleShape).background(Brush.linearGradient(listOf(p.accent, p.accentMuted))),contentAlignment=Alignment.Center){Text(n.trim().take(1).uppercase().ifEmpty{"Ö"},color=p.onAccent,style=CinethosTypography.Headline)}; Text(n.ifBlank{"Örnek İzleyici"},color=p.primary,fontWeight=FontWeight.Bold); Text(h,color=p.secondary,style = CinethosTypography.LabelMedium) } }
+        item { SettingsGroup(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal),14.dp,12.dp) {
             OutlinedTextField(n,{n=it},label={Text("Görünen ad (örnek)")},singleLine=true,modifier=Modifier.fillMaxWidth())
             OutlinedTextField(h,{h=it},label={Text("Tanıtıcı (örnek)")},singleLine=true,modifier=Modifier.fillMaxWidth())
             OutlinedTextField(b,{b=it},label={Text("Not")},minLines=2,maxLines=3,modifier=Modifier.fillMaxWidth())
@@ -369,9 +369,9 @@ private fun SettingsMain(
 }
 @Composable private fun SettingsConnections(services:List<SettingsService>,back:()->Unit,toggle:(String)->Unit) {
     LazyColumn(Modifier.fillMaxSize().background(LocalCinethosSettingsPalette.current.background),contentPadding=PaddingValues(top=18.dp,bottom=32.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item { SettingsTopBar("Hesap bağlantısı","Görsel önizleme — gerçek bağlantı yok",back,Modifier.padding(horizontal=16.dp)) }
-        item { Row(Modifier.padding(horizontal=16.dp)){SettingsBadge("Prototip / gerçek hesap bağlantısı yok")} }
-        items(services,key={it.id}) { service -> SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp) {
+        item { SettingsTopBar("Hesap bağlantısı","Görsel önizleme — gerçek bağlantı yok",back,Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
+        item { Row(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)){SettingsBadge("Prototip / gerçek hesap bağlantısı yok")} }
+        items(services,key={it.id}) { service -> SettingsGroup(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal),14.dp) {
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)){SettingsTitle(service.name);SettingsBody(service.description)}
                 TextButton(onClick={ {toggle(service.id)} }) { Text(if(service.enabled)"Önizleme: Açık" else "Önizleme: Kapalı") }
@@ -381,17 +381,17 @@ private fun SettingsMain(
 }
 @Composable private fun SettingsSecurity(locked:Boolean,sessions:List<SettingsSession>,back:()->Unit,toggle:(Boolean)->Unit,info:(String)->Unit) {
     LazyColumn(Modifier.fillMaxSize().background(LocalCinethosSettingsPalette.current.background),contentPadding=PaddingValues(top=18.dp,bottom=32.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item { SettingsTopBar("Güvenlik ve oturum","Prototip görünümü — aktif güvenlik işlemi yok",back,Modifier.padding(horizontal=16.dp)) }
-        item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,12.dp) { SettingsBadge(); SettingsSwitch("Uygulama kilidi (önizleme)","Gerçek biyometrik/PIN kilidi bağlı değil",locked,toggle) } }
-        item { SettingsSection("AKTİF OTURUMLAR (ÖRNEK)",Icons.Rounded.Lock,Modifier.padding(horizontal=16.dp)) }
-        items(sessions,key={it.id}) { session -> SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp) { Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){SettingsTitle(session.device);SettingsBody(session.meta)};if(session.current)Text("Bu cihaz",color=LocalCinethosSettingsPalette.current.success,style = CinethosTypography.Caption,fontWeight=FontWeight.Bold)} } }
-        item { TextButton(onClick={info("Oturum sonlandırma işlemi gerçek oturum yönetimi olmadığından bu aşamada devre dışıdır (prototip).")},modifier=Modifier.padding(horizontal=16.dp)){Text("Diğer oturumları kapat (prototip · bağlı değil)")} }
+        item { SettingsTopBar("Güvenlik ve oturum","Prototip görünümü — aktif güvenlik işlemi yok",back,Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
+        item { SettingsGroup(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal),14.dp,12.dp) { SettingsBadge(); SettingsSwitch("Uygulama kilidi (önizleme)","Gerçek biyometrik/PIN kilidi bağlı değil",locked,toggle) } }
+        item { SettingsSection("AKTİF OTURUMLAR (ÖRNEK)",Icons.Rounded.Lock,Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
+        items(sessions,key={it.id}) { session -> SettingsGroup(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal),14.dp) { Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){SettingsTitle(session.device);SettingsBody(session.meta)};if(session.current)Text("Bu cihaz",color=LocalCinethosSettingsPalette.current.success,style = CinethosTypography.Caption,fontWeight=FontWeight.Bold)} } }
+        item { TextButton(onClick={info("Oturum sonlandırma işlemi gerçek oturum yönetimi olmadığından bu aşamada devre dışıdır (prototip).")},modifier=Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)){Text("Diğer oturumları kapat (prototip · bağlı değil)")} }
     }
 }
 @Composable private fun SettingsSimplePage(title:String,subtitle:String,back:()->Unit,content:@Composable ColumnScope.()->Unit) {
     LazyColumn(Modifier.fillMaxSize().background(LocalCinethosSettingsPalette.current.background),contentPadding=PaddingValues(top=18.dp,bottom=32.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item { SettingsTopBar(title,subtitle,back,Modifier.padding(horizontal=16.dp)) }
-        item { SettingsGroup(Modifier.padding(horizontal=16.dp),14.dp,12.dp,content) }
+        item { SettingsTopBar(title,subtitle,back,Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)) }
+        item { SettingsGroup(Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal),14.dp,12.dp,content) }
     }
 }
 

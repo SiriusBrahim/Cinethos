@@ -134,15 +134,18 @@ object CastCardSpecs {
 }
 
 enum class DetailWatchState {
-    NONE, WATCHLIST, WATCHING, WATCHED;
-
-    fun toDisplayLabel(): String = when (this) {
-        NONE -> "İzleme Durumu Belirle"
-        WATCHLIST -> "İzlenecekler"
-        WATCHING -> "İzleniyor"
-        WATCHED -> "İzlendi"
-    }
+    NONE, WATCHLIST, WATCHING, WATCHED
 }
+
+internal fun DetailWatchState.labelRes(): Int = when (this) {
+    DetailWatchState.NONE -> R.string.watch_state_none
+    DetailWatchState.WATCHLIST -> R.string.watch_state_watchlist
+    DetailWatchState.WATCHING -> R.string.watch_state_watching
+    DetailWatchState.WATCHED -> R.string.watch_state_watched
+}
+
+@Composable
+internal fun DetailWatchState.localizedLabel(): String = stringResource(labelRes())
 
 /**
  * Beş eşleşme kategorisi:
@@ -784,7 +787,7 @@ val hasWatchState = currentState != DetailWatchState.NONE
         DropdownMenuItem(
             text = {
                 Text(
-                    text = option.toDisplayLabel(),
+                    text = option.localizedLabel(),
                     style = CinethosTypography.BodyMedium,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
                 )
@@ -805,7 +808,7 @@ val hasWatchState = currentState != DetailWatchState.NONE
     }
 
     DropdownMenuItem(
-        text = { Text("Durumu Temizle", color = clearColor, style = CinethosTypography.BodyMedium) },
+        text = { Text(stringResource(R.string.watch_state_clear), color = clearColor, style = CinethosTypography.BodyMedium) },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Rounded.Close,
@@ -1031,7 +1034,7 @@ private fun CinethosInsightCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = CinethosSpacing.ScreenHorizontal)
             .clip(CinethosShapes.Large)
     ) {
         DetailAmbientWaveDotBackdrop(
@@ -1050,7 +1053,7 @@ private fun CinethosInsightCard(
                     )
                 )
                 .border(1.dp, animatedColor.copy(alpha = 0.36f), CinethosShapes.Large)
-                .padding(16.dp)
+                .padding(CinethosSpacing.CardPadding)
         ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1237,7 +1240,8 @@ private fun ActionHierarchyRow(
     val cinethosPalette = LocalCinethosPalette.current
     val favoriteAddLabel = stringResource(R.string.a11y_favorite_add)
     val favoriteRemoveLabel = stringResource(R.string.a11y_favorite_remove)
-    val watchStateDescription = stringResource(R.string.a11y_watch_state, watchState.toDisplayLabel())
+    val watchStateLabel = watchState.localizedLabel()
+    val watchStateDescription = stringResource(R.string.a11y_watch_state, watchStateLabel)
 var statusMenuExpanded by remember { mutableStateOf(false) }
 
     val hasWatchState = watchState != DetailWatchState.NONE
@@ -1255,7 +1259,7 @@ var statusMenuExpanded by remember { mutableStateOf(false) }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = CinethosSpacing.ScreenHorizontal),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -1267,7 +1271,7 @@ var statusMenuExpanded by remember { mutableStateOf(false) }
                     .clip(CinethosShapes.Button)
                     .background(primaryBg)
                     .border(1.dp, primaryBorder, CinethosShapes.Button)
-                    .semantics { contentDescription = watchStateDescription; stateDescription = watchState.toDisplayLabel() }
+                    .semantics { contentDescription = watchStateDescription; stateDescription = watchStateLabel }
                     .clickable(role = Role.Button) { statusMenuExpanded = true }
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1281,7 +1285,7 @@ var statusMenuExpanded by remember { mutableStateOf(false) }
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = watchState.toDisplayLabel(),
+                    text = watchStateLabel,
                     color = primaryContent,
                     style = CinethosTypography.BodyMedium,
                     fontWeight = FontWeight.Bold
@@ -1379,6 +1383,7 @@ var menuExpanded by remember { mutableStateOf(false) }
                     color = matchColor,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     softWrap = false,
                     style = CinethosTypography.Caption.copy(
                         shadow = Shadow(
@@ -1399,6 +1404,7 @@ var menuExpanded by remember { mutableStateOf(false) }
                     color = Color(0xFFFCD34D),
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     softWrap = false,
                     style = CinethosTypography.Caption.copy(
                         shadow = Shadow(
@@ -1415,7 +1421,7 @@ var menuExpanded by remember { mutableStateOf(false) }
 
             item.contextLabel?.let { label ->
                 Box(Modifier.align(Alignment.BottomStart).padding(6.dp).clip(CinethosShapes.Small).background(Color.Black.copy(alpha = 0.68f)).padding(horizontal = 6.dp, vertical = 3.dp)) {
-                    Text(label, color = Color.White, style = CinethosTypography.Caption, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(label, color = Color.White, style = CinethosTypography.Caption, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             Box(
@@ -1648,16 +1654,16 @@ fun CinethosDetailScreen(
         state.isLoading -> CinethosStatusPanel(
             CinethosStatusKind.LOADING, "Yapım detayları yükleniyor",
             "Hikâye, oyuncular ve sana özel eşleşme bilgileri hazırlanıyor.",
-            modifier.fillMaxSize().padding(20.dp)
+            modifier.fillMaxSize().padding(CinethosSpacing.Xl)
         )
         state.errorMessage != null -> CinethosStatusPanel(
             CinethosStatusKind.ERROR, "Yapım detayları açılamadı", state.errorMessage.orEmpty(),
-            modifier.fillMaxSize().padding(20.dp), "Yeniden Dene", viewModel::retry
+            modifier.fillMaxSize().padding(CinethosSpacing.Xl), "Yeniden Dene", viewModel::retry
         )
         detail.title.isBlank() -> CinethosStatusPanel(
             CinethosStatusKind.EMPTY, "Yapım bulunamadı",
             "Bu içerik artık mevcut değil veya bağlantı geçersiz.",
-            modifier.fillMaxSize().padding(20.dp), "Geri Dön", onBackClick
+            modifier.fillMaxSize().padding(CinethosSpacing.Xl), "Geri Dön", onBackClick
         )
         else -> Box(
             modifier = modifier
@@ -1736,7 +1742,7 @@ fun CinethosDetailScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = CinethosSpacing.ScreenHorizontal, vertical = 12.dp),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1761,7 +1767,7 @@ fun CinethosDetailScreen(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .padding(horizontal = CinethosSpacing.ScreenHorizontal, vertical = 12.dp)
                 ) {
                     Text(
                         text = detail.title,
@@ -1778,7 +1784,7 @@ fun CinethosDetailScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = CinethosSpacing.ScreenHorizontal)
             ) {
                 Text(
                     text = "${detail.year}  •  ${detail.durationOrSeasons}  •  ${detail.primaryGenre}",
@@ -1865,7 +1871,7 @@ fun CinethosDetailScreen(
             )
             Spacer(modifier = Modifier.height(9.dp))
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(
@@ -1897,7 +1903,7 @@ fun CinethosDetailScreen(
         item(key = "4_genre_tags") {
             Spacer(modifier = Modifier.height(18.dp))
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
+                contentPadding = PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(detail.genres, key = { it }) { genre ->
@@ -1933,7 +1939,7 @@ fun CinethosDetailScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = CinethosSpacing.ScreenHorizontal)
             ) {
                 SectionEyebrowTitle(title = "Hikâye")
                 Spacer(modifier = Modifier.height(8.dp))
@@ -1964,12 +1970,12 @@ fun CinethosDetailScreen(
                     color = cinethosPalette.textPrimary,
                     style = CinethosTypography.SectionTitle,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    contentPadding = PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(state.cast, key = { it.name }) { member ->
@@ -1988,7 +1994,7 @@ fun CinethosDetailScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = CinethosSpacing.ScreenHorizontal)
                 ) {
                     SectionEyebrowTitle(title = "Tematik Bağlantılar")
                     Spacer(modifier = Modifier.height(10.dp))
@@ -2025,12 +2031,12 @@ fun CinethosDetailScreen(
                     color = cinethosPalette.textPrimary,
                     style = CinethosTypography.SectionTitle,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal)
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    contentPadding = PaddingValues(horizontal = CinethosSpacing.ScreenHorizontal),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(state.relatedItems, key = { it.title }) { related ->
@@ -2051,7 +2057,7 @@ fun CinethosDetailScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = CinethosSpacing.ScreenHorizontal)
                     .clip(CinethosShapes.Large)
                     .background(cinethosPalette.cardSurface)
                     .border(1.dp, cinethosPalette.divider, CinethosShapes.Large)

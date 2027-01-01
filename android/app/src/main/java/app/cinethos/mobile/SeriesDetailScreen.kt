@@ -3,7 +3,9 @@ package app.cinethos.mobile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -38,7 +40,16 @@ internal enum class SeriesOrderMode(val label: String) {
     RELEASE("Yayın Sırası"), CHRONOLOGICAL("Kronolojik Sıra")
 }
 internal enum class SeriesEntryFormat(val label: String) { MOVIE("Film"), TV("Dizi") }
-internal enum class SeriesEntryStatus(val label: String) { WATCHED("İzlendi"), WATCHING("İzleniyor"), PLANNED("İzlenecek") }
+internal enum class SeriesEntryStatus { WATCHED, WATCHING, PLANNED }
+
+internal fun SeriesEntryStatus.labelRes(): Int = when (this) {
+    SeriesEntryStatus.WATCHED -> R.string.status_watched
+    SeriesEntryStatus.WATCHING -> R.string.status_watching
+    SeriesEntryStatus.PLANNED -> R.string.status_planned
+}
+
+@Composable
+internal fun SeriesEntryStatus.localizedLabel(): String = stringResource(labelRes())
 
 internal data class SeriesDetailEntryUi(
     val id: String, val title: String, val year: String,
@@ -134,7 +145,7 @@ internal fun CinethosSeriesDetailScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item(key = "detail_top") {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
                         Modifier.size(48.dp).clip(CinethosShapes.SmallCard).background(p.cardSurface)
@@ -153,7 +164,7 @@ internal fun CinethosSeriesDetailScreen(
         }
         item(key = "detail_hero") {
             Box(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 172.dp).clip(CinethosShapes.LargeCard)
+                Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal).heightIn(min = 172.dp).clip(CinethosShapes.LargeCard)
                     .background(Brush.verticalGradient(listOf(state.bannerTop.copy(alpha = .75f), state.bannerBottom)))
                     .border(1.dp, p.divider, CinethosShapes.LargeCard)
             ) {
@@ -163,7 +174,7 @@ internal fun CinethosSeriesDetailScreen(
             }
         }
         item(key = "detail_order") {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SeriesOrderMode.entries.forEach { mode ->
                     val selected = mode == orderMode
                     Box(
@@ -181,7 +192,7 @@ internal fun CinethosSeriesDetailScreen(
         }
         item(key = "detail_format_filter") {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = CinethosSpacing.ScreenHorizontal),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf("Tümü", "Film", "Dizi").forEach { format ->
@@ -192,7 +203,7 @@ internal fun CinethosSeriesDetailScreen(
                             .border(1.dp, if (selected) p.accent.copy(alpha = .65f) else p.divider, CinethosShapes.Pill)
                             .semantics { this.selected = selected }
                             .clickable(role = Role.Button) { formatFilter = format }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                            .padding(horizontal = CinethosSpacing.ScreenHorizontal, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(format, color = if (selected) p.accent else p.textSecondary, style = CinethosTypography.LabelMedium, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
@@ -201,10 +212,10 @@ internal fun CinethosSeriesDetailScreen(
             }
         }
         item(key = "detail_list_title") {
-            Text("İZLEME SIRASI · ${ordered.size} YAPIM", color = p.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.ExtraBold, letterSpacing = .5.sp, modifier = Modifier.padding(horizontal = 16.dp))
+            Text("İZLEME SIRASI · ${ordered.size} YAPIM", color = p.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.ExtraBold, letterSpacing = .5.sp, modifier = Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
         itemsIndexed(ordered, key = { _, entry -> entry.id }) { index, entry ->
-            SeriesDetailEntryCard(index + 1, entry, state.bannerTop, state.bannerBottom, { onEntryClick(entry.title) }, Modifier.padding(horizontal = 16.dp))
+            SeriesDetailEntryCard(index + 1, entry, state.bannerTop, state.bannerBottom, { onEntryClick(entry.title) }, Modifier.padding(horizontal = CinethosSpacing.ScreenHorizontal))
         }
     }
     }
@@ -225,6 +236,7 @@ private fun SeriesDetailEntryCard(
         SeriesEntryFormat.MOVIE -> Icons.Rounded.MovieCreation
         SeriesEntryFormat.TV -> Icons.Rounded.AutoAwesome
     }
+    val statusLabel = entry.status.localizedLabel()
     Box(modifier.fillMaxWidth().heightIn(min = 94.dp).clip(CinethosShapes.LargeCard).background(p.cardSurface).border(1.dp, p.divider, CinethosShapes.LargeCard).clickable(role = Role.Button, onClick = onClick)) {
         Box(Modifier.matchParentSize().background(Brush.horizontalGradient(0f to p.cardSurface, .45f to bottom.copy(alpha = .88f), 1f to top.copy(alpha = .72f))))
         Box(Modifier.matchParentSize().background(Brush.horizontalGradient(0f to p.cardSurface.copy(alpha = .98f), .44f to p.cardSurface.copy(alpha = .84f), .74f to bottom.copy(alpha = .34f), .92f to top.copy(alpha = .14f), 1f to p.cardSurface.copy(alpha = .56f))))
@@ -240,8 +252,8 @@ private fun SeriesDetailEntryCard(
                         Text("${entry.format.label} · ${entry.year}", color = p.textSecondary, style = CinethosTypography.Caption)
                     }
                     Row(Modifier.clip(CinethosShapes.Pill).background(p.surface).padding(horizontal = 7.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Icon(statusIcon, entry.status.label, tint = p.textSecondary, modifier = Modifier.size(11.dp))
-                        Text(entry.status.label, color = p.textSecondary, style = CinethosTypography.Caption, fontWeight = FontWeight.Medium)
+                        Icon(statusIcon, null, tint = p.textSecondary, modifier = Modifier.size(11.dp))
+                        Text(statusLabel, color = p.textSecondary, style = CinethosTypography.Caption, fontWeight = FontWeight.Medium)
                     }
                 }
             }

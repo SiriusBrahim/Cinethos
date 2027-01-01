@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 
@@ -45,14 +46,17 @@ class LibraryResponsiveLayoutTest {
             .assertIsDisplayed()
             .assert(hasScrollAction())
 
-        listOf("Format", "Tür", "Sırala").forEach { title ->
-            composeRule.onNodeWithTag("library-filter-$title")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        listOf(
+            "format" to context.getString(R.string.library_filter_format),
+            "genre" to context.getString(R.string.library_filter_genre),
+            "sort" to context.getString(R.string.library_filter_sort)
+        ).forEach { (key, title) ->
+            composeRule.onNodeWithTag("library-filter-$key")
                 .assertIsDisplayed()
                 .assertHeightIsAtLeast(48.dp)
                 .assertWidthIsAtLeast(48.dp)
+            composeRule.onNodeWithText(title).assertExists()
         }
-        composeRule.onNodeWithText("Format").assertExists()
-        composeRule.onNodeWithText("Tür").assertExists()
-        composeRule.onNodeWithText("Sırala").assertExists()
     }
 }

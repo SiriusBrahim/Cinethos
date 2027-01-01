@@ -55,4 +55,33 @@
     <string name="a11y_expand_section">%1$s, genişletmek için dokun</string>
     <string name="a11y_collapse_section">%1$s, daraltmak için dokun</string>
     <string name="a11y_nav_compact_state">%1$s, %2$s</string>
+
+    <!-- Localized state, filter and action labels -->
+    <string name="watch_state_none">İzleme Durumu Belirle</string>
+    <string name="watch_state_watchlist">İzlenecekler</string>
+    <string name="watch_state_watching">İzleniyor</string>
+    <string name="watch_state_watched">İzlendi</string>
+    <string name="watch_state_clear">Durumu Temizle</string>
+    <string name="status_planned">İzlenecek</string>
+    <string name="status_watching">İzleniyor</string>
+    <string name="status_watched">İzlendi</string>
+    <string name="status_all">Tümü</string>
+    <string name="status_planned_description">İzlemek üzere kaydettiğin yapımlar.</string>
+    <string name="status_watching_description">Devam ettiğin veya yarım bıraktığın yapımlar.</string>
+    <string name="status_watched_description">Tamamladığın yapımlar.</string>
+    <string name="search_sort_match_desc">En uyumlu ↓</string>
+    <string name="search_sort_alpha_asc">Alfabetik ↑</string>
+    <string name="library_filter_format">Format</string>
+    <string name="library_filter_genre">Tür</string>
+    <string name="library_filter_sort">Sırala</string>
+    <string name="library_list_prefix">Liste: %1$s</string>
+    <string name="operations_export_data">Verileri Dışa Aktar</string>
+    <string name="operations_export_subtitle">Dosya türünü seçerek aktarımı başlat</string>
+    <string name="taste_sort">Sıralama</string>
+    <string name="taste_tier_signature_title">Tam Zevk İmzası</string>
+    <string name="taste_tier_strong_title">Güçlü Uyum</string>
+    <string name="taste_tier_balanced_title">Dengeli Kesişim</string>
+    <string name="taste_tier_cautious_title">Temkinli Keşif</string>
+    <string name="taste_tier_experiment_title">Zevk Dışı Deney</string>
+    <string name="taste_match_analysis">Uyum Analizi</string>
 </resources>

@@ -63,7 +63,7 @@ internal fun CinethosAuxiliaryRoute(
             CinethosStatusKind.LOADING,
             "${page.title} hazırlanıyor",
             "Bu bölümün içeriği yükleniyor.",
-            modifier.fillMaxSize().background(activePalette.background).padding(20.dp)
+            modifier.fillMaxSize().background(activePalette.background).padding(CinethosSpacing.Xl)
         )
         return
     }
@@ -72,7 +72,7 @@ internal fun CinethosAuxiliaryRoute(
             CinethosStatusKind.ERROR,
             "${page.title} açılamadı",
             errorMessage,
-            modifier.fillMaxSize().background(activePalette.background).padding(20.dp),
+            modifier.fillMaxSize().background(activePalette.background).padding(CinethosSpacing.Xl),
             "Yeniden Dene",
             onRetry
         )
@@ -83,7 +83,7 @@ internal fun CinethosAuxiliaryRoute(
             CinethosStatusKind.EMPTY,
             "Henüz içerik yok",
             "Bu bölümde gösterilecek içerik henüz bulunmuyor.",
-            modifier.fillMaxSize().background(activePalette.background).padding(20.dp)
+            modifier.fillMaxSize().background(activePalette.background).padding(CinethosSpacing.Xl)
         )
         return
     }
@@ -137,7 +137,7 @@ internal fun CinethosUniverseDetailRoute(
 @Composable
 private fun AuxScaffold(title: String, subtitle: String, onBack: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxSize().background(LocalCinethosPalette.current.background)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = 18.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = CinethosSpacing.ScreenHorizontal, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.a11y_back), tint = LocalCinethosPalette.current.textPrimary)
             }
@@ -416,7 +416,7 @@ private fun StatisticsPage(back: () -> Unit, modifier: Modifier) {
             Text(stats.chartTitle, color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.CardTitle, fontWeight = FontWeight.Bold)
             Text(stats.chartDescription, color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.Caption)
             Row(
-                Modifier.fillMaxWidth().height(158.dp),
+                Modifier.fillMaxWidth().heightIn(min = 158.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.Bottom
             ) {

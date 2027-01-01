@@ -280,7 +280,8 @@ internal fun FormatFilterPill(
             color = textColor,
             style = CinethosTypography.Caption,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -314,7 +315,8 @@ internal fun FilterPill(
             color = if (selected) activeColor else palette.textSecondary,
             style = CinethosTypography.Caption,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -328,7 +330,8 @@ internal fun TasteCountAndSortRow(
 ) {
     val palette = LocalTastePalette.current
     var expanded by remember { mutableStateOf(false) }
-    val sortStateDescription = stringResource(if (expanded) R.string.a11y_collapse_section else R.string.a11y_expand_section, "Sıralama")
+    val sortSectionLabel = stringResource(R.string.taste_sort)
+    val sortStateDescription = stringResource(if (expanded) R.string.a11y_collapse_section else R.string.a11y_expand_section, sortSectionLabel)
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -367,7 +370,8 @@ internal fun TasteCountAndSortRow(
                     color = palette.textPrimary,
                     style = CinethosTypography.Caption,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -678,8 +682,9 @@ internal fun MatchBreakdownDialog(
         textContentColor = palette.textSecondary,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val tierTitle = tier?.let { stringResource(it.titleRes()) } ?: stringResource(R.string.taste_match_analysis)
                 Text(
-                    text = "%$clampedMatch – ${tier?.title ?: "Uyum Analizi"}",
+                    text = "%$clampedMatch – $tierTitle",
                     color = tierColor,
                     style = CinethosTypography.CardTitle,
                     fontWeight = FontWeight.ExtraBold
