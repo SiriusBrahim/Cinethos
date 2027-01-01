@@ -652,3 +652,37 @@ Bu paket Light/Dark/OLED token kullanımını, 11sp minimum metni, kalan 48dp he
 - Gerçek ağaç: 130 recursive kayıt (84 blob + 46 klasör); `src/main` 41 Kotlin, `src/test` 7 Kotlin, `src/androidTest` 5 Kotlin. İki yeni test dosyası hedef paydaya eklenmez.
 - Hedef envanter 162; dağılım H=117, M=39, G=2, K=0, T=4, E=0, X=0; eşit ağırlıklı ilerleme **%9.10** (hedef dosya ayrıştırması/taşınması yapılmadı).
 - Açık kalanlar: fiziksel cihaz, TalkBack, tüm ekranlarda büyük font/landscape ve Light/Dark/OLED görsel doğrulaması; `Typography.kt`/`Shapes.kt`/`Dimensions.kt`/`Color.kt` hedef dosya ayrımı; kompakt radius/glyph istisnaları ile artwork/poster/önizleme swatch renklerinin görsel incelemesi; feature preview palet varsayılanları ve kalan yerel kompakt font boyutları.
+
+
+## 18. Son doğrulama — bağımsız UI denetimi sonrası bütünleşik düzeltme paketi (1 Ocak 2027)
+
+### 18.1 Başlangıç, kapsam ve kök nedenler
+
+- Başlangıç HEAD: `284ba6a89e97ad8fadfda44c3b405c9e71c07191`; bitiş kod HEAD: `fa953da707a510fde665f3ed50b98a157ea22f33` (`Android_final`).
+- Kök nedenler: responsive davranış yalnızca Kütüphane filtrelerinde parçalıydı; tablet/yatay ekranlarda tek kolon telefon düzeni büyüyordu. Tipografi çoğunlukla ekran içi `fontSize` sabitleriyle yönetiliyordu; radius ve spacing ortak role bağlı değildi. Reduced Motion politikası Home/Detail dekoratif sonsuz animasyonları dahil tüm alanlarda izlenmiyordu. Sabit erişilebilirlik metinleri ve composite navigasyon açıklaması string kaynakları dışındaydı. Light/Dark/OLED kontrastı otomatik doğrulanmıyordu; açık tema Midnight Violet accent açık yüzeyde 4.5:1 altında kalabiliyordu.
+
+### 18.2 Uygulanan değişiklikler
+
+- `core/designsystem/CinethosLayout.kt`: `CinethosLayout`, `CinethosLayoutInfo`, `CinethosWindowClass`, `resolveCinethosLayoutInfo`, `rememberCinethosLayoutInfo`, `CinethosResponsiveRoot`; 320/360/393/412/600/840dp sınıfları, içerik genişliği sınırları, landscape ve fontScale bilgisi.
+- Tokenlar (`CinethosTheme.kt`): tipografi rolleri `ScreenTitle`, `SectionTitle`/`TitleMedium`, `CardTitle`, `Body`, `Secondary`, `Button`, `Overline`, marka `RankNumber` 64sp, `RatingValue` 28sp, `Monogram` 24sp ve `CinethosMaterialTypography`; radius `LargeCard`, `Card`, `SmallCard`, `Dialog`, `Button`, `Chip`, `IconControl`, `Drawer`, `Sheet`; spacing `Xxs`, `ScreenHorizontal`, `CardPadding`, `SectionGap`, `LargeSectionGap` (4dp tabanlı).
+- Responsive düzen: Home, HomeCollection, Library, Profile, Taste, Explore, Search, SeriesDetail, Detail, Settings, About, Operations ve Auxiliary ekranlarında `CinethosResponsiveRoot`/genişlik sınırı; Library/Taste/Profile tür satırları ve Recent koleksiyonu çok kolonlu; Explore raf grid'i `GridCells.Adaptive(156.dp)`, Search grid'i adaptive 140dp; HomeCollection Recent genişlik sınıfına göre 2/3/4 kolon.
+- 48dp ve semantics: 48×48dp hedefler (geri/arama/ikon butonları, kartlar, kapsüller, seçim kontrolleri, dialog eylemleri, liste satırları) kaynak taramasıyla gözden geçirildi; `Role`/`selected`/`stateDescription`/`contentDescription` eklendi. Bu Compose sürümünde çözülmeyen `expanded` semantics özelliği yerine genişletme durumu yerelleştirilmiş `stateDescription` ile verildi.
+- Reduced Motion: mevcut `rememberReducedMotion()` korunarak Home ambient dalga/nokta arka planı, Detail ambient arka planı ve diyafram dönme/nefes animasyonu tercih açıkken hiç başlatılmıyor/statik kalıyor; BottomBar, navigasyon, Settings, Operations ve Taste mevcut davranışı korunuyor.
+- Kaynaklar: yeni 10 `a11y_*` anahtarı İngilizce/Türkçe olarak eklendi; `a11y_nav_compact_state` composite açıklaması kaynaklaştırıldı; tüm ekran `fontSize` sabitleri tokenlara taşındı (yalnız `CinethosTheme.kt` token tanımlarında `fontSize` kaldı).
+- Tema: açık tema Midnight Violet accent `#6B4EFF` → `#5B3FE0` ile açık yüzeyde 4.5:1 kontrasta çıkarıldı; OLED gerçek siyah korunarak metin/kart ayrımı korundu.
+
+### 18.3 Testler ve yerel/gönderim kontrolleri
+
+- JVM (`testDebugUnitTest`): **36 test, 0 hata**. `CinethosDesignSystemTest` 7 (palet farkları, 11sp/sıralı tipografi, 4dp radius/spacing, yeni semantik token eşleşmeleri, Light/Dark/OLED × 4 accent kontrast, reduced-motion 0ms, TR/EN `a11y_*` anahtar + format parity); `CinethosLayoutTest` 2 (6 genişlik sınıfı, yatay/large-font, içerik sınırları); `BottomBarMetricsTest` 4, `BottomBarThemeColorTest` 2, `NavigationActionsTest` 5, `NavigationTransitionTest` 2, `RoutesTest` 12, `TasteMatchCategoryTest` 2.
+- Compose UI (`compileDebugAndroidTestKotlin` + CI emülatör): 7 dosyada **28 test**. Yeni `ResponsiveUiMatrixTest` 6 test; yeni `AccessibilityAndMotionUiTest` 6 test. Mevcut `DesignSystemUiTest` 4, `LibraryResponsiveLayoutTest` 1, `TastePillTouchTargetTest` 1, `BottomBarCompactTest` 4, `MainActivityNavigationTest` 6 korunarak geçti.
+- Responsive matris kapsamı: Home collections 4 sayfa 320/360/393/412dp × 1.0/1.3/1.5/2.0 + 600×800@1.5, 840×400@2.0, 840×800@1.0 (Universes/Recent); Library 320/360/393/412 × 1.0/2.0 + 600×800@1.5 geniş 2 kolon + 320×720@2.0 boş durum; Home/Detail 320×720@2.0, 360×720@1.0, 412×720@1.5, 840×400@2.0; Taste/Explore/Profile/SeriesDetail/Search/Settings/Operations 320×720@2.0, 393×720@1.0, 840×400@2.0; About 320×720@2.0, 412×720@1.3, 840×400@2.0.
+- 48dp/semantics: PosterCard durum hedefi 48dp + kaynaklı açıklama + click; Home collection chip 48dp + selected; mevcut topbar/taste/library 48dp assertion'ları korundu. Kaynak taraması: doğrudan ekran `fontSize` 0, hedef dışı `RoundedCornerShape(<sayı>)` kalanları yalnız gerekçeli küçük badge/önizleme parçaları.
+- Reduced-motion testleri `LocalReducedMotionOverride` ile kontrollü izole edildi; `home-motion-static/animated`, `detail-ambient-static/animated`, `detail-aperture-static/animated` etiketleri tercihin davranışı değiştirdiğini doğruluyor.
+- Yerel: `gradle assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin lintDebug --no-daemon` → `BUILD SUCCESSFUL`; `git diff --check` temiz. Yerelde `/dev/kvm`/emülatör yok; Compose UI testleri CI emülatöründe çalıştı.
+
+### 18.4 CI kanıtı, envanter ve kalan işler
+
+- **CI:** [Run 53194515983](https://github.com/SiriusBrahim/Cinethos/actions/runs/53194515983) — `Run JVM unit tests` **success**, `Run Compose UI tests on emulator` **success**, `Build native Home APK` **skipped** (manuel `workflow_dispatch`; başarılı test yerine sayılmaz). CI süresince kod değiştirilmedi.
+- **Kod commit'i:** `fa953da707a510fde665f3ed50b98a157ea22f33` (`Android_final`).
+- **Envanter:** 134 recursive ağaç kaydı (88 blob + 46 klasör); `src/main` 42 Kotlin, `src/test` 8 Kotlin, `src/androidTest` 7 Kotlin. Hedef envanter 162; dağılım H=117, M=39, G=2, K=0, T=4, E=0, X=0; eşit ağırlıklı ilerleme **%9.10** (hedef dosya ayrımı yapılmadı).
+- **Doğrulanamayan/kalan:** fiziksel cihaz ve TalkBack denetimi, gerçek ekran görüntüsüyle Light/Dark/OLED görsel karşılaştırması, dialog/BottomSheet/klavye açık matrisi, ReleaseNotes/Feedback/License alt ekranlarının bağımsız matrisi, divider ince çizgi kontrastı ve OEM davranışı yapılmadı. Otomatik test başarısı fiziksel cihaz görsel kabulü değildir.

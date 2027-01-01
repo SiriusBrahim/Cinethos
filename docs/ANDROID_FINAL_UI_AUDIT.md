@@ -194,3 +194,23 @@ Validated source HEAD: `ce4d5c8610fab92fd7de36f0260a1acd3b353610`. [CI run 52878
 Local `assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin lintDebug` succeeded with 32 JVM tests and no failures; static scans found zero legacy palette refs, zero target radius outliers, zero explicit fontSize below 11sp and zero Turkish hardcoded contentDescription literals; `git diff --check` clean. Local emulator UI execution was not possible (no KVM); CI emulator job passed.
 
 **Remaining audit findings:** physical-device screenshots/TalkBack traversal, all-screen large-font and landscape overflow checks, Light/Dark/OLED visual comparison and theme file split (`Typography.kt`/`Shapes.kt`/`Dimensions.kt`/`Color.kt`) are still open. Compact radius/glyph exceptions and fixed artwork/poster/preview swatch colors need visual sign-off. Preview-only feature palette defaults and local compact font sizes remain outside the central tokens.
+
+
+## 2027-01-01 — Post-audit integrated UI remediation delta
+
+Validated source HEAD: `fa953da707a510fde665f3ed50b98a157ea22f33`; starting `284ba6a89e97ad8fadfda44c3b405c9e71c07191`. [CI Run 53194515983](https://github.com/SiriusBrahim/Cinethos/actions/runs/53194515983) passed JVM unit tests (36, 0 failures) and Compose UI emulator tests (28 tests in 7 files); Native Home APK was skipped as a manual workflow.
+
+| Audit finding | Closure status | Evidence |
+|---|---|---|
+| Responsive layouts only in Library filters | Closed for covered screens: shared `CinethosLayout.kt` + responsive roots/adaptive columns across Home, Collections, Library, Profile, Taste, Explore, Search, SeriesDetail, Detail, Settings, About, Operations, Auxiliary | `ResponsiveUiMatrixTest` (6) + `CinethosLayoutTest` (2) + CI emulator |
+| Typography scattered direct `fontSize` | Closed: semantic typography roles/aliases + `CinethosMaterialTypography`; direct screen `fontSize =` count 0 | `CinethosDesignSystemTest` 7 JVM + source scan |
+| Radius/spacing outliers | Closed in audited screens: semantic radius aliases and 4dp spacing roles; remaining numeric shapes only compact badges/preview glyphs | `CinethosDesignSystemTest` + source scan |
+| 48×48dp targets | Expanded source updates and tests; new PosterCard/collection chip assertions, existing topbar/taste/library tests preserved | `AccessibilityAndMotionUiTest` + existing Compose UI tests + CI emulator |
+| TalkBack/semantics | Automated semantics expanded (roles, selected, stateDescription, localized descriptions, decorative null); physical TalkBack not done | Compose semantics tests; unverified on device |
+| Reduced Motion | Home ambient + Detail ambient/aperture infinite animations honor existing `rememberReducedMotion()`; existing handling retained; tested via isolated override tags | `AccessibilityAndMotionUiTest` (6) + CI emulator |
+| Accessibility string resources | 10 new EN/TR `a11y_*` keys with format parity and composite nav description resource | `CinethosDesignSystemTest` parity test |
+| Light/Dark/OLED | Automated contrast matrix across 3 modes × 4 accents ≥4.5:1 for core text/accent/status colors; light violet accent adjusted; OLED true black preserved | JVM contrast test; visual screenshot comparison not done |
+| Responsive test matrix | Covered exact combinations listed in file tree addendum: phone widths 320–412 × font scales 1.0–2.0 for collections, Library phone/tablet/wide/empty, Home/Detail/Taste/Explore/Profile/Series/Search/Settings/Operations/About at 320×720@2.0 and 840×400@2.0 etc. | Compose UI emulator CI |
+| Remaining / unverified | Physical-device rendering, TalkBack traversal, screenshot-based theme comparison, dialog/BottomSheet/keyboard matrix, standalone ReleaseNotes/Feedback/License matrix, divider contrast visual review, OEM behavior | Not done; do not treat automated tests as device visual acceptance |
+
+Notes: `expanded` semantics property was unavailable in the project Compose version, so expandable states use localized `stateDescription`; decorative icons remain null. Automated contrast matrix does not cover screenshots or subtle divider lines at 3:1. Source tree: 134 recursive records (88 blobs + 46 folders); target 162 entries unchanged, **9.10%** progress; local `assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin lintDebug` and `git diff --check` passed; local emulator unavailable (no KVM).

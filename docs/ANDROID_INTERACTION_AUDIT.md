@@ -261,3 +261,19 @@ Fixes:
 Verification: 5 new JVM tests (`CinethosDesignSystemTest`) and 4 new Compose UI tests (`DesignSystemUiTest`) cover theme tiers, typography floor/order, shape/spacing scale, reduced-motion timing, TR/EN parity, resource labels, 48dp targets, narrow 320dp + 2× font rendering and reduced-motion bottom bar. Local `assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin lintDebug` passed (32 JVM tests, 0 failures; lint clean); `git diff --check` clean. Local emulator execution was not possible without KVM; CI emulator job passed. Inventory remains 162 target entries and **9.10%** progress.
 
 Remaining open: physical-device/TalkBack, all-screen large-font/landscape, Light/Dark/OLED visual checks, target theme file split, visual sign-off for compact/glyph radius and artwork/preview color exceptions, feature preview palette defaults and remaining local compact font sizes.
+
+
+## 2027-01-01 — Post-audit integrated interaction and accessibility delta
+
+Validated source HEAD: `fa953da707a510fde665f3ed50b98a157ea22f33` (starting `284ba6a89e97ad8fadfda44c3b405c9e71c07191`). [CI Run 53194515983](https://github.com/SiriusBrahim/Cinethos/actions/runs/53194515983) passed `Run JVM unit tests` (36 tests, 0 failures) and `Run Compose UI tests on emulator` (28 tests in 7 files); `Build native Home APK` skipped (manual `workflow_dispatch`).
+
+Root causes: responsive structures were screen-local; interaction targets and semantic state were inconsistent across cards/chips/list rows; accessibility labels/composite nav descriptions were partly hardcoded; ambient Home/Detail animations did not consistently honor the existing reduced-motion helper; expandable controls lacked a localized state cue.
+
+Fixes:
+- Shared `CinethosLayout.kt` responsive breakpoints, `CinethosResponsiveRoot`, content width limits and adaptive/multi-column layouts across Home, Collections, Library, Profile, Taste, Explore, Search, SeriesDetail, Detail, Settings, About, Operations and Auxiliary screens.
+- 48dp minimum targets plus roles/selected/stateDescription/contentDescription updates; PosterCard and collection chip assertions added; existing Library/Taste/topbar/bottom-bar tests preserved. Expand states use localized `stateDescription`.
+- Home ambient, Detail ambient and aperture infinite animations stop via existing `rememberReducedMotion()`; tests use `LocalReducedMotionOverride` and static/animated tags. Existing BottomBar, AppNavHost, Settings, Operations and Taste reduced-motion behavior remains.
+- 10 new EN/TR `a11y_*` keys with key/format parity, including `a11y_nav_compact_state`.
+- Test matrix: JVM `CinethosDesignSystemTest` 7, `CinethosLayoutTest` 2 plus existing 27 = 36; Compose `ResponsiveUiMatrixTest` 6, `AccessibilityAndMotionUiTest` 6 plus existing 16 = 28. Covered widths/scales as recorded in the file-tree 2027-01-01 section.
+
+Local pre-push: `assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin lintDebug --no-daemon` succeeded; 36 JVM tests; lint successful; `git diff --check` clean. Local emulator unavailable (no KVM); CI emulator supplied Compose evidence. Remaining open: physical-device hit testing/TalkBack traversal, screenshot-based Light/Dark/OLED visual comparison, dialog/BottomSheet/keyboard large-font matrix, standalone auxiliary/about subscreen matrix, divider visual contrast, OEM behavior. Automated emulator success is not physical-device visual or TalkBack acceptance.

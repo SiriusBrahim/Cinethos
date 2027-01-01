@@ -954,3 +954,7 @@ Aşama 0 migration, CAS RPC, Room outbox, SDK/Keystore ve CI bulguları için te
 Kullanıcı kararıyla tek yerel profil hedefi geçerlidir. Çok profilli yedeklerin özel dönüştürme/taşıma akışı önemli değildir ve bu konuya ek çalışma ayrılmayacaktır.
 
 Bu karar tek profilin Room/domain seviyesinde zorunlu olmasını değiştirmez. Eski çok profilli backup/cloud hesapları için yeni seçim, birleştirme veya dönüştürme akışı tasarlanmayacaktır. Referans uygulama dosyaları kendi dallarında kalır; Android_final dalına kopyalanmaz.
+
+## 2027-01-01 — Shared responsive layout and token note
+
+The post-audit UI package adds `core/designsystem/CinethosLayout.kt` as the shared responsive helper (`CinethosLayout`, `CinethosLayoutInfo`, `CinethosWindowClass`, `resolveCinethosLayoutInfo`, `rememberCinethosLayoutInfo`, `CinethosResponsiveRoot`) and extends `CinethosTheme.kt` with semantic typography/shape/spacing role aliases plus `CinethosMaterialTypography`. Screens use these shared helpers/tokens rather than local breakpoints and direct `fontSize` constants; no target architecture files were split or moved. Validated code commit `fa953da707a510fde665f3ed50b98a157ea22f33`, [CI Run 53194515983](https://github.com/SiriusBrahim/Cinethos/actions/runs/53194515983) (JVM and Compose UI emulator passed; Native Home APK skipped manual). Physical-device/TalkBack and screenshot-based Light/Dark/OLED visual verification remain open.
