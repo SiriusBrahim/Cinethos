@@ -72,7 +72,7 @@ fun ComposeContentTestRule.assertLayoutAcceptance(
                     val heightOverflow = paragraph.height > layout.size.height + 1f
                     val droppedLines = paragraph.didExceedMaxLines
                     if (widthOverflow || heightOverflow || droppedLines) {
-                        issues += "Clipped text: ${describe(node)}"
+                        issues += "Clipped text: ${describe(node)} layout=${layout.size} paragraph=${paragraph.width}x${paragraph.height} exceeded=${paragraph.didExceedMaxLines} lines=${layout.lineCount} maxLines=${paragraph.maxLines}"
                     }
                 }
             }

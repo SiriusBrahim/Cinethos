@@ -251,7 +251,7 @@ class ScreenAcceptanceUiTest {
         composeRule.runOnIdle { destination = 1 }
         composeRule.waitForIdle()
         val matchDescription = string(R.string.a11y_match_percent_details, 94)
-        composeRule.onNodeWithContentDescription(matchDescription).performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription(matchDescription, useUnmergedTree = true).performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Anladım")
             .assertIsDisplayed()

@@ -113,6 +113,7 @@ jobs:
             android/app/build/outputs/androidTest-results
             android/app/build/reports/androidTests
             android/app/build/outputs/connected-test.log
+            android/app/build/outputs/screenshot-pull.log
           if-no-files-found: warn
           retention-days: 14
 
