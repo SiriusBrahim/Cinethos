@@ -95,9 +95,21 @@ jobs:
           emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none"
           script: |
             cd android
-            gradle connectedDebugAndroidTest --no-daemon --build-cache
+            mkdir -p app/build/outputs
+            gradle connectedDebugAndroidTest --no-daemon --build-cache > app/build/outputs/connected-test.log 2>&1
+            status=$?
+            cat app/build/outputs/connected-test.log
             mkdir -p app/build/outputs/screenshots
             adb pull /sdcard/Android/data/app.cinethos.mobile/files/screenshots app/build/outputs/screenshots || true
+            if [ "$status" -ne 0 ]; then
+              {
+                echo '### Connected test failure excerpt'
+                echo '```'
+                tail -n 80 app/build/outputs/connected-test.log
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+            exit "$status"
 
       - name: Upload theme screenshots
         if: always()
@@ -116,6 +128,7 @@ jobs:
           path: |
             android/app/build/outputs/androidTest-results
             android/app/build/reports/androidTests
+            android/app/build/outputs/connected-test.log
           if-no-files-found: warn
           retention-days: 14
 
