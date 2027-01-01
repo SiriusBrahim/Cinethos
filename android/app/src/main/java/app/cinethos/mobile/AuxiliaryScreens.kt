@@ -18,8 +18,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import app.cinethos.mobile.core.designsystem.CinethosLayout
+import app.cinethos.mobile.core.designsystem.CinethosResponsiveRoot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -82,7 +88,11 @@ internal fun CinethosAuxiliaryRoute(
         return
     }
 
-    Column(modifier.fillMaxSize().background(activePalette.background)) {
+    CinethosResponsiveRoot(
+        modifier = modifier.background(activePalette.background).testTag("screen-auxiliary"),
+        maxContentWidth = CinethosLayout.MaxContentWidth
+    ) { _ ->
+    Column(Modifier.fillMaxSize()) {
         when (page) {
             AuxiliaryPage.SERIES -> SeriesOverview(
                 back = onBack,
@@ -105,6 +115,7 @@ internal fun CinethosAuxiliaryRoute(
             AuxiliaryPage.ABOUT -> AboutPage(back = onBack, modifier = Modifier)
         }
     }
+    }
 }
 
 @Composable
@@ -126,7 +137,7 @@ internal fun CinethosUniverseDetailRoute(
 @Composable
 private fun AuxScaffold(title: String, subtitle: String, onBack: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxSize().background(LocalCinethosPalette.current.background)) {
-        Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = 18.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.a11y_back), tint = LocalCinethosPalette.current.textPrimary)
             }
@@ -155,8 +166,9 @@ private fun AuxCard(modifier: Modifier = Modifier, content: @Composable ColumnSc
 private fun AuxChip(text: String, selected: Boolean = false, onClick: (() -> Unit)? = null) {
     Box(Modifier.clip(CinethosShapes.Pill).background(if (selected) LocalCinethosPalette.current.accent.copy(alpha = .16f) else LocalCinethosPalette.current.surface)
         .border(1.dp, if (selected) LocalCinethosPalette.current.accent.copy(alpha = .5f) else LocalCinethosPalette.current.divider, CinethosShapes.Pill)
-        .heightIn(min = 48.dp)
-        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+        .semantics { this.selected = selected }
+        .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(horizontal = 12.dp, vertical = 8.dp)) {
         Text(text, color = if (selected) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.textSecondary, style = CinethosTypography.LabelMedium)
     }
 }
@@ -256,14 +268,14 @@ private fun SeriesOverview(back: () -> Unit, open: (String) -> Unit, modifier: M
 
         Column(
             Modifier.fillMaxWidth()
-                .clip(CinethosShapes.Large)
+                .clip(CinethosShapes.LargeCard)
                 .background(Brush.verticalGradient(listOf(LocalCinethosPalette.current.accent.copy(alpha = .16f), LocalCinethosPalette.current.cardSurface)))
-                .border(1.dp, LocalCinethosPalette.current.accent.copy(alpha = .32f), CinethosShapes.Large)
-                .padding(16.dp),
+                .border(1.dp, LocalCinethosPalette.current.accent.copy(alpha = .32f), CinethosShapes.LargeCard)
+                .padding(CinethosSpacing.CardPadding),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text("KOLEKSİYON YOLCULUĞUN", color = LocalCinethosPalette.current.accent, style = CinethosTypography.Caption, fontWeight = FontWeight.ExtraBold, letterSpacing = .8.sp)
-            Text("${universes.size} evren keşfediyorsun", color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.Headline)
+            Text("${universes.size} evren keşfediyorsun", color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.ScreenTitle)
             Text("${completedCount} evren tamamlandı · Bağlantılı yapımları sırayla takip et.", color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.LabelMedium)
         }
 
@@ -275,32 +287,32 @@ private fun SeriesOverview(back: () -> Unit, open: (String) -> Unit, modifier: M
 
         if (filtered.isEmpty()) {
             AuxCard {
-                Text("Bu filtreyle eşleşen evren bulunamadı.", color = LocalCinethosPalette.current.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("Bu filtreyle eşleşen evren bulunamadı.", color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.SemiBold)
                 Text("Farklı bir format veya durum seçebilirsin.", color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.Caption)
             }
         } else {
             filtered.forEach { universe ->
                 Column(
                     Modifier.fillMaxWidth()
-                        .clip(CinethosShapes.Large)
+                        .clip(CinethosShapes.LargeCard)
                         .background(LocalCinethosPalette.current.cardSurface)
-                        .border(1.dp, universe.topColor.copy(alpha = .42f), CinethosShapes.Large)
-                        .clickable { open(universe.title) }
-                        .padding(12.dp),
+                        .border(1.dp, universe.topColor.copy(alpha = .42f), CinethosShapes.LargeCard)
+                        .clickable(role = Role.Button) { open(universe.title) }
+                        .padding(CinethosSpacing.Md),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(
-                        Modifier.fillMaxWidth().height(112.dp).clip(CinethosShapes.Medium)
+                        Modifier.fillMaxWidth().heightIn(min = 112.dp).clip(CinethosShapes.SmallCard)
                             .background(Brush.horizontalGradient(listOf(LocalCinethosPalette.current.cardSurface, universe.bottomColor.copy(alpha = .94f), universe.topColor.copy(alpha = .78f))))
                     ) {
-                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .34f)))))
+                        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .34f)))))
                         Column(
-                            Modifier.align(Alignment.CenterStart).fillMaxWidth(.84f).padding(14.dp),
+                            Modifier.align(Alignment.CenterStart).fillMaxWidth(.84f).padding(CinethosSpacing.Lg),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text("CINETHOS COLLECTION", color = LocalCinethosPalette.current.accent, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
-                            Text(universe.title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                            Text("${universe.watchedCount} / ${universe.totalCount} yapım · ${universe.tagline}", color = Color.White.copy(alpha = .78f), style = CinethosTypography.Caption, maxLines = 2)
+                            Text(universe.title, color = Color.White, style = CinethosTypography.SectionTitle, fontWeight = FontWeight.ExtraBold)
+                            Text("${universe.watchedCount} / ${universe.totalCount} yapım · ${universe.tagline}", color = Color.White.copy(alpha = .78f), style = CinethosTypography.Caption)
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -315,7 +327,7 @@ private fun SeriesOverview(back: () -> Unit, open: (String) -> Unit, modifier: M
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("İzleme sırasını görüntüle", color = LocalCinethosPalette.current.accent, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.weight(1f))
-                        Text("→", color = LocalCinethosPalette.current.accent, fontSize = 18.sp)
+                        Text("→", color = LocalCinethosPalette.current.accent, style = CinethosTypography.SectionTitle)
                     }
                 }
             }
@@ -401,7 +413,7 @@ private fun StatisticsPage(back: () -> Unit, modifier: Modifier) {
         }
 
         AuxCard {
-            Text(stats.chartTitle, color = LocalCinethosPalette.current.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(stats.chartTitle, color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.CardTitle, fontWeight = FontWeight.Bold)
             Text(stats.chartDescription, color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.Caption)
             Row(
                 Modifier.fillMaxWidth().height(158.dp),
@@ -420,7 +432,7 @@ private fun StatisticsPage(back: () -> Unit, modifier: Modifier) {
                             Modifier
                                 .fillMaxWidth(if (stats.chartValues.size > 8) .72f else .56f)
                                 .height((18 + (value.toFloat() / maxBar * 76)).dp)
-                                .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
+                                .clip(CinethosShapes.Small)
                                 .background(
                                     if (value == maxBar) LocalCinethosPalette.current.accent
                                     else LocalCinethosPalette.current.accent.copy(alpha = .38f)
@@ -430,8 +442,7 @@ private fun StatisticsPage(back: () -> Unit, modifier: Modifier) {
                         Text(
                             stats.chartLabels[index],
                             color = LocalCinethosPalette.current.textSecondary,
-                            style = CinethosTypography.Caption,
-                            maxLines = 1
+                            style = CinethosTypography.Caption
                         )
                     }
                 }
@@ -473,7 +484,7 @@ private fun StatisticsPage(back: () -> Unit, modifier: Modifier) {
                 Text(
                     "${index + 1}.  $director",
                     color = LocalCinethosPalette.current.textPrimary,
-                    fontSize = 13.sp
+                    style = CinethosTypography.BodyMedium
                 )
             }
         }
@@ -484,7 +495,7 @@ private fun StatisticsPage(back: () -> Unit, modifier: Modifier) {
 private fun ToggleRow(title: String, description: String, checked: Boolean, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = LocalCinethosPalette.current.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.SemiBold)
             Text(description, color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.Caption)
         }
         Switch(checked, change, colors = SwitchDefaults.colors(checkedThumbColor = LocalCinethosPalette.current.background, checkedTrackColor = LocalCinethosPalette.current.accent))

@@ -112,7 +112,7 @@ private fun AboutDocumentScreen(title: String, subtitle: String, onBack: () -> U
             AboutGroupCard(Modifier.padding(horizontal = 16.dp), contentPadding = 16.dp, verticalSpacing = 12.dp) {
                 StatusPill("Taslak belge", palette.warningOrange)
                 Text(subtitle, color = palette.textSecondary, style = CinethosTypography.Caption)
-                paragraphs.forEach { Text(it, color = palette.textPrimary, fontSize = 13.sp, lineHeight = 20.sp) }
+                paragraphs.forEach { Text(it, color = palette.textPrimary, style = CinethosTypography.BodyMedium, lineHeight = 20.sp) }
             }
         }
     }
@@ -134,7 +134,7 @@ fun FeedbackScreen(
         item { AboutTopBar("Geri bildirim", onBack, Modifier.padding(horizontal = 16.dp)) }
         item {
             AboutGroupCard(Modifier.padding(horizontal = 16.dp), contentPadding = 14.dp, verticalSpacing = 12.dp) {
-                Text("Bildirim türü", color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("Bildirim türü", color = palette.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FeedbackCategory.entries.forEach { option ->
                         val isSelected = category == option
@@ -152,7 +152,7 @@ fun FeedbackScreen(
                         }
                     }
                 }
-                Text("Mesajın", color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("Mesajın", color = palette.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(value = message, onValueChange = { if (it.length <= 1000) message = it },
                     modifier = Modifier.fillMaxWidth(), minLines = 5, maxLines = 8,
                     placeholder = { Text("Önerini veya karşılaştığın hatayı yaz…") })

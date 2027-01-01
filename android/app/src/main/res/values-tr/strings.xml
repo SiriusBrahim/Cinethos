@@ -40,9 +40,19 @@
     <string name="a11y_continue_watching_see_all">Devamını gör</string>
     <string name="a11y_open">Aç</string>
     <string name="a11y_selected">Seçili</string>
+    <string name="a11y_not_selected">Seçili değil</string>
     <string name="a11y_filters">Filtreler</string>
     <string name="a11y_recommendation_summary">%1$s, %2$s, uyum puanı %3$d</string>
     <string name="a11y_recommendation_saved_suffix">, izleme listesinde</string>
     <string name="a11y_recommendation_reason_suffix">, %1$s</string>
     <string name="a11y_library_item_description">%1$s, %2$s, liste: %3$s</string>
+    <string name="a11y_favorite_add">Favorilere ekle</string>
+    <string name="a11y_favorite_remove">Favorilerden çıkar</string>
+    <string name="a11y_clear_search">Aramayı temizle</string>
+    <string name="a11y_watch_state">İzleme durumu: %1$s</string>
+    <string name="a11y_sort_order">%1$s, sıralamayı değiştirmek için dokun</string>
+    <string name="a11y_copy_build_number">Build numarasını kopyala</string>
+    <string name="a11y_expand_section">%1$s, genişletmek için dokun</string>
+    <string name="a11y_collapse_section">%1$s, daraltmak için dokun</string>
+    <string name="a11y_nav_compact_state">%1$s, %2$s</string>
 </resources>

@@ -66,8 +66,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -186,10 +188,7 @@ internal fun TasteSignatureCard(
             color = palette.textPrimary,
             style = CinethosTypography.BodyLarge,
             lineHeight = 20.sp,
-            fontWeight = FontWeight.Bold,
-            minLines = 1,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+            fontWeight = FontWeight.Bold
         )
 
         if (visibleTraits.isNotEmpty()) {
@@ -208,8 +207,7 @@ internal fun TasteSignatureCard(
                         Text(
                             text = trait,
                             color = palette.textPrimary.copy(alpha = 0.9f),
-                            style = CinethosTypography.Caption,
-                            maxLines = 1
+                            style = CinethosTypography.Caption
                         )
                     }
                 }
@@ -226,7 +224,7 @@ internal fun TasteSignatureCard(
                 .semantics {
                     contentDescription = editProfileLabel
                 }
-                .clickable(onClick = onOpenProfile)
+                .clickable(role = Role.Button, onClick = onOpenProfile)
                 .padding(vertical = 2.dp),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
@@ -273,7 +271,7 @@ internal fun FormatFilterPill(
             .background(bgColor)
             .border(1.dp, borderColor, CinethosShapes.Pill)
             .semantics { this.selected = selected }
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -307,7 +305,7 @@ internal fun FilterPill(
                 CinethosShapes.Pill
             )
             .semantics { this.selected = selected }
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -330,6 +328,7 @@ internal fun TasteCountAndSortRow(
 ) {
     val palette = LocalTastePalette.current
     var expanded by remember { mutableStateOf(false) }
+    val sortStateDescription = stringResource(if (expanded) R.string.a11y_collapse_section else R.string.a11y_expand_section, "Sıralama")
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -351,7 +350,8 @@ internal fun TasteCountAndSortRow(
                     .clip(CinethosShapes.Small)
                     .background(palette.cardSurface)
                     .border(1.dp, palette.borderSubtle, CinethosShapes.Small)
-                    .clickable { expanded = true }
+                    .semantics { stateDescription = sortStateDescription }
+                    .clickable(role = Role.Button) { expanded = true }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -448,18 +448,19 @@ internal fun RecommendationCard(
                     contentDescription = recommendationDescription
                 }
                 .combinedClickable(
+                    role = Role.Button,
                     onClick = onClick,
                     onLongClick = { quickMenuOpen = true }
                 )
                 .padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy(9.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             Box(
                 modifier = Modifier
                     .width(88.dp)
                     .height(124.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(CinethosShapes.SmallCard)
                     .background(Brush.verticalGradient(listOf(item.posterTop, item.posterBottom)))
             ) {
                 Box(
@@ -509,7 +510,7 @@ internal fun RecommendationCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .height(124.dp),
+                    .heightIn(min = 124.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -521,10 +522,8 @@ internal fun RecommendationCard(
                         Text(
                             text = item.title,
                             color = palette.textPrimary,
-                            fontSize = 13.sp,
+                            style = CinethosTypography.BodyMedium,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
 
@@ -534,14 +533,14 @@ internal fun RecommendationCard(
                                 .semantics {
                                     contentDescription = matchDescription
                                 }
-                                .clickable(onClick = onMatchBadgeClick),
+                                .clickable(role = Role.Button, onClick = onMatchBadgeClick),
                             contentAlignment = Alignment.Center
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(7.dp))
+                                    .clip(CinethosShapes.Small)
                                     .background(matchColor.copy(alpha = 0.14f))
-                                    .border(1.dp, matchColor.copy(alpha = 0.45f), RoundedCornerShape(7.dp))
+                                    .border(1.dp, matchColor.copy(alpha = 0.45f), CinethosShapes.Small)
                                     .padding(horizontal = 6.dp, vertical = 2.5.dp)
                             ) {
                                 Text(
@@ -557,9 +556,7 @@ internal fun RecommendationCard(
                     Text(
                         text = metaLine,
                         color = palette.textSecondary,
-                        style = CinethosTypography.Caption,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        style = CinethosTypography.Caption
                     )
                 }
 
@@ -587,9 +584,7 @@ internal fun RecommendationCard(
                                 color = palette.accent,
                                 style = CinethosTypography.Caption,
                                 lineHeight = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     } else {
@@ -606,7 +601,7 @@ internal fun RecommendationCard(
                             .semantics {
                                 contentDescription = if (isSaved) watchlistRemoveDescription else watchlistAddDescription
                             }
-                            .clickable(onClick = onToggleWatchlist),
+                            .clickable(role = Role.Button, onClick = onToggleWatchlist),
                         contentAlignment = Alignment.Center
                     ) {
                         Box(
@@ -686,13 +681,13 @@ internal fun MatchBreakdownDialog(
                 Text(
                     text = "%$clampedMatch – ${tier?.title ?: "Uyum Analizi"}",
                     color = tierColor,
-                    fontSize = 13.sp,
+                    style = CinethosTypography.CardTitle,
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
                     text = item.title,
                     color = palette.textPrimary,
-                    fontSize = 18.sp,
+                    style = CinethosTypography.SectionTitle,
                     fontWeight = FontWeight.SemiBold
                 )
             }

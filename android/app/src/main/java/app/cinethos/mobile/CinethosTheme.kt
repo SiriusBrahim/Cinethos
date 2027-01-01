@@ -2,6 +2,7 @@ package app.cinethos.mobile
 
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -84,16 +85,43 @@ data class CinethosPalette(
 /** Central typography scale. Minimum readable text is 11sp. */
 object CinethosTypography {
     val Display = TextStyle(fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold)
-    val Headline = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
+    val ScreenTitle = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
+    val Headline = ScreenTitle
+    val SectionTitle = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
     val TitleLarge = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)
-    val TitleMedium = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
+    val TitleMedium = SectionTitle
+    val CardTitle = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
     val BodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal)
     val BodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal)
+    val Body = BodyMedium
+    val Secondary = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal)
     val LabelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+    val Button = LabelLarge
     val LabelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
     val Caption = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
+    val Overline = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
+    /** Brand-only oversized editorial accents. */
+    val RankNumber = TextStyle(fontSize = 64.sp, lineHeight = 68.sp, fontWeight = FontWeight.Black)
+    val RatingValue = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
+    val Monogram = TextStyle(fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
     val MinimumReadableSp = 11.sp
 }
+
+val CinethosMaterialTypography = Typography(
+    displayLarge = CinethosTypography.Display,
+    headlineLarge = CinethosTypography.ScreenTitle,
+    headlineMedium = CinethosTypography.TitleLarge,
+    headlineSmall = CinethosTypography.SectionTitle,
+    titleLarge = CinethosTypography.CardTitle,
+    titleMedium = CinethosTypography.BodyLarge,
+    titleSmall = CinethosTypography.BodyMedium,
+    bodyLarge = CinethosTypography.BodyLarge,
+    bodyMedium = CinethosTypography.BodyMedium,
+    bodySmall = CinethosTypography.Secondary,
+    labelLarge = CinethosTypography.LabelLarge,
+    labelMedium = CinethosTypography.LabelMedium,
+    labelSmall = CinethosTypography.Caption
+)
 
 /** Central radius tokens for cards, dialogs, sheets and compact controls. */
 object CinethosShapes {
@@ -103,10 +131,22 @@ object CinethosShapes {
     val XLarge = RoundedCornerShape(20.dp)
     val Hero = RoundedCornerShape(24.dp)
     val Pill = RoundedCornerShape(999.dp)
+
+    /** Semantic role aliases: use these for new surfaces. */
+    val LargeCard = XLarge
+    val Card = Large
+    val SmallCard = Medium
+    val Dialog = XLarge
+    val Button = Medium
+    val Chip = Pill
+    val IconControl = Pill
+    val Drawer = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
+    val Sheet = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 }
 
 /** 4dp-based spacing and interaction size tokens. */
 object CinethosSpacing {
+    val Xxs = 4.dp
     val Xs = 4.dp
     val Sm = 8.dp
     val Md = 12.dp
@@ -114,6 +154,10 @@ object CinethosSpacing {
     val Xl = 20.dp
     val Xxl = 24.dp
     val Xxxl = 32.dp
+    val ScreenHorizontal = Lg
+    val CardPadding = Lg
+    val SectionGap = Xxl
+    val LargeSectionGap = Xxxl
     val TouchTarget = 48.dp
 }
 
@@ -202,7 +246,7 @@ fun resolveCinethosPalette(
             surface = Color(0xFFEAECEF),
             surfaceRaised = Color(0xFFE1E5EC),
             accent = when (settings.accentPalette) {
-                CinethosAccentPalette.MIDNIGHT_VIOLET -> Color(0xFF6B4EFF)
+                CinethosAccentPalette.MIDNIGHT_VIOLET -> Color(0xFF5B3FE0)
                 CinethosAccentPalette.AURORA_TEAL -> Color(0xFF0F766E)
                 CinethosAccentPalette.FESTIVAL_GOLD -> Color(0xFF92400E)
                 CinethosAccentPalette.EMBER_ROSE -> Color(0xFFBE123C)
@@ -350,6 +394,10 @@ fun CinethosTheme(
         LocalLibraryPalette provides libraryPalette,
         LocalProfilePalette provides profilePalette
     ) {
-        MaterialTheme(colorScheme = colorScheme, content = content)
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = CinethosMaterialTypography,
+            content = content
+        )
     }
 }

@@ -66,7 +66,7 @@ fun ReleaseNotesScreen(entries: List<ReleaseNoteEntry>, onBack: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("Sürüm ${entry.version}", color = palette.textPrimary,
-                        fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                        style = CinethosTypography.CardTitle, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
                     StatusPill(if (entry.isCurrent) "Mevcut prototip" else "Örnek kayıt",
                         if (entry.isCurrent) palette.accent else palette.textSecondary)
                 }

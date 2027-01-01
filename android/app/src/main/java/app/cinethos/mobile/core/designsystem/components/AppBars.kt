@@ -216,11 +216,20 @@ private fun CinethosWordmark(compact: Boolean = false) {
 @Composable
 internal fun PageTopBar(title: String, onBackClick: () -> Unit) {
     val backLabel = stringResource(R.string.a11y_back)
-    Row(Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         IconButton(onClick = onBackClick, modifier = Modifier.size(CinethosSpacing.TouchTarget)) {
             Icon(Icons.Filled.ArrowBack, contentDescription = backLabel, tint = LocalCinethosPalette.current.textPrimary, modifier = Modifier.size(22.dp))
         }
-        Text(title, color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.TitleLarge, letterSpacing = (-0.35).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
+        Text(
+            title,
+            color = LocalCinethosPalette.current.textPrimary,
+            style = CinethosTypography.TitleLarge,
+            letterSpacing = (-0.35).sp,
+            modifier = Modifier.weight(1f).padding(start = 8.dp)
+        )
     }
 }
 
@@ -230,8 +239,8 @@ internal fun TopBar(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(62.dp)
-            .padding(horizontal = 14.dp)
+            .heightIn(min = 62.dp)
+            .padding(horizontal = 14.dp, vertical = 4.dp)
     ) {
         MinimalDrawerButton(
             onClick = onMenuClick,
@@ -250,7 +259,7 @@ internal fun TopBar(onMenuClick: () -> Unit, onSearchClick: () -> Unit) {
                 letterSpacing = (-0.55).sp
             )
         }
-        IconButton(onClick = onSearchClick, modifier = Modifier.align(Alignment.CenterEnd)) {
+        IconButton(onClick = onSearchClick, modifier = Modifier.align(Alignment.CenterEnd).size(CinethosSpacing.TouchTarget)) {
             Icon(
                 imageVector = Icons.Outlined.Search,
                 contentDescription = searchLabel,
@@ -268,7 +277,7 @@ private fun MinimalDrawerButton(onClick: () -> Unit, modifier: Modifier = Modifi
     val palette = LocalCinethosPalette.current
     val openMenuLabel = stringResource(R.string.a11y_open_navigation_menu)
     Box(modifier.size(CinethosSpacing.TouchTarget).clip(CircleShape).background(palette.cardSurface.copy(alpha=0.55f))
-        .clickable(onClick=onClick).semantics { contentDescription = openMenuLabel }, contentAlignment=Alignment.Center) {
+        .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = openMenuLabel }, contentAlignment=Alignment.Center) {
         Canvas(Modifier.size(22.dp)) {
             val w=size.width; val h=size.height; val stroke=1.6.dp.toPx()
             listOf(0.30f,0.70f).forEach { y ->
@@ -296,6 +305,7 @@ internal fun BottomBar(
     val expandLabel = stringResource(R.string.nav_expand)
     val collapsedStateLabel = stringResource(R.string.nav_state_collapsed)
     val expandedStateLabel = stringResource(R.string.nav_state_expanded)
+    val compactDescription = stringResource(R.string.a11y_nav_compact_state, selectedLabel, expandLabel)
     val reducedMotion = rememberReducedMotion()
     val palette = LocalCinethosPalette.current
     val outerShape = CircleShape
@@ -384,7 +394,7 @@ internal fun BottomBar(
                             )
                             .semantics(mergeDescendants = true) {
                                 testTag = "primary-navigation-compact"
-                                contentDescription = "$selectedLabel, $expandLabel"
+                                contentDescription = compactDescription
                                 stateDescription = collapsedStateLabel
                             }
                     } else Modifier

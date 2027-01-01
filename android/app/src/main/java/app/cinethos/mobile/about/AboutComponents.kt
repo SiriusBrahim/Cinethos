@@ -125,9 +125,9 @@ fun AboutTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(
                 Modifier.size(48.dp)
-                    .clip(CinethosShapes.Medium)
+                    .clip(CinethosShapes.IconControl)
                     .background(palette.cardSurface)
-                    .border(1.dp, palette.borderSubtle, CinethosShapes.Medium)
+                    .border(1.dp, palette.borderSubtle, CinethosShapes.IconControl)
                     .clickable(role = Role.Button, onClick = onBack)
                     .semantics { contentDescription = backLabel },
                 contentAlignment = Alignment.Center
@@ -136,8 +136,7 @@ fun AboutTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier
                     tint = palette.textPrimary, modifier = Modifier.size(18.dp))
             }
             Text(title, color = palette.textPrimary, style = CinethosTypography.TitleLarge,
-                letterSpacing = (-0.3).sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                letterSpacing = (-0.3).sp, modifier = Modifier.weight(1f))
         }
         HorizontalDivider(color = palette.borderSubtle.copy(alpha = 0.7f))
     }
@@ -162,9 +161,9 @@ fun AboutGroupCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val palette = LocalAboutPalette.current
-    Column(modifier.fillMaxWidth().clip(CinethosShapes.Large)
+    Column(modifier.fillMaxWidth().clip(CinethosShapes.LargeCard)
         .background(palette.cardSurface)
-        .border(1.dp, palette.borderSubtle, CinethosShapes.Large)
+        .border(1.dp, palette.borderSubtle, CinethosShapes.LargeCard)
         .padding(contentPadding), verticalArrangement = Arrangement.spacedBy(verticalSpacing),
         content = content)
 }
@@ -200,7 +199,7 @@ fun AboutActionRow(title: String, subtitle: String, badge: String?, onClick: () 
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, color = palette.textPrimary, style = CinethosTypography.LabelLarge)
             Text(subtitle, color = palette.textSecondary, style = CinethosTypography.Caption,
-                lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                lineHeight = 15.sp)
         }
         if (badge != null) StatusPill(badge, palette.warningOrange)
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null,
@@ -214,7 +213,6 @@ fun StatusPill(text: String, color: Color) {
         .background(color.copy(alpha = 0.14f))
         .border(1.dp, color.copy(alpha = 0.45f), CinethosShapes.Pill)
         .padding(horizontal = 8.dp, vertical = 3.dp)) {
-        Text(text, color = color, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, color = color, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold)
     }
 }

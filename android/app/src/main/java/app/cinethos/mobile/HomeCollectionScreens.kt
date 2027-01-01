@@ -15,13 +15,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -38,10 +38,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.cinethos.mobile.core.designsystem.CinethosLayout
+import app.cinethos.mobile.core.designsystem.CinethosResponsiveRoot
+import app.cinethos.mobile.core.designsystem.resolveCinethosLayoutInfo
 
 internal enum class HomeCollectionPage(val title: String, val subtitle: String) {
     PERSONALIZED("Sana Özel", "Zevk haritana göre seçilen yapımlar"),
@@ -111,12 +120,17 @@ internal fun CinethosHomeCollectionScreen(
     onMediaClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier.fillMaxWidth().background(LocalCinethosPalette.current.background)) {
-        when (page) {
-            HomeCollectionPage.PERSONALIZED -> PersonalizedCollection(onMediaClick)
-            HomeCollectionPage.CONTINUE -> ContinueCollection(onMediaClick)
-            HomeCollectionPage.UNIVERSES -> UniverseCollection(onMediaClick)
-            HomeCollectionPage.RECENT -> RecentCollection(onMediaClick)
+    CinethosResponsiveRoot(
+        modifier = modifier.fillMaxSize().background(LocalCinethosPalette.current.background).testTag("screen-collection"),
+        maxContentWidth = CinethosLayout.DetailMaxWidth
+    ) { _ ->
+        Column(Modifier.fillMaxSize()) {
+            when (page) {
+                HomeCollectionPage.PERSONALIZED -> PersonalizedCollection(onMediaClick)
+                HomeCollectionPage.CONTINUE -> ContinueCollection(onMediaClick)
+                HomeCollectionPage.UNIVERSES -> UniverseCollection(onMediaClick)
+                HomeCollectionPage.RECENT -> RecentCollection(onMediaClick)
+            }
         }
     }
 }
@@ -126,7 +140,7 @@ private fun PersonalizedCollection(onMediaClick: (String) -> Unit) {
     var selected by remember { mutableStateOf("Tümü") }
     val filters = listOf("Tümü", "Bilim Kurgu", "Dram", "Gerilim", "Gizem")
     val filtered = if (selected == "Tümü") collectionRecommendations else collectionRecommendations.filter { it.meta.contains(selected, true) }
-    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp)) {
         item {
             CollectionIntro("ZEVK HARİTANIN İZİNDE", "Seçkiler, izleme geçmişindeki türler ve sevdiğin anlatı biçimleri dikkate alınarak hazırlandı.")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -144,13 +158,13 @@ private fun PersonalizedCollection(onMediaClick: (String) -> Unit) {
 
 @Composable
 private fun ContinueCollection(onMediaClick: (String) -> Unit) {
-    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { CollectionIntro("KALDIĞIN YERDEN DEVAM ET", "İzlemeye başladığın yapımlar ve bölüm ilerlemelerin burada.") }
         items(continueEntries) { item ->
             Row(
-                Modifier.fillMaxWidth().clip(CinethosShapes.Large).background(LocalCinethosPalette.current.cardSurface)
-                    .border(1.dp, LocalCinethosPalette.current.divider, CinethosShapes.Large)
-                    .clickable { onMediaClick(item.title) }.padding(12.dp),
+                Modifier.fillMaxWidth().clip(CinethosShapes.LargeCard).background(LocalCinethosPalette.current.cardSurface)
+                    .border(1.dp, LocalCinethosPalette.current.divider, CinethosShapes.LargeCard)
+                    .clickable(role = Role.Button) { onMediaClick(item.title) }.padding(CinethosSpacing.CardPadding),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CollectionArtwork(item.title, item.top, item.bottom, Modifier.width(104.dp).height(126.dp))
@@ -158,7 +172,7 @@ private fun ContinueCollection(onMediaClick: (String) -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text(item.detail.uppercase(), color = LocalCinethosPalette.current.accent, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     Spacer(Modifier.height(5.dp))
-                    Text(item.title, color = LocalCinethosPalette.current.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                    Text(item.title, color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.CardTitle, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(5.dp))
                     Text(item.episode, color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.Caption)
                     Spacer(Modifier.height(14.dp))
@@ -182,12 +196,12 @@ private fun ContinueCollection(onMediaClick: (String) -> Unit) {
 
 @Composable
 private fun UniverseCollection(onMediaClick: (String) -> Unit) {
-    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { CollectionIntro("HİKÂYELER ARASINDA BAĞ KUR", "Film serilerini, ortak evrenleri ve tematik seçkileri tek yerde takip et.") }
         items(universeEntries) { item ->
-            Column(Modifier.fillMaxWidth().clip(CinethosShapes.Large).background(LocalCinethosPalette.current.cardSurface).border(1.dp, LocalCinethosPalette.current.divider, CinethosShapes.Large)) {
-                Box(Modifier.fillMaxWidth().height(116.dp).background(Brush.horizontalGradient(listOf(item.top, item.bottom)))) {
-                    Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color.Black.copy(.05f), Color.Black.copy(.58f)))))
+            Column(Modifier.fillMaxWidth().clip(CinethosShapes.LargeCard).background(LocalCinethosPalette.current.cardSurface).border(1.dp, LocalCinethosPalette.current.divider, CinethosShapes.LargeCard)) {
+                Box(Modifier.fillMaxWidth().heightIn(min = 116.dp).background(Brush.horizontalGradient(listOf(item.top, item.bottom)))) {
+                    Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(Color.Black.copy(.05f), Color.Black.copy(.58f)))))
                     Column(Modifier.align(Alignment.BottomStart).padding(15.dp)) {
                         Text(item.title, color = Color.White, style = CinethosTypography.TitleLarge)
                         Text(item.subtitle, color = Color.White.copy(.78f), style = CinethosTypography.LabelMedium)
@@ -201,8 +215,8 @@ private fun UniverseCollection(onMediaClick: (String) -> Unit) {
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         item.titles.forEach { title ->
-                            Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(CinethosShapes.Small).background(LocalCinethosPalette.current.surface).clickable { onMediaClick(title) }.padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
-                                Text(title, color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Box(Modifier.weight(1f).sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CinethosShapes.SmallCard).background(LocalCinethosPalette.current.surface).clickable(role = Role.Button) { onMediaClick(title) }.padding(horizontal = 7.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
+                                Text(title, color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.Medium)
                             }
                         }
                     }
@@ -220,7 +234,10 @@ private fun UniverseCollection(onMediaClick: (String) -> Unit) {
 private fun RecentCollection(onMediaClick: (String) -> Unit) {
     var sortByRating by remember { mutableStateOf(false) }
     val sortedEntries = if (sortByRating) recentEntries.sortedByDescending { it.rating.toFloatOrNull() ?: 0f } else recentEntries
-    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp)) {
+    val config = LocalConfiguration.current
+    val layoutInfo = resolveCinethosLayoutInfo(config.screenWidthDp.dp, config.screenHeightDp.dp, LocalDensity.current.fontScale)
+    val columnCount = when (layoutInfo.windowClass) { app.cinethos.mobile.core.designsystem.CinethosWindowClass.Expanded -> 4; app.cinethos.mobile.core.designsystem.CinethosWindowClass.Medium -> 3; else -> 2 }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp)) {
         item {
             CollectionIntro("ARŞİVE YENİ KATILANLAR", "Yeni eklenen filmleri ve dizileri ilk keşfedenlerden ol.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -229,24 +246,25 @@ private fun RecentCollection(onMediaClick: (String) -> Unit) {
             }
             Spacer(Modifier.height(14.dp))
         }
-        items(sortedEntries.chunked(2)) { pair ->
+        items(sortedEntries.chunked(columnCount)) { pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 pair.forEach { item ->
-                    Column(Modifier.weight(1f).clip(CinethosShapes.Large).background(LocalCinethosPalette.current.cardSurface)
-                        .border(1.dp, LocalCinethosPalette.current.divider, CinethosShapes.Large).clickable { onMediaClick(item.title) }.padding(9.dp)) {
-                        CollectionArtwork(item.title, item.top, item.bottom, Modifier.fillMaxWidth().height(174.dp))
+                    Column(Modifier.weight(1f).clip(CinethosShapes.LargeCard).background(LocalCinethosPalette.current.cardSurface)
+                        .border(1.dp, LocalCinethosPalette.current.divider, CinethosShapes.LargeCard).clickable(role = Role.Button) { onMediaClick(item.title) }.padding(9.dp)) {
+                        CollectionArtwork(item.title, item.top, item.bottom, Modifier.fillMaxWidth().heightIn(min = 174.dp))
                         Spacer(Modifier.height(9.dp))
-                        Text(item.title, color = LocalCinethosPalette.current.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(item.title, color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(4.dp))
-                        Text(item.meta, color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.LabelMedium, maxLines = 1)
+                        Text(item.meta, color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.Secondary)
                         Spacer(Modifier.height(7.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Star, null, tint = LocalCinethosPalette.current.accent, modifier = Modifier.size(13.dp))
                             Text(" ${item.rating}", color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.SemiBold)
                         }
-                        Text(item.note, color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.LabelMedium, maxLines = 1)
+                        Text(item.note, color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.Caption)
                     }
                 }
+                repeat(columnCount - pair.size) { Spacer(Modifier.weight(1f)) }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
             Spacer(Modifier.height(12.dp))
@@ -265,20 +283,20 @@ private fun CollectionIntro(eyebrow: String, description: String) {
 
 @Composable
 private fun CollectionMediaRow(item: CollectionMedia, badge: String, note: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(CinethosShapes.Large).background(LocalCinethosPalette.current.cardSurface)
-        .border(1.dp, LocalCinethosPalette.current.divider, CinethosShapes.Large).clickable(onClick = onClick).padding(10.dp),
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(CinethosShapes.LargeCard).background(LocalCinethosPalette.current.cardSurface)
+        .border(1.dp, LocalCinethosPalette.current.divider, CinethosShapes.LargeCard).clickable(role = Role.Button, onClick = onClick).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         CollectionArtwork(item.title, item.top, item.bottom, Modifier.width(94.dp).height(126.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(item.meta, color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.LabelMedium)
             Spacer(Modifier.height(5.dp))
-            Text(item.title, color = LocalCinethosPalette.current.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+            Text(item.title, color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.CardTitle, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
-            Text(note, color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.LabelMedium, maxLines = 2)
+            Text(note, color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.LabelMedium)
             Spacer(Modifier.height(9.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.clip(RoundedCornerShape(6.dp)).background(LocalCinethosPalette.current.accent.copy(.13f)).padding(horizontal = 7.dp, vertical = 4.dp)) {
+                Box(Modifier.clip(CinethosShapes.Small).background(LocalCinethosPalette.current.accent.copy(.13f)).padding(horizontal = 7.dp, vertical = 4.dp)) {
                     Text(badge, color = LocalCinethosPalette.current.accent, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.width(7.dp))
@@ -290,8 +308,8 @@ private fun CollectionMediaRow(item: CollectionMedia, badge: String, note: Strin
 
 @Composable
 private fun CollectionArtwork(title: String, top: Color, bottom: Color, modifier: Modifier = Modifier) {
-    Box(modifier.clip(CinethosShapes.Small).background(Brush.verticalGradient(listOf(top, bottom)))) {
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(.62f)))))
+    Box(modifier.clip(CinethosShapes.SmallCard).background(Brush.verticalGradient(listOf(top, bottom)))) {
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(.62f)))))
         Text(title.uppercase(), Modifier.align(Alignment.BottomStart).padding(8.dp), color = Color.White.copy(.9f), style = CinethosTypography.LabelMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -300,7 +318,8 @@ private fun CollectionArtwork(title: String, top: Color, bottom: Color, modifier
 private fun CollectionChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(Modifier.clip(CinethosShapes.Pill).background(if (selected) LocalCinethosPalette.current.accent.copy(.16f) else LocalCinethosPalette.current.surface)
         .border(1.dp, if (selected) LocalCinethosPalette.current.accent.copy(.55f) else LocalCinethosPalette.current.divider, CinethosShapes.Pill)
-        .heightIn(min = 48.dp).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        .sizeIn(minWidth = 48.dp, minHeight = 48.dp).semantics { this.selected = selected }
+        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp)) {
         Text(label, color = if (selected) LocalCinethosPalette.current.accent else LocalCinethosPalette.current.textSecondary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.Medium)
     }
 }
@@ -308,9 +327,9 @@ private fun CollectionChip(label: String, selected: Boolean, onClick: () -> Unit
 @Composable
 private fun CollectionEmpty(title: String, body: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("✦", color = LocalCinethosPalette.current.accent, fontSize = 28.sp)
+        Text("✦", color = LocalCinethosPalette.current.accent, style = CinethosTypography.RatingValue)
         Spacer(Modifier.height(10.dp))
-        Text(title, color = LocalCinethosPalette.current.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(title, color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.SemiBold)
         Text(body, color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.Caption)
     }
 }

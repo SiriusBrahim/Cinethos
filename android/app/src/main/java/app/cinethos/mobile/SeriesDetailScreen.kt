@@ -24,7 +24,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import app.cinethos.mobile.core.designsystem.CinethosLayout
+import app.cinethos.mobile.core.designsystem.CinethosResponsiveRoot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -118,8 +124,12 @@ internal fun CinethosSeriesDetailScreen(
     }
     val visibleWatchedCount = ordered.count { it.status == SeriesEntryStatus.WATCHED }
     val p = LocalCinethosPalette.current
+    CinethosResponsiveRoot(
+        modifier = modifier.background(p.background).testTag("screen-series-detail"),
+        maxContentWidth = CinethosLayout.DetailMaxWidth
+    ) { _ ->
     LazyColumn(
-        modifier = modifier.fillMaxSize().background(p.background),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -127,15 +137,15 @@ internal fun CinethosSeriesDetailScreen(
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
-                        Modifier.size(48.dp).clip(CinethosShapes.Medium).background(p.cardSurface)
-                            .border(1.dp, p.divider, CinethosShapes.Medium).clickable(onClick = onBack),
+                        Modifier.size(48.dp).clip(CinethosShapes.SmallCard).background(p.cardSurface)
+                            .border(1.dp, p.divider, CinethosShapes.SmallCard).clickable(role = Role.Button, onClick = onBack),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.a11y_back), tint = p.textPrimary, modifier = Modifier.size(18.dp))
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(state.title, color = p.textPrimary, style = CinethosTypography.TitleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Önerilen izleme sırası · ${visibleWatchedCount}/${ordered.size} tamamlandı", color = p.textSecondary, style = CinethosTypography.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(state.title, color = p.textPrimary, style = CinethosTypography.TitleLarge)
+                        Text("Önerilen izleme sırası · ${visibleWatchedCount}/${ordered.size} tamamlandı", color = p.textSecondary, style = CinethosTypography.Caption)
                     }
                 }
                 HorizontalDivider(color = p.divider.copy(alpha = .7f))
@@ -143,13 +153,13 @@ internal fun CinethosSeriesDetailScreen(
         }
         item(key = "detail_hero") {
             Box(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(172.dp).clip(CinethosShapes.Large)
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 172.dp).clip(CinethosShapes.LargeCard)
                     .background(Brush.verticalGradient(listOf(state.bannerTop.copy(alpha = .75f), state.bannerBottom)))
-                    .border(1.dp, p.divider, CinethosShapes.Large)
+                    .border(1.dp, p.divider, CinethosShapes.LargeCard)
             ) {
-                Text(state.title.take(1).uppercase(), color = Color.White.copy(alpha = .14f), fontSize = 72.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 28.dp))
+                Text(state.title.take(1).uppercase(), color = Color.White.copy(alpha = .14f), style = CinethosTypography.RankNumber, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 28.dp))
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .5f to p.background.copy(alpha = .25f), 1f to p.background.copy(alpha = .9f))))
-                Text(state.tagline, color = p.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(14.dp))
+                Text(state.tagline, color = p.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(14.dp))
             }
         }
         item(key = "detail_order") {
@@ -160,10 +170,11 @@ internal fun CinethosSeriesDetailScreen(
                         Modifier.weight(1f).heightIn(min = 48.dp).clip(CinethosShapes.Pill)
                             .background(if (selected) p.accent.copy(alpha = .16f) else p.surface)
                             .border(1.dp, if (selected) p.accent.copy(alpha = .65f) else p.divider, CinethosShapes.Pill)
-                            .clickable { orderMode = mode }.padding(horizontal = 12.dp, vertical = 8.dp),
+                            .semantics { this.selected = selected }
+                            .clickable(role = Role.Button) { orderMode = mode }.padding(horizontal = 12.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(mode.label, color = if (selected) p.accent else p.textSecondary, style = CinethosTypography.LabelMedium, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                        Text(mode.label, color = if (selected) p.accent else p.textSecondary, style = CinethosTypography.LabelMedium, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                     }
                 }
             }
@@ -176,10 +187,11 @@ internal fun CinethosSeriesDetailScreen(
                 listOf("Tümü", "Film", "Dizi").forEach { format ->
                     val selected = formatFilter == format
                     Box(
-                        Modifier.heightIn(min = 48.dp).clip(CinethosShapes.Pill)
+                        Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CinethosShapes.Pill)
                             .background(if (selected) p.accent.copy(alpha = .16f) else p.surface)
                             .border(1.dp, if (selected) p.accent.copy(alpha = .65f) else p.divider, CinethosShapes.Pill)
-                            .clickable { formatFilter = format }
+                            .semantics { this.selected = selected }
+                            .clickable(role = Role.Button) { formatFilter = format }
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -194,6 +206,7 @@ internal fun CinethosSeriesDetailScreen(
         itemsIndexed(ordered, key = { _, entry -> entry.id }) { index, entry ->
             SeriesDetailEntryCard(index + 1, entry, state.bannerTop, state.bannerBottom, { onEntryClick(entry.title) }, Modifier.padding(horizontal = 16.dp))
         }
+    }
     }
 }
 
@@ -212,15 +225,15 @@ private fun SeriesDetailEntryCard(
         SeriesEntryFormat.MOVIE -> Icons.Rounded.MovieCreation
         SeriesEntryFormat.TV -> Icons.Rounded.AutoAwesome
     }
-    Box(modifier.fillMaxWidth().height(94.dp).clip(CinethosShapes.Large).background(p.cardSurface).border(1.dp, p.divider, CinethosShapes.Large).clickable(onClick = onClick)) {
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to p.cardSurface, .45f to bottom.copy(alpha = .88f), 1f to top.copy(alpha = .72f))))
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to p.cardSurface.copy(alpha = .98f), .44f to p.cardSurface.copy(alpha = .84f), .74f to bottom.copy(alpha = .34f), .92f to top.copy(alpha = .14f), 1f to p.cardSurface.copy(alpha = .56f))))
-        Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+    Box(modifier.fillMaxWidth().heightIn(min = 94.dp).clip(CinethosShapes.LargeCard).background(p.cardSurface).border(1.dp, p.divider, CinethosShapes.LargeCard).clickable(role = Role.Button, onClick = onClick)) {
+        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(0f to p.cardSurface, .45f to bottom.copy(alpha = .88f), 1f to top.copy(alpha = .72f))))
+        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(0f to p.cardSurface.copy(alpha = .98f), .44f to p.cardSurface.copy(alpha = .84f), .74f to bottom.copy(alpha = .34f), .92f to top.copy(alpha = .14f), 1f to p.cardSurface.copy(alpha = .56f))))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
             Box(Modifier.size(30.dp).clip(CircleShape).background(p.surface).border(1.dp, p.divider, CircleShape), contentAlignment = Alignment.Center) {
                 Text(step.toString(), color = p.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.ExtraBold)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(entry.title, color = p.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(entry.title, color = p.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.Bold)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Icon(formatIcon, null, tint = p.textSecondary, modifier = Modifier.size(12.dp))

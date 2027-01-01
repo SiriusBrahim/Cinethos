@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,8 +46,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import app.cinethos.mobile.core.designsystem.CinethosLayout
+import app.cinethos.mobile.core.designsystem.CinethosResponsiveRoot
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -236,8 +241,12 @@ fun CinethosProfileScreen(
         visibleMonthlyStats.maxOfOrNull { sanitizeHours(it.hours) } ?: 0f
     }
 
+    CinethosResponsiveRoot(
+        modifier = modifier.background(palette.background).testTag("screen-profile"),
+        maxContentWidth = CinethosLayout.MaxContentWidth
+    ) { layout ->
     LazyColumn(
-        modifier = modifier.fillMaxSize().background(palette.background),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -311,15 +320,20 @@ fun CinethosProfileScreen(
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
             }
-            items(state.genreStats, key = { it.genre }) { stat ->
-                val safeCount = stat.count.coerceAtLeast(0)
-                val fraction = if (maxGenreCount > 0 && safeCount > 0)
-                    (safeCount.toFloat() / maxGenreCount.toFloat()).coerceIn(0f, 1f)
-                else 0f
-                GenreBarRow(
-                    stat.copy(count = safeCount), fraction,
-                    Modifier.padding(horizontal = 16.dp)
-                )
+            items(state.genreStats.chunked(if (layout.isAtLeastMedium) 2 else 1), key = { row -> row.joinToString("|") { it.genre } }) { row ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { stat ->
+                        val safeCount = stat.count.coerceAtLeast(0)
+                        val fraction = if (maxGenreCount > 0 && safeCount > 0)
+                            (safeCount.toFloat() / maxGenreCount.toFloat()).coerceIn(0f, 1f)
+                        else 0f
+                        GenreBarRow(
+                            stat.copy(count = safeCount), fraction,
+                            Modifier.weight(1f)
+                        )
+                    }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
             }
         }
         if (visibleMonthlyStats.isNotEmpty()) {
@@ -332,6 +346,7 @@ fun CinethosProfileScreen(
         }
             }
         }
+    }
     }
 }
 
@@ -363,7 +378,7 @@ private fun ProfileIdentityCard(
                 )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(state.displayName, color = palette.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(state.displayName, color = palette.textPrimary, style = CinethosTypography.CardTitle, fontWeight = FontWeight.Bold)
                 Text(state.username, color = palette.accent, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.Medium)
                 Text(state.joinedLabel, color = palette.textSecondary, style = CinethosTypography.Caption)
             }
@@ -371,21 +386,21 @@ private fun ProfileIdentityCard(
                 Icon(Icons.Rounded.Settings, contentDescription = openSettingsLabel, tint = palette.textSecondary)
             }
         }
-        Text(state.bio, color = palette.textSecondary, style = CinethosTypography.LabelMedium, lineHeight = 17.sp)
+        Text(state.bio, color = palette.textSecondary, style = CinethosTypography.Secondary)
         HorizontalDivider(color = palette.borderSubtle)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            ProfileIdentityMetric(state.completedCount.coerceAtLeast(0).toString(), "Tamamlanan")
-            ProfileIdentityMetric(state.favoriteMedia.size.toString(), "Favori")
-            ProfileIdentityMetric(state.recentReviews.size.toString(), "Yorum")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ProfileIdentityMetric(state.completedCount.coerceAtLeast(0).toString(), "Tamamlanan", Modifier.weight(1f))
+            ProfileIdentityMetric(state.favoriteMedia.size.toString(), "Favori", Modifier.weight(1f))
+            ProfileIdentityMetric(state.recentReviews.size.toString(), "Yorum", Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun ProfileIdentityMetric(value: String, label: String) {
+private fun ProfileIdentityMetric(value: String, label: String, modifier: Modifier = Modifier) {
     val palette = LocalProfilePalette.current
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(value, color = palette.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(value, color = palette.textPrimary, style = CinethosTypography.CardTitle, fontWeight = FontWeight.ExtraBold)
         Text(label, color = palette.textSecondary, style = CinethosTypography.Caption)
     }
 }
@@ -410,9 +425,9 @@ private fun ProfileFavoritesSection(
         ProfileSectionHeading("FAVORİ YAPIMLAR", "Sık sık dönüp izlemek isteyeceğin seçkiler")
         favorites.forEach { media ->
             Row(
-                Modifier.fillMaxWidth().clip(CinethosShapes.Medium).background(palette.cardSurface)
-                    .border(1.dp, palette.borderSubtle, CinethosShapes.Medium)
-                    .clickable { onMediaClick(media.title) }.padding(11.dp),
+                Modifier.fillMaxWidth().clip(CinethosShapes.SmallCard).background(palette.cardSurface)
+                    .border(1.dp, palette.borderSubtle, CinethosShapes.SmallCard)
+                    .clickable(role = Role.Button) { onMediaClick(media.title) }.padding(11.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
@@ -422,7 +437,7 @@ private fun ProfileFavoritesSection(
                     Icon(Icons.Rounded.Favorite, contentDescription = null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(19.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(media.title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(media.title, color = palette.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.SemiBold)
                     Text(media.subtitle, color = palette.textSecondary, style = CinethosTypography.Caption)
                 }
                 Text("%${media.matchPercent.coerceIn(0, 100)}", color = palette.accent, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold)
@@ -443,7 +458,7 @@ private fun ProfileReviewsSection(reviews: List<ProfileReview>, modifier: Modifi
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(review.title, color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text(review.title, color = palette.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         Icon(Icons.Rounded.Star, contentDescription = null, tint = palette.accent, modifier = Modifier.size(13.dp))
                         Text("${review.rating.coerceIn(0, 10)}/10", color = palette.accent, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold)
@@ -467,7 +482,7 @@ private fun ProfileActivitySection(activities: List<ProfileActivity>, modifier: 
                     .border(1.dp, palette.borderSubtle, CinethosShapes.Medium).padding(13.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top
             ) {
-                Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(palette.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(32.dp).clip(CinethosShapes.SmallCard).background(palette.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = palette.accent, modifier = Modifier.size(17.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -508,6 +523,7 @@ private fun TasteProfileCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -523,8 +539,8 @@ private fun TasteProfileCard(
             )
         }
         Text(
-            personaTitle, color = palette.textPrimary, fontSize = 15.sp,
-            fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis
+            personaTitle, color = palette.textPrimary, style = CinethosTypography.CardTitle,
+            fontWeight = FontWeight.Bold
         )
         Text(
             personaSummary, color = palette.textSecondary,
@@ -600,11 +616,11 @@ private fun StatsSummaryCard(
             )
         }
         HorizontalDivider(color = palette.borderSubtle.copy(alpha = 0.65f))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            MiniStatCell("Film", movieCount.coerceAtLeast(0).toString(), Icons.Rounded.MovieCreation)
-            MiniStatCell("Dizi", tvCount.coerceAtLeast(0).toString(), Icons.Rounded.VideoLibrary)
-            MiniStatCell("İzlenecek", plannedCount.coerceAtLeast(0).toString(), null)
-            MiniStatCell("İzleniyor", watchingCount.coerceAtLeast(0).toString(), null)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            MiniStatCell("Film", movieCount.coerceAtLeast(0).toString(), Icons.Rounded.MovieCreation, Modifier.weight(1f))
+            MiniStatCell("Dizi", tvCount.coerceAtLeast(0).toString(), Icons.Rounded.VideoLibrary, Modifier.weight(1f))
+            MiniStatCell("İzlenecek", plannedCount.coerceAtLeast(0).toString(), null, Modifier.weight(1f))
+            MiniStatCell("İzleniyor", watchingCount.coerceAtLeast(0).toString(), null, Modifier.weight(1f))
         }
     }
 }
@@ -616,27 +632,27 @@ private fun StatMetricBlock(value: String, label: String, icon: ImageVector, mod
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = palette.accent, modifier = Modifier.size(14.dp))
             Text(
-                value, color = palette.textPrimary, fontSize = 18.sp,
-                fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis
+                value, color = palette.textPrimary, style = CinethosTypography.SectionTitle,
+                fontWeight = FontWeight.ExtraBold
             )
         }
         Text(
             label, color = palette.textSecondary, style = CinethosTypography.Caption,
-            lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+            lineHeight = 14.sp
         )
     }
 }
 
 @Composable
-private fun MiniStatCell(label: String, value: String, icon: ImageVector?) {
+private fun MiniStatCell(label: String, value: String, icon: ImageVector?, modifier: Modifier = Modifier) {
     val palette = LocalProfilePalette.current
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(value, color = palette.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(value, color = palette.textPrimary, style = CinethosTypography.LabelLarge, fontWeight = FontWeight.ExtraBold)
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
                 Icon(icon, null, tint = palette.textSecondary, modifier = Modifier.size(11.dp))
             }
-            Text(label, color = palette.textSecondary, style = CinethosTypography.Caption, maxLines = 1)
+            Text(label, color = palette.textSecondary, style = CinethosTypography.Caption)
         }
     }
 }

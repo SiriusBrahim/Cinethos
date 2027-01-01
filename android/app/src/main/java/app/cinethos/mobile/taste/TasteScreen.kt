@@ -7,6 +7,8 @@ import app.cinethos.mobile.CinethosSpacing
 import app.cinethos.mobile.CinethosTypography
 import app.cinethos.mobile.R
 import app.cinethos.mobile.about.rememberReducedMotion
+import app.cinethos.mobile.core.designsystem.CinethosLayout
+import app.cinethos.mobile.core.designsystem.CinethosResponsiveRoot
 import app.cinethos.mobile.CinethosSharedMediaStateBridge
 import app.cinethos.mobile.DetailWatchState
 
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -70,7 +73,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -197,11 +202,11 @@ fun CinethosTasteScreen(
         }
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(palette.background)
-    ) {
+    CinethosResponsiveRoot(
+        modifier = modifier.background(palette.background).testTag("screen-taste"),
+        maxContentWidth = CinethosLayout.MaxContentWidth
+    ) { layout ->
+        Box(Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp),
@@ -273,7 +278,7 @@ fun CinethosTasteScreen(
                                     contentDescription = tierDescription
                                     this.selected = selected
                                 }
-                                .clickable { actions.onSelectTier(tier) }
+                                .clickable(role = Role.Button) { actions.onSelectTier(tier) }
                                 .padding(horizontal = 13.dp, vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -392,7 +397,7 @@ fun CinethosTasteScreen(
                         Text(
                             text = "Bu kategoride henüz keşfedilecek yapım yok.",
                             color = palette.textPrimary,
-                            fontSize = 13.sp,
+                            style = CinethosTypography.BodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.Center
                         )
@@ -406,16 +411,30 @@ fun CinethosTasteScreen(
                     }
                 }
             } else {
-                items(items = visibleTitles, key = { it.id }) { titleItem ->
-                    val isSaved = titleItem.id in state.savedMediaIds
-                    RecommendationCard(
-                        item = titleItem,
-                        isSaved = isSaved,
-                        onClick = { actions.onMediaClick(titleItem.title) },
-                        onMatchBadgeClick = { inspectedItem = titleItem },
-                        onToggleWatchlist = { actions.onToggleWatchlist(titleItem.id) },
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
+                items(
+                    items = visibleTitles.chunked(if (layout.isAtLeastMedium) 2 else 1),
+                    key = { row -> row.joinToString("|") { it.id } }
+                ) { row ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("taste-recommendation-row"),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        row.forEach { titleItem ->
+                            val isSaved = titleItem.id in state.savedMediaIds
+                            Box(Modifier.weight(1f)) {
+                                RecommendationCard(
+                                    item = titleItem,
+                                    isSaved = isSaved,
+                                    onClick = { actions.onMediaClick(titleItem.title) },
+                                    onMatchBadgeClick = { inspectedItem = titleItem },
+                                    onToggleWatchlist = { actions.onToggleWatchlist(titleItem.id) },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
                 }
             }
 
@@ -436,11 +455,11 @@ fun CinethosTasteScreen(
                         } else {
                             Box(
                                 modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                    .clip(CinethosShapes.Button)
                                     .background(palette.cardSurface.copy(alpha = 0.75f))
-                                    .border(1.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
-                                    .clickable(onClick = actions.onLoadMore)
+                                    .border(1.dp, palette.borderSubtle, CinethosShapes.Button)
+                                    .clickable(role = Role.Button, onClick = actions.onLoadMore)
                                     .padding(horizontal = 16.dp, vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -487,6 +506,7 @@ fun CinethosTasteScreen(
                     )
                 }
             }
+        }
         }
     }
 

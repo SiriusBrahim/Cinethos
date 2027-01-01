@@ -160,7 +160,7 @@ private fun DrawerProfileCard(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val shape = CinethosShapes.Large
+    val shape = CinethosShapes.LargeCard
     Row(
         Modifier.fillMaxWidth().clip(shape)
             .background(
@@ -175,7 +175,7 @@ private fun DrawerProfileCard(
             )
              .semantics { role = Role.Tab; selected = isSelected }
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Tab, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -185,27 +185,21 @@ private fun DrawerProfileCard(
             Text(
                 userName,
                 color = LocalCinethosPalette.current.textPrimary,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                style = CinethosTypography.CardTitle,
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 archiveSubtitle,
                 color = LocalCinethosPalette.current.textSecondary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                style = CinethosTypography.Secondary,
+                fontWeight = FontWeight.Medium
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 levelSummary,
                 color = LocalCinethosPalette.current.textSecondary,
-                style = CinethosTypography.Caption,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                style = CinethosTypography.Caption
             )
         }
     }
@@ -214,14 +208,14 @@ private fun DrawerProfileCard(
 @Composable
 private fun MinimalSidebarRow(title: String, isSelected: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+        Modifier.fillMaxWidth().clip(CinethosShapes.SmallCard)
             .background(
                 if (isSelected) LocalCinethosPalette.current.accent.copy(alpha = 0.12f)
                 else Color.Transparent
             )
             .semantics { role = Role.Tab; selected = isSelected }
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Tab, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -229,7 +223,7 @@ private fun MinimalSidebarRow(title: String, isSelected: Boolean, onClick: () ->
             title,
             color = if (isSelected) LocalCinethosPalette.current.accent
             else LocalCinethosPalette.current.textSecondary,
-            fontSize = 15.sp,
+            style = CinethosTypography.BodyLarge,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
         )
     }

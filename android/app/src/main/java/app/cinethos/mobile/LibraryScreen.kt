@@ -31,9 +31,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.testTag
+import app.cinethos.mobile.core.designsystem.CinethosLayout
+import app.cinethos.mobile.core.designsystem.CinethosResponsiveRoot
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -275,7 +280,7 @@ fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = Libra
             titleContentColor = palette.textPrimary,
             textContentColor = palette.textSecondary,
             title = { Text("Kütüphaneden kaldırılsın mı?", style = CinethosTypography.TitleMedium) },
-            text = { Text("Yapım izleme listelerinden çıkarılacak.", fontSize = 14.sp, lineHeight = 20.sp) },
+            text = { Text("Yapım izleme listelerinden çıkarılacak.", style = CinethosTypography.BodyMedium) },
             confirmButton = {
                 TextButton(onClick = { val id = target.id; pendingRemoveItem = null; actions.onRemoveItem(id) }) {
                     Text("Kaldır", color = palette.accent, fontWeight = FontWeight.Bold)
@@ -285,8 +290,12 @@ fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = Libra
         )
     }
 
+    CinethosResponsiveRoot(
+        modifier = modifier.background(palette.background).testTag("screen-library"),
+        maxContentWidth = CinethosLayout.MaxContentWidth
+    ) { layout ->
     LazyColumn(
-        modifier = modifier.fillMaxSize().background(palette.background),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -306,14 +315,15 @@ fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = Libra
                     val selected = filter == state.selectedStatus
                     val count = statusCounts[filter] ?: 0
                     Row(
-                        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
+                        Modifier.heightIn(min = 48.dp).clip(CinethosShapes.Button)
                             .background(if (selected) palette.accent.copy(alpha = 0.18f) else palette.cardSurface.copy(alpha = 0.65f))
-                            .border(1.dp, if (selected) palette.accent.copy(alpha = 0.75f) else palette.borderSubtle, RoundedCornerShape(10.dp))
-                            .clickable { actions.onSelectStatus(filter) }.padding(horizontal = 11.dp, vertical = 7.dp),
+                            .border(1.dp, if (selected) palette.accent.copy(alpha = 0.75f) else palette.borderSubtle, CinethosShapes.Button)
+                            .semantics { this.selected = selected }
+                            .clickable(role = Role.Button) { actions.onSelectStatus(filter) }.padding(horizontal = 11.dp, vertical = 7.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(filter.label, color = if (selected) palette.neonCore else palette.textSecondary, style = CinethosTypography.Caption, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-                        Box(Modifier.clip(RoundedCornerShape(6.dp)).background(if (selected) palette.accent.copy(alpha = 0.24f) else palette.surface.copy(alpha = 0.70f)).padding(horizontal = 6.dp, vertical = 1.5.dp)) {
+                        Box(Modifier.clip(CinethosShapes.Small).background(if (selected) palette.accent.copy(alpha = 0.24f) else palette.surface.copy(alpha = 0.70f)).padding(horizontal = 6.dp, vertical = 1.5.dp)) {
                             Text(count.toString(), color = if (selected) palette.neonCore else palette.textSecondary, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -338,10 +348,32 @@ fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = Libra
                 val subtitle = if (state.items.isEmpty() || !hasAnyFilterActive) "Zevkim ekranından yeni yapımlar ekleyebilirsin." else "Filtreleri değiştirebilir veya Zevkim ekranından yeni yapımlar ekleyebilirsin."
                 CinethosStatusPanel(CinethosStatusKind.EMPTY, title, subtitle, Modifier.padding(horizontal = 16.dp), if (hasAnyFilterActive) "Filtreleri Temizle" else null, if (hasAnyFilterActive) ({ actions.onSelectStatus(LibraryStatusFilter.ALL); actions.onSelectFormat(LibraryMediaFormat.ALL); actions.onSelectGenre(null) }) else null)
             }
-            else -> items(visibleItems, key = { it.id }) { item ->
-                LibraryItemCard(item, onClick = { actions.onMediaClick(item.title) }, onChangeStatus = { actions.onChangeItemStatus(item.id, it) }, onRequestRemove = { pendingRemoveItem = item }, modifier = Modifier.padding(horizontal = 16.dp))
+            else -> if (layout.isAtLeastMedium) {
+                items(visibleItems.chunked(2), key = { row -> row.joinToString("|") { it.id } }) { row ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("library-wide-row"),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        row.forEach { item ->
+                            LibraryItemCard(
+                                item,
+                                onClick = { actions.onMediaClick(item.title) },
+                                onChangeStatus = { actions.onChangeItemStatus(item.id, it) },
+                                onRequestRemove = { pendingRemoveItem = item },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            } else {
+                items(visibleItems, key = { it.id }) { item ->
+                    LibraryItemCard(item, onClick = { actions.onMediaClick(item.title) }, onChangeStatus = { actions.onChangeItemStatus(item.id, it) }, onRequestRemove = { pendingRemoveItem = item }, modifier = Modifier.padding(horizontal = 16.dp))
+                }
             }
         }
+    }
     }
 }
 
@@ -353,19 +385,19 @@ fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = Libra
 private fun WatchlistInfoCard(modifier: Modifier = Modifier) {
     val p = LocalLibraryPalette.current
     Column(
-        modifier.fillMaxWidth().clip(CinethosShapes.Large).background(p.cardSurface.copy(alpha = 0.72f))
-            .border(1.dp, p.borderSubtle, CinethosShapes.Large).padding(10.dp),
+        modifier.fillMaxWidth().clip(CinethosShapes.LargeCard).background(p.cardSurface.copy(alpha = 0.72f))
+            .border(1.dp, p.borderSubtle, CinethosShapes.LargeCard).padding(CinethosSpacing.Md),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text("İzleme Listeleri", color = p.textPrimary, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold)
         LibraryWatchStatus.entries.forEach { status ->
             val (color, icon, _) = statusMeta(status, p)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.clip(RoundedCornerShape(6.dp)).background(color.copy(alpha = 0.12f)).padding(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.clip(CinethosShapes.Small).background(color.copy(alpha = 0.12f)).padding(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(icon, null, tint = color, modifier = Modifier.size(11.dp))
-                    Text(status.label, color = color, style = CinethosTypography.Caption, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(status.label, color = color, style = CinethosTypography.Caption, fontWeight = FontWeight.SemiBold)
                 }
-                Text(status.description, color = p.textSecondary, style = CinethosTypography.Caption, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(status.description, color = p.textSecondary, style = CinethosTypography.Caption, lineHeight = 14.sp, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -380,13 +412,13 @@ private fun LibrarySummaryCard(totalCount: Int, watchedCount: Int, averageMatch:
             .border(1.dp, p.borderSubtle, CinethosShapes.Large).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Icon(Icons.Rounded.VideoLibrary, null, tint = p.textSecondary, modifier = Modifier.size(13.dp))
-                Text("Kütüphane Özeti", color = p.textSecondary, style = CinethosTypography.Caption, fontWeight = FontWeight.Medium)
+                Text("Kütüphane Özeti", color = p.textSecondary, style = CinethosTypography.Caption, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             }
             if (averageMatch != null) Column(horizontalAlignment = Alignment.End) {
-                Text("%$averageMatch", color = p.accent, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                Text("%$averageMatch", color = p.accent, style = CinethosTypography.CardTitle, fontWeight = FontWeight.ExtraBold)
                 Text("Ortalama Uyum", color = p.textSecondary, style = CinethosTypography.Caption)
             }
         }
@@ -396,7 +428,7 @@ private fun LibrarySummaryCard(totalCount: Int, watchedCount: Int, averageMatch:
         }
         HorizontalDivider(color = p.borderSubtle.copy(alpha = 0.65f))
         Row(
-            Modifier.fillMaxWidth().sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CinethosShapes.Small).clickable(onClick = onOpenTasteExplore).padding(vertical = 2.dp).testTag("library-summary-discover-action"),
+            Modifier.fillMaxWidth().sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CinethosShapes.Small).clickable(role = Role.Button, onClick = onOpenTasteExplore).padding(vertical = 2.dp).testTag("library-summary-discover-action"),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
         ) {
             Text("ZEVKİM'DE KEŞFET", color = p.accent, style = CinethosTypography.Caption, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
@@ -409,7 +441,7 @@ private fun LibrarySummaryCard(totalCount: Int, watchedCount: Int, averageMatch:
 private fun SummaryMetric(value: String, label: String) {
     val p = LocalLibraryPalette.current
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(value, color = p.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+        Text(value, color = p.textPrimary, style = CinethosTypography.SectionTitle, fontWeight = FontWeight.ExtraBold)
         Text(label, color = p.textSecondary, style = CinethosTypography.Caption)
     }
 }
@@ -495,6 +527,7 @@ private fun FilterDropdown(
     title: String, value: String, active: Boolean, expanded: Boolean, setExpanded: (Boolean) -> Unit,
     options: List<String>, p: CinethosLibraryPalette, onSelect: (String) -> Unit
 ) {
+    val filterStateDescription = stringResource(if (expanded) R.string.a11y_collapse_section else R.string.a11y_expand_section, title)
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(title, color = p.textSecondary, style = CinethosTypography.Caption, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 2.dp))
         Box {
@@ -502,7 +535,8 @@ private fun FilterDropdown(
                 Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("library-filter-$title").clip(CinethosShapes.Small)
                     .background(if (active) p.accent.copy(alpha = 0.16f) else p.cardSurface)
                     .border(1.dp, if (active) p.accent.copy(alpha = 0.75f) else p.borderSubtle, CinethosShapes.Small)
-                    .clickable { setExpanded(true) }.padding(horizontal = 9.dp),
+                    .semantics { stateDescription = filterStateDescription }
+                    .clickable(role = Role.Button) { setExpanded(true) }.padding(horizontal = 9.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(value, color = if (active) p.neonCore else p.textPrimary, style = CinethosTypography.Caption, fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -567,7 +601,7 @@ private fun LibraryItemCard(
                 .combinedClickable(onClick = onClick, onLongClick = { menuOpen = true }).padding(10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.width(88.dp).height(124.dp).clip(RoundedCornerShape(10.dp))) {
+            Box(Modifier.width(88.dp).height(124.dp).clip(CinethosShapes.SmallCard)) {
                 CinethosAsyncImage(
                     model = item.posterUrl,
                     contentDescription = posterDescription,
@@ -578,32 +612,35 @@ private fun LibraryItemCard(
                     fallbackBottom = item.posterBottom
                 )
             }
-            Column(Modifier.weight(1f).height(124.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f).heightIn(min = 124.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
-                        Text(item.title, color = p.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text(item.title, color = p.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         item.matchPercent?.let {
-                            Box(Modifier.clip(RoundedCornerShape(7.dp)).background(p.surface.copy(alpha = 0.75f)).border(1.dp, p.borderSubtle, RoundedCornerShape(7.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) {
+                            Box(Modifier.clip(CinethosShapes.Small).background(p.surface.copy(alpha = 0.75f)).border(1.dp, p.borderSubtle, CinethosShapes.Small).padding(horizontal = 6.dp, vertical = 2.dp)) {
                                 Text("%${it.coerceIn(0, 100)}", color = p.textSecondary, style = CinethosTypography.Caption, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
-                    Text(metaLine, color = p.textSecondary, style = CinethosTypography.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(metaLine, color = p.textSecondary, style = CinethosTypography.Caption)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val statusHint = stringResource(R.string.a11y_watch_state, statusText)
                     Row(
                         Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CinethosShapes.Small).background(statusColor.copy(alpha = 0.12f))
                             .border(1.dp, statusColor.copy(alpha = 0.35f), CinethosShapes.Small)
-                            .testTag("library-item-status-${item.id}").clickable { menuOpen = true }.padding(horizontal = 8.dp, vertical = 4.dp),
+                            .testTag("library-item-status-${item.id}")
+                            .semantics { contentDescription = statusHint; stateDescription = statusText }
+                            .clickable(role = Role.Button) { menuOpen = true }.padding(horizontal = 8.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(statusIcon, null, tint = statusColor, modifier = Modifier.size(13.dp))
-                        Text(statusText, color = statusColor, style = CinethosTypography.Caption, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text(statusText, color = statusColor, style = CinethosTypography.Caption, fontWeight = FontWeight.SemiBold)
                         Icon(Icons.Rounded.KeyboardArrowDown, null, tint = statusColor, modifier = Modifier.size(14.dp))
                     }
                     if (!item.note.isNullOrBlank()) Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.AutoAwesome, null, tint = p.textSecondary.copy(alpha = 0.75f), modifier = Modifier.size(12.dp))
-                        Text(item.note, color = p.textSecondary, style = CinethosTypography.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(item.note, color = p.textSecondary, style = CinethosTypography.Caption)
                     }
                 }
             }

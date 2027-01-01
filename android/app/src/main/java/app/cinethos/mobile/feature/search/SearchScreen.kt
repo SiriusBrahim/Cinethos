@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -50,7 +51,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import app.cinethos.mobile.core.designsystem.CinethosLayout
+import app.cinethos.mobile.core.designsystem.CinethosResponsiveRoot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -98,9 +106,15 @@ internal fun SearchScreen(
         filteredResults.sortedBy { it.first.lowercase(java.util.Locale.forLanguageTag("tr-TR")) }
     }
 
+    val clearSearchLabel = stringResource(R.string.a11y_clear_search)
+    val sortLabel = stringResource(R.string.a11y_sort_order, if (sortByRating) "En uyumlu ↓" else "Alfabetik ↑")
+    CinethosResponsiveRoot(
+        modifier = modifier.background(LocalCinethosPalette.current.background).imePadding().testTag("screen-search"),
+        maxContentWidth = CinethosLayout.MaxContentWidth
+    ) { _ ->
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 112.dp),
-        modifier = modifier.fillMaxWidth().background(LocalCinethosPalette.current.background).imePadding(),
+        columns = GridCells.Adaptive(minSize = 140.dp),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -122,8 +136,13 @@ internal fun SearchScreen(
                     leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = LocalCinethosPalette.current.accent) },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
-                            Box(Modifier.size(48.dp).clickable { query = "" }, contentAlignment = Alignment.Center) {
-                                Text("×", color = LocalCinethosPalette.current.textSecondary, fontSize = 22.sp)
+                            Box(
+                                Modifier.size(48.dp)
+                                    .semantics { contentDescription = clearSearchLabel }
+                                    .clickable(role = Role.Button) { query = "" },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("×", color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.TitleLarge)
                             }
                         }
                     },
@@ -139,8 +158,9 @@ internal fun SearchScreen(
                             Modifier.clip(CinethosShapes.Pill)
                                 .background(if (selectedType == type) LocalCinethosPalette.current.accent.copy(alpha = .16f) else LocalCinethosPalette.current.surface)
                                 .border(1.dp, if (selectedType == type) LocalCinethosPalette.current.accent.copy(alpha = .55f) else LocalCinethosPalette.current.divider, CinethosShapes.Pill)
-                                .heightIn(min = 48.dp)
-                                .clickable { selectedType = type }
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .semantics { this.selected = selectedType == type }
+                                .clickable(role = Role.Button) { selectedType = type }
                                 .padding(horizontal = 13.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -152,13 +172,16 @@ internal fun SearchScreen(
                 if (query.isBlank() && selectedType == "Tümü") {
                     Text("ÖNERİLER", color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                     Spacer(Modifier.height(9.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         listOf("Bilim Kurgu", "Gerilim", "Christopher Nolan").forEach { suggestion ->
                             Box(
                                 Modifier.clip(CinethosShapes.Pill)
                                     .background(LocalCinethosPalette.current.surface)
-                                    .heightIn(min = 48.dp)
-                                    .clickable { query = suggestion }
+                                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                    .clickable(role = Role.Button) { query = suggestion }
                                     .padding(horizontal = 11.dp, vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -172,14 +195,18 @@ internal fun SearchScreen(
                     Column(Modifier.weight(1f)) {
                         Text(
                             if (query.isBlank()) "ÖNE ÇIKAN SONUÇLAR" else "ARAMA SONUÇLARI",
-                            color = LocalCinethosPalette.current.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold
+                            color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.CardTitle, fontWeight = FontWeight.Bold
                         )
                         Text("${results.size} örnek sonuç", color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.Caption)
                     }
                     Text(
                         if (sortByRating) "En uyumlu ↓" else "Alfabetik ↑",
                         color = LocalCinethosPalette.current.accent, style = CinethosTypography.LabelMedium,
-                        modifier = Modifier.heightIn(min = 48.dp).clickable { sortByRating = !sortByRating }.padding(horizontal = 8.dp, vertical = 12.dp)
+                        modifier = Modifier
+                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                            .semantics { contentDescription = sortLabel }
+                            .clickable(role = Role.Button) { sortByRating = !sortByRating }
+                            .padding(horizontal = 8.dp, vertical = 12.dp)
                     )
                 }
                 Spacer(Modifier.height(4.dp))
@@ -210,7 +237,7 @@ internal fun SearchScreen(
             else -> items(results, key = { it.first }) { item ->
                 val isPersonResult = item.third == "Kişiler"
                 Column(
-                    Modifier.fillMaxWidth().clickable { onResultClick(item.first, item.third) }.padding(bottom = 8.dp),
+                    Modifier.fillMaxWidth().clickable(role = Role.Button) { onResultClick(item.first, item.third) }.padding(bottom = 8.dp),
                     horizontalAlignment = if (isPersonResult) Alignment.CenterHorizontally else Alignment.Start
                 ) {
                     Box(
@@ -224,14 +251,14 @@ internal fun SearchScreen(
                             if (isPersonResult) item.first.split(" ").mapNotNull { it.firstOrNull()?.uppercaseChar() }.take(2).joinToString("")
                             else "CINETHOS",
                             color = LocalCinethosPalette.current.textPrimary.copy(alpha = .92f),
-                            fontSize = if (isPersonResult) 24.sp else 11.sp,
+                            style = if (isPersonResult) CinethosTypography.Monogram else CinethosTypography.Caption,
                             fontWeight = FontWeight.Bold,
                             modifier = if (isPersonResult) Modifier else Modifier.padding(8.dp)
                         )
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(item.first, color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.SemiBold, maxLines = 2)
-                    Text(item.second, color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.Caption, maxLines = 2)
+                    Text(item.first, color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.SemiBold)
+                    Text(item.second, color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.Caption)
                 }
             }
         }
@@ -243,6 +270,7 @@ internal fun SearchScreen(
                 modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
             )
         }
+    }
     }
 }
 
@@ -267,14 +295,18 @@ internal fun SearchResultDetailScreen(
         "Nolan Seçkisi" -> listOf("Oppenheimer", "Interstellar", "Inception", "The Prestige", "Dunkirk", "Memento")
         else -> emptyList()
     }
+    CinethosResponsiveRoot(
+        modifier = modifier.background(LocalCinethosPalette.current.background).testTag("screen-search-result"),
+        maxContentWidth = CinethosLayout.MaxContentWidth
+    ) { _ ->
     Column(
-        modifier = modifier.fillMaxSize().background(LocalCinethosPalette.current.background)
+        modifier = Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
         Text(description, color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.LabelMedium)
         Spacer(Modifier.height(18.dp))
         Text(if (isPerson) "ÖNE ÇIKAN YAPIMLAR" else "LİSTEDEKİ YAPIMLAR",
-            color = LocalCinethosPalette.current.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.CardTitle, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         if (media.isEmpty()) {
             CinethosStatusPanel(CinethosStatusKind.EMPTY, "İçerik bulunamadı",
@@ -282,15 +314,15 @@ internal fun SearchResultDetailScreen(
         } else {
             media.forEachIndexed { index, title ->
                 Row(
-                    Modifier.fillMaxWidth().clip(CinethosShapes.Medium)
-                        .background(LocalCinethosPalette.current.cardSurface).clickable { onMediaClick(title) }
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CinethosShapes.SmallCard)
+                        .background(LocalCinethosPalette.current.cardSurface).clickable(role = Role.Button) { onMediaClick(title) }
                         .padding(horizontal = 14.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text((index + 1).toString(), color = LocalCinethosPalette.current.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text((index + 1).toString(), color = LocalCinethosPalette.current.accent, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(title, color = LocalCinethosPalette.current.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(title, color = LocalCinethosPalette.current.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.SemiBold)
                         Text("Film ayrıntısını aç", color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.Caption)
                     }
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = stringResource(R.string.a11y_open), tint = LocalCinethosPalette.current.textSecondary, modifier = Modifier.size(16.dp))
@@ -300,5 +332,6 @@ internal fun SearchResultDetailScreen(
         }
         Text("Bu ekran tasarım aşamasında örnek verilerle çalışır; kişi bilgileri ve liste kataloğu daha sonra bağlanacak.",
             color = LocalCinethosPalette.current.textSecondary, style = CinethosTypography.Caption, modifier = Modifier.padding(top = 14.dp, bottom = 20.dp))
+    }
     }
 }

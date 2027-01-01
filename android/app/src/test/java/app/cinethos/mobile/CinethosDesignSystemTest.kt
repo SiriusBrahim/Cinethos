@@ -101,6 +101,113 @@ class CinethosDesignSystemTest {
     }
 
     @Test
+    fun semanticTypographyShapeAndSpacingRolesAreStable() {
+        assertEquals(CinethosTypography.ScreenTitle, CinethosTypography.Headline)
+        assertEquals(CinethosTypography.SectionTitle, CinethosTypography.TitleMedium)
+        assertEquals(CinethosTypography.BodyMedium, CinethosTypography.Body)
+        assertEquals(CinethosTypography.LabelLarge, CinethosTypography.Button)
+        assertEquals(CinethosTypography.BodyMedium, CinethosMaterialTypography.bodyMedium)
+        assertEquals(CinethosTypography.LabelLarge, CinethosMaterialTypography.labelLarge)
+
+        val semanticType = listOf(
+            "ScreenTitle" to CinethosTypography.ScreenTitle,
+            "SectionTitle" to CinethosTypography.SectionTitle,
+            "CardTitle" to CinethosTypography.CardTitle,
+            "Body" to CinethosTypography.Body,
+            "Secondary" to CinethosTypography.Secondary,
+            "Button" to CinethosTypography.Button,
+            "Overline" to CinethosTypography.Overline,
+            "Caption" to CinethosTypography.Caption,
+            "RankNumber" to CinethosTypography.RankNumber,
+            "RatingValue" to CinethosTypography.RatingValue,
+            "Monogram" to CinethosTypography.Monogram
+        )
+        semanticType.forEach { (name, style) ->
+            val size = style.fontSize?.value ?: error("$name has no fontSize")
+            assertTrue("$name must be at least 11sp", size >= 11f)
+            assertTrue("$name must define line height", (style.lineHeight.value) > 0f)
+        }
+
+        assertEquals(CinethosShapes.XLarge, CinethosShapes.LargeCard)
+        assertEquals(CinethosShapes.Large, CinethosShapes.Card)
+        assertEquals(CinethosShapes.Medium, CinethosShapes.SmallCard)
+        assertEquals(CinethosShapes.XLarge, CinethosShapes.Dialog)
+        assertEquals(CinethosShapes.Medium, CinethosShapes.Button)
+        assertEquals(CinethosShapes.Pill, CinethosShapes.Chip)
+        assertEquals(CinethosShapes.Pill, CinethosShapes.IconControl)
+
+        val spacingRoles = listOf(
+            CinethosSpacing.Xxs, CinethosSpacing.ScreenHorizontal, CinethosSpacing.CardPadding,
+            CinethosSpacing.SectionGap, CinethosSpacing.LargeSectionGap
+        )
+        spacingRoles.forEach { value ->
+            assertEquals("Spacing role must use the 4dp scale", 0f, value.value % 4f)
+        }
+        assertEquals(4.dp, CinethosSpacing.Xxs)
+        assertEquals(16.dp, CinethosSpacing.ScreenHorizontal)
+        assertEquals(16.dp, CinethosSpacing.CardPadding)
+        assertEquals(24.dp, CinethosSpacing.SectionGap)
+        assertEquals(32.dp, CinethosSpacing.LargeSectionGap)
+    }
+
+    @Test
+    fun lightDarkAndOledCoreColorsMeetContrastTargets() {
+        CinethosAppearanceMode.entries
+            .filter { it != CinethosAppearanceMode.SYSTEM }
+            .forEach { mode ->
+                CinethosAccentPalette.entries.forEach { accent ->
+                    val palette = resolveCinethosPalette(
+                        CinethosThemeSettings(appearanceMode = mode, accentPalette = accent),
+                        systemIsDark = mode != CinethosAppearanceMode.LIGHT
+                    )
+                    val label = "${mode.name}/${accent.name}"
+                    val surfaces = listOf(
+                        "background" to palette.background,
+                        "backgroundElevated" to palette.backgroundElevated,
+                        "cardSurface" to palette.cardSurface,
+                        "surface" to palette.surface
+                    )
+                    surfaces.forEach { (surfaceName, surface) ->
+                        assertContrast("$label textPrimary on $surfaceName", palette.textPrimary, surface, 4.5)
+                        assertContrast("$label textSecondary on $surfaceName", palette.textSecondary, surface, 4.5)
+                        assertContrast("$label accent on $surfaceName", palette.accent, surface, 4.5)
+                    }
+                    assertContrast("$label onAccent on accent", palette.onAccent, palette.accent, 4.5)
+                    assertContrast("$label error on background", palette.error, palette.background, 4.5)
+                    assertContrast("$label error on cardSurface", palette.error, palette.cardSurface, 4.5)
+                    assertContrast("$label success on background", palette.success, palette.background, 4.5)
+                    assertContrast("$label success on cardSurface", palette.success, palette.cardSurface, 4.5)
+                    assertContrast("$label warning on background", palette.warning, palette.background, 4.5)
+                    assertContrast("$label warning on cardSurface", palette.warning, palette.cardSurface, 4.5)
+                }
+            }
+    }
+
+    private fun assertContrast(label: String, foreground: Color, background: Color, minimum: Double) {
+        val ratio = contrastRatio(foreground, background)
+        assertTrue(
+            "$label contrast %.2f is below %.1f".format(java.util.Locale.US, ratio, minimum),
+            ratio >= minimum
+        )
+    }
+
+    private fun contrastRatio(first: Color, second: Color): Double {
+        val l1 = relativeLuminance(first)
+        val l2 = relativeLuminance(second)
+        val lighter = maxOf(l1, l2)
+        val darker = minOf(l1, l2)
+        return (lighter + 0.05) / (darker + 0.05)
+    }
+
+    private fun relativeLuminance(color: Color): Double {
+        fun channel(value: Float): Double {
+            val c = value.toDouble()
+            return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * channel(color.red) + 0.7152 * channel(color.green) + 0.0722 * channel(color.blue)
+    }
+
+    @Test
     fun reducedMotionZeroesTransitionDurations() {
         assertEquals(0, reducedMotionDurationMillis(reducedMotion = true, normalDurationMillis = 320))
         assertEquals(320, reducedMotionDurationMillis(reducedMotion = false, normalDurationMillis = 320))
@@ -113,9 +220,22 @@ class CinethosDesignSystemTest {
         assertTrue("English strings.xml must exist", english.isFile)
         assertTrue("Turkish strings.xml must exist", turkish.isFile)
         val keyPattern = Regex("""<string\s+name="(a11y_[^"]+)"""")
-        val englishKeys = keyPattern.findAll(english.readText()).map { it.groupValues[1] }.toSet()
-        val turkishKeys = keyPattern.findAll(turkish.readText()).map { it.groupValues[1] }.toSet()
+        val englishText = english.readText()
+        val turkishText = turkish.readText()
+        val englishKeys = keyPattern.findAll(englishText).map { it.groupValues[1] }.toSet()
+        val turkishKeys = keyPattern.findAll(turkishText).map { it.groupValues[1] }.toSet()
         assertTrue(englishKeys.isNotEmpty())
         assertEquals(englishKeys, turkishKeys)
+
+        val entryPattern = Regex("""<string\s+name="(a11y_[^"]+)"[^>]*>(.*?)</string>""")
+        val placeholders = Regex("""%(\d+)\$[sd]""")
+        val englishFormats = entryPattern.findAll(englishText).associate { match ->
+            match.groupValues[1] to placeholders.findAll(match.groupValues[2]).map { it.value }.toSet()
+        }
+        val turkishFormats = entryPattern.findAll(turkishText).associate { match ->
+            match.groupValues[1] to placeholders.findAll(match.groupValues[2]).map { it.value }.toSet()
+        }
+        assertEquals(englishFormats, turkishFormats)
+        assertEquals(englishFormats.keys, englishKeys)
     }
 }

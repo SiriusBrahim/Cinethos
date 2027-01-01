@@ -31,6 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.testTag
+import app.cinethos.mobile.CinethosSpacing
+import app.cinethos.mobile.core.designsystem.CinethosLayout
+import app.cinethos.mobile.core.designsystem.CinethosResponsiveRoot
 import app.cinethos.mobile.core.designsystem.components.CinethosBrandMark
 
 @Immutable
@@ -57,9 +61,13 @@ fun CinethosAboutScreen(
     val palette = LocalAboutPalette.current
     val clipboard = LocalClipboardManager.current
 
+    CinethosResponsiveRoot(
+        modifier = modifier.fillMaxSize().background(palette.background).testTag("screen-about"),
+        maxContentWidth = CinethosLayout.MaxContentWidth
+    ) { _ ->
     LazyColumn(
         state = listState,
-        modifier = modifier.fillMaxSize().background(palette.background),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -69,9 +77,9 @@ fun CinethosAboutScreen(
         item(key = "sec_brand_hero") {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                    .clip(CinethosShapes.Large)
+                    .clip(CinethosShapes.LargeCard)
                     .background(Brush.verticalGradient(listOf(palette.accent.copy(alpha = 0.16f), palette.cardSurface)))
-                    .border(1.dp, palette.borderSubtle, CinethosShapes.Large)
+                    .border(1.dp, palette.borderSubtle, CinethosShapes.LargeCard)
                     .padding(top = 26.dp, bottom = 26.dp, start = 18.dp, end = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -79,7 +87,7 @@ fun CinethosAboutScreen(
                 Text(metadata.appName, color = palette.textPrimary, style = CinethosTypography.TitleLarge,
                     fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp,
                     textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
-                Text(metadata.tagline, color = palette.textSecondary, fontSize = 13.sp,
+                Text(metadata.tagline, color = palette.textSecondary, style = CinethosTypography.Secondary,
                     lineHeight = 18.sp, textAlign = TextAlign.Center)
                 Box(Modifier.padding(top = 14.dp).clip(CinethosShapes.Pill)
                     .background(palette.surface)
@@ -126,9 +134,9 @@ fun CinethosAboutScreen(
             AboutSectionHeader("VERİ KAYNAKLARI VE KATALOG", Icons.Rounded.MovieFilter, Modifier.padding(horizontal = 16.dp))
         }
         item(key = "sec_catalog_card") {
-            AboutGroupCard(Modifier.padding(horizontal = 16.dp), contentPadding = 14.dp, verticalSpacing = 6.dp) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Katalog kaynağı", color = palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            AboutGroupCard(Modifier.padding(horizontal = 16.dp), contentPadding = CinethosSpacing.CardPadding, verticalSpacing = 6.dp) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Katalog kaynağı", color = palette.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     StatusPill("Örnek veri", palette.warningOrange)
                 }
                 Text(metadata.catalogStatus, color = palette.textSecondary, style = CinethosTypography.LabelMedium, lineHeight = 17.sp)
@@ -201,5 +209,6 @@ fun CinethosAboutScreen(
                     style = CinethosTypography.Caption, textAlign = TextAlign.Center)
             }
         }
+    }
     }
 }

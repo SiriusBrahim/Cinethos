@@ -40,9 +40,19 @@
     <string name="a11y_continue_watching_see_all">See all continue watching</string>
     <string name="a11y_open">Open</string>
     <string name="a11y_selected">Selected</string>
+    <string name="a11y_not_selected">Not selected</string>
     <string name="a11y_filters">Filters</string>
     <string name="a11y_recommendation_summary">%1$s, %2$s, match score %3$d</string>
     <string name="a11y_recommendation_saved_suffix">, in watchlist</string>
     <string name="a11y_recommendation_reason_suffix">, %1$s</string>
     <string name="a11y_library_item_description">%1$s, %2$s, list: %3$s</string>
+    <string name="a11y_favorite_add">Add to favorites</string>
+    <string name="a11y_favorite_remove">Remove from favorites</string>
+    <string name="a11y_clear_search">Clear search</string>
+    <string name="a11y_watch_state">Watch status: %1$s</string>
+    <string name="a11y_sort_order">%1$s, tap to change sort order</string>
+    <string name="a11y_copy_build_number">Copy build number</string>
+    <string name="a11y_expand_section">%1$s, tap to expand</string>
+    <string name="a11y_collapse_section">%1$s, tap to collapse</string>
+    <string name="a11y_nav_compact_state">%1$s, %2$s</string>
 </resources>
