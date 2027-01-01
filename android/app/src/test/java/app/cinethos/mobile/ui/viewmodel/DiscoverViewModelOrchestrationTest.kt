@@ -58,6 +58,33 @@ class DiscoverViewModelOrchestrationTest {
     }
 
     @Test
+    fun notConfiguredCatalogAndRecommendationsCanRetryWhenConfigurationAppears() = runBlocking {
+        val vm = DiscoverViewModel(SavedStateHandle())
+        val session = DiscoverSessionState()
+        val gateway = CountingGateway(isConfigured = false)
+
+        vm.loadCatalog(session, gateway, filters, CatalogMediaType.MOVIE, "popular", null, 0)
+        vm.loadForYou(session, gateway, "p1", CatalogMediaType.MOVIE, 0, 20)
+        assertTrue(session.catalogState.value is CatalogLoadState.NotConfigured)
+        assertEquals(0, gateway.discoverCalls)
+        assertEquals(0, gateway.forYouCalls)
+
+        gateway.isConfigured = true
+        gateway.catalogResult = CatalogLoadState.Content(listOf(media("31")), 1, false)
+        gateway.forYouResults += RecommendationLoadState.Content(listOf(item("32")), exhausted = true)
+
+        // Aynı istek anahtarıyla tekrar çağrı artık yapılandırma hazır olduğu
+        // için çalışmalı; NotConfigured daha önce tamamlanmış sayılmamalı.
+        vm.loadCatalog(session, gateway, filters, CatalogMediaType.MOVIE, "popular", null, 0)
+        vm.loadForYou(session, gateway, "p1", CatalogMediaType.MOVIE, 0, 20)
+
+        assertEquals(1, gateway.discoverCalls)
+        assertEquals(1, gateway.forYouCalls)
+        assertTrue(session.catalogState.value is CatalogLoadState.Content)
+        assertTrue(session.forYouStateState.value is RecommendationLoadState.Content)
+    }
+
+    @Test
     fun catalogPagesAreDeduplicatedByPageToken() = runBlocking {
         val vm = DiscoverViewModel(SavedStateHandle())
         val session = DiscoverSessionState()
@@ -380,7 +407,7 @@ class DiscoverViewModelOrchestrationTest {
     )
 
     private class CountingGateway(
-        override val isConfigured: Boolean = true,
+        override var isConfigured: Boolean = true,
         var catalogResult: CatalogLoadState = CatalogLoadState.Content(emptyList(), 1, false),
         val catalogResults: MutableList<CatalogLoadState> = mutableListOf()
     ) : CatalogGateway {
