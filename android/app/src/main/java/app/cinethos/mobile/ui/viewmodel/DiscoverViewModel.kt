@@ -204,8 +204,10 @@ class DiscoverViewModel(
             "${mediaType?.value ?: SCOPE_ALL}:$filterId:${genreId ?: "-"}:${year ?: "-"}:${minVote ?: "-"}:$reloadToken"
         if (lastCatalogRequestKey == requestKey) return
         if (!gateway.isConfigured) {
+            // Configuration can become available after app startup. Do not
+            // memoize this state: the next resume/recomposition must retry.
             setCatalogState(session, CatalogLoadState.NotConfigured())
-            lastCatalogRequestKey = requestKey
+            lastCatalogRequestKey = null
             return
         }
         val baseFilter = filters.firstOrNull { it.id == filterId } ?: filters.firstOrNull()
@@ -329,8 +331,10 @@ class DiscoverViewModel(
         val requestKey = "${profileId.orEmpty()}:${mediaType?.value ?: SCOPE_ALL}:$forYouToken"
         if (lastForYouRequestKey == requestKey) return
         if (!gateway.isConfigured) {
+            // Configuration can become available after app startup. Do not
+            // memoize NotConfigured as a completed recommendation request.
             setRecommendationState(session, RecommendationLoadState.NotConfigured)
-            lastForYouRequestKey = requestKey
+            lastForYouRequestKey = null
             return
         }
         val accumulated = session.accumulatedRecommendationsState.value
