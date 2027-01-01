@@ -65,14 +65,16 @@ fun ComposeContentTestRule.assertLayoutAcceptance(
                 textAction.action?.invoke(results)
                 val layout = results.firstOrNull()
                 if (layout != null && layout.layoutInput.overflow == TextOverflow.Clip) {
-                    // Ignore sub-pixel rounding (<= 1px) that hasVisualOverflow reports for
-                    // text that fits exactly; flag real width/height overflow or dropped lines.
+                    // MultiParagraph.width is the layout constraint width, not the text extent,
+                    // so compare actual line extents and height, plus dropped lines (maxLines).
                     val paragraph = layout.multiParagraph
-                    val widthOverflow = paragraph.width > layout.size.width + 1f
+                    val widthOverflow = (0 until layout.lineCount).any { line ->
+                        layout.getLineRight(line) - layout.getLineLeft(line) > layout.size.width + 1f
+                    }
                     val heightOverflow = paragraph.height > layout.size.height + 1f
                     val droppedLines = paragraph.didExceedMaxLines
                     if (widthOverflow || heightOverflow || droppedLines) {
-                        issues += "Clipped text: ${describe(node)} layout=${layout.size} paragraph=${paragraph.width}x${paragraph.height} exceeded=${paragraph.didExceedMaxLines} lines=${layout.lineCount} maxLines=${paragraph.maxLines}"
+                        issues += "Clipped text: ${describe(node)}"
                     }
                 }
             }

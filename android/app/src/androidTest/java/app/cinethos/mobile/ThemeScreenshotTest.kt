@@ -36,8 +36,8 @@ import java.io.File
 /**
  * Captures real Compose renders of the primary screens in Light, Dark and OLED modes
  * at the same size, density, font scale and sample data. Files are written to the app's
- * internal files directory so the CI script can pull them with `run-as` on API 35
- * (shell access to /sdcard/Android/data is restricted), then upload them as an artifact.
+ * external media directory (falling back to internal files) so the CI script can pull
+ * them from the emulator, then upload them as an artifact.
  */
 @RunWith(AndroidJUnit4::class)
 class ThemeScreenshotTest {
@@ -142,7 +142,8 @@ class ThemeScreenshotTest {
     @Test
     fun capturePrimaryScreensInLightDarkAndOledModes() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val outputDir = File(context.filesDir, "screenshots").apply { mkdirs() }
+        val baseDir = context.getExternalMediaDirs().firstOrNull() ?: context.filesDir
+        val outputDir = File(baseDir, "screenshots").apply { mkdirs() }
         outputDir.listFiles()?.forEach { it.delete() }
 
         val screenList = screens()

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -251,7 +253,8 @@ class ScreenAcceptanceUiTest {
         composeRule.runOnIdle { destination = 1 }
         composeRule.waitForIdle()
         val matchDescription = string(R.string.a11y_match_percent_details, 94)
-        composeRule.onNodeWithContentDescription(matchDescription, useUnmergedTree = true).performScrollTo().performClick()
+        composeRule.onNodeWithTag("taste-list").performScrollToNode(hasContentDescription(matchDescription))
+        composeRule.onNodeWithContentDescription(matchDescription).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Anladım")
             .assertIsDisplayed()
