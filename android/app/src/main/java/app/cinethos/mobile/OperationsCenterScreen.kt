@@ -401,7 +401,7 @@ fun CinethosOperationsCenter(
             title = { Text("İşlem Merkezi", style = CinethosTypography.TitleMedium) },
             text = { Text(msg) },
             confirmButton = {
-                TextButton(onClick = { infoMessage = null }) {
+                TextButton(onClick = { infoMessage = null }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text("Tamam", color = dialogPalette.accent, fontWeight = FontWeight.SemiBold)
                 }
             }
@@ -701,7 +701,7 @@ private fun ContentProcessingScreen(
         item {
             Button(
                 onClick = onReprocessAll,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = CinethosSpacing.ScreenHorizontal),
                 shape = CinethosShapes.Medium,
                 colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.background)
             ) {
@@ -818,7 +818,7 @@ private fun DataTransferBackupScreen(
                     OpsMiniStat("Boyut", state.archiveSizeLabel, Modifier.weight(.85f))
                     OpsMiniStat("Kayıt", "${state.localRecordCount}", Modifier.weight(.85f))
                 }
-                Button(onClick = onCreateBackup, modifier = Modifier.fillMaxWidth(), shape = CinethosShapes.Medium,
+                Button(onClick = onCreateBackup, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = CinethosShapes.Medium,
                     colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.background)) {
                     Text("Yeni yedek oluştur", fontWeight = FontWeight.Bold)
                 }
@@ -960,7 +960,7 @@ private fun SystemCacheScreen(
             ) {
                 Button(
                     onClick = onClearCache,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shape = CinethosShapes.Medium,
                     colors = ButtonDefaults.buttonColors(containerColor = palette.surface, contentColor = palette.textPrimary)
                 ) {
@@ -968,7 +968,7 @@ private fun SystemCacheScreen(
                 }
                 Button(
                     onClick = onRefreshCatalog,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shape = CinethosShapes.Medium,
                     colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.background)
                 ) {

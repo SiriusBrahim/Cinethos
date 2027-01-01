@@ -167,7 +167,7 @@ fun FeedbackScreen(
                         onPreviewSubmit(submission)
                     },
                     enabled = message.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.background)
                 ) {
                     Text(if (submitMode == FeedbackSubmitMode.DISPATCH) "Gönder" else "Önizlemeyi göster",

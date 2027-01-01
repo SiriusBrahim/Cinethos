@@ -308,11 +308,11 @@ fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = Libra
             title = { Text("Kütüphaneden kaldırılsın mı?", style = CinethosTypography.TitleMedium) },
             text = { Text("Yapım izleme listelerinden çıkarılacak.", style = CinethosTypography.BodyMedium) },
             confirmButton = {
-                TextButton(onClick = { val id = target.id; pendingRemoveItem = null; actions.onRemoveItem(id) }) {
+                TextButton(onClick = { val id = target.id; pendingRemoveItem = null; actions.onRemoveItem(id) }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text("Kaldır", color = palette.accent, fontWeight = FontWeight.Bold)
                 }
             },
-            dismissButton = { TextButton(onClick = { pendingRemoveItem = null }) { Text("İptal", color = palette.textSecondary) } }
+            dismissButton = { TextButton(onClick = { pendingRemoveItem = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text("İptal", color = palette.textSecondary) } }
         )
     }
 

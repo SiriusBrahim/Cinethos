@@ -723,7 +723,7 @@ internal fun MatchBreakdownDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(
                     text = "Anladım",
                     color = palette.accent,

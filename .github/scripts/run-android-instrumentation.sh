@@ -10,7 +10,9 @@ gradle connectedDebugAndroidTest --no-daemon --build-cache > app/build/outputs/c
 status=$?
 cat app/build/outputs/connected-test.log
 
-adb pull /sdcard/Android/data/app.cinethos.mobile/files/screenshots app/build/outputs/screenshots || true
+if adb exec-out run-as app.cinethos.mobile sh -c 'cd files/screenshots && tar -cf - .' > /tmp/cinethos-screenshots.tar 2>/dev/null; then
+  tar -xf /tmp/cinethos-screenshots.tar -C app/build/outputs/screenshots || true
+fi
 
 if [ "$status" -ne 0 ]; then
   {

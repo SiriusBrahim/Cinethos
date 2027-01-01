@@ -7,12 +7,15 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.tooling.preview.Preview
@@ -96,7 +99,7 @@ fun CinethosAboutFlow(
             textContentColor = palette.textSecondary,
             title = { Text(title, color = palette.textPrimary, style = CinethosTypography.TitleMedium) },
             text = { Text(body, color = palette.textSecondary) },
-            confirmButton = { TextButton(onClick = { dialogState = null }) { Text("Tamam", color = palette.accent, fontWeight = FontWeight.SemiBold) } }
+            confirmButton = { TextButton(onClick = { dialogState = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Tamam", color = palette.accent, fontWeight = FontWeight.SemiBold) } }
         )
     }
 }

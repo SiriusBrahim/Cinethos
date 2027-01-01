@@ -2108,11 +2108,11 @@ fun CinethosDetailScreen(
                 }
             },
             confirmButton = {
-                Button(onClick = { viewModel.setUserRating(draftRating); showRatingSheet = false }, colors = ButtonDefaults.buttonColors(containerColor = cinethosPalette.accent, contentColor = cinethosPalette.background)) {
+                Button(onClick = { viewModel.setUserRating(draftRating); showRatingSheet = false }, modifier = Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = cinethosPalette.accent, contentColor = cinethosPalette.background)) {
                     Text("Puanı kaydet")
                 }
             },
-            dismissButton = { TextButton(onClick = { showRatingSheet = false }) { Text("Vazgeç", color = cinethosPalette.textSecondary) } }
+            dismissButton = { TextButton(onClick = { showRatingSheet = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Vazgeç", color = cinethosPalette.textSecondary) } }
         )
     }
 }

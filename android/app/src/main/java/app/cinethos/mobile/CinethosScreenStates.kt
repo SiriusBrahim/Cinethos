@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -71,7 +72,7 @@ internal fun CinethosStatusPanel(
         Text(title, color = palette.textPrimary, style = CinethosTypography.BodyLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         Text(message, color = palette.textSecondary, style = CinethosTypography.LabelMedium, lineHeight = 18.sp, textAlign = TextAlign.Center)
         if (!actionLabel.isNullOrBlank() && onAction != null) {
-            TextButton(onClick = onAction) { Text(actionLabel, color = accent, fontWeight = FontWeight.SemiBold) }
+            TextButton(onClick = onAction, modifier = Modifier.heightIn(min = 48.dp)) { Text(actionLabel, color = accent, fontWeight = FontWeight.SemiBold) }
         }
     }
 }
