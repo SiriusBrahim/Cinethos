@@ -139,7 +139,7 @@ class JsonBackupService(
             val decoded = decode(readText(uri))
             val currentItems = dao.getAllSavedItems()
             val conflicts = if (mode == CinethosBackupRepository.ImportMode.MERGE) {
-                liveTombstoneConflicts(decoded)
+                liveTombstoneConflicts(decoded, before.activeProfileId)
             } else {
                 emptyList()
             }
@@ -367,11 +367,19 @@ class JsonBackupService(
      * gerekmez (deterministik güvenli sonuç).
      */
     private suspend fun liveTombstoneConflicts(
-        decoded: CinethosBackupCodec.DecodedBackup
+        decoded: CinethosBackupCodec.DecodedBackup,
+        currentActiveProfileId: String
     ): List<LiveTombstoneConflict> {
         val conflicts = mutableListOf<LiveTombstoneConflict>()
         for (bundle in decoded.profiles) {
-            val live = dao.getSavedItemsForProfile(bundle.profile.profileId)
+            // MERGE maps the backup's active profile to the device's active
+            // profile. Conflict preview must compare against that same target.
+            val targetProfileId = if (bundle.profile.profileId == decoded.activeProfileId) {
+                currentActiveProfileId
+            } else {
+                bundle.profile.profileId
+            }
+            val live = dao.getSavedItemsForProfile(targetProfileId)
                 .associateBy { it.mediaType + ":" + it.mediaId }
             for (tombstone in bundle.tombstones) {
                 val item = live[tombstone.mediaKey] ?: continue
@@ -379,7 +387,7 @@ class JsonBackupService(
                 val deletedMs = IsoTime.parseIso(tombstone.deletedAt) ?: continue
                 if (itemMs == null || deletedMs > itemMs) {
                     conflicts += LiveTombstoneConflict(
-                        profileId = bundle.profile.profileId,
+                        profileId = targetProfileId,
                         mediaKey = tombstone.mediaKey,
                         localUpdatedAt = item.updatedAt,
                         tombstoneDeletedAt = tombstone.deletedAt
