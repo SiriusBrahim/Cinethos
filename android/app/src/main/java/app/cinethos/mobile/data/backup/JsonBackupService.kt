@@ -137,7 +137,8 @@ class JsonBackupService(
     ): Result<FilePreview> = withContext(Dispatchers.IO) {
         runCatching {
             val decoded = decode(readText(uri))
-            val currentItems = dao.getAllSavedItems()
+            val before = snapshot()
+            val currentItems = before.items
             val conflicts = if (mode == CinethosBackupRepository.ImportMode.MERGE) {
                 liveTombstoneConflicts(decoded, before.activeProfileId)
             } else {
@@ -220,7 +221,7 @@ class JsonBackupService(
             val decoded = decode(text)
             val before = snapshot()
             val conflicts = if (mode == CinethosBackupRepository.ImportMode.MERGE) {
-                liveTombstoneConflicts(decoded)
+                liveTombstoneConflicts(decoded, before.activeProfileId)
             } else {
                 emptyList()
             }
