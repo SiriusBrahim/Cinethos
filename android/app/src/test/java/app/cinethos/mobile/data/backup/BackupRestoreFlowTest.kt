@@ -129,6 +129,37 @@ class BackupRestoreFlowTest {
         assertEquals("PROFILE-LOCAL", dao.getMetadata("activeProfileId"))
     }
 
+    @Test
+    fun mergeMapsBackupActiveProfileIntoCurrentLocalProfileWhenIdsDiffer() = runBlocking {
+        dao.insertProfiles(listOf(profile("PROFILE-LOCAL", "Benim Profilim")))
+        local.selectProfile("PROFILE-LOCAL")
+        files.content = backupDocument(
+            profileId = "PROFILE-BACKUP",
+            items = listOf(30L to "Farklı Kimlikli Yedek Kaydı")
+        )
+
+        val backlog = Channel<List<SavedItemEntity>>(Channel.UNLIMITED)
+        val collector = launch(Dispatchers.Default) {
+            local.observeItems("PROFILE-LOCAL").collect { backlog.send(it) }
+        }
+        try {
+            assertTrue(backlog.awaitValue { true }.isEmpty())
+            val outcome = gateway.restore("content://backup/merge-different-id.json", BackupRestoreMode.MERGE)
+            assertEquals(1, outcome.itemCount)
+
+            val merged = backlog.awaitValue { it.isNotEmpty() }
+            assertEquals("Farklı Kimlikli Yedek Kaydı", merged.single().title)
+            assertEquals("PROFILE-LOCAL", merged.single().profileId)
+        } finally {
+            collector.cancel()
+        }
+
+        assertEquals("PROFILE-LOCAL", dao.getMetadata("activeProfileId"))
+        assertEquals("Benim Profilim", dao.getProfile("PROFILE-LOCAL")?.name)
+        assertEquals(null, dao.getProfile("PROFILE-BACKUP"))
+        assertEquals(1, dao.countAllSavedItems())
+    }
+
     private suspend fun <T> ReceiveChannel<T>.awaitValue(predicate: (T) -> Boolean): T =
         withTimeout(5_000) {
             var value = receive()
