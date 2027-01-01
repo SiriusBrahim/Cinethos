@@ -430,13 +430,37 @@ interface CinethosDao {
         cinemaKunye: List<CinemaKunyeEntity>,
         metadata: List<DocumentMetadataEntity>
     ) {
-            upsertProfiles(profiles)
-            if (items.isNotEmpty()) {
+            // MERGE: yedeğin aktif profilindeki içerik, cihazda o anda aktif
+            // olan profile eklenir. Yedekteki diğer profiller kendi kimlikleriyle
+            // korunur. Böylece farklı cihazlarda üretilmiş profil UUID'leri,
+            // kullanıcının mevcut ekranda gördüğü profili boş bırakmaz.
+            val incomingActiveId = metadata.firstOrNull { it.key == "activeProfileId" }?.value
+            val currentActiveId = getMetadata("activeProfileId")
+            val mergeTargetId = currentActiveId
+                ?.takeIf { it != incomingActiveId && getProfile(it) != null }
+            val normalizedProfiles = if (mergeTargetId == null) profiles else profiles.mapNotNull { profile ->
+                if (profile.profileId == incomingActiveId) getProfile(mergeTargetId) else profile
+            }
+            val normalizedItems = if (mergeTargetId == null) items else items.map { item ->
+                if (item.profileId == incomingActiveId) item.copy(profileId = mergeTargetId) else item
+            }
+            val normalizedActors = if (mergeTargetId == null) actors else actors.map { actor ->
+                if (actor.profileId == incomingActiveId) actor.copy(profileId = mergeTargetId) else actor
+            }
+            val normalizedTombstones = if (mergeTargetId == null) tombstones else tombstones.map { tombstone ->
+                if (tombstone.profileId == incomingActiveId) tombstone.copy(profileId = mergeTargetId) else tombstone
+            }
+            val normalizedMetadata = if (mergeTargetId == null) metadata else metadata.map { entry ->
+                if (entry.key == "activeProfileId") entry.copy(value = mergeTargetId) else entry
+            }
+
+            upsertProfiles(normalizedProfiles)
+            if (normalizedItems.isNotEmpty()) {
                 // HTML `reconcileUserDataDocumentsLossless` çapraz kaynak kuralı:
                 // eski bir yedeğin canlı kaydı, daha yeni yerel tombstone'u canlandıramaz;
                 // canlı kayıt tombstone'dan yeniyse tombstone çözülür.
                 val existingTombstones = getAllTombstones().associateBy { it.profileId to it.mediaKey }
-                val accepted = items.filter { incoming ->
+                val accepted = normalizedItems.filter { incoming ->
                     val key = incoming.mediaType + ":" + incoming.mediaId
                     val tombstone = existingTombstones[incoming.profileId to key] ?: return@filter true
                     val itemMs = ItemTimestamps.effectiveMs(incoming)
@@ -459,8 +483,8 @@ interface CinethosDao {
                     }
                 }
             }
-            if (actors.isNotEmpty()) upsertFavoriteActors(actors)
-            if (tombstones.isNotEmpty()) {
+            if (normalizedActors.isNotEmpty()) upsertFavoriteActors(normalizedActors)
+            if (normalizedTombstones.isNotEmpty()) {
                 // Aynı profil+anahtar için en yeni `deletedAt` korunur. Yerelde daha
                 // yeni bir canlı kayıt varsa gelen tombstone yazılmaz (veri kaybı yok).
                 val existing = getAllTombstones().associateBy { it.profileId to it.mediaKey }
@@ -470,7 +494,7 @@ interface CinethosDao {
                 // Yerelde canlı kaydı olan anahtar için gelen tombstone yazılmaz.
                 // Daha yeni tombstone veri kaybı riski taşıdığı için otomatik
                 // uygulanmaz; çakışma import önizlemesinde/sonucunda raporlanır.
-                val accepted = tombstones.filterNot { incoming ->
+                val accepted = normalizedTombstones.filterNot { incoming ->
                     tripleOf(incoming.profileId, incoming.mediaKey)
                         ?.let { liveItems[it] } != null
                 }
@@ -483,7 +507,7 @@ interface CinethosDao {
                 }
             }
             if (cinemaKunye.isNotEmpty()) upsertCinemaKunye(cinemaKunye)
-            if (metadata.isNotEmpty()) putMetadata(metadata)
+            if (normalizedMetadata.isNotEmpty()) putMetadata(normalizedMetadata)
     }
 
     /**
