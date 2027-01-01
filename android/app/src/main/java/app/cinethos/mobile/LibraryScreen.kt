@@ -321,7 +321,7 @@ fun CinethosLibraryScreen(state: LibraryUiState, actions: LibraryActions = Libra
         maxContentWidth = CinethosLayout.MaxContentWidth
     ) { layout ->
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().testTag("library-list"),
         contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {

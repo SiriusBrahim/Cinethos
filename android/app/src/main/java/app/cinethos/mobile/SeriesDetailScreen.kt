@@ -169,8 +169,8 @@ internal fun CinethosSeriesDetailScreen(
                     .border(1.dp, p.divider, CinethosShapes.LargeCard)
             ) {
                 Text(state.title.take(1).uppercase(), color = Color.White.copy(alpha = .14f), style = CinethosTypography.RankNumber, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 28.dp))
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .5f to p.background.copy(alpha = .25f), 1f to p.background.copy(alpha = .9f))))
-                Text(state.tagline, color = p.textPrimary, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(14.dp))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .5f to Color.Black.copy(alpha = .25f), 1f to Color.Black.copy(alpha = .78f))))
+                Text(state.tagline, color = Color.White, style = CinethosTypography.BodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(14.dp))
             }
         }
         item(key = "detail_order") {

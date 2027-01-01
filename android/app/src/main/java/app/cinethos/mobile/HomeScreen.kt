@@ -181,7 +181,7 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
     Box(
         Modifier.fillMaxWidth().heightIn(min = 296.dp)
             .clickable(role = Role.Button, onClick = onDetails)
-            .background(Brush.verticalGradient(listOf(item.top,item.bottom,palette.background)))
+            .background(Brush.verticalGradient(listOf(item.top,item.bottom,Color.Black)))
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val w=size.width
@@ -217,7 +217,7 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
-                        listOf(Color.Black.copy(alpha = 0.04f), Color.Black.copy(alpha = 0.38f), palette.background)
+                        listOf(Color.Black.copy(alpha = 0.04f), Color.Black.copy(alpha = 0.38f), Color.Black.copy(alpha = 0.82f))
                     )
                 )
             )
@@ -225,9 +225,9 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = CinethosSpacing.ScreenHorizontal,vertical=14.dp)) {
             Text("ÖNE ÇIKAN YAPIM",color=LocalCinethosPalette.current.accent,style=CinethosTypography.Caption,fontWeight=FontWeight.Bold,letterSpacing=1.1.sp)
             Spacer(Modifier.height(4.dp))
-            Text(item.title,color=LocalCinethosPalette.current.textPrimary,style=CinethosTypography.Display,letterSpacing=(-.5).sp)
+            Text(item.title,color=Color.White,style=CinethosTypography.Display,letterSpacing=(-.5).sp)
             Spacer(Modifier.height(4.dp))
-            Text("${item.meta} • ${item.rating} ★",color=LocalCinethosPalette.current.textSecondary,style=CinethosTypography.LabelMedium)
+            Text("${item.meta} • ${item.rating} ★",color=Color.White.copy(alpha = 0.82f),style=CinethosTypography.LabelMedium)
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically) {
                 Row(

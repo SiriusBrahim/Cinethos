@@ -20,6 +20,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -186,8 +187,9 @@ class ScreenAcceptanceUiTest {
             composeRule.waitForIdle()
             composeRule.assertLayoutAcceptance("screen-library")
 
+            composeRule.onNodeWithTag("library-list")
+                .performScrollToNode(hasTestTag("library-item-status-test-1"))
             composeRule.onNodeWithTag("library-item-status-test-1")
-                .performScrollTo()
                 .performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithText("Kütüphaneden Kaldır").performClick()
