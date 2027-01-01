@@ -167,11 +167,18 @@ fun DiscoverScreen(
         if (!resumedOnce) {
             resumedOnce = true
         } else {
-            if (state is CatalogLoadState.Error || state is CatalogLoadState.Offline) {
+            if (
+                state is CatalogLoadState.Error ||
+                state is CatalogLoadState.Offline ||
+                (state is CatalogLoadState.NotConfigured && catalog.isConfigured)
+            ) {
                 catalogPageToken = 0
                 reloadToken += 1
             }
-            if (forYouState is RecommendationLoadState.Error) {
+            if (
+                forYouState is RecommendationLoadState.Error ||
+                (forYouState is RecommendationLoadState.NotConfigured && catalog.isConfigured)
+            ) {
                 forYouToken += 1
             }
         }
