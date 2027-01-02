@@ -190,6 +190,7 @@ class ScreenAcceptanceUiTest {
             composeRule.onNodeWithTag("library-list")
                 .performScrollToNode(hasTestTag("library-item-status-test-1"))
             composeRule.onNodeWithTag("library-item-status-test-1")
+                .performScrollTo()
                 .performClick()
             composeRule.waitForIdle()
             composeRule.onNodeWithText("Kütüphaneden Kaldır").performClick()

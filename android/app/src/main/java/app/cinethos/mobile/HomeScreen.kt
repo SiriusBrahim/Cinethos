@@ -186,13 +186,6 @@ private fun HomeHero(item:HomeFeatured,isSaved:Boolean,onDetails:()->Unit,onSave
         Canvas(Modifier.fillMaxSize()) {
             val w=size.width
             val h=size.height
-            drawCircle(
-                brush=Brush.radialGradient(
-                    colors=listOf(item.top.copy(alpha=.48f),Color.Transparent),
-                    center=Offset(w*.56f,h*.22f),radius=w*.55f
-                ),
-                radius=w*.55f,center=Offset(w*.56f,h*.22f)
-            )
             val dune=Path().apply {
                 moveTo(0f,h*.48f)
                 quadraticTo(w*.35f,h*.34f,w*.72f,h*.44f)
