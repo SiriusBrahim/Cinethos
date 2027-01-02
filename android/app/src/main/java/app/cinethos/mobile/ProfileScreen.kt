@@ -382,7 +382,7 @@ private fun ProfileIdentityCard(
                 Text(state.username, color = palette.accent, style = CinethosTypography.LabelMedium, fontWeight = FontWeight.Medium)
                 Text(state.joinedLabel, color = palette.textSecondary, style = CinethosTypography.Caption)
             }
-            androidx.compose.material3.IconButton(onClick = onOpenSettings) {
+            androidx.compose.material3.IconButton(onClick = onOpenSettings, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Rounded.Settings, contentDescription = openSettingsLabel, tint = palette.textSecondary)
             }
         }
