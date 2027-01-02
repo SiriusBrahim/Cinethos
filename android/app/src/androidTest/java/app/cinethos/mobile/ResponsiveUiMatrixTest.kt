@@ -328,6 +328,7 @@ class ResponsiveUiMatrixTest {
                 }
                 composeRule.waitForIdle()
                 composeRule.onNodeWithTag(tags[index]).assertIsDisplayed()
+                composeRule.assertLayoutAcceptance(tags[index])
             }
         }
     }
